@@ -13,8 +13,11 @@
  * 1810 independentemente do que o jogador faça.
  *
  * Script clássico, sem build step. localStorage pode estar indisponível
- * (janela privada, dados bloqueados), então toda leitura e escrita é
- * protegida e o jogo funciona igual sem persistência — só não lembra.
+ * (janela privada, dados bloqueados, sandbox sem same-origin), então toda
+ * leitura e escrita é protegida e existe um armazenamento EM MEMÓRIA como
+ * reserva. Sem localStorage as decisões continuam atravessando entre cenas
+ * enquanto a aba estiver aberta; o que se perde é lembrar a partida depois
+ * de fechar. É melhor do que perder a decisão no clique seguinte.
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -45,10 +48,24 @@
     return { versao: 1, escolhas: {}, concluidas: [], atualizadoEm: null };
   }
 
+  // Reserva em memória, usada quando localStorage não está disponível. É a
+  // MESMA aba, então as decisões seguem atravessando entre cenas; o que se
+  // perde é lembrar a partida depois de fechar.
+  var emMemoria = null;
+
   function ler() {
+    var cru = null;
     try {
-      var cru = global.localStorage.getItem(CHAVE);
-      if (!cru) return vazio();
+      cru = global.localStorage.getItem(CHAVE);
+    } catch (e) {
+      cru = emMemoria;
+    }
+    if (!cru) return emMemoria ? interpreta(emMemoria) : vazio();
+    return interpreta(cru);
+  }
+
+  function interpreta(cru) {
+    try {
       var obj = JSON.parse(cru);
       if (!obj || obj.versao !== 1) return vazio();
       obj.escolhas = obj.escolhas || {};
@@ -61,10 +78,14 @@
 
   function gravar(estado) {
     estado.atualizadoEm = new Date().toISOString();
+    var texto = JSON.stringify(estado);
+    // grava sempre na memória: é o que mantém a partida de pé se o
+    // localStorage falhar no meio do caminho, não só no primeiro acesso
+    emMemoria = texto;
     try {
-      global.localStorage.setItem(CHAVE, JSON.stringify(estado));
+      global.localStorage.setItem(CHAVE, texto);
     } catch (e) {
-      /* sem persistência: a partida segue, só não é lembrada */
+      /* fica só em memória */
     }
     return estado;
   }
@@ -154,6 +175,8 @@
     },
 
     reiniciar: function () {
+      emMemoria = null;
+      try { global.localStorage.removeItem(CHAVE); } catch (e) { /* sem storage */ }
       var e = gravar(vazio());
       notificar(e);
       return e;
