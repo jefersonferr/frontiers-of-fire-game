@@ -328,8 +328,24 @@ body {
  * navegacao, a tarja de data e o respiro da pagina.
  * ================================================================== */
 .tela {
-    width: min(100%, calc((100dvh - 150px) * 16 / 9));
-    max-width: 1800px;
+    width: 100%;
+    /* A altura da janela entra como TETO, com um PISO de 720px, e nunca
+     * como a largura em si.
+     *
+     * Antes isto era `width: min(100%, calc((100dvh - 150px) * 16 / 9))`, e
+     * quebrava de duas formas:
+     *
+     *   - Num container baixo (um iframe de altura automatica, por exemplo)
+     *     `100dvh - 150px` chega a zero e a folha ia a 4px de largura.
+     *   - Se o pai da folha nao tiver largura propria — o `#app` da versao
+     *     de pagina unica e item flex de um body com align-items: center, e
+     *     por isso recebe largura de conteudo minimo — o `100%` passa a se
+     *     referir a ele, cuja largura vem do conteudo. Dependencia
+     *     circular: a folha colapsava para ~294px em qualquer janela.
+     *
+     * Como TETO com piso, o pior caso e a pagina rolar um pouco. Como
+     * LARGURA, o pior caso era o jogo inteiro sobreposto num quadrado. */
+    max-width: min(1800px, max(720px, calc((100dvh - 150px) * 16 / 9)));
   }
 
 .palco {
@@ -491,7 +507,11 @@ body {
     right: calc(min(430px, 42%) + 8px);
   }
 @media (max-width: 620px) {
-  .palco[data-gaveta="aberta"] .hud-bar { right: 8px; }
+  /* Nesta largura a gaveta cobre o palco inteiro, entao nao existe espaco
+   * "ao lado dela" para o HUD: os chips ficariam integralmente atras. Com
+   * a gaveta aberta o HUD sai; ao minimizar, volta. Nada se perde — os
+   * medidores sao justamente o que se olha DEPOIS de decidir. */
+  .palco[data-gaveta="aberta"] .hud-bar { display: none; }
 }
 
 /* Lingueta com decisao ou resultado esperando: chama mais atencao, mas sem

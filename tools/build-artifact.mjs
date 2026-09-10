@@ -200,6 +200,20 @@ ${cssEscopado}
 
 /* A tela em transicao nao deve piscar meia montada. */
 #app[hidden] { display: none !important; }
+
+/* #app e o container das telas, e PRECISA de largura propria.
+ * Sem ela, sendo item flex de um body com align-items: center, recebe
+ * largura de conteudo minimo — e a folha, cujo max-width se resolve
+ * contra o pai, colapsava com o jogo todo sobreposto num quadrado de
+ * ~294px em qualquer janela. Foi exatamente esse o bug da versao 2 do
+ * artifact publicado, e ele existia SO neste alvo de build: nos arquivos
+ * separados a folha e filha direta do body. */
+#app {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 </style>
 </head>
 <body data-cena="hub">
