@@ -1,0 +1,207 @@
+# Guia de Estilo — Jogo de Guarapuava (Fortim Atalaia, 1810)
+
+Este documento consolida as decisões de arte, técnica e conteúdo tomadas ao longo das seis cenas construídas até agora (A Roça da Esperança, O Primeiro Encontro, A Ordem do Padre, Onde Ficar, Com Quem se Alinhar, A Batalha do Fortim Atalaia). O objetivo é que qualquer pessoa — eu numa sessão futura, o ChatGPT editando arte, ou você revisando — consiga retomar o contexto sem reconstruí-lo do zero.
+
+---
+
+## 1. Direção de arte
+
+**Estética geral:** RTS histórico com sprites de unidade detalhados — não pintura, não documento denso. Visual de madeira/latão (wood/brass) no HUD, sobreposto ao cenário do jogo.
+
+### Araucária
+Estrutura em **verticilos** (não candelabro de dois braços — essa versão foi descartada):
+- Tronco fino e longo: largura ≈ `h * 0.030`, cor `0x4a3626` ou `0x5a4126` conforme a cena.
+- Quatro andares de galhos, o terceiro mais largo que os demais.
+- Coroa arredondada no ápice (três círculos sobrepostos).
+- Raízes discretas na base.
+- Função `drawAraucariaTree(g, x, h, color, alpha, variant, baseY)` — padronizada e reaproveitada em todas as cenas com paisagem.
+
+### Morro Morungava
+Nome correto — **não** "Morro do Chapéu" (trocado após correção). Silhueta de platô: topo achatado, ombros arredondados, base alargada.
+
+### Sprites de unidade (`drawUnits`, padronizada)
+- **Soldado:** farda azul, tricórnio, braços separados, cinto, botões.
+- **Padre (Chagas Lima):** sotaina preta de dobras, cíngulo, sem adorno.
+- **Kaingang (grupo, `kind: 'kaingang'`):** pele à mostra, faixa de cintura simples, cabelo preso — **sem cocar por padrão**, sem pintura de guerra, sem adorno genérico. Tratados com o mesmo cuidado visual que as figuras europeias.
+- **Kaingang arqueiro (`kind: 'kaingang-arqueiro'`):** mesma base, mas com arco e flecha visíveis (corda, seta encaixada) e cocar — ver seção 3 para a base de pesquisa do cocar. Usado só para a figura solo/liderança, não para o grupo.
+- Todas as juntas (pernas/pescoço/cauda) são preenchidas, nunca linhas soltas.
+
+### O que nunca desenhar
+- **Nenhuma figura feminina do episódio das mulheres no abarracamento** — nem sprite, nem silhueta, mesmo descrita como "respeitosa" ou "não explícita". Tudo sobre elas fica só em texto. Isso já foi pedido e recusado várias vezes nesta conversa; a resposta não muda com reformulação do pedido.
+- **Cocar genérico pan-indígena** (leque de 5+ penas em cores vivas arbitrárias — vermelho/dourado/azul/roxo/laranja). Esse desenho, gerado uma vez pelo ChatGPT, foi identificado como o estereótipo de "war bonnet" das Grandes Planícies norte-americanas, sem lastro na cultura material Kaingang.
+
+### Cocar Kaingang (quando usado)
+Baseado em pesquisa real, não em geração livre de IA:
+- Penas de ave doméstica (galinha ou pato), **tingidas** — não penas exóticas multicoloridas naturais.
+- Paleta: **preto e vermelho**, as cores da dualidade ritual Kamé (preto/traço) e Kairu (vermelho/ponto).
+- Fontes: artigo da UNOCHAPECÓ sobre cultura material Kaingang (cocar usado por homens e mulheres em festas/comemorações, feito de penas tingidas com anilina); acervo do Museu Índia Vanuíre (peças catalogadas com penas de galinha/pato tingidas de vermelho e amarelo; chocalho com marcas Kamé/Kanhrú).
+- Estrutura exata (faixa simples vs. leque radial) **não está confirmada** — o que existe no código é a melhor construção possível a partir do que foi encontrado, não uma réplica verificada.
+- Contexto de uso real: festas, rituais, comemorações — **não** combates ou momentos de tensão. Vale considerar isso ao decidir onde ele aparece.
+
+### Ambientação
+- Céu: gradiente CSS no `.stage-wrap` (dia: azul; entardecer: tons mais quentes, com estrelas/lua no canvas).
+- Nuvens: função `drawClouds(time)`, elipses sobrepostas com leve deriva horizontal e bob vertical em seno.
+- Mata distante: bandas de araucárias em profundidades diferentes (fundo/meio/frente), cada banda com uma faixa atmosférica (`fillRect` semitransparente) atrás dela.
+- **Fortim vs. abarracamento:** são o mesmo lugar, não dois locais distintos — "fortim" nomeia a fortificação (paliçada, torre de vigia), "abarracamento" nomeia o acampamento de tendas/barracões dentro dela. Confirmado por fonte acadêmica (Souza & Lino, 2021, usa a expressão "abarracamento do fortim").
+- **Camadas para oclusão:** quando um elemento animado (ex.: o lobo-guará da cena 2) precisa passar atrás de outro elemento (árvores, construções), usar `Graphics` objects separados, adicionados à cena na ordem de profundidade desejada (criar primeiro o que fica atrás). Não dá para resolver isso com um só objeto de desenho.
+
+---
+
+## 2. Estrutura técnica dos arquivos
+
+**Isto mudou.** As cenas não são mais HTML autocontido com o código colado
+dentro de cada uma. Há uma fonte de verdade para cada coisa, e as versões
+autocontidas passaram a ser geradas.
+
+- `cenas/` é a versão de desenvolvimento: referencia `src/shared/` e
+  `src/i18n/` por `<link>` e `<script src>`. Scripts clássicos, não módulos
+  ES, para abrir tanto por `http://` quanto por `file://`. Sem build step.
+- `dist/` é a versão autocontida, para publicar uma cena isoladamente.
+  Gerada por `node tools/build-standalone.mjs`, que embute CSS, módulos e
+  tradução num arquivo só. **Nunca editar `dist/`**: editar a cena e os
+  módulos, e rodar o script de novo. `dist/` não entra no git.
+- Phaser via cdnjs, versão fixa
+  (`https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js`),
+  com fallback para `vendor/phaser.min.js` — que é o que permite jogar e
+  testar offline, ou com o CDN bloqueado.
+- Fontes via Google Fonts: **IM Fell English SC** (títulos/HUD) + **EB
+  Garamond** (corpo de texto), carregadas por `<link>`, nunca embutidas.
+- Renderer: `Phaser.CANVAS` (não WebGL/AUTO) — decisão do ChatGPT ao editar
+  as primeiras cenas, mantida por consistência de traço fino.
+- Tamanhos de fonte sincronizados entre todas as cenas (mesmos valores
+  `clamp()` para `.caption`, `.letter`, `.prompt`, `.choice-btn`, `.outcome`,
+  `.reveal`, `.lens-note`/`.lens-btn`). Sem itálico em nenhum bloco de texto.
+  **Isso agora é estrutural, não disciplina**: essas regras vivem em
+  `src/shared/ui.css`, num lugar só.
+
+### O que está compartilhado, e por quê
+
+`src/shared/art.js` — sprites de unidade, `drawAraucaria`, nuvens, paleta.
+`src/shared/ui.css` — todo o estilo comum: HUD, folha, blocos de texto.
+`src/shared/i18n.js` + `src/i18n/en.js` — tradução.
+`src/shared/state.js` — o estado que atravessa entre cenas.
+
+Isto existe porque a duplicação **de fato causou divergência silenciosa**,
+como este guia temia. Quando as cópias foram comparadas, havia 4 variantes
+reais de `drawUnits` em 5 cenas, e três perdas concretas contra o que este
+guia especifica:
+
+- o soldado das cenas 03/04/05 havia perdido os **botões de latão**, a
+  escarcela do tricórnio e o mosquete;
+- a araucária das cenas 03/04/05/06 havia perdido as **raízes discretas**;
+- as nuvens das cenas 04/05 haviam perdido a camada base e os realces.
+
+A união fiel a este guia foi restaurada em `art.js`. A variação que é
+legítima entre cenas virou **parâmetro**, não cópia: pose do soldado
+(mosquete ou braço baixo), cor do tronco (0x4a3626 ou 0x5a4126 conforme a
+cena), céu de dia ou de entardecer, ancoragem da figura no topo (cenas
+narrativas) ou no chão (batalha).
+
+### Ao receber arquivos editados pelo ChatGPT
+1. Extrair o zip, comparar (`diff`) contra a última versão publicada antes de mesclar qualquer coisa.
+2. Checar por referências locais quebradas (`./phaser.min.js`, `./css2`) — trocar por CDN.
+3. Checar por lixo de extensão de navegador colado no "salvar página" (`ezoic`, `adsbygoogle`) — remover.
+4. **Ler o diff procurando por conteúdo que viole a seção 1** (sprites de mulher, cocar genérico) antes de mesclar qualquer coisa de arte.
+5. Validar sintaxe JS (`node --check`) antes de publicar.
+6. Publicar de volta no mesmo `url` do artifact, não criar um novo.
+7. **Se a edição mexeu em arte compartilhada** (sprite, araucária, nuvem,
+   paleta), a mudança tem que voltar para `src/shared/art.js`, não para uma
+   cena. Uma correção aplicada só numa cena é exatamente como as
+   divergências acima começaram.
+
+### Ao editar CSS ou arte, verifique de verdade
+
+O que pegou os erros desta refatoração, e vale repetir:
+
+- `node --check` em cada bloco `<script>` e em cada módulo.
+- Abrir as seis cenas num navegador de verdade e conferir que não há erro de
+  JS no console. Uma regex ingênua de CSS cortou um `@media` no primeiro
+  `}` e jogou `.hud-bar` para dentro do bloco de mídia — o HUD de três cenas
+  quebrou sem nenhum erro aparecer.
+- Comparar **estilo computado** antes e depois (`getComputedStyle` em
+  `.hud-bar`, `.hud-chip`, `.caption`, `.letter`, `.prompt`, `.choice-btn`,
+  `.reveal`, `.stage-wrap`, `.sheet`, com as dimensões de caixa). Diff de
+  pixels sozinho engana: o canvas anima, então nuvens e figuras mudam entre
+  duas capturas mesmo sem regressão nenhuma.
+- Nenhuma string de tradução escrita via `textContent` pode conter marcação
+  HTML — a tag aparece literal na tela. Vale um teste que percorra as chaves
+  de texto simples procurando `<tag>` e `&entidade;`.
+
+---
+
+## 3. Sistema de HUD e mecânica de decisão
+
+- HUD com "chips": ícone + rótulo + **medidor** (barra de progresso, para variáveis numéricas) **ou** **valor categórico** (texto simples, para estados como "terreno tático" que não são uma escala 0–100). Os dois tipos convivem na mesma cena quando fazem sentido (ex.: Decisão 5).
+- Cores do medidor: verde (padrão) / âmbar (`warn`) / vermelho (`danger`), calculadas por limiar no JS a cada escolha.
+
+### Duas mecânicas de leitura, para dois tipos de decisão
+- **Alternador livre** (usado nas Decisões 4 e 5): dois botões, "Leitura colonial" / "Leitura Kaingang", trocáveis a qualquer momento, sem compromisso. Usado quando a cena mostra a mesma cena por dois ângulos sem que um jogador precise "escolher lado" — os dois pontos de vista coexistem.
+- **Escolha travada** (usada na Decisão 6): tela inicial de escolha de lado, sem alternador depois. Usada quando o próprio documento de design diz que aquela decisão determina de que lado o jogador luta. Nesta demonstração existe um link discreto para reiniciar e conferir o outro lado — isso é só uma facilidade da demo, não como o jogo completo se comportaria.
+
+### Padrão de conteúdo em cada decisão
+- **Caption:** contexto de cena, tom de legenda.
+- **Letter:** trecho da fonte primária, sempre **parafraseado** (nunca citação literal entre aspas, a menos que a fonte tenha sido verificada palavra por palavra) — decisão tomada depois que a frase "Vão agora doze pessoas..." foi identificada como citação sem verificação direta do texto de 1842.
+- **Prompt + choices:** decisão jogável, com tag explicando o trade-off mecânico de cada opção.
+- **Outcome:** o que acontece na ficção + `delta` (resumo do efeito mecânico).
+- **Reveal:** dividido em "o que os registros de fato dizem" (fato histórico fixo, com fonte citada) + "o que muda para você" (efeito mecânico, sempre deixando claro que o fato documentado não muda com a escolha do jogador — só o estado tático/narrativo que carrega para frente).
+
+### Personagem fictício
+**Katui** (antes "Jykre") — composto fictício Kaingang, criado porque não há nome de liderança documentado para essas cenas ("Pahi" nos relatos é título, não nome próprio). Isso é declarado no próprio texto do jogo, não escondido.
+
+---
+
+## 4. Fontes historiográficas usadas até agora
+
+- Francisco das Chagas Lima, *Memória sobre o Descobrimento e Colônia de Guarapuava* (1842, escrita ~1827) — relato de primeira mão, mas retrospectivo (quinze anos depois dos fatos); tratado sempre com essa ressalva.
+- Almir Antonio de Souza e Jaisson Teixeira Lino, "Índios, milicianos e colonos no sul do Brasil...", revista *História* (São Paulo), v.40, 2021 — confirma o sítio escolhido contra a vontade de Diogo Pinto, a origem do nome Atalaia, e o termo "abarracamento do fortim".
+- Fabio Pontarolo, *Terra, trabalho e resistência na fronteira agrária* (UNIOESTE, 2019).
+- Artigo da UNOCHAPECÓ sobre cultura material Kaingang (cocar, adornos, pintura corporal Kamé/Kairu).
+- Acervo do Museu Índia Vanuíre (peças catalogadas: arco em miniatura, chocalho ritual).
+
+**Regra geral:** o resultado histórico documentado (os grandes fatos de 1810–1819) nunca muda com a escolha do jogador — só a dinâmica mecânica do jogo (recursos, unidades, terreno, aliados) muda de verdade.
+
+---
+
+## 5. Bilinguismo (pt-BR / en)
+
+O **português é o idioma de origem**: é nele que o conteúdo histórico foi
+pesquisado e escrito, e é onde ele continua morando — no HTML das cenas e
+nos objetos de conteúdo do JS. `src/i18n/en.js` contém **só inglês**, como
+camada de sobreposição. Não existe uma segunda cópia do texto em português,
+e portanto não há como as duas divergirem.
+
+Uma chave sem tradução cai no português original em vez de virar texto
+vazio: o jogo nunca fica ilegível por falta de tradução.
+
+As **regras da seção 1 não mudam com o idioma**. Nenhuma figura feminina do
+episódio do abarracamento é desenhada em nenhum idioma; o cocar Kaingang
+segue a mesma base de pesquisa; e "Kaingang" nunca é traduzido nem
+pluralizado com `-s`, como as parcialidades (Camé, Votorão, Dorin, Xocrén) e
+os pares rituais Kamé/Kairu. As notas de tradução completas estão no
+cabeçalho de `src/i18n/en.js`.
+
+Termos sem equivalente ficam em português com glosa curta na primeira
+aparição: *fortim*, *abarracamento*, *roça*.
+
+## 6. Pendências conhecidas
+
+- Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
+  de design original tinha três papéis — Chagas Lima, Rocha Loures,
+  Jykre/Katui — só os dois primeiros foram usados nas cenas 3–6, e Loures
+  nunca virou uma leitura própria).
+- Estrutura exata do cocar Kaingang, além da paleta de cores — não
+  confirmada.
+- **Citações entre aspas ainda não resolvidas.** A regra da seção 3 manda
+  parafrasear citação que não tenha sido conferida palavra por palavra, e
+  quatro trechos entre aspas seguem no texto: "elevação de 40 palmos sobre
+  quatro esteios" e "Vieram os índios reconhecer as armas" (cena 02), "ao
+  sul de Atalaia, à distância de uma légua e meia" (cena 04) e
+  "semi-bárbaros" (cena 05). Se foram conferidas na fonte, vale registrar
+  isso aqui; se não, vale parafrasear. Na tradução, essas frases ficam no
+  original em português entre aspas, com a versão inglesa ao lado — que é a
+  prática correta de citação e não inventa uma versão inglesa como se fosse
+  a fonte.
+- Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
+  batalha ainda só consome terreno (Decisão 5) e lado (Decisão 6).
+  Suprimento, tensão, autoridade do capelão e confiança ainda não alteram a
+  mecânica do confronto.

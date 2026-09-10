@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Com Quem se Alinhar — Campos de Guarapuava, 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
+<script src="../src/shared/art.js"></script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<!-- Estilo compartilhado do projeto. Carregado antes do bloco local
+     abaixo, para que qualquer regra da cena continue vencendo. -->
+<link rel="stylesheet" href="../src/shared/ui.css">
+<style>
+  .hud-value {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.8rem, 1.8vw, 0.92rem);
+    color: var(--brass-light);
+    letter-spacing: 0.01em;
+  }
+
+  .side-banner {
+    margin: 12px clamp(14px, 3vw, 26px) 0;
+    padding: 8px 12px;
+    background: var(--wood-dark);
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.86rem, 1.9vw, 0.98rem);
+    text-align: center;
+    letter-spacing: 0.02em;
+  }
+
+  .choice-btn.side-btn { border-width: 2px; }
+
+  .again-btn {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 8px;
+    background: none;
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.98rem;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+
+  .reset-link {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 22px;
+    background: none;
+    border: none;
+    color: var(--cream-dim);
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: 0.86rem;
+    padding: 4px 2px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .reset-link:hover { color: var(--cream); }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
+  <div class="dateline">
+    <span class="place">Campos de Guarapuava</span>
+    <span class="date">agosto de 1810, véspera do confronto</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar hidden" id="hud-colonial">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🤝</span><span class="hud-label">Aliados de batalha</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-allies" style="width:20%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">⚖️</span><span class="hud-label">Dívida moral</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-debt" style="width:15%"></div></div>
+      </div>
+    </div>
+    <div class="hud-bar hidden" id="hud-kaingang">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🗡️</span><span class="hud-label">Lado da batalha</span></div>
+        <div class="hud-value" id="v-side">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🔥</span><span class="hud-label">Confiança entre parcialidades</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-unity" style="width:50%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-banner hidden" id="side-banner"></div>
+
+  <div id="side-select">
+    <div class="prompt">Cames, Votorões, Dorins e Xocrens não são um bloco. Chegou a hora de escolher de que lado você luta — esta decisão, ao contrário das anteriores, não se desfaz.</div>
+    <div class="choices">
+      <button class="choice-btn side-btn" data-side="colonial">
+        <span class="icon">🇵🇹</span>
+        <span>Lutar do lado da expedição colonial
+        <span class="tag">Você decide, pela Coroa, como tratar as rivalidades entre as parcialidades indígenas</span></span>
+      </button>
+      <button class="choice-btn side-btn" data-side="kaingang">
+        <span class="icon">🏹</span>
+        <span>Lutar do lado das parcialidades Kaingang
+        <span class="tag">Você decide, como Katui, com quem se aliar diante da chegada dos recém-chegados</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="caption hidden" id="caption-text"></div>
+
+  <div class="letter hidden" id="letter-text"></div>
+
+  <div id="prompt-block" class="hidden">
+    <div class="prompt" id="prompt-text"></div>
+    <div class="choices" id="choices-container"></div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal" id="reveal-text"></div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão (mesmo lado)</button>
+    <button class="reset-link" id="reset-link">Recomeçar do zero — escolher o outro lado</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  // ---------------------------------------------------------------------
+  // Ao contrário das Decisões 3, 4 e 5, esta não tem alternador de leitura
+  // livre. O documento de design marca esta como a decisão que define de
+  // que lado o jogador luta — por isso o lado é escolhido uma vez, no
+  // início, e as três opções seguintes pertencem só a esse lado. O botão
+  // de reiniciar existe para quem quiser conferir o outro lado nesta
+  // demonstração, mas não representa como o jogo completo vai se comportar
+  // — lá, a escolha trava de verdade para o resto do Ato III.
+  // ---------------------------------------------------------------------
+    // Camada de ingles por cima; o portugues fica aqui, como idioma de origem.
+  // Arrays de escolha sao fundidos por indice: a traducao traz so os textos,
+  // e id, icone e numeros continuam vindo daqui. Ver src/shared/i18n.js.
+  const SIDES = Guarapuava.i18n.localize('s05.lados', {
+    colonial: {
+      banner: 'Lado escolhido: expedição colonial — travado para o Ato III',
+      caption: 'No fortim, a notícia chega antes da poeira assentar: Cames, Votorões, Dorins e Xocrens não se movem como um só povo, e a rivalidade entre eles pode virar arma ou fardo.',
+      letter: 'Chagas Lima registrou as parcialidades como grupos distintos, às vezes rivais entre si — não um bloco único. Os Votorões, que ele via como mais próximos dos portugueses, viriam a se instalar dentro do próprio fortim pouco depois.',
+      prompt: 'Você decide pela expedição colonial. As parcialidades não são uma só. Como vocês lidam com essa divisão antes do confronto?',
+      hud: 'colonial',
+      choices: [
+        {
+          id: 'armar', icon: '⚔️', label: 'Armar uma parcialidade contra a outra',
+          tag: 'Ganha braços armados agora — e uma dívida que essa aliança cobra depois',
+          outcome: {
+            text: 'Vocês entregam armas e apoio a uma das parcialidades contra as rivais dela. Ganham reforço para o confronto que vem — e um compromisso que não desaparece quando a poeira baixar.',
+            delta: 'Aliados de batalha alto — Dívida moral alta',
+            allies: 78, debt: 72
+          }
+        },
+        {
+          id: 'neutralidade', icon: '🕊️', label: 'Declarar neutralidade entre eles',
+          tag: 'Não ganha braço armado nenhum — mas também não compra uma guerra que não é sua',
+          outcome: {
+            text: 'Vocês não tomam partido nas rivalidades entre as parcialidades. Chegam ao confronto sem reforço indígena — e sem dívida pendurada com ninguém.',
+            delta: 'Aliados de batalha baixo — Dívida moral baixa',
+            allies: 18, debt: 14
+          }
+        },
+        {
+          id: 'refugio', icon: '🏛️', label: 'Oferecer o fortim como refúgio',
+          tag: 'Atrai quem foge de outro grupo, sem entrar diretamente na disputa deles',
+          outcome: {
+            text: 'Vocês abrem o fortim a quem busca abrigo, sem tomar partido na disputa entre as parcialidades. Alguns se instalam ali — não como aliados de guerra, mas como vizinhos de dentro da paliçada.',
+            delta: 'Aliados de batalha médio — Dívida moral média',
+            allies: 46, debt: 34
+          }
+        }
+      ],
+      revealLabel: 'O que os registros de fato dizem',
+      revealText: 'Chagas Lima nomeou as parcialidades da região — Cames, Votorões, Dorins, Xocrens — como grupos distintos e por vezes rivais entre si. Os Votorões, que ele descreveu como "semi-bárbaros", vieram a se instalar dentro do Fortim Atalaia pouco depois de sua fundação — não por um pacto de guerra formalmente registrado, mas por uma proximidade que se consolidou com o tempo.<br><br>Fonte: Almir Antonio de Souza e Jaisson Teixeira Lino, <em>Índios, milicianos e colonos no sul do Brasil...</em>, revista <em>História</em> (São Paulo), v.40, 2021; Fabio Pontarolo, <em>Terra, trabalho e resistência na fronteira agrária</em> (UNIOESTE, 2019).',
+      changesLabel: 'O que muda para você',
+      changesText: 'Aliados de batalha e dívida moral seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta.'
+    },
+
+    kaingang: {
+      banner: 'Lado escolhido: parcialidades Kaingang — travado para o Ato III',
+      caption: 'Katui ouve o que já sabia: Cames, Votorões, Dorins e Xocrens não vão para a guerra como um só povo. A pergunta não é se vão lutar — é ao lado de quem.',
+      letter: 'As rivalidades entre as parcialidades são mais antigas que a chegada dos recém-chegados. A guerra que vem não cria essa divisão — só decide o que cada grupo faz com ela.',
+      prompt: 'Você é Katui. Cames, Votorões, Dorins e Xocrens não são um bloco. Esta escolha decide de que lado você luta.',
+      hud: 'kaingang',
+      choices: [
+        {
+          id: 'aliar', icon: '🤝', label: 'Aliar-se aos brancos contra um rival',
+          tag: 'Ganha proteção agora — e escolhe lutar ao lado de quem chegou por último',
+          outcome: {
+            text: 'Vocês se aliam à expedição contra uma parcialidade rival. Ganham armas e proteção diante do inimigo de sempre — e entram na guerra dos recém-chegados como parte dela, não como espectadores.',
+            delta: 'Lado da batalha: ao lado da expedição — Confiança entre parcialidades baixa',
+            side: 'Ao lado da expedição', unity: 32
+          }
+        },
+        {
+          id: 'aliancakaingang', icon: '🔥', label: 'Buscar aliança entre as próprias parcialidades',
+          tag: 'Mais difícil de construir — mas não depende de quem acabou de chegar',
+          outcome: {
+            text: 'Vocês tentam unir Cames, Votorões, Dorins e Xocrens contra o que ameaça todos, não só um. É mais difícil de sustentar — rivalidades antigas não somem por decreto — mas não amarra o grupo à guerra de outro povo.',
+            delta: 'Lado da batalha: aliança Kaingang — Confiança entre parcialidades alta',
+            side: 'Aliança Kaingang', unity: 70
+          }
+        },
+        {
+          id: 'retirada', icon: '🚶', label: 'Retirar-se para o oeste',
+          tag: 'Evita a guerra por perto — mas abre mão do território em disputa',
+          outcome: {
+            text: 'Vocês recuam, deixando o confronto para os outros. Ninguém do seu grupo entra na guerra que vem — mas o território que fica para trás não volta com a retirada.',
+            delta: 'Lado da batalha: fora do confronto — Confiança entre parcialidades média',
+            side: 'Fora do confronto (retirada)', unity: 50
+          }
+        }
+      ],
+      revealLabel: 'O que os registros não contam',
+      revealText: 'Os registros de Chagas Lima nomeiam as parcialidades e descrevem o resultado observável — os Votorões próximos do fortim, outros grupos mais distantes. Não descrevem a deliberação interna entre Cames, Votorões, Dorins e Xocrens, nem como cada um decidiu o que fazer diante da expedição. Essa parte é reconstrução, apoiada na lógica da situação, não relato direto.<br><br>Fonte: mesma referência do lado colonial (Souza &amp; Lino, 2021; Pontarolo, 2019).',
+      changesLabel: 'O que muda para você',
+      changesText: 'Lado da batalha e confiança entre parcialidades seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta.'
+    }
+  });
+
+  let currentSide = null;
+
+  // ---------------------------------------------------------------------
+  // Cenário Phaser: o mesmo mirante entre Linhares e o monte da Atalaia,
+  // agora com mais gente reunida — um momento de decisão coletiva, não
+  // de um só personagem observando de longe.
+  // ---------------------------------------------------------------------
+  class MiranteScene extends Phaser.Scene {
+    constructor(){ super('mirante'); }
+
+    create(){
+      this.cloudGraphics = this.add.graphics();
+      this.clouds = [
+        { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
+        { x: 340, y: 30, scale: 0.82, alpha: 0.82, speed: 0.22 },
+        { x: 520, y: 68, scale: 1.28, alpha: 0.86, speed: 0.18 },
+        { x: 700, y: 40, scale: 0.95, alpha: 0.80, speed: 0.24 },
+        { x: 830, y: 90, scale: 1.02, alpha: 0.82, speed: 0.16 }
+      ];
+      this.bgGraphics = this.add.graphics();
+      this.drawBackdrop(this.bgGraphics);
+      this.graphics = this.add.graphics();
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      // delega para src/shared/art.js — ver o cabecalho daquele arquivo
+      Guarapuava.art.drawAraucaria(g, x, h, color, alpha, variant, baseY);
+    }
+
+    drawBackdrop(g){
+      const backTrees = [[-20, 40], [50, 46], [130, 38], [220, 48], [300, 42],
+        [400, 50], [480, 40], [560, 46], [640, 41], [730, 48], [810, 42], [900, 44]];
+      backTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x4c5a44, 0.5, i, 176));
+      g.fillStyle(0x3c4a3a, 0.5);
+      g.fillRect(0, 182, W, 8);
+
+      const hillCx = 700, hillFloor = 210;
+      const ridge = [
+        { x: -180, y: 0 }, { x: -150, y: 8 }, { x: -110, y: 28 }, { x: -70, y: 56 },
+        { x: -30, y: 88 }, { x: 0, y: 104 }, { x: 30, y: 100 }, { x: 65, y: 78 },
+        { x: 100, y: 48 }, { x: 135, y: 20 }, { x: 165, y: 4 }, { x: 190, y: 0 }
+      ];
+      const smoothstep = (t) => t * t * (3 - 2 * t);
+      const hillHeightAt = (dx) => {
+        if (dx < ridge[0].x || dx > ridge[ridge.length - 1].x) return 0;
+        for (let i = 0; i < ridge.length - 1; i++){
+          const a = ridge[i], b = ridge[i + 1];
+          if (dx >= a.x && dx <= b.x){
+            const t = smoothstep((dx - a.x) / (b.x - a.x));
+            return a.y + (b.y - a.y) * t;
+          }
+        }
+        return 0;
+      };
+      g.fillStyle(0x5a6b48, 0.92);
+      g.beginPath();
+      g.moveTo(hillCx + ridge[0].x, hillFloor);
+      for (let dx = ridge[0].x; dx <= ridge[ridge.length - 1].x; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx));
+      }
+      g.lineTo(hillCx + ridge[ridge.length - 1].x, hillFloor);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x76835c, 0.7);
+      g.beginPath();
+      g.moveTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 4);
+      for (let dx = -22; dx <= 22; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx) + 4);
+      }
+      g.lineTo(22 + hillCx, hillFloor - hillHeightAt(22) + 14);
+      g.lineTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 14);
+      g.closePath(); g.fillPath();
+
+      g.fillStyle(0x8a9a5a, 1);
+      g.fillRect(0, 214, W, H - 214);
+      g.fillStyle(0x7c8c4e, 0.35);
+      for (let x = 0; x < W; x += 40){ g.fillRect(x, 214, 20, H - 214); }
+
+      const riverPts = [];
+      for (let t = 0; t <= 1; t += 0.04){
+        const x = 40 + t * 560;
+        const y = 260 + Math.sin(t * 6.2) * 14 + t * 90;
+        riverPts.push({ x, y });
+      }
+      g.lineStyle(14, 0x6f96b0, 0.55);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y));
+      g.strokePath();
+      g.lineStyle(6, 0x8fb9c5, 0.5);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y - 2);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y - 2));
+      g.strokePath();
+
+      g.lineStyle(5, 0x8a744a, 0.55);
+      g.beginPath();
+      g.moveTo(120, 300);
+      g.lineTo(340, 280);
+      g.lineTo(560, 260);
+      g.lineTo(hillCx - 60, hillFloor - 6);
+      g.strokePath();
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+      Guarapuava.art.drawClouds(g, this.clouds, time, W);
+    }
+
+    drawUnits(g, baseX, baseY, count, kind, time, scale = 1){
+      Guarapuava.art.drawFigureRow(g, baseX, baseY, count, kind, time, scale,
+        { pose: 'rest' });
+    }
+
+    update(time){
+      this.drawClouds(time);
+      const g = this.graphics;
+      g.clear();
+
+      if (currentSide === 'colonial'){
+        // padre, Rocha Loures e escolta reunidos — decisão coletiva sobre as parcialidades
+        this.drawUnits(g, 250, 300, 1, 'padre', time, 1.0);
+        this.drawUnits(g, 306, 306, 2, 'soldado', time, 1.0);
+        this.drawUnits(g, 560, 292, 3, 'kaingang', time, 0.7);
+      } else if (currentSide === 'kaingang'){
+        // Katui reunindo as parcialidades — mais gente do que nas cenas anteriores
+        this.drawUnits(g, 400, 296, 1, 'kaingang-arqueiro', time, 0.95);
+        this.drawUnits(g, 470, 300, 3, 'kaingang', time, 0.85);
+        this.drawUnits(g, 300, 304, 3, 'kaingang', time, 0.78);
+      } else {
+        // antes de escolher o lado — o mirante vazio, à espera da decisão
+        this.drawUnits(g, 430, 300, 1, 'kaingang-arqueiro', time, 0.6);
+      }
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W, height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: MiranteScene
+  });
+
+  // ---------------------------------------------------------------------
+  // UI: escolha de lado (travada), decisão de alinhamento, e resultado
+  // ---------------------------------------------------------------------
+  const sideSelect = document.getElementById('side-select');
+  const sideBanner = document.getElementById('side-banner');
+  const captionText = document.getElementById('caption-text');
+  const letterText = document.getElementById('letter-text');
+  const promptText = document.getElementById('prompt-text');
+  const choicesContainer = document.getElementById('choices-container');
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const revealText = document.getElementById('reveal-text');
+  const hudColonial = document.getElementById('hud-colonial');
+  const hudKaingang = document.getElementById('hud-kaingang');
+  const mAllies = document.getElementById('m-allies');
+  const mDebt = document.getElementById('m-debt');
+  const vSide = document.getElementById('v-side');
+  const mUnity = document.getElementById('m-unity');
+  const againBtn = document.getElementById('again-btn');
+  const resetLink = document.getElementById('reset-link');
+
+  function renderChoices(side){
+    choicesContainer.innerHTML = '';
+    side.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="icon">' + choice.icon + '</span><span>' + choice.label +
+        '<span class="tag">' + choice.tag + '</span></span>';
+      btn.addEventListener('click', () => applyChoice(side, choice));
+      choicesContainer.appendChild(btn);
+    });
+  }
+
+  function applyChoice(side, choice){
+    const o = choice.outcome;
+    outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+    revealText.innerHTML =
+      '<span class="label">' + side.revealLabel + '</span>' + side.revealText +
+      '<br><br><span class="label" style="margin-top:10px">' + side.changesLabel + '</span>' + side.changesText;
+
+    if (side.hud === 'colonial'){
+      mAllies.style.width = o.allies + '%';
+      mAllies.className = 'hud-fill ' + (o.allies > 60 ? 'danger' : o.allies > 35 ? 'warn' : '');
+      mDebt.style.width = o.debt + '%';
+      mDebt.className = 'hud-fill ' + (o.debt > 60 ? 'danger' : o.debt > 35 ? 'warn' : '');
+    } else {
+      vSide.textContent = o.side;
+      mUnity.style.width = o.unity + '%';
+      mUnity.className = 'hud-fill ' + (o.unity < 35 ? 'danger' : o.unity < 60 ? 'warn' : '');
+    }
+
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.remove('hidden');
+    // Decisao 6 define o LADO com que o jogador luta na batalha. E uma
+    // escolha travada: diferente das Decisoes 4 e 5, nao se desfaz trocando
+    // de leitura — so recomecando do zero, que e o que resetAll faz.
+    Guarapuava.state.registrarEscolha('05', choice.id, {
+      lado: side.hud,
+      aliados: choice.outcome.allies,
+      dividaMoral: choice.outcome.debt,
+      ladoBatalha: choice.outcome.side || null,
+      confiancaParcialidades: choice.outcome.unity
+    });
+  }
+
+  function chooseSide(sideKey){
+    currentSide = sideKey;
+    const side = SIDES[sideKey];
+
+    sideSelect.classList.add('hidden');
+    sideBanner.textContent = side.banner;
+    sideBanner.classList.remove('hidden');
+    hudColonial.classList.toggle('hidden', sideKey !== 'colonial');
+    hudKaingang.classList.toggle('hidden', sideKey !== 'kaingang');
+
+    captionText.textContent = side.caption;
+    captionText.classList.remove('hidden');
+    letterText.textContent = side.letter;
+    letterText.classList.remove('hidden');
+    promptText.textContent = side.prompt;
+    renderChoices(side);
+
+    promptBlock.classList.remove('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  function resetAll(){
+    currentSide = null;
+    // apaga o registro desta cena: o indice e a batalha nao devem seguir
+    // mostrando um lado que o jogador acabou de abandonar
+    Guarapuava.state.esquecerCena('05');
+    sideSelect.classList.remove('hidden');
+    sideBanner.classList.add('hidden');
+    hudColonial.classList.add('hidden');
+    hudKaingang.classList.add('hidden');
+    captionText.classList.add('hidden');
+    letterText.classList.add('hidden');
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  document.querySelectorAll('.side-btn').forEach(btn => {
+    btn.addEventListener('click', () => chooseSide(btn.getAttribute('data-side')));
+  });
+  againBtn.addEventListener('click', () => chooseSide(currentSide));
+  resetLink.addEventListener('click', resetAll);
+
+  Guarapuava.i18n.init({
+    'title': 's05.tituloAba',
+    '.dateline .place': 's05.lugar',
+    '.dateline .date': 's05.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '#hud-colonial .hud-chip:nth-of-type(1) .hud-label': 's05.hud.aliados',
+    '#hud-colonial .hud-chip:nth-of-type(2) .hud-label': 's05.hud.divida',
+    '#hud-kaingang .hud-chip:nth-of-type(1) .hud-label': 's05.hud.ladoBatalha',
+    '#hud-kaingang .hud-chip:nth-of-type(2) .hud-label': 's05.hud.confianca',
+    '#side-select .prompt': 's05.promptEscolhaLado',
+    '[data-side="colonial"] > span:not(.icon)': 's05.botaoColonial#html',
+    '[data-side="kaingang"] > span:not(.icon)': 's05.botaoKaingang#html',
+    '#again-btn': 's05.tentarOutraMesmoLado',
+    '#reset-link': 's05.recomecarOutroLado'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+})();
+</script>
+</body>
+</html>

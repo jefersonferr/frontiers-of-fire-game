@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Primeiro Encontro — Fortim Atalaia, 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
+<script src="../src/shared/art.js"></script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<!-- Estilo compartilhado do projeto. Carregado antes do bloco local
+     abaixo, para que qualquer regra da cena continue vencendo. -->
+<link rel="stylesheet" href="../src/shared/ui.css">
+
+</head>
+<body>
+
+<div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
+  <div class="dateline">
+    <span class="place">Fortim Atalaia, Campos de Guarapuava</span>
+    <span class="date">dias depois de 17 de junho de 1810</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🤝</span><span class="hud-label">Confiança</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-trust" style="width:50%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">👁️</span><span class="hud-label">Informação revelada</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-intel" style="width:35%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">O fortim foi erguido há pouco tempo — descrito na época como uma "elevação de 40 palmos sobre quatro esteios" — e a madeira ainda está nova. Ao longe, a mata de onde o grupo Kaingang veio.</div>
+
+  <div class="letter">
+    "Vieram os índios reconhecer as armas": assim o padre Chagas Lima descreveu, anos depois, a primeira visita dos Camés ao abarracamento, poucos dias após a chegada do destacamento aos campos.
+  </div>
+
+  <div id="prompt-block">
+    <div class="prompt">
+      Você é o padre Chagas Lima, capelão do destacamento. Um grupo de Kaingang se aproximou do fortim e observa, em silêncio, os mosquetes apoiados contra a paliçada. Ninguém armou nada ainda. Como você recebe essa visita?
+    </div>
+    <div class="choices">
+      <button class="choice-btn" data-choice="exibir">
+        <span class="icon">⚔️</span>
+        <span>Deixar as armas bem à vista, deliberadamente
+        <span class="tag">Eles saem sabendo exatamente o que enfrentariam — e podem não voltar por bem</span></span>
+      </button>
+      <button class="choice-btn" data-choice="esconder">
+        <span class="icon">📦</span>
+        <span>Recolher os mosquetes antes que se aproximem mais
+        <span class="tag">Eles não veem o que vocês têm — mas também podem ler isso como estarem escondendo algo</span></span>
+      </button>
+      <button class="choice-btn" data-choice="desarmado">
+        <span class="icon">🕊️</span>
+        <span>Ir ao encontro deles sem nada nas mãos
+        <span class="tag">O gesto mais aberto possível — e ninguém sabe ainda se vão lê-lo como respeito ou como fraqueza</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal">
+      <span class="label">O que o padre escreveu, quinze anos depois</span>
+      Chagas Lima registrou que, poucos dias após a instalação do fortim, indígenas vieram até o abarracamento e reconheceram as armas dos portugueses. Não descreveu o tom do encontro com mais detalhe do que isso.
+      <br><br>
+      Fonte: Francisco das Chagas Lima, <em>Memória sobre o Descobrimento e Colônia de Guarapuava</em> (1842), escrita por volta de 1827 — quinze anos depois dos fatos que descreve.
+      <br><br>
+      <span class="label" style="margin-top:10px">Isto não é a carta da Esperança</span>
+      Aquela era um ofício de época, escrito no calor da hora. Este é lembrança tardia, do único homem que decidiu o que valia a pena contar. A cena existiu; o que ela significou para quem visitava, só temos pela palavra de quem foi visitado.
+      <br><br>
+      <span class="label" style="margin-top:10px">O que muda para você</span>
+      Confiança e informação revelada não desaparecem aqui — elas são o que este destacamento carrega para dentro da cena das mulheres no abarracamento, e para o confronto de agosto.
+    </div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  class FortimScene extends Phaser.Scene {
+    constructor(){ super('fortim'); }
+
+    create(){
+      this.cloudGraphics = this.add.graphics();
+      this.clouds = [
+        { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
+        { x: 340, y: 30, scale: 0.82, alpha: 0.82, speed: 0.22 },
+        { x: 520, y: 68, scale: 1.28, alpha: 0.86, speed: 0.18 },
+        { x: 700, y: 40, scale: 0.95, alpha: 0.80, speed: 0.24 },
+        { x: 830, y: 90, scale: 1.02, alpha: 0.82, speed: 0.16 },
+        { x: 230, y: 105, scale: 0.74, alpha: 0.70, speed: 0.14 },
+        { x: 610, y: 110, scale: 0.62, alpha: 0.64, speed: 0.12 }
+      ];
+      this.bgGraphics = this.add.graphics();
+      this.wolfGraphics = this.add.graphics();
+      this.fgGraphics = this.add.graphics();
+      this.drawBackdrop(this.bgGraphics);
+      this.drawForeground(this.fgGraphics);
+      this.graphics = this.add.graphics();
+
+      const labelStyle = {
+        fontFamily: 'Georgia, serif', fontSize: '15px', color: '#f1e6c8',
+        stroke: '#201509', strokeThickness: 4, fontStyle: 'bold'
+      };
+      this.add.text(300, 350, '×5', labelStyle).setOrigin(0.5);
+      this.add.text(652, 372, '×3', labelStyle).setOrigin(0.5);
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      // delega para src/shared/art.js — ver o cabecalho daquele arquivo
+      Guarapuava.art.drawAraucaria(g, x, h, color, alpha, variant, baseY, { wood: 0x5a4126 });
+    }
+
+    drawBackdrop(g){
+      // mata distante — árvores mais afastadas (fundo e meio) e o solo,
+      // tudo isso fica atrás do lobo-guará (ver drawForeground para as araucárias da frente).
+
+      // faixa atmosférica de fundo
+      g.fillStyle(0x8fa0a0, 0.22);
+      g.fillRect(0, 170, W, 12);
+
+      const backTrees = [
+        [-28, 43], [20, 49], [67, 41], [116, 53], [182, 45], [240, 39],
+        [309, 51], [362, 44], [418, 56], [490, 40], [551, 48], [618, 42],
+        [684, 54], [744, 39], [801, 46], [872, 43], [930, 50]
+      ];
+      backTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x58725a, 0.45, i, 186));
+
+      // faixa intermediária — dá profundidade entre a mata do fundo e a linha da frente
+      g.fillStyle(0x627652, 0.35);
+      g.fillRect(0, 183, W, 7);
+      const midTrees = [
+        [-18, 47], [38, 58], [92, 50], [146, 61], [208, 54], [256, 45],
+        [321, 57], [382, 48], [437, 60], [516, 46], [570, 55], [642, 49],
+        [701, 63], [765, 44], [824, 56], [885, 50], [944, 59]
+      ];
+      midTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x49633d, 0.68, i + 10, 194));
+
+      // faixa que antecede a linha da frente — a linha da frente em si (mais escura,
+      // mais próxima) foi movida para drawForeground, para ficar na frente do lobo.
+      g.fillStyle(0x4f5d38, 0.55);
+      g.fillRect(0, 191, W, 9);
+
+      // barra do horizonte sob a mata
+      g.fillStyle(0x4a3c1e, 0.70);
+      g.fillRect(0, 198, W, 10);
+
+      // campo aberto — pasto, não roça
+      g.fillStyle(0x8a9a5a, 1);
+      g.fillRect(0, 205, W, H - 205);
+      g.fillStyle(0x7c8c4e, 0.4);
+      for (let x = 0; x < W; x += 40){
+        g.fillRect(x, 205, 20, H - 205);
+      }
+    }
+
+    drawForeground(g){
+      // linha da frente da mata — mais escura, mais próxima do observador, na frente do lobo.
+      const frontTrees = [
+        [-14, 28], [28, 37], [72, 31], [119, 40], [171, 29], [214, 35],
+        [274, 33], [318, 42], [363, 30], [408, 38], [457, 29], [509, 36],
+        [564, 31], [612, 41], [657, 30], [702, 39], [748, 28], [796, 36],
+        [846, 32], [889, 40], [936, 29]
+      ];
+      frontTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x36552f, 0.92, i + 20, 200));
+
+      // ===== o complexo do Fortim Atalaia =====
+      const fenceTop = 328, fenceBase = 432, gateL = 410, gateR = 530;
+      const fortFrontL = 36, fortFrontR = 872;
+      const fortRearL = 178, fortRearR = 760, rearFenceTop = 246, rearFenceBase = 292;
+
+      const drawPalisadeSegment = (baseAx, baseAy, baseBx, baseBy, topAx, topAy, topBx, topBy, spacing, stakeW, color, crossColor, alpha = 1) => {
+        const run = Math.hypot(baseBx - baseAx, baseBy - baseAy);
+        const count = Math.max(2, Math.floor(run / spacing));
+        g.lineStyle(stakeW, color, alpha);
+        g.fillStyle(color, alpha);
+        for (let i = 0; i <= count; i++) {
+          const t = i / count;
+          const bx = baseAx + (baseBx - baseAx) * t;
+          const by = baseAy + (baseBy - baseAy) * t;
+          const tx = topAx + (topBx - topAx) * t;
+          const ty = topAy + (topBy - topAy) * t;
+          const tip = i % 2 === 0 ? 4 : 0;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(tx, ty - tip); g.strokePath();
+          g.fillTriangle(tx - 3.1, ty - tip, tx + 3.1, ty - tip, tx, ty - tip - 6);
+        }
+
+        // travessas coerentes em todos os segmentos, na mesma proporção da cerca frontal
+        const railFractions = [0.18, 0.56];
+        g.lineStyle(Math.max(2, stakeW * 0.74), crossColor, alpha * 0.84);
+        railFractions.forEach(fr => {
+          const ax = topAx + (baseAx - topAx) * fr;
+          const ay = topAy + (baseAy - topAy) * fr;
+          const bx = topBx + (baseBx - topBx) * fr;
+          const by = topBy + (baseBy - topBy) * fr;
+          g.beginPath();
+          g.moveTo(ax + (bx - ax) * 0.02, ay + (by - ay) * 0.02);
+          g.lineTo(bx - (bx - ax) * 0.02, by - (by - ay) * 0.02);
+          g.strokePath();
+        });
+      };
+
+      const drawWalkwayQuad = (oaX, oaY, obX, obY, iaX, iaY, ibX, ibY, postCount = 7, alpha = 1) => {
+        // passarela interna ligeiramente mais baixa, colada à cerca,
+        // com piso em ripas e guarda-corpo interno. As mãos francesas prendem a passarela à paliçada.
+        g.fillStyle(0x775636, alpha);
+        g.beginPath();
+        g.moveTo(oaX, oaY);
+        g.lineTo(obX, obY);
+        g.lineTo(ibX, ibY);
+        g.lineTo(iaX, iaY);
+        g.closePath();
+        g.fillPath();
+
+        // borda e sombra curta do piso
+        g.lineStyle(1.6, 0x5e4227, alpha * 0.95);
+        g.beginPath();
+        g.moveTo(oaX, oaY); g.lineTo(obX, obY); g.lineTo(ibX, ibY); g.lineTo(iaX, iaY); g.closePath();
+        g.strokePath();
+        g.fillStyle(0x4f3620, alpha * 0.32);
+        g.beginPath();
+        g.moveTo(oaX, oaY + 2); g.lineTo(obX, obY + 2); g.lineTo(ibX, ibY + 4); g.lineTo(iaX, iaY + 4); g.closePath();
+        g.fillPath();
+
+        // ripas do piso em madeira
+        g.lineStyle(1.0, 0x5b4026, alpha * 0.68);
+        for (let i = 1; i < postCount * 2; i++) {
+          const t = i / (postCount * 2);
+          const ax = oaX + (iaX - oaX) * t;
+          const ay = oaY + (iaY - oaY) * t;
+          const bx = obX + (ibX - obX) * t;
+          const by = obY + (ibY - obY) * t;
+          g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.strokePath();
+        }
+
+        // mãos francesas presas na cerca, sustentando a borda interna da passarela
+        for (let i = 0; i <= postCount; i++) {
+          const t = i / postCount;
+          const ox = oaX + (obX - oaX) * t;
+          const oy = oaY + (obY - oaY) * t;
+          const ix = iaX + (ibX - iaX) * t;
+          const iy = iaY + (ibY - iaY) * t;
+          const midx = ox + (ix - ox) * 0.36;
+          const midy = oy + (iy - oy) * 0.36 + 2;
+          g.lineStyle(1.9, 0x6a4b2c, alpha * 0.86);
+          g.beginPath(); g.moveTo(midx, midy); g.lineTo(ix - 1.0, iy + 7.5); g.strokePath();
+          g.beginPath(); g.moveTo(midx, midy); g.lineTo(ix + 4.0, iy + 0.6); g.strokePath();
+          g.lineStyle(1.2, 0x533820, alpha * 0.70);
+          g.beginPath(); g.moveTo(ix - 0.3, iy + 7.0); g.lineTo(ix + 3.7, iy + 0.9); g.strokePath();
+        }
+
+        // guarda-corpo interno em madeira, com montantes e duas travessas
+        for (let i = 0; i <= postCount; i++) {
+          const t = i / postCount;
+          const ix = iaX + (ibX - iaX) * t;
+          const iy = iaY + (ibY - iaY) * t;
+          g.lineStyle(2.0, 0x6a4b2c, alpha * 0.95);
+          g.beginPath(); g.moveTo(ix, iy); g.lineTo(ix, iy - 13); g.strokePath();
+        }
+        g.lineStyle(2.1, 0x6f5130, alpha * 0.95);
+        g.beginPath(); g.moveTo(iaX, iaY - 13); g.lineTo(ibX, ibY - 13); g.strokePath();
+        g.beginPath(); g.moveTo(iaX, iaY - 6.5); g.lineTo(ibX, ibY - 6.5); g.strokePath();
+
+        // diagonais em madeira no lado interno
+        for (let i = 0; i < postCount; i++) {
+          const t0 = i / postCount;
+          const t1 = (i + 1) / postCount;
+          const x0 = iaX + (ibX - iaX) * t0;
+          const y0 = iaY + (ibY - iaY) * t0;
+          const x1 = iaX + (ibX - iaX) * t1;
+          const y1 = iaY + (ibY - iaY) * t1;
+          g.lineStyle(1.25, 0x7a5a38, alpha * 0.7);
+          g.beginPath();
+          g.moveTo(x0, y0 - 6.5);
+          g.lineTo((x0 + x1) / 2, (y0 + y1) / 2 - 13);
+          g.lineTo(x1, y1 - 6.5);
+          g.strokePath();
+        }
+      };
+
+      // cercado do forte em perspectiva, fechando o quadrado ao redor das construções
+      // cerca dos fundos com frestas menores; laterais e fundo com o mesmo padrão de travessas.
+      drawPalisadeSegment(fortRearL, rearFenceBase, fortRearR, rearFenceBase, fortRearL, rearFenceTop, fortRearR, rearFenceTop, 8, 4.4, 0x5f472c, 0x45311c, 0.82);
+      drawPalisadeSegment(fortFrontL, fenceBase, fortRearL, rearFenceBase, fortFrontL, fenceTop, fortRearL, rearFenceTop, 9, 4.9, 0x654a2e, 0x46321d, 0.86);
+      drawPalisadeSegment(fortFrontR, fenceBase, fortRearR, rearFenceBase, fortFrontR, fenceTop, fortRearR, rearFenceTop, 9, 4.9, 0x654a2e, 0x46321d, 0.86);
+
+      // postes de canto e traves principais, para deixar a paliçada mais próxima da referência
+      g.fillStyle(0x52371f, 0.95);
+      [
+        [fortFrontL, fenceTop, fenceBase], [fortFrontR, fenceTop, fenceBase],
+        [fortRearL, rearFenceTop, rearFenceBase], [fortRearR, rearFenceTop, rearFenceBase]
+      ].forEach(([px, py0, py1]) => {
+        g.fillRect(px - 4, py0 - 6, 8, py1 - py0 + 10);
+      });
+      g.lineStyle(2.3, 0x3b2817, 0.42);
+      g.beginPath(); g.moveTo(fortFrontL, fenceTop + 14); g.lineTo(fortRearL, rearFenceTop + 11); g.strokePath();
+      g.beginPath(); g.moveTo(fortFrontR, fenceTop + 14); g.lineTo(fortRearR, rearFenceTop + 11); g.strokePath();
+      g.beginPath(); g.moveTo(fortRearL, rearFenceTop + 13); g.lineTo(fortRearR, rearFenceTop + 13); g.strokePath();
+
+      // passarelas internas ao longo das quatro laterais do fortim,
+      // um pouco mais baixas e sustentadas por mãos francesas presas na cerca.
+      drawWalkwayQuad(fortRearL + 6, rearFenceTop + 10, fortRearR - 6, rearFenceTop + 10,
+                      fortRearL + 20, rearFenceTop + 21, fortRearR - 20, rearFenceTop + 21,
+                      10, 0.94);
+      drawWalkwayQuad(fortFrontL + 14, fenceTop + 11, gateL - 10, fenceTop + 11,
+                      fortFrontL + 34, fenceTop + 25, gateL - 26, fenceTop + 25,
+                      6, 0.92);
+      drawWalkwayQuad(gateR + 10, fenceTop + 11, fortFrontR - 14, fenceTop + 11,
+                      gateR + 26, fenceTop + 25, fortFrontR - 34, fenceTop + 25,
+                      6, 0.92);
+      drawWalkwayQuad(fortFrontL + 8, fenceTop + 12, fortRearL + 6, rearFenceTop + 11,
+                      fortFrontL + 26, fenceTop + 26, fortRearL + 19, rearFenceTop + 22,
+                      7, 0.93);
+      drawWalkwayQuad(fortRearR - 6, rearFenceTop + 11, fortFrontR - 8, fenceTop + 12,
+                      fortRearR - 19, rearFenceTop + 22, fortFrontR - 26, fenceTop + 26,
+                      7, 0.93);
+
+      // torre de vigia — mais detalhada, com estrutura, escoras, patamar e sentinela melhor definidos
+      const towerX = 112, groundY = fenceBase, postH = 128, platW = 68;
+      const towerTopY = groundY - postH;
+
+      // esteios principais
+      g.lineStyle(5.2, 0x3a2a16, 1);
+      [-26, -9, 9, 26].forEach(dx => {
+        g.beginPath();
+        g.moveTo(towerX + dx, groundY);
+        g.lineTo(towerX + dx * 0.65, towerTopY);
+        g.strokePath();
+      });
+
+      // escoras diagonais e travessas
+      g.lineStyle(2.1, 0x2c2010, 0.78);
+      [[-23, -5], [5, 23]].forEach(([a, b]) => {
+        g.beginPath(); g.moveTo(towerX + a, groundY - 12); g.lineTo(towerX + b, towerTopY + 28); g.strokePath();
+        g.beginPath(); g.moveTo(towerX + b, groundY - 12); g.lineTo(towerX + a, towerTopY + 34); g.strokePath();
+      });
+      [towerTopY + 33, towerTopY + 62, towerTopY + 92].forEach(ty => {
+        g.beginPath(); g.moveTo(towerX - 19, ty); g.lineTo(towerX + 19, ty - 4); g.strokePath();
+      });
+
+      // escada frontal simples
+      g.lineStyle(2.2, 0x4b3219, 0.90);
+      g.beginPath(); g.moveTo(towerX - 15, groundY); g.lineTo(towerX - 8.5, towerTopY + 10); g.strokePath();
+      g.beginPath(); g.moveTo(towerX - 6, groundY); g.lineTo(towerX - 0.5, towerTopY + 10); g.strokePath();
+      g.lineStyle(1.3, 0x5a4126, 0.9);
+      [groundY - 16, groundY - 34, groundY - 52, groundY - 70, groundY - 88, groundY - 106].forEach(ry => {
+        const k = (groundY - ry) / postH;
+        const left = (towerX - 15) + 6.5 * k;
+        const right = (towerX - 6) + 5.5 * k;
+        g.beginPath(); g.moveTo(left, ry); g.lineTo(right, ry - 0.7); g.strokePath();
+      });
+
+      // patamar com tábuas
+      g.fillStyle(0x4d341c, 1);
+      g.fillRect(towerX - platW / 2, towerTopY - 8, platW, 12);
+      g.lineStyle(1.1, 0x6e4a28, 0.65);
+      for (let px = -platW / 2 + 6; px < platW / 2; px += 8){
+        g.beginPath(); g.moveTo(towerX + px, towerTopY - 7); g.lineTo(towerX + px, towerTopY + 3); g.strokePath();
+      }
+
+      // guarda-corpo
+      g.fillStyle(0x241a0e, 0.94);
+      for (let i = -3; i <= 3; i++){
+        g.fillRect(towerX + i * 9 - 1.4, towerTopY - 24, 2.8, 16);
+      }
+      g.fillRect(towerX - 31, towerTopY - 10, 62, 3.2);
+      g.fillRect(towerX - 31, towerTopY - 24, 62, 2.8);
+
+      // telhadinho com beiral e apoio
+      g.fillStyle(0x2c1e10, 1);
+      g.fillTriangle(towerX - platW / 2 - 6, towerTopY - 24, towerX + platW / 2 + 6, towerTopY - 24, towerX, towerTopY - 47);
+      g.fillStyle(0x201408, 0.35);
+      g.fillTriangle(towerX - 8, towerTopY - 22, towerX + 8, towerTopY - 22, towerX, towerTopY - 34);
+      g.lineStyle(1.2, 0x4d341c, 0.75);
+      g.beginPath(); g.moveTo(towerX, towerTopY - 24); g.lineTo(towerX, towerTopY - 44); g.strokePath();
+
+      // sentinela no vão da torre — melhor detalhado
+      const senX = towerX + 2, senY = towerTopY - 4;
+      g.fillStyle(0x18120a, 0.95);
+      g.fillRect(senX - 3.2, senY + 12.5, 2.5, 6.5);
+      g.fillRect(senX + 0.8, senY + 12.5, 2.5, 6.5);
+      g.fillStyle(0xb8b0a0, 0.95);
+      g.fillRect(senX - 3.2, senY + 8.5, 2.5, 4.8);
+      g.fillRect(senX + 0.8, senY + 8.5, 2.5, 4.8);
+      g.fillStyle(0x3b4a63, 1);
+      g.fillRect(senX - 4.6, senY, 9.2, 12.8);
+      g.fillStyle(0x8f2d24, 0.90);
+      g.fillRect(senX - 1.1, senY, 2.2, 12.8);
+      g.fillStyle(0x241a0e, 0.9);
+      g.fillRect(senX - 4.6, senY + 7.8, 9.2, 1.8);
+      g.fillStyle(0x3b4a63, 0.96);
+      g.fillRect(senX - 7.0, senY + 2.0, 2.5, 7.6);
+      g.beginPath();
+      g.moveTo(senX + 3.5, senY + 2.8); g.lineTo(senX + 8.9, senY - 0.4); g.lineTo(senX + 10.0, senY + 1.0); g.lineTo(senX + 4.3, senY + 5.7);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0xcfa876, 1);
+      g.fillCircle(senX, senY - 3.2, 3.1);
+      g.fillStyle(0x1c1712, 1);
+      g.beginPath();
+      g.moveTo(senX - 5.0, senY - 5.3); g.lineTo(senX, senY - 9.4); g.lineTo(senX + 5.0, senY - 5.3);
+      g.lineTo(senX + 2.5, senY - 4.1); g.lineTo(senX, senY - 6.1); g.lineTo(senX - 2.5, senY - 4.1);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x0f0b08, 0.45);
+      g.fillCircle(senX + 1.3, senY - 2.4, 2.0);
+      g.lineStyle(1.35, 0x1a1208, 1);
+      g.beginPath(); g.moveTo(senX + 8.2, senY + 0.2); g.lineTo(senX + 17.4, senY - 6.8); g.strokePath();
+      g.lineStyle(0.9, 0x8a7a52, 0.9);
+      g.beginPath(); g.moveTo(senX + 8.0, senY + 1.2); g.lineTo(senX + 16.0, senY - 4.8); g.strokePath();
+      g.fillStyle(0xcfcfc4, 1);
+      g.fillCircle(senX + 17.4, senY - 6.8, 0.9);
+
+      // paliçada frontal — termina onde as cercas laterais começam, sem duplicação diante da torre
+      drawPalisadeSegment(fortFrontL, fenceBase, gateL, fenceBase, fortFrontL, fenceTop, gateL, fenceTop, 9, 6, 0x6b4f30, 0x4a341e, 1);
+      drawPalisadeSegment(gateR, fenceBase, fortFrontR, fenceBase, gateR, fenceTop, fortFrontR, fenceTop, 9, 6, 0x6b4f30, 0x4a341e, 1);
+
+      // portão — maior, e fechado sem vão: postes largos e as duas folhas se tocando ao centro
+      g.fillStyle(0x1c1408, 1);
+      g.fillRect(gateL - 9, fenceTop - 14, 9, fenceBase - fenceTop + 14);
+      g.fillRect(gateR, fenceTop - 14, 9, fenceBase - fenceTop + 14);
+      const gateMid = (gateL + gateR) / 2;
+      g.fillStyle(0x4d341c, 1);
+      g.fillRect(gateL, fenceTop - 4, gateMid - gateL, fenceBase - fenceTop + 4);
+      g.fillRect(gateMid, fenceTop - 4, gateR - gateMid, fenceBase - fenceTop + 4);
+      // ferragem central, onde as folhas se encontram — sem fresta
+      g.lineStyle(3, 0x1c1408, 1);
+      g.beginPath(); g.moveTo(gateMid, fenceTop - 4); g.lineTo(gateMid, fenceBase); g.strokePath();
+      g.lineStyle(1.4, 0x2c1e10, 0.75);
+      [gateL + 10, gateL + 24, gateMid + 24, gateR - 10].forEach(gx => {
+        g.beginPath(); g.moveTo(gx, fenceTop + 2); g.lineTo(gx, fenceBase - 4); g.strokePath();
+      });
+      // travessas diagonais de reforço em cada folha
+      g.lineStyle(2, 0x2c1e10, 0.7);
+      g.beginPath(); g.moveTo(gateL + 4, fenceBase - 4); g.lineTo(gateMid - 4, fenceTop); g.strokePath();
+      g.beginPath(); g.moveTo(gateMid + 4, fenceTop); g.lineTo(gateR - 4, fenceBase - 4); g.strokePath();
+
+      // construções interiores em perspectiva, agora inteiramente dentro do quadrado do forte
+      // barracão comprido, recuado mas contido no pátio interno
+      const bkFrontX0 = 476, bkFrontX1 = 636, bkTopY = 267, bkBottomY = 301, bkDepthX = 20, bkDepthY = -10;
+      g.fillStyle(0x5a4126, 1);
+      g.beginPath();
+      g.moveTo(bkFrontX0, bkTopY); g.lineTo(bkFrontX1, bkTopY);
+      g.lineTo(bkFrontX1, bkBottomY); g.lineTo(bkFrontX0, bkBottomY);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x47311d, 0.92);
+      g.beginPath();
+      g.moveTo(bkFrontX1, bkTopY); g.lineTo(bkFrontX1 + bkDepthX, bkTopY + bkDepthY);
+      g.lineTo(bkFrontX1 + bkDepthX, bkBottomY + bkDepthY); g.lineTo(bkFrontX1, bkBottomY);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x2c1e10, 1);
+      const bkRidgeY = bkTopY - 27;
+      g.beginPath();
+      g.moveTo(bkFrontX0 - 4, bkTopY); g.lineTo((bkFrontX0 + bkFrontX1) / 2, bkRidgeY);
+      g.lineTo(bkFrontX1 + 5, bkTopY); g.closePath(); g.fillPath();
+      g.fillStyle(0x3b2717, 1);
+      g.beginPath();
+      g.moveTo((bkFrontX0 + bkFrontX1) / 2, bkRidgeY);
+      g.lineTo(bkFrontX1 + 5, bkTopY);
+      g.lineTo(bkFrontX1 + bkDepthX + 5, bkTopY + bkDepthY);
+      g.lineTo((bkFrontX0 + bkFrontX1) / 2 + bkDepthX * 0.62, bkRidgeY + bkDepthY * 0.72);
+      g.closePath(); g.fillPath();
+      g.lineStyle(1.1, 0x3a2a16, 0.62);
+      for (let x = bkFrontX0 + 14; x < bkFrontX1; x += 14){
+        g.beginPath(); g.moveTo(x, bkTopY + 1); g.lineTo(x, bkBottomY - 2); g.strokePath();
+      }
+      g.fillStyle(0x241a0e, 0.9);
+      g.fillRect(bkFrontX0 + 22, bkTopY + 8, 12, 26);
+      [bkFrontX0 + 56, bkFrontX0 + 104, bkFrontX0 + 142].forEach(wx => g.fillRect(wx, bkTopY + 8, 9, 8));
+      g.fillStyle(0x1b130c, 0.4);
+      g.fillRect(bkFrontX1 + 4, bkTopY + 8, 7, bkBottomY - bkTopY - 4);
+
+      // capela em perspectiva, também dentro do cercado, no setor posterior direito
+      const chFrontX0 = 676, chFrontX1 = 714, chTopY = 265, chBottomY = 299, chDepthX = 14, chDepthY = -9;
+      g.fillStyle(0x5a4126, 1);
+      g.fillRect(chFrontX0, chTopY, chFrontX1 - chFrontX0, chBottomY - chTopY);
+      g.fillStyle(0x47311d, 0.92);
+      g.beginPath();
+      g.moveTo(chFrontX1, chTopY); g.lineTo(chFrontX1 + chDepthX, chTopY + chDepthY);
+      g.lineTo(chFrontX1 + chDepthX, chBottomY + chDepthY); g.lineTo(chFrontX1, chBottomY);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x241a0e, 1);
+      const chPeakX = (chFrontX0 + chFrontX1) / 2, crossX = (chFrontX0 + chFrontX1) / 2, chRidgeY = chTopY - 34;
+      g.fillTriangle(chFrontX0 - 4, chTopY, chFrontX1 + 4, chTopY, chPeakX, chRidgeY);
+      g.fillStyle(0x382519, 1);
+      g.beginPath();
+      g.moveTo(chPeakX, chRidgeY); g.lineTo(chFrontX1 + 4, chTopY);
+      g.lineTo(chFrontX1 + chDepthX + 4, chTopY + chDepthY);
+      g.lineTo(chPeakX + chDepthX * 0.58, chRidgeY + chDepthY * 0.68);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x241a0e, 0.86);
+      g.fillRect(chFrontX0 + 14, chTopY + 14, 9, 20);
+      g.lineStyle(2, 0x241a0e, 1);
+      const crossY = chRidgeY - 4;
+      g.beginPath(); g.moveTo(crossX, crossY); g.lineTo(crossX, crossY - 12); g.strokePath();
+      g.beginPath(); g.moveTo(crossX - 4.4, crossY - 8); g.lineTo(crossX + 4.4, crossY - 8); g.strokePath();
+
+      // araucárias vistosas ao lado das cercas — maiores por estarem mais próximas do observador
+      // a araucária maior foi removida da área da torre de vigia e deslocada para o lado direito.
+      this.drawAraucariaTree(g, 242, 94, 0x43673a, 0.84, 42, 286);
+      this.drawAraucariaTree(g, 836, 114, 0x34552c, 0.93, 43, 296);
+      this.drawAraucariaTree(g, 886, 88, 0x44683b, 0.82, 44, 284);
+
+      // o lobo-guará é desenhado à parte, em drawWolf() / this.wolfGraphics — nessa
+      // ordem de camadas ele fica atrás destas araucárias e do fortim, na frente do gramado.
+
+      // mosquetões encostados no portão — coronha entalhada, cão da fecharia e baioneta
+      [560, 580, 600].forEach((mx, mi) => {
+        const tipY = fenceTop + 26 - mi * 2;
+        g.lineStyle(2.6, 0x1a1208, 1);
+        g.beginPath(); g.moveTo(mx, fenceBase - 2); g.lineTo(mx + 11, tipY); g.strokePath();
+        // coronha, mais larga na base
+        g.fillStyle(0x3a2712, 1);
+        g.beginPath();
+        g.moveTo(mx - 3, fenceBase - 2); g.lineTo(mx + 3.5, fenceBase - 2);
+        g.lineTo(mx + 2, fenceBase - 16); g.lineTo(mx - 1.5, fenceBase - 16);
+        g.closePath(); g.fillPath();
+        // fecharia — cão e platina
+        const lockX = mx + 5.5, lockY = tipY + (fenceBase - 2 - tipY) * 0.62;
+        g.fillStyle(0x8a7a52, 1);
+        g.fillRect(lockX - 2, lockY - 1.4, 4.4, 2.8);
+        g.fillStyle(0x1a1208, 1);
+        g.fillTriangle(lockX + 1, lockY - 2.6, lockX + 3.4, lockY - 4.4, lockX + 3.6, lockY - 1.6);
+        // cano — mais claro, afunilando na boca
+        g.lineStyle(1.6, 0x4a4438, 1);
+        g.beginPath(); g.moveTo(mx + 8, tipY + 5); g.lineTo(mx + 11, tipY); g.strokePath();
+        g.fillStyle(0x2c2820, 1);
+        g.fillCircle(mx + 11, tipY, 1.3);
+        // vareta de limpeza, sob o cano
+        g.lineStyle(0.8, 0x8a7a52, 0.8);
+        g.beginPath(); g.moveTo(mx - 0.5, fenceBase - 4); g.lineTo(mx + 9.5, tipY + 3); g.strokePath();
+      });
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+      Guarapuava.art.drawClouds(g, this.clouds, time, W);
+    }
+
+    update(time){
+      this.drawClouds(time);
+
+      this.wolfGraphics.clear();
+      // lobo-guará cruzando o fundo da cena, da direita para a esquerda, em loop —
+      // camada própria, entre o pasto/mata de fundo e as araucárias/fortim da frente,
+      // então ele passa visualmente atrás das árvores.
+      this.drawWolf(this.wolfGraphics, time);
+
+      const g = this.graphics;
+      g.clear();
+
+      // soldado andando pela passarela frontal direita, protegido pela paliçada
+      this.drawWalkwaySoldier(g, time);
+      this.drawFrontRightPalisadeOccluder(g);
+
+      // grupo português — padre e escolta, do lado de dentro do portão
+      this.drawUnits(g, 646, 400, 3, 'soldado', time, 0);
+      this.drawUnits(g, 700, 400, 1, 'padre', time, 0);
+
+      // grupo indígena, vindo da mata, aproximando-se do portão pelo lado de fora
+      this.drawUnits(g, 300, 380, 5, 'kaingang', time, 0);
+    }
+
+    drawWolf(g, time){
+      // lobo-guará, de perfil, cruzando o fundo da cena da direita para a esquerda, em loop contínuo.
+      // desenhado em camada própria (this.wolfGraphics), entre o pasto de fundo e as araucárias/fortim
+      // da frente — por isso ele passa visualmente atrás das árvores mais próximas da cerca.
+      // marcha nas quatro patas, leve balanço do corpo, cabeça e cauda com movimento próprio — tudo derivado de time.
+      const wolfBase = 222, ws = 0.72;
+      const span = W + 160;
+      const wolfX = (W + 80) - ((time * 0.028) % span);
+      const stepPhase = time * 0.0095;
+      const bodyBob = Math.sin(time * 0.006) * 0.55 * ws;
+      const headBob = Math.sin(time * 0.0026 + 1.1) * 0.5 * ws;
+      const tailSway = Math.sin(time * 0.0032) * 2.0 * ws;
+      const earTwitch = Math.max(0, Math.sin(time * 0.0021 + 2.4)) * 0.9 * ws;
+
+      const wR = 0xc46b2d, wRDark = 0xa85822, wBlack = 0x171009, wCream = 0xe9dcc1, wWarm = 0xd6ad86;
+      const legLen = 16 * ws, hipY = wolfBase - legLen + bodyBob, bodyCy = hipY - 5 * ws;
+
+      g.fillStyle(0x000000, 0.20);
+      g.fillEllipse(wolfX + 1, wolfBase + 1, 20 * ws, 3.4 * ws);
+
+      const drawWolfLeg = (lx, offset, rear, phase) => {
+        const lift = Math.max(0, Math.sin(stepPhase + phase)) * 2.3 * ws;
+        const strideShift = Math.sin(stepPhase + phase) * 1.5 * ws;
+        const shoulderY = hipY - offset * 0.2;
+        const kneeX = lx + (rear ? 1.8 : -0.8) * ws + strideShift * 0.4;
+        const kneeY = shoulderY + 5.2 * ws - lift * 0.3;
+        const ankleX = kneeX + (rear ? -0.4 : 0.2) * ws + strideShift;
+        const ankleY = wolfBase - 3.2 * ws - lift;
+        g.lineStyle(2.4 * ws, wR, 1);
+        g.beginPath(); g.moveTo(lx, shoulderY); g.lineTo(kneeX, kneeY); g.strokePath();
+        g.lineStyle(2.5 * ws, wBlack, 1);
+        g.beginPath(); g.moveTo(kneeX, kneeY - 0.4 * ws); g.lineTo(ankleX, ankleY); g.strokePath();
+        g.fillStyle(wBlack, 1);
+        g.fillEllipse(ankleX, wolfBase - 0.8 * ws - lift, 2.1 * ws, 1.2 * ws);
+      };
+
+      // pernas traseiras ao fundo e dianteiras em primeiro plano — pares diagonais em fase oposta
+      drawWolfLeg(wolfX + 8.5 * ws, 0.8, true, 0);
+      drawWolfLeg(wolfX - 9.8 * ws, 0.4, false, Math.PI);
+      drawWolfLeg(wolfX + 11.2 * ws, -0.3, true, Math.PI);
+      drawWolfLeg(wolfX - 6.7 * ws, -0.2, false, 0);
+
+      // corpo principal e peito
+      g.fillStyle(wR, 1);
+      g.fillEllipse(wolfX + 2 * ws, bodyCy, 15.8 * ws, 6.2 * ws);
+      g.fillStyle(wRDark, 0.45);
+      g.fillEllipse(wolfX + 9 * ws, bodyCy + 1.2 * ws, 6.2 * ws, 4.0 * ws);
+      g.fillStyle(wCream, 0.50);
+      g.fillEllipse(wolfX - 1 * ws, bodyCy + 3.5 * ws, 11.2 * ws, 2.4 * ws);
+      g.fillStyle(wWarm, 0.45);
+      g.fillEllipse(wolfX - 9 * ws, bodyCy + 1 * ws, 4.0 * ws, 5.8 * ws);
+
+      // quadris e ombros, para integração com as pernas
+      g.fillStyle(wR, 1);
+      g.fillEllipse(wolfX + 9 * ws, hipY - 0.2 * ws, 5.0 * ws, 3.7 * ws);
+      g.fillEllipse(wolfX - 8.5 * ws, hipY - 1.0 * ws, 4.9 * ws, 3.8 * ws);
+
+      // crina preta serrilhada, mais alta e mais nítida
+      g.fillStyle(wBlack, 0.94);
+      const maneX0 = wolfX - 14 * ws, maneX1 = wolfX + 2.5 * ws, maneY = bodyCy - 5.7 * ws;
+      for (let mx = maneX0; mx < maneX1; mx += 2.1 * ws){
+        const peak = ((mx / ws) % 4 > 2) ? 2.8 : 2.0;
+        g.fillTriangle(mx, maneY + 2.5 * ws, mx + 2.2 * ws, maneY + 2.5 * ws, mx + 1.1 * ws, maneY - peak * ws);
+      }
+
+      // pescoço alongado
+      const headX = wolfX - 17.6 * ws, headY = bodyCy - 4.9 * ws + headBob;
+      g.fillStyle(wR, 1);
+      g.beginPath();
+      g.moveTo(wolfX - 10 * ws, bodyCy - 4.7 * ws);
+      g.lineTo(wolfX - 5 * ws, bodyCy + 1.2 * ws);
+      g.lineTo(headX + 4.5 * ws, headY + 3.2 * ws);
+      g.lineTo(headX + 1.2 * ws, headY - 3.0 * ws);
+      g.closePath(); g.fillPath();
+
+      // cabeça, focinho e garganta
+      g.fillStyle(wR, 1);
+      g.fillEllipse(headX + 1.8 * ws, headY, 5.6 * ws, 4.1 * ws);
+      g.fillStyle(wBlack, 1);
+      g.beginPath();
+      g.moveTo(headX + 2.3 * ws, headY - 2.1 * ws);
+      g.lineTo(headX - 5.2 * ws, headY - 0.7 * ws);
+      g.lineTo(headX - 4.9 * ws, headY + 1.8 * ws);
+      g.lineTo(headX + 2.5 * ws, headY + 2.4 * ws);
+      g.closePath(); g.fillPath();
+      g.fillStyle(wCream, 0.95);
+      g.beginPath();
+      g.moveTo(headX + 3.8 * ws, headY + 1.4 * ws);
+      g.lineTo(headX + 7.4 * ws, headY + 3.9 * ws);
+      g.lineTo(headX + 3.2 * ws, headY + 6.6 * ws);
+      g.lineTo(headX + 0.2 * ws, headY + 3.9 * ws);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x000000, 0.16);
+      g.fillEllipse(headX - 1.1 * ws, headY + 2.6 * ws, 3.2 * ws, 1.0 * ws);
+      g.fillStyle(0x0c0804, 1);
+      g.fillCircle(headX + 0.2 * ws, headY - 0.7 * ws, 0.85 * ws);
+      g.fillCircle(headX - 5.3 * ws, headY + 0.2 * ws, 0.92 * ws);
+      g.lineStyle(0.7 * ws, 0x000000, 0.55);
+      g.beginPath(); g.moveTo(headX - 3.9 * ws, headY + 0.5 * ws); g.lineTo(headX - 3.1 * ws, headY + 1.2 * ws); g.strokePath();
+
+      // orelhas grandes, com interior claro — uma delas com leve tremor
+      [-1, 1].forEach(side => {
+        const ex = headX + 1.9 * ws + side * 1.5 * ws;
+        const twitch = side === 1 ? earTwitch : 0;
+        g.fillStyle(wR, 1);
+        g.fillTriangle(ex - 2.8 * ws, headY - 0.8 * ws, ex + 2.8 * ws, headY - 0.8 * ws, ex + twitch * 0.4, headY - 9.4 * ws - twitch);
+        g.fillStyle(0xd7ab7e, 0.80);
+        g.fillTriangle(ex - 1.25 * ws, headY - 1.8 * ws, ex + 1.25 * ws, headY - 1.8 * ws, ex + twitch * 0.3, headY - 7.0 * ws - twitch * 0.7);
+      });
+
+      // cauda com ponta clara, balançando devagar
+      g.fillStyle(wR, 1);
+      g.beginPath();
+      g.moveTo(wolfX + 10 * ws, bodyCy - 1.4 * ws);
+      g.lineTo(wolfX + 16.5 * ws, bodyCy + 2.2 * ws + tailSway * 0.3);
+      g.lineTo(wolfX + 22 * ws, bodyCy + 8.5 * ws + tailSway);
+      g.lineTo(wolfX + 18 * ws, bodyCy + 9.5 * ws + tailSway);
+      g.lineTo(wolfX + 12 * ws, bodyCy + 3.0 * ws + tailSway * 0.3);
+      g.closePath(); g.fillPath();
+      g.fillEllipse(wolfX + 21.4 * ws, bodyCy + 8.8 * ws + tailSway, 4.8 * ws, 3.2 * ws);
+      g.fillStyle(wCream, 0.96);
+      g.fillEllipse(wolfX + 23.8 * ws, bodyCy + 9.4 * ws + tailSway, 2.5 * ws, 2.1 * ws);
+    }
+
+    drawWalkwaySoldier(g, time){
+      // cabeça e parte do tronco expostos acima da paliçada;
+      // o restante do corpo permanece atrás da cerca, passando por trás das frestas fixas.
+      const patrol = (Math.sin(time * 0.0008) * 0.5 + 0.5);
+      const x = 654 + patrol * 92;
+      const y = 325 + Math.sin(time * 0.004 + patrol * 4) * 1.0;
+      const skin = 0xcfa876;
+      const coat = 0x3b4a63;
+
+      // pequena sombra/volume acima da passarela
+      g.fillStyle(0x000000, 0.08);
+      g.fillEllipse(x + 1, y + 16, 11, 3.2);
+
+      // tronco apenas parcialmente visível
+      g.fillStyle(coat, 0.98);
+      g.fillRect(x - 7, y + 4, 14, 10);
+      g.fillStyle(0x8f2d24, 0.92);
+      g.fillRect(x - 2, y + 4, 4, 10);
+      g.fillStyle(0x241a0e, 0.9);
+      g.fillRect(x - 7, y + 10.8, 14, 1.8);
+      // ombro e braço traseiro discretos
+      g.fillStyle(coat, 0.95);
+      g.fillRect(x - 9, y + 5, 3, 7.5);
+
+      // braço frontal segurando o mosquetão
+      g.fillStyle(coat, 0.98);
+      g.beginPath();
+      g.moveTo(x + 4, y + 6); g.lineTo(x + 12, y + 6); g.lineTo(x + 12, y + 9.8); g.lineTo(x + 6, y + 9.8);
+      g.closePath(); g.fillPath();
+      g.fillStyle(skin, 1);
+      g.fillCircle(x + 12.3, y + 8.0, 1.4);
+
+      // cabeça e chapéu/boné
+      g.fillStyle(skin, 1);
+      g.fillCircle(x, y - 1.8, 4.8);
+      g.fillStyle(0x000000, 0.16);
+      g.fillCircle(x + 2, y - 0.8, 3.2);
+      g.fillStyle(0x1c1712, 1);
+      g.beginPath();
+      g.moveTo(x - 7, y - 3.8); g.lineTo(x, y - 8.8); g.lineTo(x + 7, y - 3.8);
+      g.lineTo(x + 4, y - 2.1); g.lineTo(x, y - 5.2); g.lineTo(x - 4, y - 2.1);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0xd9b968, 0.95);
+      g.fillCircle(x, y - 6.5, 1.0);
+
+      // mosquetão apontado para frente
+      g.lineStyle(1.9, 0x2a1b10, 1);
+      g.beginPath(); g.moveTo(x + 10, y + 6.5); g.lineTo(x + 34, y + 1.5); g.strokePath();
+      g.lineStyle(1.1, 0x8a6b45, 0.95);
+      g.beginPath(); g.moveTo(x + 11, y + 7.8); g.lineTo(x + 31, y + 3.5); g.strokePath();
+      g.fillStyle(0xcfcfc4, 1);
+      g.fillCircle(x + 34.2, y + 1.5, 0.9);
+
+      // indicação sutil de caminhada
+      g.lineStyle(1.0, 0x2a1b10, 0.35);
+      g.beginPath(); g.moveTo(x - 2, y + 13); g.lineTo(x - 4 + Math.sin(time * 0.006) * 1.0, y + 17); g.strokePath();
+      g.beginPath(); g.moveTo(x + 2, y + 13); g.lineTo(x + 4 - Math.sin(time * 0.006) * 1.0, y + 17); g.strokePath();
+    }
+
+    drawFrontRightPalisadeOccluder(g){
+      // trecho fixo da paliçada à frente da passarela direita.
+      // Mantém a mesma largura e o mesmo ritmo das frestas originais da cerca frontal.
+      const startX = 656;
+      const endX = 746;
+      g.lineStyle(6, 0x6b4f30, 1);
+      for (let sx = startX; sx <= endX; sx += 9){
+        const tip = (Math.round((sx - startX) / 9) % 2 === 0) ? 5 : 0;
+        g.beginPath(); g.moveTo(sx, 432); g.lineTo(sx, 328 - tip); g.strokePath();
+      }
+      g.fillStyle(0x6b4f30, 1);
+      for (let sx = startX; sx <= endX; sx += 9){
+        const tip = (Math.round((sx - startX) / 9) % 2 === 0) ? 5 : 0;
+        g.fillTriangle(sx - 4, 328 - tip, sx + 4, 328 - tip, sx, 321 - tip);
+      }
+      g.lineStyle(4.4, 0x4a341e, 0.88);
+      g.beginPath(); g.moveTo(startX - 4, 346); g.lineTo(endX + 4, 346); g.strokePath();
+      g.beginPath(); g.moveTo(startX - 4, 386); g.lineTo(endX + 4, 386); g.strokePath();
+    }
+
+    drawUnits(g, baseX, baseY, count, kind, time){
+      Guarapuava.art.drawFigureRow(g, baseX, baseY, count, kind, time, 1,
+        { pose: 'rest' });
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W,
+    height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: FortimScene
+  });
+
+  // Camada de ingles por cima; o portugues fica aqui. Ver src/shared/i18n.js.
+  const outcomes = Guarapuava.i18n.localize('s02.outcomes', {
+    exibir: {
+      text: "Você manda dispor os mosquetes bem à vista, alinhados junto à paliçada. Eles olham, contam, e não dizem nada. Não há como saber se o que levam consigo é respeito ou o começo de um cálculo.",
+      delta: "Confiança baixa, Informação revelada alta",
+      trust: 30, intel: 78
+    },
+    esconder: {
+      text: "Os mosquetes somem para dentro do abarracamento antes que o grupo chegue perto. Eles reparam na pressa. Um deles aponta para o lugar vazio junto à paliçada e diz algo aos outros.",
+      delta: "Confiança média, Informação revelada baixa",
+      trust: 48, intel: 22
+    },
+    desarmado: {
+      text: "Você vai ao encontro deles com as mãos abertas, sem nada. Um silêncio mais longo que o esperado. No fim, um deles se aproxima primeiro — mas ainda não é possível saber se foi coragem ou desprezo pelo risco.",
+      delta: "Confiança alta, Informação revelada média",
+      trust: 68, intel: 45
+    }
+  });
+
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const mTrust = document.getElementById('m-trust');
+  const mIntel = document.getElementById('m-intel');
+
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-choice');
+      const o = outcomes[key];
+      if (!o) return;
+      outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+      mTrust.style.width = o.trust + '%';
+      mTrust.className = 'hud-fill ' + (o.trust < 40 ? 'danger' : o.trust < 55 ? 'warn' : '');
+      mIntel.style.width = o.intel + '%';
+      mIntel.className = 'hud-fill ' + (o.intel > 60 ? 'danger' : o.intel > 35 ? 'warn' : '');
+      promptBlock.classList.add('hidden');
+      outcomeBlock.classList.remove('hidden');
+      outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+      Guarapuava.state.registrarEscolha('02', key, { confianca: o.trust, informacao: o.intel });
+    });
+  });
+
+  Guarapuava.i18n.init({
+    'title': 's02.tituloAba',
+    '.dateline .place': 's02.lugar',
+    '.dateline .date': 's02.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '.hud-chip:nth-of-type(1) .hud-label': 's02.hud.confianca',
+    '.hud-chip:nth-of-type(2) .hud-label': 's02.hud.informacao',
+    '.caption': 's02.caption#html',
+    '.letter': 's02.letter#html',
+    '.prompt': 's02.prompt',
+    '[data-choice="exibir"] > span:not(.icon)': 's02.escolhas.exibir#html',
+    '[data-choice="esconder"] > span:not(.icon)': 's02.escolhas.esconder#html',
+    '[data-choice="desarmado"] > span:not(.icon)': 's02.escolhas.desarmado#html',
+    '.reveal': 's02.reveal#html',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  document.getElementById('again-btn').addEventListener('click', () => {
+    outcomeBlock.classList.add('hidden');
+    promptBlock.classList.remove('hidden');
+    mTrust.style.width = '50%'; mTrust.className = 'hud-fill';
+    mIntel.style.width = '35%'; mIntel.className = 'hud-fill warn';
+    promptBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+})();
+</script>
+
+</body></html>

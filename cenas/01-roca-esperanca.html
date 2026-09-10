@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Roça da Esperança — 22 de novembro de 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<!-- Estilo compartilhado do projeto. Carregado antes do bloco local
+     abaixo, para que qualquer regra da cena continue vencendo. -->
+<link rel="stylesheet" href="../src/shared/ui.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
+<script src="../src/shared/art.js"></script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error'); if(el){el.style.display='block'; el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message || 'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
+  <div class="dateline">
+    <span class="place">Roças ao pé da Serra da Esperança</span>
+    <span class="date">22 de novembro de 1810</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🌽</span><span class="hud-label">Suprimento</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-supply" style="width:55%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🛡️</span><span class="hud-label">Tensão da guarda</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-tension" style="width:40%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">⏳</span><span class="hud-label">Tempo até o sol queimar o milho</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-days" style="width:70%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">As roças ficam a cerca de 50&nbsp;km do abarracamento de Atalaia. Ao fundo, o Morro Morungava marca a paisagem da Serra da Esperança. O comandante Diogo Pinto está em viagem, buscando mantimentos em Linhares.</div>
+
+  <div class="letter">
+    Doze pessoas seguem agora para buscar o milho na roça da Esperança. Duas escoltas protegem a área — uma delas, de trinta homens. Naquela manhã, avistou-se fumaça dos Kaingang perto do boqueirão do mato grosso.
+  </div>
+
+  <div id="prompt-block">
+    <div class="prompt">
+      Você é o padre Chagas Lima, capelão que comanda o destacamento enquanto Diogo Pinto está em viagem. A primeira roça está madura, mas os ratos já comeram parte do milho, e há fumaça no horizonte. Os doze lavradores esperam sua ordem.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" data-choice="agora">
+        <span class="icon">⚔️</span>
+        <span>Mandar todos os doze à colheita agora
+        <span class="tag">Salva o milho antes do sol — mas a escolta fica esticada por toda a roça, e a próxima batalha começa com menos gente de guarda</span></span>
+      </button>
+      <button class="choice-btn" data-choice="esperar">
+        <span class="icon">🛡️</span>
+        <span>Esperar o comandante trazer reforço de Linhares
+        <span class="tag">Mais segurança agora — mas o milho perdido não volta, e o suprimento que falta hoje falta na batalha</span></span>
+      </button>
+      <button class="choice-btn" data-choice="dividir">
+        <span class="icon">⚖️</span>
+        <span>Dividir em dois turnos, sob escolta reforçada
+        <span class="tag">Meio-termo em tudo — menos risco agora, menos milho salvo, mais dias gastos</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal">
+      <span class="label">O que a carta de fato registra</span>
+      Chagas Lima escreveu a Diogo Pinto avisando que doze lavradores já seguiam para a colheita, com duas escoltas — uma de trinta homens — e pediu cautela: fumaça dos Kaingang fora avistada naquela manhã, e a serragem da madeira começava no mesmo dia. Os ratos já haviam levado parte do milho plantado.
+      <br><br>
+      Fonte: carta de Francisco das Chagas Lima a Diogo Pinto de Azevedo Portugal, 22 de novembro de 1810, transcrita em Arthur Martins Franco, <em>Diogo Pinto e a Conquista de Guarapuava</em> (1943), citada em Fabio Pontarolo, <em>Terra, trabalho e resistência na fronteira agrária</em> (UNIOESTE, 2019).
+      <br><br>
+      <span class="label" style="margin-top:10px">O que muda para você</span>
+      Os números acima não somem. Suprimento, tensão e dias são o estado com que este destacamento chega ao confronto de agosto — o resultado documentado (o ataque acontece, é repelido) não muda, mas quantas unidades você tem, e o quanto elas aguentam, sim.
+    </div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  class RocaScene extends Phaser.Scene {
+    constructor(){ super('roca'); }
+
+    create(){
+      this.cloudGraphics = this.add.graphics();
+      this.graphics = this.add.graphics();
+      this.time.now0 = 0;
+      this.smokeParticles = [];
+      this.cornSway = 0;
+      this.clouds = [
+        { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
+        { x: 340, y: 30, scale: 0.82, alpha: 0.82, speed: 0.22 },
+        { x: 520, y: 68, scale: 1.28, alpha: 0.86, speed: 0.18 },
+        { x: 700, y: 40, scale: 0.95, alpha: 0.80, speed: 0.24 },
+        { x: 830, y: 90, scale: 1.02, alpha: 0.82, speed: 0.16 },
+        { x: 230, y: 105, scale: 0.74, alpha: 0.70, speed: 0.14 },
+        { x: 610, y: 110, scale: 0.62, alpha: 0.64, speed: 0.12 }
+      ];
+
+      // static base draw once; dynamic elements redrawn each frame in update()
+      this.drawStatic();
+
+      this.smokeParticles = [{ x: 700, y: 168 }];
+
+      const labelStyle = {
+        fontFamily: 'Georgia, serif', fontSize: '15px', color: '#f1e6c8',
+        stroke: '#201509', strokeThickness: 4, fontStyle: 'bold'
+      };
+      this.add.text(660, 372, '×30', labelStyle).setOrigin(0.5);
+      this.add.text(260, 272, '×12', labelStyle).setOrigin(0.5);
+    }
+
+    drawStatic(){
+      // drawn once into a separate static graphics layer (mountain, treeline)
+      const g = this.add.graphics();
+
+      // morros baixos e distantes, ao fundo — quase somem na neblina clara
+      g.fillStyle(0xa8b8a0, 0.4);
+      g.beginPath();
+      g.moveTo(0, 215);
+      for (let x = 0; x <= W; x += 8){
+        const y = 195 + Math.sin(x * 0.007) * 8 + Math.sin(x * 0.019 + 2) * 4;
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, 215);
+      g.closePath();
+      g.fillPath();
+
+      // o Morro Morungava — mantido como massa dominante do horizonte,
+      // mais largo e mais alto do que a escarpa lateral, com topo amplo e lombo suave.
+      const domeCx = 655, domeFloor = 208;
+      const ridge = [
+        { x: -238, y: 0 },
+        { x: -214, y: 4 },
+        { x: -186, y: 12 },
+        { x: -156, y: 25 },
+        { x: -124, y: 42 },
+        { x: -92,  y: 66 },
+        { x: -58,  y: 96 },
+        { x: -18,  y: 128 },
+        { x: 30,   y: 142 },
+        { x: 82,   y: 141 },
+        { x: 130,  y: 132 },
+        { x: 168,  y: 112 },
+        { x: 198,  y: 82 },
+        { x: 222,  y: 40 },
+        { x: 238,  y: 0 }
+      ];
+      const smoothstep = (t) => t * t * (3 - 2 * t);
+      const domeHeightAt = (dx) => {
+        if (dx < ridge[0].x || dx > ridge[ridge.length - 1].x) return 0;
+        for (let i = 0; i < ridge.length - 1; i++) {
+          const a = ridge[i], b = ridge[i + 1];
+          if (dx >= a.x && dx <= b.x) {
+            const rawT = (dx - a.x) / (b.x - a.x);
+            const t = smoothstep(rawT);
+            return a.y + (b.y - a.y) * t;
+          }
+        }
+        return 0;
+      };
+      g.fillStyle(0x1e3016, 0.95);
+      g.beginPath();
+      g.moveTo(domeCx + ridge[0].x, domeFloor);
+      for (let dx = ridge[0].x; dx <= ridge[ridge.length - 1].x; dx += 4){
+        g.lineTo(domeCx + dx, domeFloor - domeHeightAt(dx));
+      }
+      g.lineTo(domeCx + ridge[ridge.length - 1].x, domeFloor);
+      g.closePath();
+      g.fillPath();
+
+      // mata de araucárias — redesenhada a partir da referência visual fornecida
+      // araucária adulta: tronco alto, verticilos horizontais e tufos arredondados nas pontas
+      const drawAraucaria = (x, h, color, alpha, variant = 0) => {
+        const baseY = 205;
+        const topY = baseY - h;
+        const wood = 0x5a4126;
+        const lean = Math.sin((x + variant * 31) * 0.08) * h * 0.012;
+
+        // tronco longo e estreito
+        const trunkW = Math.max(1.5, h * 0.030);
+        g.lineStyle(trunkW, wood, alpha);
+        g.beginPath();
+        g.moveTo(x, baseY);
+        g.lineTo(x + lean, topY + h * 0.06);
+        g.strokePath();
+
+        // raízes discretas
+        g.lineStyle(Math.max(1, trunkW * 0.55), wood, alpha * 0.72);
+        g.beginPath(); g.moveTo(x, baseY - 1); g.lineTo(x - h * 0.055, baseY + 4); g.strokePath();
+        g.beginPath(); g.moveTo(x, baseY - 1); g.lineTo(x + h * 0.055, baseY + 4); g.strokePath();
+
+        // galhos distribuídos em andares; removido o último andar inferior para aproximar mais da araucária real
+        const levels = [
+          { y: topY + h * 0.09, half: h * 0.18, lift: h * 0.020, tufts: 2 },
+          { y: topY + h * 0.19, half: h * 0.34, lift: h * 0.025, tufts: 3 },
+          { y: topY + h * 0.31, half: h * 0.43, lift: h * 0.032, tufts: 4 },
+          { y: topY + h * 0.43, half: h * 0.36, lift: h * 0.025, tufts: 3 }
+        ];
+
+        // coroa superior arredondada
+        g.fillStyle(color, alpha);
+        const topR = Math.max(2.0, h * 0.046);
+        g.fillCircle(x + lean, topY + h * 0.045, topR * 1.15);
+        g.fillCircle(x + lean - topR * 0.85, topY + h * 0.065, topR);
+        g.fillCircle(x + lean + topR * 0.85, topY + h * 0.065, topR);
+
+        levels.forEach((lv, li) => {
+          const cx = x + lean * (1 - li * 0.08);
+          const branchW = Math.max(1.0, h * 0.017);
+          const tuftR = Math.max(1.9, h * (0.040 + li * 0.002));
+
+          g.lineStyle(branchW, wood, Math.min(1, alpha * 0.96));
+          // esquerda
+          g.beginPath();
+          g.moveTo(cx, lv.y);
+          g.lineTo(cx - lv.half * 0.52, lv.y + lv.lift * 0.30);
+          g.lineTo(cx - lv.half, lv.y - lv.lift);
+          g.strokePath();
+          // direita
+          g.beginPath();
+          g.moveTo(cx, lv.y);
+          g.lineTo(cx + lv.half * 0.52, lv.y + lv.lift * 0.30);
+          g.lineTo(cx + lv.half, lv.y - lv.lift);
+          g.strokePath();
+
+          // tufos circulares separados, concentrados nas extremidades dos galhos
+          g.fillStyle(color, alpha);
+          for (let k = 1; k <= lv.tufts; k++) {
+            const f = k / lv.tufts;
+            const wobble = ((k + li + variant) % 2 ? -1 : 1) * tuftR * 0.14;
+            const yy = lv.y - lv.lift * f + wobble;
+            const rr = tuftR * (0.82 + f * 0.20);
+            g.fillCircle(cx - lv.half * f, yy, rr);
+            g.fillCircle(cx + lv.half * f, yy, rr);
+          }
+          if (li < 4) g.fillCircle(cx, lv.y, tuftR * 0.78);
+        });
+      };
+
+      // araucárias do fundo um pouco menores e mais numerosas, mantendo a silhueta típica
+      const backTrees = [
+        [-40, 56], [146, 61], [208, 55], [270, 59],
+        [334, 63], [400, 56], [466, 60], [532, 57], [598, 62], [664, 55],
+        [728, 61], [792, 58], [856, 60], [920, 56]
+      ];
+      backTrees.forEach(([x, h], i) => drawAraucaria(x, h, 0x4a6b3e, 0.80, i));
+
+      // segunda camada ainda mais povoada, com árvores um pouco menores para densificar o horizonte
+      const frontTrees = [
+        [164, 40], [220, 35], [276, 39],
+        [332, 34], [388, 38], [444, 36], [500, 41], [556, 35], [612, 39],
+        [668, 34], [724, 38], [780, 36], [836, 40], [892, 35], [948, 38]
+      ];
+      frontTrees.forEach(([x, h], i) => drawAraucaria(x, h, 0x36552f, 0.93, i + 20));
+
+      // vegetação baixa cobrindo apenas a base dos troncos
+      g.fillStyle(0x1e3016, 0.85);
+      g.fillRect(0, 196, W, 16);
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+      Guarapuava.art.drawClouds(g, this.clouds, time, W);
+    }
+
+    update(time){
+      this.drawClouds(time);
+      const g = this.graphics;
+      g.clear();
+
+      // fumaça dos Kaingang — um único ponto no horizonte, atrás da mata
+      this.smokeParticles.forEach(p => {
+        const drift = Math.sin(time * 0.0006) * 3;
+        g.fillStyle(0x3a352c, 0.6);
+        g.fillCircle(p.x + drift, p.y, 5.5);
+        g.fillStyle(0x3a352c, 0.45);
+        g.fillCircle(p.x + drift * 1.3, p.y - 7, 4);
+        g.fillStyle(0x3a352c, 0.3);
+        g.fillCircle(p.x + drift * 1.6, p.y - 13, 3);
+      });
+
+      // cornfield band — mesmo gramado do Fortim Atalaia
+      g.fillStyle(0x8a9a5a, 1);
+      g.fillRect(0, 210, W, H - 210);
+      g.fillStyle(0x7c8c4e, 0.4);
+      for (let gx = 0; gx < W; gx += 40){
+        g.fillRect(gx, 210, 20, H - 210);
+      }
+      this.cornSway = Math.sin(time * 0.0012) * 3;
+
+      const rows = [222, 248, 276, 306, 340];
+      rows.forEach((rowY, ri) => {
+        const stalkH = 15 + ri * 6.5;
+        const sway = this.cornSway * ((ri + 1) / rows.length);
+        const offset = (ri % 2) * 7;
+        for (let x = 12 + offset; x < W - 10; x += 15){
+          this.drawCornStalk(g, x, rowY, stalkH, sway);
+        }
+      });
+
+      // escarpa rochosa à esquerda — aumentada em cerca de 15%, ainda toda acima da linha do horizonte,
+      // com paredão mais bem definido e pedras expostas na face da rocha.
+      g.fillStyle(0x4e3c2c, 0.98);
+      g.beginPath();
+      g.moveTo(0, 138);
+      g.lineTo(24, 136);
+      g.lineTo(46, 137);
+      g.lineTo(67, 138);
+      g.lineTo(81, 141);
+      g.lineTo(85, 152);
+      g.lineTo(82, 165);
+      g.lineTo(78, 179);
+      g.lineTo(72, 191);
+      g.lineTo(65, 198);
+      g.lineTo(0, 198);
+      g.closePath();
+      g.fillPath();
+
+      // cobertura vegetal no topo da escarpa, acompanhando o horizonte ao fundo
+      g.fillStyle(0x314722, 1);
+      g.beginPath();
+      g.moveTo(0, 133);
+      g.lineTo(18, 132);
+      g.lineTo(35, 133);
+      g.lineTo(52, 135);
+      g.lineTo(67, 137);
+      g.lineTo(80, 141);
+      g.lineTo(85, 147);
+      g.lineTo(0, 147);
+      g.closePath();
+      g.fillPath();
+
+      // rebaixo escuro do cânion, estreito e alto
+      g.fillStyle(0x20180f, 0.58);
+      g.beginPath();
+      g.moveTo(49, 148);
+      g.lineTo(73, 148);
+      g.lineTo(72, 163);
+      g.lineTo(69, 177);
+      g.lineTo(65, 189);
+      g.lineTo(59, 196);
+      g.lineTo(47, 196);
+      g.lineTo(45, 183);
+      g.lineTo(46, 168);
+      g.lineTo(47, 156);
+      g.closePath();
+      g.fillPath();
+
+      // pedras expostas e variações do paredão
+      g.fillStyle(0x66503b, 0.95);
+      [[13,152,16,9],[28,160,19,10],[20,176,15,9],[39,147,13,8],[53,157,14,9],[57,173,13,8],[31,188,17,8]].forEach(([x,y,w,h]) => {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + w * 0.72, y - 2);
+        g.lineTo(x + w, y + h * 0.38);
+        g.lineTo(x + w * 0.66, y + h);
+        g.lineTo(x + 1, y + h * 0.84);
+        g.closePath();
+        g.fillPath();
+      });
+      g.fillStyle(0x7a6248, 0.78);
+      [[10,151,8,4],[26,159,9,4],[50,156,8,4],[54,172,7,4],[29,187,8,3]].forEach(([x,y,w,h]) => {
+        g.fillEllipse(x, y, w, h);
+      });
+      g.lineStyle(1.2, 0x3a2a1d, 0.45);
+      [[18,146,15],[35,150,21],[58,152,24],[25,171,17],[49,167,20]].forEach(([x,y,len]) => {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x - 2, y + len * 0.35);
+        g.lineTo(x + 1, y + len * 0.7);
+        g.strokePath();
+      });
+
+      // estrias irregulares da rocha, reforçando a textura rochosa da escarpa
+      g.lineStyle(0.9, 0x80634b, 0.38);
+      [8, 17, 28, 39, 52, 67].forEach((rx, i) => {
+        g.beginPath();
+        g.moveTo(rx, 154 + (i % 3) * 3);
+        g.lineTo(rx - 1 - (i % 2), 171 + i * 3);
+        g.lineTo(rx - 3, 194 + i * 1.2);
+        g.strokePath();
+      });
+
+      // pequeno curso d'água no topo da escarpa, levando a água até a borda
+      const streamPhase = time * 0.0022;
+      g.lineStyle(5, 0x8fb9c5, 0.74);
+      g.beginPath();
+      g.moveTo(6, 147);
+      g.lineTo(18, 146 + Math.sin(streamPhase) * 0.6);
+      g.lineTo(30, 146.5 + Math.sin(streamPhase + 0.8) * 0.6);
+      g.lineTo(41, 145 + Math.sin(streamPhase + 1.5) * 0.7);
+      g.lineTo(50, 145.5 + Math.sin(streamPhase + 2.1) * 0.6);
+      g.lineTo(55, 144.5);
+      g.strokePath();
+      g.lineStyle(1.8, 0xe9f7fb, 0.62);
+      g.beginPath();
+      g.moveTo(7, 146.2);
+      g.lineTo(19, 145.2 + Math.sin(streamPhase + 0.3) * 0.5);
+      g.lineTo(31, 145.8 + Math.sin(streamPhase + 1.0) * 0.5);
+      g.lineTo(42, 144.4 + Math.sin(streamPhase + 1.8) * 0.6);
+      g.lineTo(55, 143.8);
+      g.strokePath();
+      for (let i = 0; i < 4; i++) {
+        const t = (time * 0.00028 + i / 4) % 1;
+        const sx = 9 + t * 43;
+        const sy = 146.5 - t * 2.1 + Math.sin(t * 12 + streamPhase) * 0.8;
+        g.fillStyle(0xf5fdff, 0.48);
+        g.fillCircle(sx, sy, 1.1);
+      }
+
+      // queda d'água menor, toda acima da linha do horizonte, com fluxo sinuoso
+      const fallTopY = 145, fallBottomY = 194;
+      const fallX = 56;
+      const fallPts = [];
+      const fallSegments = 8;
+      for (let i = 0; i <= fallSegments; i++) {
+        const t = i / fallSegments;
+        const y = fallTopY + (fallBottomY - fallTopY) * t;
+        const bend = Math.sin(t * 4.7 + time * 0.0017) * (1.1 + t * 1.0);
+        const drift = Math.sin(t * 2.3) * 1.2 - t * 1.6;
+        fallPts.push({ x: fallX + bend + drift, y });
+      }
+
+      g.lineStyle(7, 0xdceff7, 0.86);
+      g.beginPath();
+      g.moveTo(fallPts[0].x, fallPts[0].y);
+      fallPts.slice(1).forEach(p => g.lineTo(p.x, p.y));
+      g.strokePath();
+      g.lineStyle(3.4, 0xf5fbff, 0.72);
+      g.beginPath();
+      g.moveTo(fallPts[0].x + 0.5, fallPts[0].y);
+      fallPts.slice(1).forEach((p, i) => g.lineTo(p.x + Math.sin(time * 0.002 + i) * 0.7, p.y));
+      g.strokePath();
+      g.lineStyle(1.3, 0xffffff, 0.62);
+      g.beginPath();
+      for (let i = 0; i < fallPts.length; i++) {
+        const p = fallPts[i];
+        const hx = p.x - 1.2 + Math.sin(time * 0.003 + i * 1.3) * 0.9;
+        if (i === 0) g.moveTo(hx, p.y + 0.5);
+        else g.lineTo(hx, p.y + 0.5);
+      }
+      g.strokePath();
+
+      // gotas pequenas, mantendo a ideia de movimento sem exagerar na escala
+      for (let i = 0; i < 5; i++) {
+        const t = (time * (0.00034 + i * 0.000012) + i / 5) % 1;
+        const y = fallTopY + 3 + t * (fallBottomY - fallTopY - 5);
+        const x = fallX - t * 1.6 + Math.sin(t * 15 + i) * 1.6;
+        g.fillStyle(0xffffff, 0.42);
+        g.fillEllipse(x, y, 1.0, 2.8);
+      }
+
+      // espuma discreta na base, sem ultrapassar a barra do horizonte
+      const mistPulse = (Math.sin(time * 0.002) + 1) * 0.5;
+      g.fillStyle(0xffffff, 0.44);
+      g.fillEllipse(54, 195, 18 + mistPulse * 2.5, 5.5);
+      g.fillStyle(0xdceef7, 0.24);
+      g.fillEllipse(57, 197, 26 + mistPulse * 4, 8.5);
+
+      // vegetação pequena junto à escarpa, sem competir com o morro
+      g.fillStyle(0x365326, 0.98);
+      g.fillCircle(12, 194, 11);
+      g.fillCircle(27, 196, 12);
+      g.fillCircle(2, 197, 9);
+      g.fillCircle(70, 149, 4.5);
+      g.fillCircle(62, 147, 4);
+
+      // duas pequenas curicacas em voo acima da cachoeira,
+      // voando da esquerda para a direita, um pouco mais rápido,
+      // reaparecendo na borda esquerda quando saem pela direita.
+      const birdSpan = W + 120;
+      const birdX1 = -60 + ((time * 0.072 + 0) % birdSpan);
+      const birdX2 = -120 + ((time * 0.080 + 260) % (W + 180));
+      this.drawCuricaca(
+        g,
+        birdX1,
+        110 + Math.sin(time * 0.0021 + 0.6) * 5,
+        0.364,
+        1,
+        time,
+        0.0
+      );
+      this.drawCuricaca(
+        g,
+        birdX2,
+        94 + Math.sin(time * 0.0025 + 1.9) * 6,
+        0.294,
+        1,
+        time,
+        1.8
+      );
+
+      // escort line (soldiers), no carreador à frente da roça — fora das fileiras
+      this.drawUnits(g, 660, 400, 5, true, time);
+      // lavradores cluster, dentro da roça, colhendo
+      this.drawUnits(g, 260, 300, 6, false, time);
+
+      // foreground ridge / vignette base
+      g.fillStyle(0x8b6f47, 1);
+      g.fillRect(0, H - 26, W, 26);
+    }
+
+    drawCuricaca(g, x, y, s, dir, time, phase){
+      // silhueta baseada na forma típica da curicaca: corpo estreito, asas largas e bico longo curvado
+      const c = 0x1d1c19;
+      const flap = Math.sin(time * 0.004 + phase) * 2.2;
+      const X = (dx) => x + dx * s * dir;
+      const Y = (dy) => y + dy * s;
+
+      g.fillStyle(c, 0.92);
+      // corpo e cauda
+      g.fillEllipse(x, y, 26 * s, 8 * s);
+      g.beginPath();
+      g.moveTo(X(-11), Y(1));
+      g.lineTo(X(-20), Y(4));
+      g.lineTo(X(-12), Y(-2));
+      g.closePath();
+      g.fillPath();
+
+      // pescoço e cabeça projetados à frente
+      g.beginPath();
+      g.moveTo(X(8), Y(-2));
+      g.lineTo(X(15), Y(-5));
+      g.lineTo(X(18), Y(-2));
+      g.lineTo(X(10), Y(2));
+      g.closePath();
+      g.fillPath();
+      g.fillCircle(X(17), Y(-4), 2.8 * s);
+
+      // asa dianteira elevada
+      g.beginPath();
+      g.moveTo(X(-1), Y(-2));
+      g.lineTo(X(-6), Y(-12 - flap));
+      g.lineTo(X(-8), Y(-25 - flap * 1.2));
+      g.lineTo(X(-3), Y(-22 - flap));
+      g.lineTo(X(2), Y(-10 - flap * 0.35));
+      g.lineTo(X(5), Y(-3));
+      g.closePath();
+      g.fillPath();
+      // primárias visíveis na ponta da asa elevada
+      for (let k = 0; k < 4; k++) {
+        g.beginPath();
+        g.moveTo(X(-7 + k * 1.5), Y(-21 - flap));
+        g.lineTo(X(-11 + k * 1.7), Y(-29 - flap * 1.1 + k));
+        g.lineTo(X(-5 + k * 1.2), Y(-22 - flap));
+        g.closePath();
+        g.fillPath();
+      }
+
+      // asa traseira aberta para trás
+      g.beginPath();
+      g.moveTo(X(-4), Y(0));
+      g.lineTo(X(-14), Y(-7 + flap * 0.25));
+      g.lineTo(X(-27), Y(-13 + flap * 0.45));
+      g.lineTo(X(-22), Y(-5 + flap * 0.2));
+      g.lineTo(X(-10), Y(3));
+      g.closePath();
+      g.fillPath();
+
+      // bico longo, fino e discretamente curvado para baixo
+      g.lineStyle(Math.max(1, 1.4 * s), c, 0.95);
+      g.beginPath();
+      g.moveTo(X(19), Y(-4));
+      g.lineTo(X(28), Y(-2));
+      g.lineTo(X(36), Y(1));
+      g.lineTo(X(41), Y(5));
+      g.strokePath();
+    }
+
+    drawCornStalk(g, x, baseY, h, sway){
+      const topX = x + sway, topY = baseY - h;
+      const midX = x + sway * 0.4, midY = baseY - h * 0.45;
+
+      // haste
+      g.lineStyle(1.7, 0x3f6b1e, 0.92);
+      g.beginPath(); g.moveTo(x, baseY); g.lineTo(topX, topY); g.strokePath();
+
+      // folhas — formas preenchidas, não mais linhas finas
+      const leaf = (x0, y0, dx, dy, color) => {
+        const len = Math.hypot(dx, dy);
+        const px = -dy / len * 2.6, py = dx / len * 2.6;
+        g.fillStyle(color, 0.9);
+        g.beginPath();
+        g.moveTo(x0 - px * 0.5, y0 - py * 0.5);
+        g.lineTo(x0 + px * 0.5, y0 + py * 0.5);
+        g.lineTo(x0 + dx, y0 + dy);
+        g.closePath(); g.fillPath();
+      };
+      leaf(midX, midY, -8, -8, 0x4d8a28);
+      leaf(midX, midY - 3, 8, -7, 0x3f7a22);
+      leaf(topX, topY + h * 0.22, -6, -10, 0x4d8a28);
+      leaf(topX, topY + h * 0.35, 5, -9, 0x3f7a22);
+
+      // espiga, com bainha e grãos marcados, em parte dos talos
+      if (Math.round(x) % 3 === 0){
+        const ex = midX + 2.5, ey = midY + 5;
+        g.fillStyle(0x4c7a2a, 0.9);
+        g.fillEllipse(ex, ey + 1.5, 3.6, 7.5);
+        g.fillStyle(0xd8bb5a, 1);
+        g.fillEllipse(ex, ey - 0.5, 2.8, 5.8);
+        g.lineStyle(0.6, 0xb08c2f, 0.6);
+        for (let k = -1; k <= 1; k++){
+          g.beginPath();
+          g.moveTo(ex - 1.3 + k * 1.2, ey - 3.5);
+          g.lineTo(ex - 1.3 + k * 1.2, ey + 3);
+          g.strokePath();
+        }
+      }
+    }
+
+    drawUnits(g, baseX, baseY, count, armed, time){
+      // `armed` desta cena virou o `kind` canonico: soldado (com
+      // mosquete) ou colono (com enxada e chapeu de palha).
+      Guarapuava.art.drawFigureRow(g, baseX, baseY, count,
+        armed ? 'soldado' : 'colono', time, 1, { ringAlpha: 0.55 });
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W,
+    height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: RocaScene
+  });
+
+  // ---- decision logic ----
+  // A camada de ingles entra por cima deste objeto; o portugues fica aqui,
+  // como idioma de origem. Ver o cabecalho de src/shared/i18n.js.
+  const outcomes = Guarapuava.i18n.localize('s01.outcomes', {
+    agora: {
+      text: "Os doze entram na roça de uma vez. O milho é salvo antes que o sol o queime — mas a escolta, esticada por toda a extensão da lavoura, não cobre ninguém por completo. Este destacamento chega ao confronto de agosto com mais comida guardada e mais gente nervosa.",
+      delta: "Suprimento alto, Tensão alta, Milho quase todo salvo",
+      supply: 78, tension: 62, days: 55
+    },
+    esperar: {
+      text: "Ninguém entra na roça hoje. A escolta se mantém compacta e descansada, mas o milho segue exposto ao sol e aos ratos mais um dia. Este destacamento chega ao confronto de agosto com tropa mais calma, mas com menos comida no paiol.",
+      delta: "Suprimento baixo, Tensão baixa, Milho em risco",
+      supply: 40, tension: 25, days: 40
+    },
+    dividir: {
+      text: "Seis vão agora, sob escolta reforçada; os outros seis esperam a próxima leva. Este destacamento chega ao confronto de agosto num meio-termo em tudo: nem bem alimentado, nem exausto de vigiar.",
+      delta: "Suprimento médio, Tensão média, Milho parcialmente salvo",
+      supply: 60, tension: 42, days: 30
+    }
+  });
+
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const mSupply = document.getElementById('m-supply');
+  const mTension = document.getElementById('m-tension');
+  const mDays = document.getElementById('m-days');
+
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-choice');
+      const o = outcomes[key];
+      if (!o) return;
+      outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+      mSupply.style.width = o.supply + '%';
+      mTension.style.width = o.tension + '%';
+      mTension.className = 'hud-fill ' + (o.tension > 55 ? 'danger' : o.tension > 35 ? 'warn' : '');
+      mDays.style.width = o.days + '%';
+      promptBlock.classList.add('hidden');
+      outcomeBlock.classList.remove('hidden');
+      outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+      // atravessa para as cenas seguintes e para o indice
+      Guarapuava.state.registrarEscolha('01', key, {
+        suprimento: o.supply, tensao: o.tension, dias: o.days
+      });
+    });
+  });
+
+  Guarapuava.i18n.init({
+    'title': 's01.tituloAba',
+    '.dateline .place': 's01.lugar',
+    '.dateline .date': 's01.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '.hud-chip:nth-of-type(1) .hud-label': 's01.hud.suprimento',
+    '.hud-chip:nth-of-type(2) .hud-label': 's01.hud.tensao',
+    '.hud-chip:nth-of-type(3) .hud-label': 's01.hud.dias',
+    '.caption': 's01.caption#html',
+    '.letter': 's01.letter',
+    '.prompt': 's01.prompt',
+    '[data-choice="agora"] > span:not(.icon)': 's01.escolhas.agora#html',
+    '[data-choice="esperar"] > span:not(.icon)': 's01.escolhas.esperar#html',
+    '[data-choice="dividir"] > span:not(.icon)': 's01.escolhas.dividir#html',
+    '.reveal': 's01.reveal#html',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  document.getElementById('again-btn').addEventListener('click', () => {
+    outcomeBlock.classList.add('hidden');
+    promptBlock.classList.remove('hidden');
+    mSupply.style.width = '55%';
+    mTension.style.width = '40%';
+    mTension.className = 'hud-fill warn';
+    mDays.style.width = '70%';
+    promptBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+})();
+</script>
+
+</body>
+</html>

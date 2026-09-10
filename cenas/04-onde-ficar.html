@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onde Ficar — Sítio de Atalaia, 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
+<script src="../src/shared/art.js"></script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<!-- Estilo compartilhado do projeto. Carregado antes do bloco local
+     abaixo, para que qualquer regra da cena continue vencendo. -->
+<link rel="stylesheet" href="../src/shared/ui.css">
+<style>
+  .hud-value {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.8rem, 1.8vw, 0.92rem);
+    color: var(--brass-light);
+    letter-spacing: 0.01em;
+  }
+
+  .lens-switch {
+    display: flex;
+    gap: 6px;
+    padding: 10px clamp(14px, 3vw, 26px) 0;
+  }
+
+  .lens-btn {
+    flex: 1 1 0;
+    background: var(--wood-dark);
+    border: 1px solid var(--brass);
+    color: var(--cream-dim);
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.78rem, 1.7vw, 0.9rem);
+    letter-spacing: 0.02em;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .lens-btn.active {
+    background: var(--brass);
+    color: var(--ink);
+    border-color: var(--brass-light);
+  }
+
+  .lens-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .lens-note {
+    padding: 6px clamp(14px, 3vw, 26px) 0;
+    font-size: clamp(0.94rem, 2vw, 1.06rem);
+    color: var(--cream-dim);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
+  <div class="dateline">
+    <span class="place">Entre Linhares e o monte da Atalaia</span>
+    <span class="date">agosto de 1810, dias antes do confronto</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar" id="hud-colonial">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🗺️</span><span class="hud-label">Terreno tático</span></div>
+        <div class="hud-value" id="v-terrain">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🛡️</span><span class="hud-label">Exposição do sítio</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-exposure" style="width:40%"></div></div>
+      </div>
+    </div>
+    <div class="hud-bar hidden" id="hud-kaingang">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">📍</span><span class="hud-label">Posição inicial</span></div>
+        <div class="hud-value" id="v-position">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🌾</span><span class="hud-label">Corte de suprimento</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-cutoff" style="width:20%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lens-switch">
+    <button class="lens-btn active" id="btn-colonial" data-lens="colonial">Leitura colonial — padre Chagas Lima</button>
+    <button class="lens-btn" id="btn-kaingang" data-lens="kaingang">Leitura Kaingang — Katui</button>
+  </div>
+  <div class="lens-note" id="lens-note"></div>
+
+  <div class="caption" id="caption-text"></div>
+
+  <div class="letter" id="letter-text"></div>
+
+  <div id="prompt-block">
+    <div class="prompt" id="prompt-text"></div>
+    <div class="choices" id="choices-container"></div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal" id="reveal-text"></div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  // ---------------------------------------------------------------------
+  // Conteúdo das duas leituras. O cenário mostra o mirante entre o
+  // acampamento de Linhares e o monte onde se ergueria o fortim — o
+  // próprio nome "Atalaia" significa ponto de vigia, e o monte escolhido
+  // é visível ao fundo. Nenhuma decisão aqui muda o que os registros
+  // dizem que aconteceu (o padre e Rocha Loures escolheram o alto,
+  // contra a vontade de Diogo Pinto) — só o estado tático que o jogador
+  // carrega para a batalha de agosto.
+  // ---------------------------------------------------------------------
+    // Camada de ingles por cima; o portugues fica aqui, como idioma de origem.
+  // Arrays de escolha sao fundidos por indice: a traducao traz so os textos,
+  // e id, icone e numeros continuam vindo daqui. Ver src/shared/i18n.js.
+  const LENSES = Guarapuava.i18n.localize('s04.lentes', {
+    colonial: {
+      note: 'Você decide como o padre Chagas Lima, ao lado do tenente Rocha Loures — a dupla que, segundo os registros, escolheu o sítio contra a vontade do comandante.',
+      caption: 'O comandante Diogo Pinto quer manter tudo em Linhares, junto ao Campo do Capim. Chagas Lima e Rocha Loures olham para o monte ao sul, a uma légua e meia — o ponto que os moradores já começam a chamar de Atalaia.',
+      letter: 'O sítio onde o abarracamento se fixa decide o terreno da batalha antes dela começar. Linhares tem água e campo aberto. O monte tem altura e vista sobre os arredores. Escolher os dois pontos não resolve o problema — alguém tem que decidir onde ficam as armas.',
+      prompt: 'Você é o padre Chagas Lima. Diogo Pinto prefere Linhares. Você e Rocha Loures preferem outro lugar. Onde vocês fixam o sítio principal?',
+      hud: 'colonial',
+      choices: [
+        {
+          id: 'campo', icon: '🌾', label: 'Junto à água e ao campo, em Linhares',
+          tag: 'Suprimento fácil e terreno aberto — mas também fácil de cercar por mais de um lado',
+          outcome: {
+            terrenoChave: 'campo_aberto', terrain: 'Campo aberto', exposure: 74,
+            text: 'Vocês mantêm tudo junto à água. A colheita e o abastecimento ficam mais simples, mas o campo aberto não esconde ninguém — quem se aproximar vai ver o abarracamento de longe, de qualquer direção.',
+            delta: 'Terreno tático: Campo aberto — Exposição alta'
+          }
+        },
+        {
+          id: 'alto', icon: '⛰️', label: 'No alto do monte, defensável e seco',
+          tag: 'Mais difícil de abastecer — mas quem chegar de baixo vai ser visto primeiro',
+          outcome: {
+            terrenoChave: 'alto_defensavel', terrain: 'Alto defensável', exposure: 28,
+            text: 'Vocês sobem o monte. A água e o transporte ficam mais difíceis, mas o lugar enxerga os arredores antes de ser visto — o mesmo motivo pelo qual os moradores já chamam esse ponto de "atalaia".',
+            delta: 'Terreno tático: Alto defensável — Exposição baixa'
+          }
+        },
+        {
+          id: 'dois_postos', icon: '🏕️', label: 'Linhares como base, o monte como posto avançado',
+          tag: 'Divide a força entre dois pontos — nenhum dos dois fica tão forte quanto seria sozinho',
+          outcome: {
+            terrenoChave: 'dois_postos', terrain: 'Dois postos', exposure: 50,
+            text: 'Vocês não escolhem um só lugar: Linhares segue como depósito e retaguarda, o monte vira posto avançado. Ganha-se flexibilidade — perde-se a força de ter tudo concentrado num único ponto defensável.',
+            delta: 'Terreno tático: Dois postos — Exposição média'
+          }
+        }
+      ],
+      revealLabel: 'O que os registros de fato dizem',
+      revealText: 'O sítio definitivo ficou "ao sul de Atalaia, à distância de uma légua e meia" — contrariando a vontade de Diogo Pinto de Azevedo Portugal, que queria manter a povoação em Linhares. Foram o padre Chagas Lima e o tenente Antônio da Rocha Loures quem se assentaram no monte. O próprio nome Atalaia — palavra que designa um ponto de vigia — foi dado por causa da posição alta escolhida para o fortim e o posto de sentinela.<br><br>Fonte: Almir Antonio de Souza e Jaisson Teixeira Lino, <em>Índios, milicianos e colonos no sul do Brasil: lideranças indígenas e o aldeamento de Atalaia...</em>, revista <em>História</em> (São Paulo), v.40, 2021.',
+      changesLabel: 'O que muda para você',
+      changesText: 'Terreno tático e exposição do sítio não desaparecem aqui — é o mapa com que este destacamento chega ao confronto de agosto. O resultado documentado (o fortim se ergue no alto, o ataque acontece, é repelido) não muda, mas o quanto o terreno ajuda ou atrapalha, sim.'
+    },
+
+    kaingang: {
+      note: 'Você decide como Katui — o mesmo personagem fictício da cena do abarracamento, criado para dar um ponto de vista Kaingang à história.',
+      caption: 'Os recém-chegados dividem-se entre dois pontos: um junto à água, outro no alto do monte que passam a vigiar de longe. O caminho entre os dois corta o território por onde seu grupo se move.',
+      letter: 'Onde os recém-chegados se fixam também decide onde vocês ficam. Perto demais, e são vistos primeiro. Longe demais, e perdem a noção do que estão fazendo. No meio do caminho entre os dois pontos, e é o abastecimento deles que fica em risco.',
+      prompt: 'Você é Katui. Os recém-chegados estão divididos entre dois pontos, um no baixo e outro no alto. Onde seu grupo se posiciona antes do que vier a seguir?',
+      hud: 'kaingang',
+      choices: [
+        {
+          id: 'aproximar', icon: '👁️', label: 'Aproximar-se do fortim, no alto',
+          tag: 'Vê de perto o que estão construindo — mas também está mais perto de ser visto',
+          outcome: {
+            position: 'Próxima ao fortim', cutoff: 22,
+            text: 'Vocês se aproximam o suficiente para observar o que sobe no monte. A informação chega mais rápido e mais clara — mas um descuido também chega mais rápido até eles.',
+            delta: 'Posição inicial: Próxima — Corte de suprimento baixo'
+          }
+        },
+        {
+          id: 'distancia', icon: '🌲', label: 'Manter distância, de volta à mata',
+          tag: 'Ninguém vê vocês — mas também não dá pra saber o que está acontecendo lá',
+          outcome: {
+            position: 'Distante, à espreita', cutoff: 14,
+            text: 'Vocês recuam para dentro da mata. Ficam fora de vista, mas também fora de informação — o que os recém-chegados decidem entre si, a partir de agora, vocês só vão saber depois.',
+            delta: 'Posição inicial: Distante — Corte de suprimento baixo'
+          }
+        },
+        {
+          id: 'caminho', icon: '🚧', label: 'Ocupar o caminho entre os dois pontos deles',
+          tag: 'Não observa nenhum dos dois de perto — mas fica exatamente onde o abastecimento deles precisa passar',
+          outcome: {
+            position: 'No caminho Linhares–Atalaia', cutoff: 78,
+            text: 'Vocês não ficam perto de nenhum dos dois pontos — ficam entre eles. Tudo que precisa ir de um para o outro, depois de hoje, passa sob os olhos do seu grupo.',
+            delta: 'Posição inicial: No caminho — Corte de suprimento alto'
+          }
+        }
+      ],
+      revealLabel: 'O que os registros não contam',
+      revealText: 'Os registros de Chagas Lima e da bibliografia posterior descrevem o sítio escolhido pelos portugueses — o monte, a distância de Linhares, o nome dado ao lugar. Não descrevem, na mesma medida, onde os grupos Kaingang (Cames, Votorões, Dorins, Xocrens) se posicionavam enquanto isso acontecia, nem como liam a divisão entre os dois pontos portugueses.<br><br>Fonte: mesma referência da leitura colonial (Souza &amp; Lino, 2021) — a leitura Kaingang aqui é reconstrução, apoiada no que se sabe do território, não relato direto.',
+      changesLabel: 'O que muda para você',
+      changesText: 'Posição inicial e corte de suprimento seguem com o grupo para o confronto de agosto — sem apagar que esta leitura é construída a partir do território e da lógica da situação, não de um registro Kaingang direto.'
+    }
+  });
+
+  let currentLens = 'colonial';
+
+  // ---------------------------------------------------------------------
+  // Cenário Phaser: mirante entre Linhares e o monte da Atalaia — campo
+  // e curso d'água ao pé, monte à direita com o topo mais alto reservado
+  // para o fortim, mata ao fundo. A composição muda com a lente.
+  // ---------------------------------------------------------------------
+  class MiranteScene extends Phaser.Scene {
+    constructor(){ super('mirante'); }
+
+    create(){
+      this.cloudGraphics = this.add.graphics();
+      this.clouds = [
+        { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
+        { x: 340, y: 30, scale: 0.82, alpha: 0.82, speed: 0.22 },
+        { x: 520, y: 68, scale: 1.28, alpha: 0.86, speed: 0.18 },
+        { x: 700, y: 40, scale: 0.95, alpha: 0.80, speed: 0.24 },
+        { x: 830, y: 90, scale: 1.02, alpha: 0.82, speed: 0.16 }
+      ];
+      this.bgGraphics = this.add.graphics();
+      this.drawBackdrop(this.bgGraphics);
+      this.graphics = this.add.graphics();
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      // delega para src/shared/art.js — ver o cabecalho daquele arquivo
+      Guarapuava.art.drawAraucaria(g, x, h, color, alpha, variant, baseY);
+    }
+
+    drawBackdrop(g){
+      // mata distante, ao longo de todo o horizonte
+      const backTrees = [[-20, 40], [50, 46], [130, 38], [220, 48], [300, 42],
+        [400, 50], [480, 40], [560, 46], [640, 41], [730, 48], [810, 42], [900, 44]];
+      backTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x4c5a44, 0.5, i, 176));
+      g.fillStyle(0x3c4a3a, 0.5);
+      g.fillRect(0, 182, W, 8);
+
+      // o monte da Atalaia, à direita — silhueta escura, topo reservado ao fortim
+      const hillCx = 700, hillFloor = 210;
+      const ridge = [
+        { x: -180, y: 0 }, { x: -150, y: 8 }, { x: -110, y: 28 }, { x: -70, y: 56 },
+        { x: -30, y: 88 }, { x: 0, y: 104 }, { x: 30, y: 100 }, { x: 65, y: 78 },
+        { x: 100, y: 48 }, { x: 135, y: 20 }, { x: 165, y: 4 }, { x: 190, y: 0 }
+      ];
+      const smoothstep = (t) => t * t * (3 - 2 * t);
+      const hillHeightAt = (dx) => {
+        if (dx < ridge[0].x || dx > ridge[ridge.length - 1].x) return 0;
+        for (let i = 0; i < ridge.length - 1; i++){
+          const a = ridge[i], b = ridge[i + 1];
+          if (dx >= a.x && dx <= b.x){
+            const t = smoothstep((dx - a.x) / (b.x - a.x));
+            return a.y + (b.y - a.y) * t;
+          }
+        }
+        return 0;
+      };
+      g.fillStyle(0x5a6b48, 0.92);
+      g.beginPath();
+      g.moveTo(hillCx + ridge[0].x, hillFloor);
+      for (let dx = ridge[0].x; dx <= ridge[ridge.length - 1].x; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx));
+      }
+      g.lineTo(hillCx + ridge[ridge.length - 1].x, hillFloor);
+      g.closePath(); g.fillPath();
+      // faixa mais clara no topo, marcando onde o fortim se ergueria
+      g.fillStyle(0x76835c, 0.7);
+      g.beginPath();
+      g.moveTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 4);
+      for (let dx = -22; dx <= 22; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx) + 4);
+      }
+      g.lineTo(22 + hillCx, hillFloor - hillHeightAt(22) + 14);
+      g.lineTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 14);
+      g.closePath(); g.fillPath();
+
+      // campo aberto, ao pé do monte e à esquerda — em direção a Linhares
+      g.fillStyle(0x8a9a5a, 1);
+      g.fillRect(0, 214, W, H - 214);
+      g.fillStyle(0x7c8c4e, 0.35);
+      for (let x = 0; x < W; x += 40){ g.fillRect(x, 214, 20, H - 214); }
+
+      // curso d'água serpenteando pelo campo, em direção a Linhares (à esquerda)
+      const riverPts = [];
+      for (let t = 0; t <= 1; t += 0.04){
+        const x = 40 + t * 560;
+        const y = 260 + Math.sin(t * 6.2) * 14 + t * 90;
+        riverPts.push({ x, y });
+      }
+      g.lineStyle(14, 0x6f96b0, 0.55);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y));
+      g.strokePath();
+      g.lineStyle(6, 0x8fb9c5, 0.5);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y - 2);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y - 2));
+      g.strokePath();
+
+      // trilha ligando o campo ao sopé do monte — o "caminho entre os dois pontos"
+      g.lineStyle(5, 0x8a744a, 0.55);
+      g.beginPath();
+      g.moveTo(120, 300);
+      g.lineTo(340, 280);
+      g.lineTo(560, 260);
+      g.lineTo(hillCx - 60, hillFloor - 6);
+      g.strokePath();
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+      Guarapuava.art.drawClouds(g, this.clouds, time, W);
+    }
+
+    drawUnits(g, baseX, baseY, count, kind, time, scale = 1){
+      Guarapuava.art.drawFigureRow(g, baseX, baseY, count, kind, time, scale,
+        { pose: 'rest' });
+    }
+
+    update(time){
+      this.drawClouds(time);
+      const g = this.graphics;
+      g.clear();
+
+      if (currentLens === 'colonial'){
+        // padre e Rocha Loures no mirante, olhando para o monte
+        this.drawUnits(g, 260, 300, 1, 'padre', time, 1.0);
+        this.drawUnits(g, 316, 306, 1, 'soldado', time, 1.0);
+      } else {
+        // Katui e o grupo, observando de longe pela trilha
+        this.drawUnits(g, 430, 292, 1, 'kaingang-arqueiro', time, 0.85);
+        this.drawUnits(g, 500, 296, 3, 'kaingang', time, 0.8);
+      }
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W, height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: MiranteScene
+  });
+
+  // ---------------------------------------------------------------------
+  // UI: troca de lente, escolhas, e o painel de resultado
+  // ---------------------------------------------------------------------
+  const captionText = document.getElementById('caption-text');
+  const letterText = document.getElementById('letter-text');
+  const promptText = document.getElementById('prompt-text');
+  const choicesContainer = document.getElementById('choices-container');
+  const lensNote = document.getElementById('lens-note');
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const revealText = document.getElementById('reveal-text');
+  const hudColonial = document.getElementById('hud-colonial');
+  const hudKaingang = document.getElementById('hud-kaingang');
+  const vTerrain = document.getElementById('v-terrain');
+  const mExposure = document.getElementById('m-exposure');
+  const vPosition = document.getElementById('v-position');
+  const mCutoff = document.getElementById('m-cutoff');
+  const btnColonial = document.getElementById('btn-colonial');
+  const btnKaingang = document.getElementById('btn-kaingang');
+  const againBtn = document.getElementById('again-btn');
+
+  function renderChoices(lens){
+    choicesContainer.innerHTML = '';
+    lens.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="icon">' + choice.icon + '</span><span>' + choice.label +
+        '<span class="tag">' + choice.tag + '</span></span>';
+      btn.addEventListener('click', () => applyChoice(lens, choice));
+      choicesContainer.appendChild(btn);
+    });
+  }
+
+  function applyChoice(lens, choice){
+    const o = choice.outcome;
+    outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+    revealText.innerHTML =
+      '<span class="label">' + lens.revealLabel + '</span>' + lens.revealText +
+      '<br><br><span class="label" style="margin-top:10px">' + lens.changesLabel + '</span>' + lens.changesText;
+
+    if (lens.hud === 'colonial'){
+      // O rotulo do terreno vem da chave compartilhada terreno.*, a mesma que
+      // o indice e a batalha usam — um rotulo so, num lugar so.
+      vTerrain.textContent = Guarapuava.i18n.t('terreno.' + o.terrenoChave, o.terrain);
+      mExposure.style.width = o.exposure + '%';
+      mExposure.className = 'hud-fill ' + (o.exposure > 55 ? 'danger' : o.exposure > 35 ? 'warn' : '');
+    } else {
+      vPosition.textContent = o.position;
+      mCutoff.style.width = o.cutoff + '%';
+      mCutoff.className = 'hud-fill ' + (o.cutoff > 55 ? 'danger' : o.cutoff > 35 ? 'warn' : '');
+    }
+
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.remove('hidden');
+    // Decisao 5: a escolha da leitura colonial define o TERRENO TATICO que a
+    // batalha consome. A leitura Kaingang registra posicao inicial e corte de
+    // suprimento, que nao mapeiam para terreno — e state.configBatalha() ja
+    // devolve terreno nulo nesse caso.
+    Guarapuava.state.registrarEscolha('04', choice.id, {
+      leitura: lens.hud,
+      terreno: choice.outcome.terrain || null,
+      exposicao: choice.outcome.exposure,
+      posicao: choice.outcome.position || null,
+      corteSuprimento: choice.outcome.cutoff
+    });
+  }
+
+  function setLens(lensKey){
+    currentLens = lensKey;
+    const lens = LENSES[lensKey];
+
+    btnColonial.classList.toggle('active', lensKey === 'colonial');
+    btnKaingang.classList.toggle('active', lensKey === 'kaingang');
+    hudColonial.classList.toggle('hidden', lensKey !== 'colonial');
+    hudKaingang.classList.toggle('hidden', lensKey !== 'kaingang');
+
+    lensNote.textContent = lens.note;
+    captionText.textContent = lens.caption;
+    letterText.textContent = lens.letter;
+    promptText.textContent = lens.prompt;
+    renderChoices(lens);
+
+    promptBlock.classList.remove('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  btnColonial.addEventListener('click', () => setLens('colonial'));
+  btnKaingang.addEventListener('click', () => setLens('kaingang'));
+  againBtn.addEventListener('click', () => setLens(currentLens));
+
+  Guarapuava.i18n.init({
+    'title': 's04.tituloAba',
+    '.dateline .place': 's04.lugar',
+    '.dateline .date': 's04.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '#btn-colonial': 's04.botaoColonial',
+    '#btn-kaingang': 's04.botaoKaingang',
+    '#hud-colonial .hud-chip:nth-of-type(1) .hud-label': 's04.hud.terreno',
+    '#hud-colonial .hud-chip:nth-of-type(2) .hud-label': 's04.hud.exposicao',
+    '#hud-kaingang .hud-chip:nth-of-type(1) .hud-label': 's04.hud.posicao',
+    '#hud-kaingang .hud-chip:nth-of-type(2) .hud-label': 's04.hud.corte',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  setLens('colonial');
+})();
+</script>
+</body>
+</html>
