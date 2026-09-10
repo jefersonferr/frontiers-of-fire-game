@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Com Quem se Alinhar — Campos de Guarapuava, 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<style>
+  :root{
+    --wood-dark:  #201509;
+    --wood:       #3a2814;
+    --wood-light: #4d341c;
+    --brass:      #b0863e;
+    --brass-light:#e0bb6f;
+    --parch:      #ecdfb8;
+    --parch-dark: #d8c48f;
+    --ink:        #241a0e;
+    --cream:      #f1e6c8;
+    --cream-dim:  #c9b98e;
+    --hp-green:   #5c7a3d;
+    --hp-amber:   #b8862f;
+    --hp-red:     #963826;
+    --focus:      #e0bb6f;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--wood) 0%, var(--wood-dark) 100%);
+    color: var(--cream);
+    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(12px, 3vw, 32px);
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 800px;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 6%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.3);
+  }
+
+  .dateline {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px clamp(14px, 3vw, 26px);
+    background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 100%);
+    color: var(--ink);
+    font-family: 'IM Fell English SC', 'EB Garamond', serif;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--wood-dark);
+  }
+  .dateline .place, .dateline .date { font-size: clamp(0.92rem, 2.1vw, 1.08rem); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-bottom: 2px solid var(--wood-dark);
+    background: linear-gradient(to bottom, #7ab1da 0%, #b7d6e8 42%, #d8e3d6 60%, #d8e3d6 100%);
+  }
+  #game-container { position: absolute; inset: 0; }
+  #game-container canvas { width: 100% !important; height: 100% !important; display: block; }
+
+  .hud-bar {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+    flex-wrap: wrap;
+  }
+  .hud-chip {
+    flex: 1 1 0;
+    min-width: 92px;
+    background: rgba(24, 16, 6, 0.82);
+    border: 1px solid var(--brass);
+    padding: 5px 8px 6px;
+    backdrop-filter: blur(1px);
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+  }
+  .hud-icon { font-size: 1.08rem; line-height: 1; }
+  .hud-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.74rem, 1.7vw, 0.84rem);
+    color: var(--cream-dim);
+    letter-spacing: 0.02em;
+  }
+  .hud-track {
+    height: 6px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(176,134,62,0.5);
+  }
+  .hud-fill {
+    height: 100%;
+    background: var(--hp-green);
+    transition: width 0.5s ease;
+  }
+  .hud-fill.warn { background: var(--hp-amber); }
+  .hud-fill.danger { background: var(--hp-red); }
+  .hud-value {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.8rem, 1.8vw, 0.92rem);
+    color: var(--brass-light);
+    letter-spacing: 0.01em;
+  }
+
+  .side-banner {
+    margin: 12px clamp(14px, 3vw, 26px) 0;
+    padding: 8px 12px;
+    background: var(--wood-dark);
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.86rem, 1.9vw, 0.98rem);
+    text-align: center;
+    letter-spacing: 0.02em;
+  }
+
+  .caption {
+    padding: 8px clamp(14px, 3vw, 26px) 0;
+    font-size: clamp(1.02rem, 2.1vw, 1.14rem);
+    color: var(--cream-dim);
+    text-align: center;
+  }
+
+  .letter {
+    margin: 12px clamp(14px, 3vw, 26px) 0;
+    padding: 12px 14px;
+    background: var(--parch);
+    color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    font-size: clamp(1.02rem, 2.2vw, 1.16rem);
+    line-height: 1.55;
+  }
+
+  .prompt {
+    padding: 14px clamp(14px, 3vw, 26px) 10px;
+    font-size: clamp(1.08rem, 2.5vw, 1.24rem);
+    line-height: 1.55;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 clamp(14px, 3vw, 26px) 20px;
+  }
+  .choice-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-align: left;
+    background: var(--wood-light);
+    border: 1px solid var(--brass);
+    color: var(--cream);
+    font-family: 'EB Garamond', serif;
+    font-size: clamp(1.02rem, 2.3vw, 1.16rem);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    width: 100%;
+  }
+  .choice-btn .icon { font-size: 1.32rem; line-height: 1.3; flex-shrink: 0; }
+  .choice-btn:hover, .choice-btn:focus-visible { background: #5a3f22; border-color: var(--brass-light); }
+  .choice-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .choice-btn .tag {
+    display: block;
+    font-size: 0.88em;
+    color: var(--cream-dim);
+    margin-top: 3px;
+  }
+  .choice-btn.side-btn { border-width: 2px; }
+
+  .outcome {
+    padding: 4px clamp(14px, 3vw, 26px) 6px;
+    font-size: clamp(1.06rem, 2.3vw, 1.2rem);
+    line-height: 1.6;
+  }
+  .outcome .delta {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.86em;
+    color: var(--brass-light);
+    display: block;
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .reveal {
+    margin: 10px clamp(14px, 3vw, 26px) 18px;
+    padding: 14px 16px;
+    background: var(--parch);
+    color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    line-height: 1.6;
+  }
+  .reveal .label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.86em;
+    letter-spacing: 0.03em;
+    color: var(--hp-red);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .reveal a, .reveal a:visited { color: var(--wood); }
+
+  .again-btn {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 8px;
+    background: none;
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.98rem;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .again-btn:hover { color: var(--cream); border-color: var(--cream); }
+
+  .reset-link {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 22px;
+    background: none;
+    border: none;
+    color: var(--cream-dim);
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: 0.86rem;
+    padding: 4px 2px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .reset-link:hover { color: var(--cream); }
+
+  .hidden { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud-fill { transition: none; }
+  }
+
+  #game-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:50;display:none;background:#5b1f18;color:#fff4dd;border:1px solid #e0bb6f;padding:10px 12px;font:14px/1.35 Georgia,serif;}
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="dateline">
+    <span class="place">Campos de Guarapuava</span>
+    <span class="date">agosto de 1810, véspera do confronto</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar hidden" id="hud-colonial">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🤝</span><span class="hud-label">Aliados de batalha</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-allies" style="width:20%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">⚖️</span><span class="hud-label">Dívida moral</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-debt" style="width:15%"></div></div>
+      </div>
+    </div>
+    <div class="hud-bar hidden" id="hud-kaingang">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🗡️</span><span class="hud-label">Lado da batalha</span></div>
+        <div class="hud-value" id="v-side">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🔥</span><span class="hud-label">Confiança entre parcialidades</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-unity" style="width:50%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-banner hidden" id="side-banner"></div>
+
+  <div id="side-select">
+    <div class="prompt">Cames, Votorões, Dorins e Xocrens não são um bloco. Chegou a hora de escolher de que lado você luta — esta decisão, ao contrário das anteriores, não se desfaz.</div>
+    <div class="choices">
+      <button class="choice-btn side-btn" data-side="colonial">
+        <span class="icon">🇵🇹</span>
+        <span>Lutar do lado da expedição colonial
+        <span class="tag">Você decide, pela Coroa, como tratar as rivalidades entre as parcialidades indígenas</span></span>
+      </button>
+      <button class="choice-btn side-btn" data-side="kaingang">
+        <span class="icon">🏹</span>
+        <span>Lutar do lado das parcialidades Kaingang
+        <span class="tag">Você decide, como Katui, com quem se aliar diante da chegada dos recém-chegados</span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="caption hidden" id="caption-text"></div>
+
+  <div class="letter hidden" id="letter-text"></div>
+
+  <div id="prompt-block" class="hidden">
+    <div class="prompt" id="prompt-text"></div>
+    <div class="choices" id="choices-container"></div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal" id="reveal-text"></div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão (mesmo lado)</button>
+    <button class="reset-link" id="reset-link">Recomeçar do zero — escolher o outro lado</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  // ---------------------------------------------------------------------
+  // Ao contrário das Decisões 3, 4 e 5, esta não tem alternador de leitura
+  // livre. O documento de design marca esta como a decisão que define de
+  // que lado o jogador luta — por isso o lado é escolhido uma vez, no
+  // início, e as três opções seguintes pertencem só a esse lado. O botão
+  // de reiniciar existe para quem quiser conferir o outro lado nesta
+  // demonstração, mas não representa como o jogo completo vai se comportar
+  // — lá, a escolha trava de verdade para o resto do Ato III.
+  // ---------------------------------------------------------------------
+  const SIDES = {
+    colonial: {
+      banner: 'Lado escolhido: expedição colonial — travado para o Ato III',
+      caption: 'No fortim, a notícia chega antes da poeira assentar: Cames, Votorões, Dorins e Xocrens não se movem como um só povo, e a rivalidade entre eles pode virar arma ou fardo.',
+      letter: 'Chagas Lima registrou as parcialidades como grupos distintos, às vezes rivais entre si — não um bloco único. Os Votorões, que ele via como mais próximos dos portugueses, viriam a se instalar dentro do próprio fortim pouco depois.',
+      prompt: 'Você decide pela expedição colonial. As parcialidades não são uma só. Como vocês lidam com essa divisão antes do confronto?',
+      hud: 'colonial',
+      choices: [
+        {
+          id: 'armar', icon: '⚔️', label: 'Armar uma parcialidade contra a outra',
+          tag: 'Ganha braços armados agora — e uma dívida que essa aliança cobra depois',
+          outcome: {
+            text: 'Vocês entregam armas e apoio a uma das parcialidades contra as rivais dela. Ganham reforço para o confronto que vem — e um compromisso que não desaparece quando a poeira baixar.',
+            delta: 'Aliados de batalha alto — Dívida moral alta',
+            allies: 78, debt: 72
+          }
+        },
+        {
+          id: 'neutralidade', icon: '🕊️', label: 'Declarar neutralidade entre eles',
+          tag: 'Não ganha braço armado nenhum — mas também não compra uma guerra que não é sua',
+          outcome: {
+            text: 'Vocês não tomam partido nas rivalidades entre as parcialidades. Chegam ao confronto sem reforço indígena — e sem dívida pendurada com ninguém.',
+            delta: 'Aliados de batalha baixo — Dívida moral baixa',
+            allies: 18, debt: 14
+          }
+        },
+        {
+          id: 'refugio', icon: '🏛️', label: 'Oferecer o fortim como refúgio',
+          tag: 'Atrai quem foge de outro grupo, sem entrar diretamente na disputa deles',
+          outcome: {
+            text: 'Vocês abrem o fortim a quem busca abrigo, sem tomar partido na disputa entre as parcialidades. Alguns se instalam ali — não como aliados de guerra, mas como vizinhos de dentro da paliçada.',
+            delta: 'Aliados de batalha médio — Dívida moral média',
+            allies: 46, debt: 34
+          }
+        }
+      ],
+      revealLabel: 'O que os registros de fato dizem',
+      revealText: 'Chagas Lima nomeou as parcialidades da região — Cames, Votorões, Dorins, Xocrens — como grupos distintos e por vezes rivais entre si. Os Votorões, que ele descreveu como "semi-bárbaros", vieram a se instalar dentro do Fortim Atalaia pouco depois de sua fundação — não por um pacto de guerra formalmente registrado, mas por uma proximidade que se consolidou com o tempo.<br><br>Fonte: Almir Antonio de Souza e Jaisson Teixeira Lino, <em>Índios, milicianos e colonos no sul do Brasil...</em>, revista <em>História</em> (São Paulo), v.40, 2021; Fabio Pontarolo, <em>Terra, trabalho e resistência na fronteira agrária</em> (UNIOESTE, 2019).',
+      changesLabel: 'O que muda para você',
+      changesText: 'Aliados de batalha e dívida moral seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta.'
+    },
+
+    kaingang: {
+      banner: 'Lado escolhido: parcialidades Kaingang — travado para o Ato III',
+      caption: 'Katui ouve o que já sabia: Cames, Votorões, Dorins e Xocrens não vão para a guerra como um só povo. A pergunta não é se vão lutar — é ao lado de quem.',
+      letter: 'As rivalidades entre as parcialidades são mais antigas que a chegada dos recém-chegados. A guerra que vem não cria essa divisão — só decide o que cada grupo faz com ela.',
+      prompt: 'Você é Katui. Cames, Votorões, Dorins e Xocrens não são um bloco. Esta escolha decide de que lado você luta.',
+      hud: 'kaingang',
+      choices: [
+        {
+          id: 'aliar', icon: '🤝', label: 'Aliar-se aos brancos contra um rival',
+          tag: 'Ganha proteção agora — e escolhe lutar ao lado de quem chegou por último',
+          outcome: {
+            text: 'Vocês se aliam à expedição contra uma parcialidade rival. Ganham armas e proteção diante do inimigo de sempre — e entram na guerra dos recém-chegados como parte dela, não como espectadores.',
+            delta: 'Lado da batalha: ao lado da expedição — Confiança entre parcialidades baixa',
+            side: 'Ao lado da expedição', unity: 32
+          }
+        },
+        {
+          id: 'aliancakaingang', icon: '🔥', label: 'Buscar aliança entre as próprias parcialidades',
+          tag: 'Mais difícil de construir — mas não depende de quem acabou de chegar',
+          outcome: {
+            text: 'Vocês tentam unir Cames, Votorões, Dorins e Xocrens contra o que ameaça todos, não só um. É mais difícil de sustentar — rivalidades antigas não somem por decreto — mas não amarra o grupo à guerra de outro povo.',
+            delta: 'Lado da batalha: aliança Kaingang — Confiança entre parcialidades alta',
+            side: 'Aliança Kaingang', unity: 70
+          }
+        },
+        {
+          id: 'retirada', icon: '🚶', label: 'Retirar-se para o oeste',
+          tag: 'Evita a guerra por perto — mas abre mão do território em disputa',
+          outcome: {
+            text: 'Vocês recuam, deixando o confronto para os outros. Ninguém do seu grupo entra na guerra que vem — mas o território que fica para trás não volta com a retirada.',
+            delta: 'Lado da batalha: fora do confronto — Confiança entre parcialidades média',
+            side: 'Fora do confronto (retirada)', unity: 50
+          }
+        }
+      ],
+      revealLabel: 'O que os registros não contam',
+      revealText: 'Os registros de Chagas Lima nomeiam as parcialidades e descrevem o resultado observável — os Votorões próximos do fortim, outros grupos mais distantes. Não descrevem a deliberação interna entre Cames, Votorões, Dorins e Xocrens, nem como cada um decidiu o que fazer diante da expedição. Essa parte é reconstrução, apoiada na lógica da situação, não relato direto.<br><br>Fonte: mesma referência do lado colonial (Souza &amp; Lino, 2021; Pontarolo, 2019).',
+      changesLabel: 'O que muda para você',
+      changesText: 'Lado da batalha e confiança entre parcialidades seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta.'
+    }
+  };
+
+  let currentSide = null;
+
+  // ---------------------------------------------------------------------
+  // Cenário Phaser: o mesmo mirante entre Linhares e o monte da Atalaia,
+  // agora com mais gente reunida — um momento de decisão coletiva, não
+  // de um só personagem observando de longe.
+  // ---------------------------------------------------------------------
+  class MiranteScene extends Phaser.Scene {
+    constructor(){ super('mirante'); }
+
+    create(){
+      this.cloudGraphics = this.add.graphics();
+      this.clouds = [
+        { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
+        { x: 340, y: 30, scale: 0.82, alpha: 0.82, speed: 0.22 },
+        { x: 520, y: 68, scale: 1.28, alpha: 0.86, speed: 0.18 },
+        { x: 700, y: 40, scale: 0.95, alpha: 0.80, speed: 0.24 },
+        { x: 830, y: 90, scale: 1.02, alpha: 0.82, speed: 0.16 }
+      ];
+      this.bgGraphics = this.add.graphics();
+      this.drawBackdrop(this.bgGraphics);
+      this.graphics = this.add.graphics();
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      const topY = baseY - h;
+      const wood = 0x4a3626;
+      const lean = Math.sin((x + variant * 31) * 0.08) * h * 0.012;
+      const trunkW = Math.max(1.2, h * 0.030);
+      g.lineStyle(trunkW, wood, alpha);
+      g.beginPath(); g.moveTo(x, baseY); g.lineTo(x + lean, topY + h * 0.06); g.strokePath();
+      const levels = [
+        { y: topY + h * 0.09, half: h * 0.18, lift: h * 0.020, tufts: 2 },
+        { y: topY + h * 0.19, half: h * 0.34, lift: h * 0.025, tufts: 3 },
+        { y: topY + h * 0.31, half: h * 0.43, lift: h * 0.032, tufts: 4 },
+        { y: topY + h * 0.43, half: h * 0.36, lift: h * 0.025, tufts: 3 }
+      ];
+      g.fillStyle(color, alpha);
+      const topR = Math.max(1.8, h * 0.046);
+      g.fillCircle(x + lean, topY + h * 0.045, topR * 1.15);
+      g.fillCircle(x + lean - topR * 0.85, topY + h * 0.065, topR);
+      g.fillCircle(x + lean + topR * 0.85, topY + h * 0.065, topR);
+      levels.forEach((lv, li) => {
+        const cx = x + lean * (1 - li * 0.08);
+        const branchW = Math.max(0.9, h * 0.017);
+        const tuftR = Math.max(1.6, h * (0.040 + li * 0.002));
+        g.lineStyle(branchW, wood, Math.min(1, alpha * 0.96));
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx - lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx - lv.half, lv.y - lv.lift); g.strokePath();
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx + lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx + lv.half, lv.y - lv.lift); g.strokePath();
+        g.fillStyle(color, alpha);
+        for (let k = 1; k <= lv.tufts; k++) {
+          const f = k / lv.tufts;
+          const wobble = ((k + li + variant) % 2 ? -1 : 1) * tuftR * 0.14;
+          g.fillCircle(cx - lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+          g.fillCircle(cx + lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+        }
+        g.fillCircle(cx, lv.y, tuftR * 0.78);
+      });
+    }
+
+    drawBackdrop(g){
+      const backTrees = [[-20, 40], [50, 46], [130, 38], [220, 48], [300, 42],
+        [400, 50], [480, 40], [560, 46], [640, 41], [730, 48], [810, 42], [900, 44]];
+      backTrees.forEach(([x, h], i) => this.drawAraucariaTree(g, x, h, 0x4c5a44, 0.5, i, 176));
+      g.fillStyle(0x3c4a3a, 0.5);
+      g.fillRect(0, 182, W, 8);
+
+      const hillCx = 700, hillFloor = 210;
+      const ridge = [
+        { x: -180, y: 0 }, { x: -150, y: 8 }, { x: -110, y: 28 }, { x: -70, y: 56 },
+        { x: -30, y: 88 }, { x: 0, y: 104 }, { x: 30, y: 100 }, { x: 65, y: 78 },
+        { x: 100, y: 48 }, { x: 135, y: 20 }, { x: 165, y: 4 }, { x: 190, y: 0 }
+      ];
+      const smoothstep = (t) => t * t * (3 - 2 * t);
+      const hillHeightAt = (dx) => {
+        if (dx < ridge[0].x || dx > ridge[ridge.length - 1].x) return 0;
+        for (let i = 0; i < ridge.length - 1; i++){
+          const a = ridge[i], b = ridge[i + 1];
+          if (dx >= a.x && dx <= b.x){
+            const t = smoothstep((dx - a.x) / (b.x - a.x));
+            return a.y + (b.y - a.y) * t;
+          }
+        }
+        return 0;
+      };
+      g.fillStyle(0x5a6b48, 0.92);
+      g.beginPath();
+      g.moveTo(hillCx + ridge[0].x, hillFloor);
+      for (let dx = ridge[0].x; dx <= ridge[ridge.length - 1].x; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx));
+      }
+      g.lineTo(hillCx + ridge[ridge.length - 1].x, hillFloor);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x76835c, 0.7);
+      g.beginPath();
+      g.moveTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 4);
+      for (let dx = -22; dx <= 22; dx += 4){
+        g.lineTo(hillCx + dx, hillFloor - hillHeightAt(dx) + 4);
+      }
+      g.lineTo(22 + hillCx, hillFloor - hillHeightAt(22) + 14);
+      g.lineTo(hillCx - 22, hillFloor - hillHeightAt(-22) + 14);
+      g.closePath(); g.fillPath();
+
+      g.fillStyle(0x8a9a5a, 1);
+      g.fillRect(0, 214, W, H - 214);
+      g.fillStyle(0x7c8c4e, 0.35);
+      for (let x = 0; x < W; x += 40){ g.fillRect(x, 214, 20, H - 214); }
+
+      const riverPts = [];
+      for (let t = 0; t <= 1; t += 0.04){
+        const x = 40 + t * 560;
+        const y = 260 + Math.sin(t * 6.2) * 14 + t * 90;
+        riverPts.push({ x, y });
+      }
+      g.lineStyle(14, 0x6f96b0, 0.55);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y));
+      g.strokePath();
+      g.lineStyle(6, 0x8fb9c5, 0.5);
+      g.beginPath(); g.moveTo(riverPts[0].x, riverPts[0].y - 2);
+      riverPts.slice(1).forEach(p => g.lineTo(p.x, p.y - 2));
+      g.strokePath();
+
+      g.lineStyle(5, 0x8a744a, 0.55);
+      g.beginPath();
+      g.moveTo(120, 300);
+      g.lineTo(340, 280);
+      g.lineTo(560, 260);
+      g.lineTo(hillCx - 60, hillFloor - 6);
+      g.strokePath();
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+      const drawCloud = (cx, cy, scale, alpha) => {
+        g.fillStyle(0xffffff, alpha);
+        g.fillEllipse(cx, cy, 30 * scale, 11 * scale);
+        g.fillEllipse(cx - 17 * scale, cy + 2.8 * scale, 18 * scale, 9.4 * scale);
+        g.fillEllipse(cx + 17 * scale, cy + 2.3 * scale, 20 * scale, 9.8 * scale);
+        g.fillEllipse(cx - 6 * scale, cy - 5.4 * scale, 18 * scale, 10 * scale);
+        g.fillEllipse(cx + 9 * scale, cy - 4.8 * scale, 16 * scale, 9 * scale);
+      };
+      this.clouds.forEach((c, i) => {
+        const drift = (time * 0.001 * c.speed * 10) % (W + 140);
+        let x = c.x + drift;
+        if (x > W + 70) x -= (W + 140);
+        const y = c.y + Math.sin(time * 0.00045 + i * 1.7) * 1.4;
+        drawCloud(x, y, c.scale, c.alpha);
+      });
+    }
+
+    drawUnits(g, baseX, baseY, count, kind, time, scale = 1){
+      g.lineStyle(2, 0xe0bb6f, 0.4 * scale);
+      g.strokeEllipse(baseX, baseY + 46 * scale, Math.max(count, 2) * 15 * scale, 11 * scale);
+
+      const skinTones = [0xcfa876, 0xc2966a, 0xd8b283];
+      const coatTones = [0x3b4a63, 0x334059, 0x42526e];
+
+      for (let i = 0; i < count; i++){
+        const bob = Math.sin(time * 0.0022 + i * 1.7) * 1.6 * scale;
+        const x = baseX + (i * 24 - (count * 12)) * scale;
+        const y = baseY + (i % 2 === 0 ? 0 : 5 * scale) + bob;
+        const skin = skinTones[i % 3];
+        const coat = coatTones[i % 3];
+        const S = scale;
+
+        g.fillStyle(0x000000, 0.24);
+        g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
+
+        if (kind === 'soldado'){
+          g.fillStyle(0x18120a, 0.95);
+          g.fillRect(x - 5*S, y + 39*S, 4*S, 7*S); g.fillRect(x + 1*S, y + 39*S, 4*S, 7*S);
+          g.fillStyle(0xb8b0a0, 0.95);
+          g.fillRect(x - 5*S, y + 31*S, 4*S, 9*S); g.fillRect(x + 1*S, y + 31*S, 4*S, 9*S);
+          g.fillStyle(coat, 0.98);
+          g.fillRect(x - 7*S, y + 13*S, 14*S, 19*S);
+          g.fillStyle(0x8f2d24, 0.92);
+          g.fillRect(x - 2*S, y + 13*S, 4*S, 19*S);
+          g.fillStyle(0x241a0e, 0.9);
+          g.fillRect(x - 7*S, y + 25*S, 14*S, 2.5*S);
+          g.fillStyle(coat, 0.9);
+          g.fillRect(x - 9*S, y + 15*S, 3*S, 11*S);
+          g.fillStyle(coat, 0.98);
+          g.beginPath(); g.moveTo(x + 5*S, y + 16*S); g.lineTo(x + 12*S, y + 16*S); g.lineTo(x + 12*S, y + 20*S); g.lineTo(x + 7*S, y + 20*S); g.closePath(); g.fillPath();
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 10*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 11*S, 3.2*S);
+          g.fillStyle(0x1c1712, 1);
+          g.beginPath();
+          g.moveTo(x - 7*S, y + 8*S); g.lineTo(x, y + 3*S); g.lineTo(x + 7*S, y + 8*S);
+          g.lineTo(x + 4*S, y + 9.5*S); g.lineTo(x, y + 6.5*S); g.lineTo(x - 4*S, y + 9.5*S);
+          g.closePath(); g.fillPath();
+        } else if (kind === 'padre'){
+          g.fillStyle(0x18120a, 0.95);
+          g.fillRect(x - 3*S, y + 41*S, 3*S, 5*S); g.fillRect(x + 0.5*S, y + 41*S, 3*S, 5*S);
+          g.fillStyle(0x1c1a18, 0.98);
+          g.beginPath();
+          g.moveTo(x - 4*S, y + 20*S); g.lineTo(x + 4*S, y + 20*S);
+          g.lineTo(x + 9*S, y + 42*S); g.lineTo(x - 9*S, y + 42*S);
+          g.closePath(); g.fillPath();
+          g.lineStyle(0.9*S, 0x000000, 0.3);
+          [-5, -1.5, 2, 5.5].forEach(dx => {
+            g.beginPath(); g.moveTo(x + dx * 0.5*S, y + 22*S); g.lineTo(x + dx*S, y + 41*S); g.strokePath();
+          });
+          g.lineStyle(1.6*S, 0x6b5230, 0.9);
+          g.beginPath(); g.moveTo(x - 6*S, y + 29*S); g.lineTo(x + 6*S, y + 29*S); g.strokePath();
+          g.fillStyle(0xf1e6c8, 0.95);
+          g.fillRect(x - 2.4*S, y + 12*S, 4.8*S, 5*S);
+          g.fillStyle(0x1c1a18, 0.96);
+          g.fillRect(x - 8*S, y + 19*S, 3*S, 10*S);
+          g.fillRect(x + 5*S, y + 19*S, 3*S, 10*S);
+          g.fillStyle(skin, 1);
+          g.fillCircle(x - 1*S, y + 30*S, 2.1*S);
+          g.fillCircle(x + 2*S, y + 30*S, 2.1*S);
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 8*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 9*S, 3.2*S);
+          g.fillStyle(0x1c1a18, 1);
+          g.fillEllipse(x, y + 4.8*S, 8*S, 2.6*S);
+          g.fillEllipse(x, y + 2*S, 4.6*S, 3.4*S);
+        } else if (kind === 'kaingang' || kind === 'kaingang-arqueiro'){
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 4*S, y + 33*S, 3.4*S, 13*S);
+          g.fillRect(x + 1.4*S, y + 33*S, 3.4*S, 13*S);
+          g.fillStyle(0x8a6b45, 0.7);
+          g.fillRect(x - 4.2*S, y + 40*S, 3.8*S, 2*S);
+          g.fillRect(x + 1.2*S, y + 40*S, 3.8*S, 2*S);
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 6*S, y + 14*S, 12*S, 20*S);
+          g.fillStyle(0x000000, 0.12);
+          g.fillRect(x + 1*S, y + 14*S, 5*S, 20*S);
+          g.fillStyle(0x8a6b45, 0.9);
+          g.fillRect(x - 6*S, y + 27*S, 12*S, 3.5*S);
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 8.5*S, y + 16*S, 3*S, 12*S);
+          g.beginPath();
+          g.moveTo(x + 5*S, y + 17*S); g.lineTo(x + 9*S, y + 22*S); g.lineTo(x + 6*S, y + 25*S); g.lineTo(x + 3*S, y + 20*S);
+          g.closePath(); g.fillPath();
+          g.fillStyle(0x6b4f30, 0.75);
+          g.fillCircle(x - 8*S, y + 20*S, 0.9*S);
+          g.fillCircle(x - 8*S, y + 23*S, 0.9*S);
+          if (kind === 'kaingang-arqueiro'){
+            g.lineStyle(1.7*S, 0x4a3420, 0.95);
+            g.beginPath();
+            g.arc(x + 10*S, y + 30*S, 11*S, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340));
+            g.strokePath();
+            const bowStrX1 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(200));
+            const bowStrY1 = y + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(200));
+            const bowStrX2 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(340));
+            const bowStrY2 = y + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(340));
+            g.lineStyle(0.7*S, 0xcfc4a0, 0.55);
+            g.beginPath(); g.moveTo(bowStrX1, bowStrY1); g.lineTo(bowStrX2, bowStrY2); g.strokePath();
+            const nockX = (bowStrX1 + bowStrX2) / 2, nockY = (bowStrY1 + bowStrY2) / 2;
+            const tipX = x + 21*S, tipY = y + 21*S;
+            g.lineStyle(1.1*S, 0x6a4a28, 0.95);
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(tipX, tipY); g.strokePath();
+            g.fillStyle(0x8a8a8a, 0.95);
+            g.beginPath();
+            g.moveTo(tipX, tipY); g.lineTo(tipX - 2.6*S, tipY - 1.2*S); g.lineTo(tipX - 2.6*S, tipY + 1.2*S);
+            g.closePath(); g.fillPath();
+            g.lineStyle(0.8*S, 0x3a2c1c, 0.8);
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY - 1.6*S); g.strokePath();
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY + 1.6*S); g.strokePath();
+          }
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 10*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 11*S, 3.2*S);
+          g.fillStyle(0x241c12, 1);
+          g.fillEllipse(x - 1*S, y + 6.5*S, 5.6*S, 4.2*S);
+          g.fillRect(x - 5.5*S, y + 8*S, 3*S, 7*S);
+          if (kind === 'kaingang-arqueiro'){
+            g.fillStyle(0x6b5230, 0.92);
+            g.fillRect(x - 5.4*S, y + 4.6*S, 10.8*S, 1.7*S);
+            const cocarFeathers = [
+              [-4.6, 0x171009, 6.0], [-3.0, 0x8f2418, 7.2], [-1.4, 0x171009, 8.0],
+              [ 0.2, 0x8f2418, 8.2], [ 1.8, 0x171009, 7.4], [ 3.4, 0x8f2418, 6.4]
+            ];
+            cocarFeathers.forEach(([dx, col, len]) => {
+              const fx = x + dx * S;
+              g.fillStyle(col, 0.94);
+              g.beginPath();
+              g.moveTo(fx - 0.9*S, y + 4.8*S); g.lineTo(fx + 0.9*S, y + 4.8*S);
+              g.lineTo(fx + 0.35*S, y + (4.8 - len)*S); g.lineTo(fx - 0.35*S, y + (4.8 - len)*S);
+              g.closePath(); g.fillPath();
+              g.lineStyle(0.35*S, 0xcfc4a0, 0.4);
+              g.beginPath(); g.moveTo(fx, y + 4.6*S); g.lineTo(fx, y + (4.9 - len)*S); g.strokePath();
+            });
+          }
+        }
+      }
+    }
+
+    update(time){
+      this.drawClouds(time);
+      const g = this.graphics;
+      g.clear();
+
+      if (currentSide === 'colonial'){
+        // padre, Rocha Loures e escolta reunidos — decisão coletiva sobre as parcialidades
+        this.drawUnits(g, 250, 300, 1, 'padre', time, 1.0);
+        this.drawUnits(g, 306, 306, 2, 'soldado', time, 1.0);
+        this.drawUnits(g, 560, 292, 3, 'kaingang', time, 0.7);
+      } else if (currentSide === 'kaingang'){
+        // Katui reunindo as parcialidades — mais gente do que nas cenas anteriores
+        this.drawUnits(g, 400, 296, 1, 'kaingang-arqueiro', time, 0.95);
+        this.drawUnits(g, 470, 300, 3, 'kaingang', time, 0.85);
+        this.drawUnits(g, 300, 304, 3, 'kaingang', time, 0.78);
+      } else {
+        // antes de escolher o lado — o mirante vazio, à espera da decisão
+        this.drawUnits(g, 430, 300, 1, 'kaingang-arqueiro', time, 0.6);
+      }
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W, height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: MiranteScene
+  });
+
+  // ---------------------------------------------------------------------
+  // UI: escolha de lado (travada), decisão de alinhamento, e resultado
+  // ---------------------------------------------------------------------
+  const sideSelect = document.getElementById('side-select');
+  const sideBanner = document.getElementById('side-banner');
+  const captionText = document.getElementById('caption-text');
+  const letterText = document.getElementById('letter-text');
+  const promptText = document.getElementById('prompt-text');
+  const choicesContainer = document.getElementById('choices-container');
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const revealText = document.getElementById('reveal-text');
+  const hudColonial = document.getElementById('hud-colonial');
+  const hudKaingang = document.getElementById('hud-kaingang');
+  const mAllies = document.getElementById('m-allies');
+  const mDebt = document.getElementById('m-debt');
+  const vSide = document.getElementById('v-side');
+  const mUnity = document.getElementById('m-unity');
+  const againBtn = document.getElementById('again-btn');
+  const resetLink = document.getElementById('reset-link');
+
+  function renderChoices(side){
+    choicesContainer.innerHTML = '';
+    side.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="icon">' + choice.icon + '</span><span>' + choice.label +
+        '<span class="tag">' + choice.tag + '</span></span>';
+      btn.addEventListener('click', () => applyChoice(side, choice));
+      choicesContainer.appendChild(btn);
+    });
+  }
+
+  function applyChoice(side, choice){
+    const o = choice.outcome;
+    outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+    revealText.innerHTML =
+      '<span class="label">' + side.revealLabel + '</span>' + side.revealText +
+      '<br><br><span class="label" style="margin-top:10px">' + side.changesLabel + '</span>' + side.changesText;
+
+    if (side.hud === 'colonial'){
+      mAllies.style.width = o.allies + '%';
+      mAllies.className = 'hud-fill ' + (o.allies > 60 ? 'danger' : o.allies > 35 ? 'warn' : '');
+      mDebt.style.width = o.debt + '%';
+      mDebt.className = 'hud-fill ' + (o.debt > 60 ? 'danger' : o.debt > 35 ? 'warn' : '');
+    } else {
+      vSide.textContent = o.side;
+      mUnity.style.width = o.unity + '%';
+      mUnity.className = 'hud-fill ' + (o.unity < 35 ? 'danger' : o.unity < 60 ? 'warn' : '');
+    }
+
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.remove('hidden');
+  }
+
+  function chooseSide(sideKey){
+    currentSide = sideKey;
+    const side = SIDES[sideKey];
+
+    sideSelect.classList.add('hidden');
+    sideBanner.textContent = side.banner;
+    sideBanner.classList.remove('hidden');
+    hudColonial.classList.toggle('hidden', sideKey !== 'colonial');
+    hudKaingang.classList.toggle('hidden', sideKey !== 'kaingang');
+
+    captionText.textContent = side.caption;
+    captionText.classList.remove('hidden');
+    letterText.textContent = side.letter;
+    letterText.classList.remove('hidden');
+    promptText.textContent = side.prompt;
+    renderChoices(side);
+
+    promptBlock.classList.remove('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  function resetAll(){
+    currentSide = null;
+    sideSelect.classList.remove('hidden');
+    sideBanner.classList.add('hidden');
+    hudColonial.classList.add('hidden');
+    hudKaingang.classList.add('hidden');
+    captionText.classList.add('hidden');
+    letterText.classList.add('hidden');
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  document.querySelectorAll('.side-btn').forEach(btn => {
+    btn.addEventListener('click', () => chooseSide(btn.getAttribute('data-side')));
+  });
+  againBtn.addEventListener('click', () => chooseSide(currentSide));
+  resetLink.addEventListener('click', resetAll);
+})();
+</script>
+</body>
+</html>

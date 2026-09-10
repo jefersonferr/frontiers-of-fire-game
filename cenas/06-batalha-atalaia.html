@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Batalha do Fortim Atalaia — 29 de agosto de 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<style>
+  :root{
+    --wood-dark:  #201509;
+    --wood:       #3a2814;
+    --wood-light: #4d341c;
+    --brass:      #b0863e;
+    --brass-light:#e0bb6f;
+    --parch:      #ecdfb8;
+    --ink:        #241a0e;
+    --cream:      #f1e6c8;
+    --cream-dim:  #c9b98e;
+    --hp-green:   #5c7a3d;
+    --hp-amber:   #b8862f;
+    --hp-red:     #963826;
+    --focus:      #e0bb6f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--wood) 0%, var(--wood-dark) 100%);
+    color: var(--cream);
+    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+  }
+  body { display: flex; flex-direction: column; align-items: center; padding: clamp(12px, 3vw, 32px); }
+
+  .sheet {
+    width: 100%;
+    max-width: 800px;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 6%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.3);
+  }
+  .dateline {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 10px clamp(14px, 3vw, 26px);
+    background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 100%);
+    color: var(--ink);
+    font-family: 'IM Fell English SC', 'EB Garamond', serif;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--wood-dark);
+  }
+  .dateline .place, .dateline .date { font-size: clamp(0.92rem, 2.1vw, 1.08rem); }
+
+  .stage-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    border-bottom: 2px solid var(--wood-dark);
+    background: linear-gradient(to bottom, #7ab1da 0%, #c7dfE0 7%, #8aa876 9%, #82a06e 100%);
+    -webkit-user-select: none; user-select: none;
+  }
+  #game-container { position: absolute; inset: 0; }
+  #game-container canvas {
+    width: 100% !important; height: 100% !important; display: block; cursor: crosshair;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+  }
+
+  .hud-bar {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    display: flex; gap: 6px; z-index: 3; flex-wrap: wrap;
+  }
+  .hud-chip {
+    flex: 1 1 0; min-width: 92px;
+    background: rgba(24, 16, 6, 0.82);
+    border: 1px solid var(--brass);
+    padding: 5px 8px 6px;
+  }
+  .hud-top { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+  .hud-icon { font-size: 1.08rem; line-height: 1; }
+  .hud-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.74rem, 1.7vw, 0.84rem);
+    color: var(--cream-dim); letter-spacing: 0.02em;
+  }
+  .hud-value {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.8rem, 1.8vw, 0.92rem);
+    color: var(--brass-light);
+  }
+
+  .config-panel { padding: 14px clamp(14px, 3vw, 26px); }
+  .config-group { margin-bottom: 14px; }
+  .config-group h3 {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.9rem, 2vw, 1rem);
+    color: var(--cream-dim);
+    margin: 0 0 8px;
+    font-weight: normal;
+    letter-spacing: 0.02em;
+  }
+  .config-options { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt-btn {
+    flex: 1 1 140px;
+    background: var(--wood-dark);
+    border: 1px solid var(--brass);
+    color: var(--cream-dim);
+    font-family: 'EB Garamond', serif;
+    font-size: clamp(0.86rem, 1.9vw, 0.96rem);
+    padding: 9px 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .opt-btn .tag { display: block; font-size: 0.8em; color: var(--cream-dim); opacity: 0.8; margin-top: 2px; }
+  .opt-btn.active { background: var(--brass); color: var(--ink); border-color: var(--brass-light); }
+  .opt-btn.active .tag { color: var(--ink); opacity: 0.75; }
+  .opt-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .opt-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .start-btn {
+    display: block;
+    width: calc(100% - 2 * clamp(14px, 3vw, 26px));
+    margin: 4px clamp(14px, 3vw, 26px) 18px;
+    background: var(--brass);
+    border: 1px solid var(--brass-light);
+    color: var(--ink);
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.96rem, 2.1vw, 1.08rem);
+    padding: 11px 14px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+  }
+  .start-btn:hover { background: var(--brass-light); }
+
+  .instructions {
+    padding: 10px clamp(14px, 3vw, 26px) 4px;
+    font-size: clamp(0.86rem, 1.9vw, 0.96rem);
+    color: var(--cream-dim);
+    text-align: center;
+  }
+
+  .result-panel { padding: 14px clamp(14px, 3vw, 26px) 4px; }
+  .result-panel .headline {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.28rem);
+    color: var(--brass-light);
+    margin-bottom: 8px;
+  }
+  .reveal {
+    margin: 10px clamp(14px, 3vw, 26px) 18px;
+    padding: 14px 16px;
+    background: var(--parch);
+    color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    line-height: 1.6;
+  }
+  .reveal .label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.86em; letter-spacing: 0.03em;
+    color: var(--hp-red); display: block; margin-bottom: 6px;
+  }
+  .reveal a, .reveal a:visited { color: var(--wood); }
+
+  .again-btn {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 22px;
+    background: none;
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.98rem;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .again-btn:hover { color: var(--cream); border-color: var(--cream); }
+
+  .hidden { display: none !important; }
+
+  #game-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:50;display:none;background:#5b1f18;color:#fff4dd;border:1px solid #e0bb6f;padding:10px 12px;font:14px/1.35 Georgia,serif;}
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="dateline">
+    <span class="place">Fortim Atalaia</span>
+    <span class="date">29 de agosto de 1810</span>
+  </div>
+
+  <div id="config-panel" class="config-panel">
+    <div class="config-group">
+      <h3>Terreno tático (Decisão 5)</h3>
+      <div class="config-options" id="opts-terrain">
+        <button class="opt-btn" data-terrain="campo_aberto">Campo aberto<span class="tag">Sem bônus defensivo — mais linhas de ataque</span></button>
+        <button class="opt-btn active" data-terrain="alto_defensavel">Alto defensável<span class="tag">Defensores com bônus de dano recebido menor</span></button>
+        <button class="opt-btn" data-terrain="dois_postos">Dois postos<span class="tag">Defesa dividida — metade da guarnição chega com atraso</span></button>
+      </div>
+    </div>
+    <div class="config-group">
+      <h3>Seu lado (Decisão 6)</h3>
+      <div class="config-options" id="opts-side">
+        <button class="opt-btn active" data-side="colonial">Defender o fortim<span class="tag">Você comanda soldados e aldeões dentro da paliçada</span></button>
+        <button class="opt-btn" data-side="kaingang">Atacar o fortim<span class="tag">Você comanda o grupo escondido em algum ponto do mapa</span></button>
+      </div>
+    </div>
+  </div>
+  <button class="start-btn" id="start-btn">Iniciar a batalha</button>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar hidden" id="hud-battle">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🛡️</span><span class="hud-label">Suas unidades</span></div>
+        <div class="hud-value" id="v-mine">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">⚔️</span><span class="hud-label">Inimigos à vista</span></div>
+        <div class="hud-value" id="v-enemy">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🧱</span><span class="hud-label">Muralha</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-wall" style="width:100%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="instructions hidden" id="instructions">
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover, num inimigo pra atacar, ou numa árvore/fonte de comida pra um aldeão coletar. Botão direito desmarca tudo. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
+  </div>
+  <button class="start-btn hidden" id="gate-btn" style="margin-top:0;">Abrir portão</button>
+
+  <div class="config-panel hidden" id="resource-panel">
+    <div class="config-group">
+      <h3>Recursos trazidos pelos aldeões ao fortim</h3>
+      <div class="config-options">
+        <div class="opt-btn active" style="cursor:default;">🪵 Madeira<span class="tag" id="v-wood">0</span></div>
+        <div class="opt-btn active" style="cursor:default;">🌽 Alimento<span class="tag" id="v-food">0</span></div>
+      </div>
+    </div>
+    <div class="config-group">
+      <div class="config-options">
+        <button class="opt-btn" id="build-tower-btn">Construir 2ª torre de vigia<span class="tag">100 madeira — outro ponto de defesa automática</span></button>
+        <button class="opt-btn" id="repair-wall-btn">Consertar muralha<span class="tag">40 madeira — repara ou fecha o trecho mais danificado</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-panel" class="result-panel hidden">
+    <div class="headline" id="result-headline"></div>
+    <div class="reveal" id="result-reveal"></div>
+    <button class="again-btn" id="again-btn">Nova batalha</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const VIEW_W = 900, VIEW_H = 506;      // tamanho da tela/canvas — não muda
+  const WORLD_W = 2600, WORLD_H = 1500;  // tamanho do mapa de verdade — bem maior que a tela
+
+  // ---------------------------------------------------------------------
+  // Câmera isométrica (dimétrica ~2:1) com rolagem de borda, ao estilo
+  // Age of Empires. A simulação (posição, colisão com a muralha, alcance,
+  // coleta) roda inteira num plano cartesiano simples do tamanho do mundo;
+  // a projeção e a rolagem só entram na hora de desenhar e na hora de
+  // traduzir onde a pessoa clicou de volta pra esse plano.
+  // ---------------------------------------------------------------------
+  const ISO_KX = 0.5, ISO_KY = 0.25, ISO_OX = 350, ISO_OY = 90;
+  function baseProject(lx, ly){
+    return { x: ISO_OX + (lx - ly) * ISO_KX, y: ISO_OY + (lx + ly) * ISO_KY };
+  }
+  function baseUnproject(sx, sy){
+    const dx = sx - ISO_OX, dy = sy - ISO_OY;
+    return { x: (dx / ISO_KX + dy / ISO_KY) / 2, y: (dy / ISO_KY - dx / ISO_KX) / 2 };
+  }
+
+  const TERRAIN = {
+    campo_aberto: { label: 'Campo aberto', defenseBonus: 0, splitDefense: false, attackerSpread: 1.3 },
+    alto_defensavel: { label: 'Alto defensável', defenseBonus: 0.28, splitDefense: false, attackerSpread: 0.85 },
+    dois_postos: { label: 'Dois postos', defenseBonus: 0.1, splitDefense: true, attackerSpread: 1.0 }
+  };
+
+  let config = { terrain: 'alto_defensavel', side: 'colonial' };
+  let currentGame = null;
+  let activeScene = null;
+
+  document.querySelectorAll('#opts-terrain .opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#opts-terrain .opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      config.terrain = btn.getAttribute('data-terrain');
+    });
+  });
+  document.querySelectorAll('#opts-side .opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#opts-side .opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      config.side = btn.getAttribute('data-side');
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  // Modelo de unidade — objeto simples, sem GameObjects do Phaser.
+  // kind: 'soldado' (defensor, mosquete), 'kaingang' (atacante, corpo a
+  // corpo), 'kaingang-arqueiro' (atacante, arco), 'torre' (estrutura
+  // parada), 'aldeao' (coleta, não combate).
+  // ---------------------------------------------------------------------
+  function makeUnit(id, team, kind, x, y, stats){
+    return {
+      id, team, kind, x, y,
+      hp: stats.hp, maxHp: stats.hp,
+      atk: stats.atk, range: stats.range, speed: stats.speed, cooldown: stats.cooldown,
+      cd: 0, dest: null, targetId: null, alive: true, arrivalDelay: stats.arrivalDelay || 0,
+      hidden: stats.hidden || false,
+      carrying: 0, carryType: null, gatherNodeId: null, gatherCd: 0
+    };
+  }
+
+  const KIND_STATS = {
+    soldado:            { hp: 100, atk: 13, range: 78, speed: 0.055, cooldown: 760 },
+    kaingang:            { hp: 92,  atk: 11, range: 20, speed: 0.075, cooldown: 620 },
+    'kaingang-arqueiro': { hp: 82,  atk: 10, range: 92, speed: 0.062, cooldown: 820 },
+    torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
+    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 }
+  };
+
+  class BattleScene extends Phaser.Scene {
+    constructor(){ super('battle'); }
+
+    init(){
+      this.units = [];
+      this.resources = [];
+      this.selectedIds = [];
+      this.result = null;
+      this.elapsed = 0;
+      this.dragStart = null;
+      this.dragCurrent = null;
+      this.isDragging = false;
+      this.camX = 0;
+      this.camY = 0;
+      // camRX/camRY: a posicao da camera arredondada para pixel inteiro,
+      // recalculada uma vez por quadro. O MESMO valor alimenta o
+      // deslocamento das camadas de desenho e a conversao das coordenadas
+      // do ponteiro, para que clique e imagem nunca discordem.
+      this.camRX = 0;
+      this.camRY = 0;
+      // A rolagem de borda so vale depois que o ponteiro entrou de fato na
+      // tela do jogo. O activePointer do Phaser comeca em (0,0) — dentro da
+      // faixa de rolagem — e sem essa trava a camera saia deslizando sozinha
+      // para o canto superior esquerdo no instante em que a batalha comeca,
+      // abandonando o fortim antes de qualquer clique.
+      this.pointerActive = false;
+      this.exploredCells = new Set();
+    }
+
+    // --- câmera: projeção + rolagem -------------------------------------
+    // Espaco de TELA — usado so para entrada (clique, arrasto, corte de
+    // visibilidade). O desenho nao passa por aqui: as camadas sao desenhadas
+    // em coordenadas absolutas do mundo e deslocadas de uma vez por quadro.
+    worldToScreen(lx, ly){
+      const b = baseProject(lx, ly);
+      return { x: b.x - this.camRX, y: b.y - this.camRY };
+    }
+    screenToWorld(sx, sy){
+      return baseUnproject(sx + this.camRX, sy + this.camRY);
+    }
+
+    create(){
+      // A ordem de criacao e a ordem de profundidade. As tres primeiras
+      // camadas sao do MUNDO: desenhadas em coordenadas absolutas e
+      // deslocadas juntas pela camera. A quarta e de TELA: a caixa de
+      // selecao segue o cursor, nao o mundo, e nunca recebe deslocamento.
+      this.bgGraphics = this.add.graphics();   // fundo estatico
+      this.graphics = this.add.graphics();     // mundo dinamico
+      this.fogGraphics = this.add.graphics();  // nevoa, por cima do mundo
+      this.uiGraphics = this.add.graphics();   // UI de tela, por cima de tudo
+      // drawMap tambem inicializa fortBounds/fortGate/wallSegments, entao
+      // precisa rodar antes de qualquer coisa que dependa deles.
+      this.drawMap();
+      this.spawnResources();
+      this.spawnUnits();
+
+      // câmera começa centrada no fortim, como a visão inicial de um RTS
+      const fc = baseProject(this.fortBounds.x + this.fortBounds.w / 2, this.fortBounds.y + this.fortBounds.h / 2);
+      this.camX = fc.x - VIEW_W / 2;
+      this.camY = fc.y - VIEW_H / 2;
+      this.camRX = Math.round(this.camX);
+      this.camRY = Math.round(this.camY);
+
+      // limites de rolagem, calculados a partir dos quatro cantos do mundo
+      const corners = [baseProject(0, 0), baseProject(WORLD_W, 0), baseProject(WORLD_W, WORLD_H), baseProject(0, WORLD_H)];
+      const minX = Math.min(...corners.map(c => c.x)), maxX = Math.max(...corners.map(c => c.x));
+      const minY = Math.min(...corners.map(c => c.y)), maxY = Math.max(...corners.map(c => c.y));
+      this.camBounds = { minX: minX - 120, maxX: maxX - VIEW_W + 120, minY: minY - 120, maxY: maxY - VIEW_H + 120 };
+
+      // registra a própria instância assim que está pronta — evita a corrida
+      // em que o botão de portão pegava a cena antes de create() terminar.
+      activeScene = this;
+
+      const DRAG_THRESHOLD = 6;
+      this.input.mouse.disableContextMenu();
+
+      // rolagem de borda: liga no primeiro movimento real do ponteiro sobre a
+      // tela, desliga quando ele sai dela (senao o mapa seguiria rolando com
+      // o cursor parado fora do canvas).
+      this.input.on('pointermove', () => { this.pointerActive = true; });
+      this.input.on('gameover', () => { this.pointerActive = true; });
+      this.input.on('gameout', () => { this.pointerActive = false; });
+
+      this.input.on('pointerdown', (pointer) => {
+        if (this.result) return;
+        if (pointer.rightButtonDown()){
+          this.selectedIds = [];
+          return;
+        }
+        this.dragStart = { x: pointer.x, y: pointer.y };
+        this.dragCurrent = { x: pointer.x, y: pointer.y };
+        this.isDragging = false;
+      });
+
+      this.input.on('pointermove', (pointer) => {
+        if (this.result || !this.dragStart) return;
+        this.dragCurrent = { x: pointer.x, y: pointer.y };
+        if (!this.isDragging && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > DRAG_THRESHOLD){
+          this.isDragging = true;
+        }
+      });
+
+      this.input.on('pointerup', (pointer) => {
+        if (this.result || !this.dragStart) return;
+        const px = pointer.x, py = pointer.y;
+
+        if (this.isDragging){
+          const x0 = Math.min(this.dragStart.x, px), x1 = Math.max(this.dragStart.x, px);
+          const y0 = Math.min(this.dragStart.y, py), y1 = Math.max(this.dragStart.y, py);
+          const inside = this.units.filter(u => {
+            if (!u.alive || u.team !== config.side || u.speed === 0 || u.hidden) return false;
+            const s = this.worldToScreen(u.x, u.y);
+            return s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
+          });
+          if (inside.length > 0) this.selectedIds = inside.map(u => u.id);
+          this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
+          return;
+        }
+        this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
+
+        const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
+        const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
+        const clickedResource = this.resourceAt(px, py);
+
+        if (clickedMine){
+          this.selectedIds = [clickedMine.id];
+          return;
+        }
+        const sel = this.units.filter(u => this.selectedIds.includes(u.id) && u.alive);
+        if (sel.length === 0) return;
+
+        if (clickedEnemy){
+          sel.forEach(u => {
+            if (u.kind === 'aldeao') return; // aldeões não recebem ordem de ataque
+            u.targetId = clickedEnemy.id; u.dest = null; u.gatherNodeId = null;
+          });
+        } else if (clickedResource && sel.some(u => u.kind === 'aldeao')){
+          sel.forEach(u => {
+            if (u.kind !== 'aldeao') return;
+            u.gatherNodeId = clickedResource.id; u.carrying = 0; u.dest = null; u.targetId = null;
+          });
+        } else {
+          const cols = Math.ceil(Math.sqrt(sel.length));
+          sel.forEach((u, i) => {
+            const row = Math.floor(i / cols), col = i % cols;
+            const offX = (col - (cols - 1) / 2) * 22;
+            const offY = (row - (Math.ceil(sel.length / cols) - 1) / 2) * 22;
+            u.dest = this.screenToWorld(px + offX, py + offY);
+            u.targetId = null; u.gatherNodeId = null;
+          });
+        }
+      });
+    }
+
+    unitAt(px, py, filter){
+      let found = null, bestD = 16;
+      this.units.forEach(u => {
+        if (!filter(u)) return;
+        const s = this.worldToScreen(u.x, u.y);
+        const d = Math.hypot(s.x - px, s.y - py);
+        if (d < bestD){ bestD = d; found = u; }
+      });
+      return found;
+    }
+
+    resourceAt(px, py){
+      let found = null, bestD = 18;
+      this.resources.forEach(r => {
+        if (r.amount <= 0) return;
+        const s = this.worldToScreen(r.x, r.y);
+        const d = Math.hypot(s.x - px, s.y - py);
+        if (d < bestD){ bestD = d; found = r; }
+      });
+      return found;
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      const topY = baseY - h;
+      const wood = 0x4a3626;
+      const lean = Math.sin((x + variant * 31) * 0.08) * h * 0.012;
+      const trunkW = Math.max(1.2, h * 0.030);
+      g.lineStyle(trunkW, wood, alpha);
+      g.beginPath(); g.moveTo(x, baseY); g.lineTo(x + lean, topY + h * 0.06); g.strokePath();
+      const levels = [
+        { y: topY + h * 0.09, half: h * 0.18, lift: h * 0.020, tufts: 2 },
+        { y: topY + h * 0.19, half: h * 0.34, lift: h * 0.025, tufts: 3 },
+        { y: topY + h * 0.31, half: h * 0.43, lift: h * 0.032, tufts: 4 },
+        { y: topY + h * 0.43, half: h * 0.36, lift: h * 0.025, tufts: 3 }
+      ];
+      g.fillStyle(color, alpha);
+      const topR = Math.max(1.8, h * 0.046);
+      g.fillCircle(x + lean, topY + h * 0.045, topR * 1.15);
+      g.fillCircle(x + lean - topR * 0.85, topY + h * 0.065, topR);
+      g.fillCircle(x + lean + topR * 0.85, topY + h * 0.065, topR);
+      levels.forEach((lv, li) => {
+        const cx = x + lean * (1 - li * 0.08);
+        const branchW = Math.max(0.9, h * 0.017);
+        const tuftR = Math.max(1.6, h * (0.040 + li * 0.002));
+        g.lineStyle(branchW, wood, Math.min(1, alpha * 0.96));
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx - lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx - lv.half, lv.y - lv.lift); g.strokePath();
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx + lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx + lv.half, lv.y - lv.lift); g.strokePath();
+        g.fillStyle(color, alpha);
+        for (let k = 1; k <= lv.tufts; k++) {
+          const f = k / lv.tufts;
+          const wobble = ((k + li + variant) % 2 ? -1 : 1) * tuftR * 0.14;
+          g.fillCircle(cx - lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+          g.fillCircle(cx + lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+        }
+        g.fillCircle(cx, lv.y, tuftR * 0.78);
+      });
+    }
+
+    drawPost(g, x, yBase, h){
+      g.fillStyle(0x5a4126, 1);
+      g.fillRect(x - 3.2, yBase - h, 6.4, h);
+      g.fillStyle(0x46321d, 1);
+      g.fillTriangle(x - 3.2, yBase - h, x + 3.2, yBase - h, x, yBase - h - 6);
+      g.lineStyle(1, 0x2e2114, 0.6);
+      g.strokeRect(x - 3.2, yBase - h, 6.4, h);
+    }
+
+    drawMap(){
+      const g = this.bgGraphics;
+
+      const fillPoly = (pts, color, alpha) => {
+        g.fillStyle(color, alpha);
+        g.beginPath();
+        g.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(p => g.lineTo(p.x, p.y));
+        g.closePath(); g.fillPath();
+      };
+
+      // campo — projeção isométrica do retângulo do mundo inteiro (o "tabuleiro"),
+      // desenhado uma vez, num tamanho bem maior que a tela. A rolagem da
+      // câmera é o que decide qual pedaço disso aparece.
+      fillPoly([baseProject(0, 0), baseProject(WORLD_W, 0), baseProject(WORLD_W, WORLD_H), baseProject(0, WORLD_H)], 0x8a9a5a, 1);
+
+      g.lineStyle(1, 0x7c8c4e, 0.35);
+      for (let gx = 0; gx <= WORLD_W; gx += 80){
+        const a = baseProject(gx, 0), b = baseProject(gx, WORLD_H);
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokePath();
+      }
+      for (let gyv = 0; gyv <= WORLD_H; gyv += 80){
+        const a = baseProject(0, gyv), b = baseProject(WORLD_W, gyv);
+        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokePath();
+      }
+
+      if (config.terrain === 'campo_aberto'){
+        fillPoly([baseProject(0, WORLD_H - 60), baseProject(WORLD_W, WORLD_H - 60), baseProject(WORLD_W, WORLD_H), baseProject(0, WORLD_H)], 0x6f96b0, 0.55);
+      }
+      if (config.terrain === 'alto_defensavel'){
+        fillPoly([baseProject(0, WORLD_H), baseProject(0, WORLD_H * 0.42), baseProject(WORLD_W * 0.3, WORLD_H * 0.6), baseProject(WORLD_W * 0.3, WORLD_H)], 0x76835c, 0.5);
+      }
+
+      // araucárias espalhadas pelo mapa, dando referência visual de escala
+      const rng = (seed) => { const x = Math.sin(seed * 999) * 10000; return x - Math.floor(x); };
+      for (let i = 0; i < 46; i++){
+        const wx = rng(i * 3.1 + 1) * WORLD_W, wy = rng(i * 5.7 + 2) * WORLD_H;
+        const p = baseProject(wx, wy);
+        this.drawAraucariaTree(g, p.x, 20 + rng(i * 7.3) * 14, 0x4c5a44, 0.55, i, p.y);
+      }
+
+      // paliçada do fortim — perto de uma borda do mapa (o "canto de casa")
+      const fw = 220, fh = 220, fx = WORLD_W - 340, fy = (WORLD_H - fh) / 2;
+      fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
+
+      const gateW = 46;
+      const postSpacing = 13;
+      for (let wx = fx; wx <= fx + fw; wx += postSpacing){
+        const top = baseProject(wx, fy); this.drawPost(g, top.x, top.y, 22);
+        const bot = baseProject(wx, fy + fh); this.drawPost(g, bot.x, bot.y, 22);
+      }
+      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
+        if (Math.abs(wy - (fy + fh / 2)) < gateW / 2) continue;
+        const p = baseProject(fx, wy); this.drawPost(g, p.x, p.y, 28);
+      }
+      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
+        const p = baseProject(fx + fw, wy); this.drawPost(g, p.x, p.y, 22);
+      }
+      g.lineStyle(3, 0x46321d, 0.7);
+      const beamA = baseProject(fx, fy + 10), beamB = baseProject(fx, fy + fh / 2 - gateW / 2);
+      g.beginPath(); g.moveTo(beamA.x, beamA.y); g.lineTo(beamB.x, beamB.y); g.strokePath();
+      const beamC = baseProject(fx, fy + fh / 2 + gateW / 2), beamD = baseProject(fx, fy + fh - 10);
+      g.beginPath(); g.moveTo(beamC.x, beamC.y); g.lineTo(beamD.x, beamD.y); g.strokePath();
+
+      this.fortGate = { x: fx, y: fy + fh / 2 };
+      this.fortInner = { x: fx + fw / 2, y: fy + fh / 2 };
+      this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
+      this.fortBounds = { x: fx, y: fy, w: fw, h: fh };
+      this.gateHalfW = gateW / 2;
+      this.gateOpen = false;
+
+      const segCount = 4, segH = fh / segCount, segHp = 320;
+      this.wallSegments = [];
+      for (let i = 0; i < segCount; i++){
+        const y0 = fy + segH * i, y1 = fy + segH * (i + 1);
+        this.wallSegments.push({ x: fx, y0, y1, yMid: (y0 + y1) / 2, hp: segHp, maxHp: segHp, breached: false });
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Recursos — árvores (madeira) e fontes de comida, espalhadas a
+    // distâncias variadas do fortim, algumas perto, outras exigindo
+    // explorar mais. Cada uma tem uma quantidade limitada.
+    // ---------------------------------------------------------------------
+    spawnResources(){
+      const b = this.fortBounds;
+      const fcx = b.x + b.w / 2, fcy = b.y + b.h / 2;
+      const specs = [
+        { type: 'wood', dist: 260, angle: 200 }, { type: 'wood', dist: 420, angle: 160 },
+        { type: 'food', dist: 300, angle: 232 }, { type: 'wood', dist: 640, angle: 250 },
+        { type: 'food', dist: 520, angle: 190 }, { type: 'wood', dist: 900, angle: 214 },
+        { type: 'food', dist: 850, angle: 172 }, { type: 'wood', dist: 470, angle: 140 }
+      ];
+      let rid = 0;
+      specs.forEach(s => {
+        const rad = s.angle * Math.PI / 180;
+        const x = Phaser.Math.Clamp(fcx + Math.cos(rad) * s.dist, 40, WORLD_W - 40);
+        const y = Phaser.Math.Clamp(fcy + Math.sin(rad) * s.dist, 40, WORLD_H - 40);
+        const amt = s.type === 'wood' ? 400 : 300;
+        this.resources.push({ id: rid++, type: s.type, x, y, amount: amt, maxAmount: amt });
+      });
+    }
+
+    // ---------------------------------------------------------------------
+    // Névoa de guerra — grade grosseira sobre o mundo. Uma célula, uma vez
+    // vista por uma unidade do seu lado, fica revelada para sempre (sem
+    // mecanismo de "voltar a esconder"). Os atacantes escondidos só entram
+    // em ação quando a célula onde estão é revelada.
+    // ---------------------------------------------------------------------
+    revealAround(x, y, radius){
+      const c = this.FOG_CELL;
+      const i0 = Math.floor((x - radius) / c), i1 = Math.floor((x + radius) / c);
+      const j0 = Math.floor((y - radius) / c), j1 = Math.floor((y + radius) / c);
+      for (let i = i0; i <= i1; i++){
+        for (let j = j0; j <= j1; j++){
+          const cx = (i + 0.5) * c, cy = (j + 0.5) * c;
+          if (Math.hypot(cx - x, cy - y) <= radius) this.exploredCells.add(i + ',' + j);
+        }
+      }
+    }
+    isExplored(x, y){
+      const c = this.FOG_CELL;
+      return this.exploredCells.has(Math.floor(x / c) + ',' + Math.floor(y / c));
+    }
+
+    spawnUnits(){
+      const t = TERRAIN[config.terrain];
+      let id = 0;
+      const gx = this.fortGate.x, gy = this.fortGate.y;
+      const b = this.fortBounds;
+      this.FOG_CELL = 70;
+
+      this.wood = 0;
+      this.food = 0;
+      this.secondTowerBuilt = false;
+      this.secondTowerSpot = { x: b.x + 22, y: b.y + b.h - 22 };
+
+      // aldeões refugiados — agora selecionáveis, coletam madeira/comida e
+      // só entregam o que carregam quando voltam de verdade ao fortim.
+      const villagerSpots = [
+        [b.x + b.w / 2 - 14, b.y + b.h / 2 + 30],
+        [b.x + b.w / 2 + 14, b.y + b.h / 2 + 30]
+      ];
+      villagerSpots.forEach(([x, y]) => {
+        this.units.push(makeUnit(id++, 'colonial', 'aldeao', x, y, KIND_STATS.aldeao));
+      });
+
+      // torre de vigia — já existe desde o início, no canto oposto ao portão.
+      this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 22, b.y + 22, KIND_STATS.torre));
+
+      // defensores — dentro do fortim, junto ao portão
+      const defenderSpots = t.splitDefense
+        ? [ [gx + 50, gy - 40, 0], [gx + 90, gy + 10, 0], [gx + 130, gy - 10, 1800], [gx + 60, gy + 50, 1800] ]
+        : [ [gx + 50, gy - 40, 0], [gx + 90, gy + 10, 0], [gx + 60, gy + 50, 0], [gx + 110, gy - 15, 0] ];
+      defenderSpots.forEach(([x, y, delay]) => {
+        const stats = { ...KIND_STATS.soldado, arrivalDelay: delay };
+        this.units.push(makeUnit(id++, 'colonial', 'soldado', x, y, stats));
+      });
+
+      // atacantes — surgem escondidos, num ponto aleatório do mapa, longe o
+      // bastante do fortim pra não serem vistos de saída. Ficam parados,
+      // sem lutar nem avançar, até a névoa ali ser revelada por alguém do
+      // seu lado — não existe cronômetro fixo pra batalha começar.
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 700 + Math.random() * 500;
+      const rawX = b.x + b.w / 2 + Math.cos(angle) * dist;
+      const rawY = b.y + b.h / 2 + Math.sin(angle) * dist;
+      const baseX = Phaser.Math.Clamp(rawX, 80, WORLD_W - 80);
+      const baseY = Phaser.Math.Clamp(rawY, 80, WORLD_H - 80);
+      const attackerSpots = [
+        [baseX, baseY - 90 * t.attackerSpread, 'kaingang'],
+        [baseX + 20, baseY - 30 * t.attackerSpread, 'kaingang-arqueiro'],
+        [baseX, baseY + 30 * t.attackerSpread, 'kaingang'],
+        [baseX + 20, baseY + 90 * t.attackerSpread, 'kaingang-arqueiro'],
+        [baseX - 10, baseY, 'kaingang']
+      ];
+      attackerSpots.forEach(([x, y, kind]) => {
+        const stats = { ...KIND_STATS[kind], hidden: true };
+        this.units.push(makeUnit(id++, 'kaingang', kind, x, y, stats));
+      });
+
+      this.terrainDefBonus = t.defenseBonus;
+    }
+
+    stepStructure(u, dt){
+      let tgt = null, bestD = Infinity;
+      this.units.forEach(o => {
+        if (o.team === u.team || !o.alive || o.hidden) return;
+        const d = Math.hypot(o.x - u.x, o.y - u.y);
+        if (d <= u.range && d < bestD){ bestD = d; tgt = o; }
+      });
+      if (!tgt) return;
+      u.cd -= dt;
+      if (u.cd <= 0){
+        const bonus = (tgt.team === 'colonial') ? this.terrainDefBonus : 0;
+        tgt.hp -= u.atk * (1 - bonus);
+        u.cd = u.cooldown;
+        if (tgt.alive && tgt.targetId == null){ tgt.targetId = u.id; tgt.dest = null; }
+        if (tgt.hp <= 0){ tgt.hp = 0; tgt.alive = false; tgt.targetId = null; tgt.dest = null; }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Figuras detalhadas — o mesmo corpo (farda, sotaina, faixa de cintura,
+    // arco e cocar pesquisado) das cenas de decisão, adaptado para uma
+    // figura avulsa por vez em vez de um grupo. groundX/groundY é o ponto
+    // de contato com o chão; o corpo é montado para cima a partir dali.
+    // ------------------------------------------------------------------
+    drawFigure(g, kind, groundX, groundY, S, time, seed){
+      const x = groundX, y = groundY - 47 * S;
+      const bob = Math.sin(time * 0.0022 + seed * 1.7) * 1.2 * S;
+      const yb = y + bob;
+      const skinTones = [0xcfa876, 0xc2966a, 0xd8b283];
+      const skin = skinTones[seed % 3];
+
+      g.fillStyle(0x000000, 0.24);
+      g.fillEllipse(x, groundY + 2, 15 * S, 5 * S);
+
+      if (kind === 'soldado'){
+        const coat = 0x3b4a63;
+        g.fillStyle(0x18120a, 0.95);
+        g.fillRect(x - 5*S, yb + 39*S, 4*S, 7*S); g.fillRect(x + 1*S, yb + 39*S, 4*S, 7*S);
+        g.fillStyle(0xb8b0a0, 0.95);
+        g.fillRect(x - 5*S, yb + 31*S, 4*S, 9*S); g.fillRect(x + 1*S, yb + 31*S, 4*S, 9*S);
+        g.fillStyle(coat, 0.98);
+        g.fillRect(x - 7*S, yb + 13*S, 14*S, 19*S);
+        g.fillStyle(0x8f2d24, 0.92);
+        g.fillRect(x - 2*S, yb + 13*S, 4*S, 19*S);
+        g.fillStyle(0x241a0e, 0.9);
+        g.fillRect(x - 7*S, yb + 25*S, 14*S, 2.5*S);
+        g.fillStyle(coat, 0.9);
+        g.fillRect(x - 9*S, yb + 15*S, 3*S, 11*S);
+        g.fillStyle(coat, 0.98);
+        g.beginPath(); g.moveTo(x + 5*S, yb + 16*S); g.lineTo(x + 12*S, yb + 16*S); g.lineTo(x + 12*S, yb + 20*S); g.lineTo(x + 7*S, yb + 20*S); g.closePath(); g.fillPath();
+        g.fillStyle(skin, 1);
+        g.fillCircle(x, yb + 10*S, 4.6*S);
+        g.fillStyle(0x000000, 0.16);
+        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
+        g.fillStyle(0x1c1712, 1);
+        g.beginPath();
+        g.moveTo(x - 7*S, yb + 8*S); g.lineTo(x, yb + 3*S); g.lineTo(x + 7*S, yb + 8*S);
+        g.lineTo(x + 4*S, yb + 9.5*S); g.lineTo(x, yb + 6.5*S); g.lineTo(x - 4*S, yb + 9.5*S);
+        g.closePath(); g.fillPath();
+      } else if (kind === 'padre'){
+        g.fillStyle(0x18120a, 0.95);
+        g.fillRect(x - 3*S, yb + 41*S, 3*S, 5*S); g.fillRect(x + 0.5*S, yb + 41*S, 3*S, 5*S);
+        g.fillStyle(0x1c1a18, 0.98);
+        g.beginPath();
+        g.moveTo(x - 4*S, yb + 20*S); g.lineTo(x + 4*S, yb + 20*S);
+        g.lineTo(x + 9*S, yb + 42*S); g.lineTo(x - 9*S, yb + 42*S);
+        g.closePath(); g.fillPath();
+        g.lineStyle(0.9*S, 0x000000, 0.3);
+        [-5, -1.5, 2, 5.5].forEach(dx => {
+          g.beginPath(); g.moveTo(x + dx * 0.5*S, yb + 22*S); g.lineTo(x + dx*S, yb + 41*S); g.strokePath();
+        });
+        g.lineStyle(1.6*S, 0x6b5230, 0.9);
+        g.beginPath(); g.moveTo(x - 6*S, yb + 29*S); g.lineTo(x + 6*S, yb + 29*S); g.strokePath();
+        g.fillStyle(0xf1e6c8, 0.95);
+        g.fillRect(x - 2.4*S, yb + 12*S, 4.8*S, 5*S);
+        g.fillStyle(0x1c1a18, 0.96);
+        g.fillRect(x - 8*S, yb + 19*S, 3*S, 10*S);
+        g.fillRect(x + 5*S, yb + 19*S, 3*S, 10*S);
+        g.fillStyle(skin, 1);
+        g.fillCircle(x - 1*S, yb + 30*S, 2.1*S);
+        g.fillCircle(x + 2*S, yb + 30*S, 2.1*S);
+        g.fillStyle(skin, 1);
+        g.fillCircle(x, yb + 8*S, 4.6*S);
+        g.fillStyle(0x000000, 0.16);
+        g.fillCircle(x + 2*S, yb + 9*S, 3.2*S);
+        g.fillStyle(0x1c1a18, 1);
+        g.fillEllipse(x, yb + 4.8*S, 8*S, 2.6*S);
+        g.fillEllipse(x, yb + 2*S, 4.6*S, 3.4*S);
+      } else if (kind === 'kaingang' || kind === 'kaingang-arqueiro'){
+        g.fillStyle(skin, 1);
+        g.fillRect(x - 4*S, yb + 33*S, 3.4*S, 13*S);
+        g.fillRect(x + 1.4*S, yb + 33*S, 3.4*S, 13*S);
+        g.fillStyle(0x8a6b45, 0.7);
+        g.fillRect(x - 4.2*S, yb + 40*S, 3.8*S, 2*S);
+        g.fillRect(x + 1.2*S, yb + 40*S, 3.8*S, 2*S);
+        g.fillStyle(skin, 1);
+        g.fillRect(x - 6*S, yb + 14*S, 12*S, 20*S);
+        g.fillStyle(0x000000, 0.12);
+        g.fillRect(x + 1*S, yb + 14*S, 5*S, 20*S);
+        g.fillStyle(0x8a6b45, 0.9);
+        g.fillRect(x - 6*S, yb + 27*S, 12*S, 3.5*S);
+        g.fillStyle(skin, 1);
+        g.fillRect(x - 8.5*S, yb + 16*S, 3*S, 12*S);
+        g.beginPath();
+        g.moveTo(x + 5*S, yb + 17*S); g.lineTo(x + 9*S, yb + 22*S); g.lineTo(x + 6*S, yb + 25*S); g.lineTo(x + 3*S, yb + 20*S);
+        g.closePath(); g.fillPath();
+        g.fillStyle(0x6b4f30, 0.75);
+        g.fillCircle(x - 8*S, yb + 20*S, 0.9*S);
+        g.fillCircle(x - 8*S, yb + 23*S, 0.9*S);
+        if (kind === 'kaingang-arqueiro'){
+          g.lineStyle(1.7*S, 0x4a3420, 0.95);
+          g.beginPath();
+          g.arc(x + 10*S, yb + 30*S, 11*S, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340));
+          g.strokePath();
+          const bowStrX1 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(200));
+          const bowStrY1 = yb + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(200));
+          const bowStrX2 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(340));
+          const bowStrY2 = yb + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(340));
+          g.lineStyle(0.7*S, 0xcfc4a0, 0.55);
+          g.beginPath(); g.moveTo(bowStrX1, bowStrY1); g.lineTo(bowStrX2, bowStrY2); g.strokePath();
+          const nockX = (bowStrX1 + bowStrX2) / 2, nockY = (bowStrY1 + bowStrY2) / 2;
+          const tipX = x + 21*S, tipY = yb + 21*S;
+          g.lineStyle(1.1*S, 0x6a4a28, 0.95);
+          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(tipX, tipY); g.strokePath();
+          g.fillStyle(0x8a8a8a, 0.95);
+          g.beginPath();
+          g.moveTo(tipX, tipY); g.lineTo(tipX - 2.6*S, tipY - 1.2*S); g.lineTo(tipX - 2.6*S, tipY + 1.2*S);
+          g.closePath(); g.fillPath();
+          g.lineStyle(0.8*S, 0x3a2c1c, 0.8);
+          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY - 1.6*S); g.strokePath();
+          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY + 1.6*S); g.strokePath();
+        }
+        g.fillStyle(skin, 1);
+        g.fillCircle(x, yb + 10*S, 4.6*S);
+        g.fillStyle(0x000000, 0.16);
+        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
+        g.fillStyle(0x241c12, 1);
+        g.fillEllipse(x - 1*S, yb + 6.5*S, 5.6*S, 4.2*S);
+        g.fillRect(x - 5.5*S, yb + 8*S, 3*S, 7*S);
+        if (kind === 'kaingang-arqueiro'){
+          g.fillStyle(0x6b5230, 0.92);
+          g.fillRect(x - 5.4*S, yb + 4.6*S, 10.8*S, 1.7*S);
+          const cocarFeathers = [
+            [-4.6, 0x171009, 6.0], [-3.0, 0x8f2418, 7.2], [-1.4, 0x171009, 8.0],
+            [ 0.2, 0x8f2418, 8.2], [ 1.8, 0x171009, 7.4], [ 3.4, 0x8f2418, 6.4]
+          ];
+          cocarFeathers.forEach(([dx, col, len]) => {
+            const fx2 = x + dx * S;
+            g.fillStyle(col, 0.94);
+            g.beginPath();
+            g.moveTo(fx2 - 0.9*S, yb + 4.8*S); g.lineTo(fx2 + 0.9*S, yb + 4.8*S);
+            g.lineTo(fx2 + 0.35*S, yb + (4.8 - len)*S); g.lineTo(fx2 - 0.35*S, yb + (4.8 - len)*S);
+            g.closePath(); g.fillPath();
+            g.lineStyle(0.35*S, 0xcfc4a0, 0.4);
+            g.beginPath(); g.moveTo(fx2, yb + 4.6*S); g.lineTo(fx2, yb + (4.9 - len)*S); g.strokePath();
+          });
+        }
+      } else if (kind === 'aldeao'){
+        g.fillStyle(0x6b6248, 1);
+        g.fillRect(x - 4*S, yb + 33*S, 3.4*S, 12*S);
+        g.fillRect(x + 1.4*S, yb + 33*S, 3.4*S, 12*S);
+        g.fillStyle(0x8a7d54, 1);
+        g.fillRect(x - 7*S, yb + 15*S, 14*S, 21*S);
+        g.fillStyle(0x6b6248, 0.7);
+        g.fillRect(x - 7*S, yb + 27*S, 14*S, 3*S);
+        g.fillStyle(0x8a7d54, 1);
+        g.fillRect(x - 9.5*S, yb + 17*S, 3*S, 12*S);
+        g.fillRect(x + 6.5*S, yb + 17*S, 3*S, 12*S);
+        g.fillStyle(0x5a5240, 0.85);
+        g.fillEllipse(x + 9*S, yb + 25*S, 5*S, 6*S);
+        g.fillStyle(skin, 1);
+        g.fillCircle(x, yb + 10*S, 4.6*S);
+        g.fillStyle(0x000000, 0.16);
+        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
+        g.fillStyle(0x3a2c1c, 1);
+        g.fillEllipse(x, yb + 6*S, 6.6*S, 3.6*S);
+      }
+    }
+
+    isInsideFort(x, y){
+      const b = this.fortBounds;
+      return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    }
+
+    // Travessia da muralha em três fases (alinhar, atravessar reto, seguir
+    // livre) — ver notas de versões anteriores. Continua igual.
+    planWaypoint(u, finalX, finalY){
+      const insideNow = this.isInsideFort(u.x, u.y);
+      const insideFinal = this.isInsideFort(finalX, finalY);
+      if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
+
+      const crossings = [];
+      if (this.gateOpen) crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
+      this.wallSegments.forEach(seg => {
+        if (seg.breached) crossings.push({ x: seg.x, y: seg.yMid, halfW: (seg.y1 - seg.y0) / 2 });
+      });
+      if (crossings.length === 0) return null;
+
+      let best = crossings[0], bestD = Infinity;
+      crossings.forEach(c => {
+        const d = Math.hypot(u.x - c.x, u.y - c.y);
+        if (d < bestD){ bestD = d; best = c; }
+      });
+
+      const wallX = best.x;
+      const dir = insideFinal ? 1 : -1;
+      const progress = dir * (u.x - wallX);
+      const throughMargin = 22;
+      const approachDist = 18;
+      const yAligned = Math.abs(u.y - best.y) < best.halfW - 4;
+
+      if (progress >= throughMargin) return { x: finalX, y: finalY, final: true };
+      if (!yAligned) return { x: wallX - dir * approachDist, y: best.y, final: false };
+      return { x: wallX + dir * throughMargin, y: best.y, final: false };
+    }
+
+    moveToward(u, target, dt){
+      const wp = this.planWaypoint(u, target.x, target.y);
+      if (!wp) return false;
+      const dw = Math.hypot(wp.x - u.x, wp.y - u.y);
+      if (dw > 0.001){
+        const step = u.speed * dt;
+        u.x += (wp.x - u.x) / dw * Math.min(step, dw);
+        u.y += (wp.y - u.y) / dw * Math.min(step, dw);
+      }
+      return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Aldeão: não luta. Ou está indo coletar, voltando pra entregar, ou
+    // andando por ordem direta. A pontuação de madeira/comida só sobe
+    // quando ele de fato chega ao fortim carregando.
+    // ------------------------------------------------------------------
+    stepVillager(u, dt){
+      if (u.carrying > 0){
+        const drop = this.fortInner;
+        const d = Math.hypot(drop.x - u.x, drop.y - u.y);
+        if (d < 18){
+          if (u.carryType === 'wood') this.wood += u.carrying; else this.food += u.carrying;
+          u.carrying = 0; u.carryType = null;
+          const node = this.resources.find(r => r.id === u.gatherNodeId);
+          if (!node || node.amount <= 0) u.gatherNodeId = null;
+          return;
+        }
+        this.moveToward(u, drop, dt);
+        return;
+      }
+      if (u.gatherNodeId != null){
+        const node = this.resources.find(r => r.id === u.gatherNodeId);
+        if (!node || node.amount <= 0){ u.gatherNodeId = null; return; }
+        const d = Math.hypot(node.x - u.x, node.y - u.y);
+        if (d < 16){
+          u.gatherCd -= dt;
+          if (u.gatherCd <= 0){
+            const take = Math.min(20, node.amount);
+            node.amount -= take;
+            u.carrying = take;
+            u.carryType = node.type;
+            u.gatherCd = 1000;
+          }
+          return;
+        }
+        this.moveToward(u, node, dt);
+        return;
+      }
+      if (u.dest){
+        const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
+        if (dFinal < 3){ u.dest = null; return; }
+        this.moveToward(u, u.dest, dt);
+      }
+    }
+
+    stepUnit(u, dt){
+      if (!u.alive) return;
+      if (u.hidden) return; // ainda não descoberto — não age, não se move, não luta
+      if (u.arrivalDelay > 0){ u.arrivalDelay -= dt; return; }
+      if (u.kind === 'aldeao'){ this.stepVillager(u, dt); return; }
+      if (u.speed === 0){ this.stepStructure(u, dt); return; }
+
+      if (u.targetId != null){
+        const tgt = this.units.find(o => o.id === u.targetId);
+        if (!tgt || !tgt.alive){ u.targetId = null; return; }
+        const d = Math.hypot(tgt.x - u.x, tgt.y - u.y);
+        const sameSide = this.isInsideFort(u.x, u.y) === this.isInsideFort(tgt.x, tgt.y);
+        const blockedByWall = (u.kind === 'soldado') && !sameSide;
+        const canFireNow = (d <= u.range) && !blockedByWall;
+
+        if (!canFireNow){
+          const moved = this.moveToward(u, tgt, dt);
+          if (!moved && !this.isInsideFort(u.x, u.y) && u.range > 30){
+            let seg = null, bestD = Infinity;
+            this.wallSegments.forEach(s => {
+              if (s.breached) return;
+              const d2 = Math.abs(u.y - s.yMid);
+              if (d2 < bestD){ bestD = d2; seg = s; }
+            });
+            if (seg){
+              u.cd -= dt;
+              if (u.cd <= 0){
+                seg.hp = Math.max(0, seg.hp - u.atk);
+                u.cd = u.cooldown;
+                if (seg.hp <= 0) seg.breached = true;
+              }
+            }
+          }
+        } else {
+          u.cd -= dt;
+          if (u.cd <= 0){
+            const bonus = (tgt.team === 'colonial') ? this.terrainDefBonus : 0;
+            tgt.hp -= u.atk * (1 - bonus);
+            u.cd = u.cooldown;
+            if (tgt.alive && tgt.targetId == null){ tgt.targetId = u.id; tgt.dest = null; }
+            if (tgt.hp <= 0){ tgt.hp = 0; tgt.alive = false; tgt.targetId = null; tgt.dest = null; }
+          }
+        }
+        return;
+      }
+
+      if (u.dest){
+        const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
+        if (dFinal < 3){ u.dest = null; return; }
+        this.moveToward(u, u.dest, dt);
+        return;
+      }
+
+      // sem ordem: qualquer unidade de combate, de qualquer lado, detecta
+      // sozinha o inimigo vivo (e já descoberto) mais próximo e o engaja.
+      let nearest = null, bestD = Infinity;
+      this.units.forEach(o => {
+        if (o.team === u.team || !o.alive || o.hidden) return;
+        const d = Math.hypot(o.x - u.x, o.y - u.y);
+        if (d < bestD){ bestD = d; nearest = o; }
+      });
+      if (nearest) u.targetId = nearest.id;
+    }
+
+    // rolagem de câmera pela borda da tela, ao estilo Age of Empires
+    updateCamera(dt){
+      const EDGE = 26, SPEED = 0.65;
+      const p = this.input.activePointer;
+      if (p && this.pointerActive){
+        if (p.x < EDGE) this.camX -= SPEED * dt;
+        else if (p.x > VIEW_W - EDGE) this.camX += SPEED * dt;
+        if (p.y < EDGE) this.camY -= SPEED * dt;
+        else if (p.y > VIEW_H - EDGE) this.camY += SPEED * dt;
+      }
+      const b = this.camBounds;
+      this.camX = Phaser.Math.Clamp(this.camX, b.minX, b.maxX);
+      this.camY = Phaser.Math.Clamp(this.camY, b.minY, b.maxY);
+      // clamp e arredondamento acontecem mesmo sem ponteiro, senao um quadro
+      // sem ponteiro ativo desenharia com um deslocamento defasado.
+      this.camRX = Math.round(this.camX);
+      this.camRY = Math.round(this.camY);
+    }
+
+    update(time, delta){
+      if (this.result) return;
+      this.elapsed += delta;
+      this.updateCamera(delta);
+
+      // visão: cada unidade viva do seu lado revela a névoa ao redor dela.
+      // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
+      this.units.forEach(u => {
+        if (u.team !== config.side || !u.alive) return;
+        const radius = u.kind === 'torre' ? 210 : u.kind === 'aldeao' ? 110 : 150;
+        this.revealAround(u.x, u.y, radius);
+      });
+      this.units.forEach(u => {
+        if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
+      });
+
+      this.units.forEach(u => this.stepUnit(u, delta));
+
+      document.getElementById('v-wood').textContent = Math.floor(this.wood);
+      document.getElementById('v-food').textContent = Math.floor(this.food);
+      document.getElementById('build-tower-btn').disabled = this.secondTowerBuilt || this.wood < 100;
+      document.getElementById('repair-wall-btn').disabled = this.wood < 40 ||
+        this.wallSegments.every(s => !s.breached && s.hp >= s.maxHp);
+
+      const mine = this.units.filter(u => u.team === config.side && u.alive).length;
+      const enemy = this.units.filter(u => u.team !== config.side && u.alive && !u.hidden).length;
+      document.getElementById('v-mine').textContent = mine;
+      document.getElementById('v-enemy').textContent = enemy;
+      const wallFill = document.getElementById('m-wall');
+      const totalHp = this.wallSegments.reduce((s, seg) => s + (seg.breached ? 0 : seg.hp), 0);
+      const totalMax = this.wallSegments.reduce((s, seg) => s + seg.maxHp, 0);
+      const wallPct = (totalHp / totalMax) * 100;
+      wallFill.style.width = wallPct + '%';
+      wallFill.className = 'hud-fill ' + (wallPct < 30 ? 'danger' : wallPct < 65 ? 'warn' : '');
+
+      // condição de vitória/derrota só é avaliada depois que os atacantes
+      // já foram descobertos pelo menos uma vez — antes disso não há "inimigo
+      // vivo" contável, e o jogo não pode terminar por uma batalha que
+      // ainda nem começou.
+      const anyDiscovered = this.units.some(u => u.team === 'kaingang' && !u.hidden);
+      if (anyDiscovered && (mine === 0 || enemy === 0) && this.elapsed > 400){
+        this.result = mine > 0 ? 'vitoria' : 'derrota';
+        onBattleEnd(this.result);
+      }
+
+      this.draw();
+    }
+
+    buildSecondTower(){
+      if (this.secondTowerBuilt || this.wood < 100) return;
+      this.wood -= 100;
+      this.secondTowerBuilt = true;
+      const nextId = Math.max(0, ...this.units.map(u => u.id)) + 1;
+      this.units.push(makeUnit(nextId, 'colonial', 'torre', this.secondTowerSpot.x, this.secondTowerSpot.y, KIND_STATS.torre));
+    }
+
+    repairWall(){
+      if (this.wood < 40) return;
+      let worst = null, worstPct = 2;
+      this.wallSegments.forEach(seg => {
+        const pct = seg.breached ? -1 : seg.hp / seg.maxHp;
+        if (pct < worstPct){ worstPct = pct; worst = seg; }
+      });
+      if (!worst || (worstPct >= 1)) return;
+      this.wood -= 40;
+      worst.breached = false;
+      worst.hp = Math.min(worst.maxHp, worst.hp + worst.maxHp * 0.5);
+    }
+
+    draw(){
+      const g = this.graphics;
+      g.clear();
+
+      // A CAMERA, EM UM LUGAR SO. As tres camadas do mundo (fundo estatico,
+      // mundo dinamico, nevoa) sao desenhadas em coordenadas absolutas via
+      // baseProject e deslocadas aqui, de uma vez. Antes, o fundo estatico
+      // era desenhado uma unica vez em coordenadas absolutas enquanto as
+      // camadas dinamicas ja descontavam a camera quadro a quadro: como a
+      // camera comeca centrada no fortim, o fundo ficava desenhado longe de
+      // onde a camera olhava e parecia ter sumido, sem chao nem paliçada
+      // para dar referencia de movimento ou de rolagem.
+      const ox = -this.camRX, oy = -this.camRY;
+      this.bgGraphics.setPosition(ox, oy);
+      this.graphics.setPosition(ox, oy);
+      this.fogGraphics.setPosition(ox, oy);
+      // uiGraphics fica em (0,0) de proposito: espaco de tela puro.
+
+      // corte de visibilidade: recebe coordenada absoluta, responde em tela
+      const offScreen = (p, m) =>
+        p.x - this.camRX < -m || p.x - this.camRX > VIEW_W + m ||
+        p.y - this.camRY < -m || p.y - this.camRY > VIEW_H + m;
+      const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+      // portão
+      const gx = this.fortGate.x, gy = this.fortGate.y, gh = this.gateHalfW;
+      const gTop = baseProject(gx, gy - gh), gBot = baseProject(gx, gy + gh);
+      if (this.gateOpen){
+        g.lineStyle(3.4, 0x4a3420, 0.9);
+        const hingeA = baseProject(gx - 10, gy - gh - 3);
+        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(hingeA.x, hingeA.y); g.strokePath();
+        const hingeB = baseProject(gx - 10, gy + gh + 3);
+        g.beginPath(); g.moveTo(gBot.x, gBot.y); g.lineTo(hingeB.x, hingeB.y); g.strokePath();
+      } else {
+        g.lineStyle(7, 0x4a3420, 1);
+        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
+        g.lineStyle(1.2, 0x2e2114, 0.8);
+        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
+      }
+
+      // segmentos de muralha
+      this.wallSegments.forEach(seg => {
+        const pA = baseProject(seg.x, seg.y0), pB = baseProject(seg.x, seg.y1);
+        const pct = seg.hp / seg.maxHp;
+        if (seg.breached){
+          g.lineStyle(9, 0x8a9a5a, 1);
+          g.beginPath(); g.moveTo(pA.x, pA.y); g.lineTo(pB.x, pB.y); g.strokePath();
+          g.lineStyle(1.4, 0x2e2114, 0.7);
+          const c1 = lerp(pA, pB, 0.2), c2 = lerp(pA, pB, 0.3);
+          g.beginPath(); g.moveTo(c1.x - 6, c1.y); g.lineTo(c2.x + 4, c2.y); g.strokePath();
+          const c3 = lerp(pA, pB, 0.75), c4 = lerp(pA, pB, 0.85);
+          g.beginPath(); g.moveTo(c3.x + 6, c3.y); g.lineTo(c4.x - 4, c4.y); g.strokePath();
+        } else if (pct < 1){
+          g.lineStyle(1.1, 0x2e2114, 0.5 + (1 - pct) * 0.45);
+          const crackSeed = Math.floor((1 - pct) * 4);
+          for (let i = 0; i <= crackSeed; i++){
+            const c = lerp(pA, pB, 0.15 + i * 0.2);
+            g.beginPath();
+            g.moveTo(c.x - 4, c.y);
+            g.lineTo(c.x + 2, c.y + 4);
+            g.lineTo(c.x - 2, c.y + 8);
+            g.strokePath();
+          }
+        }
+      });
+
+      // recursos — árvores (madeira) e touceiras (comida)
+      this.resources.forEach(r => {
+        if (r.amount <= 0) return;
+        const s = baseProject(r.x, r.y);
+        if (offScreen(s, 30)) return;
+        const pct = r.amount / r.maxAmount;
+        if (r.type === 'wood'){
+          this.drawAraucariaTree(g, s.x, 26 * (0.6 + pct * 0.4), 0x3f5a38, 0.5 + pct * 0.5, r.id, s.y);
+        } else {
+          g.fillStyle(0x000000, 0.2);
+          g.fillEllipse(s.x, s.y + 3, 16, 5);
+          g.fillStyle(0x7a9c4e, 0.5 + pct * 0.5);
+          g.fillCircle(s.x - 4, s.y - 2, 6);
+          g.fillCircle(s.x + 4, s.y - 3, 6.5);
+          g.fillCircle(s.x, s.y - 6, 6);
+          g.fillStyle(0xb8862f, 0.9 * pct + 0.1);
+          g.fillCircle(s.x - 3, s.y - 3, 1.4);
+          g.fillCircle(s.x + 3, s.y - 4, 1.4);
+          g.fillCircle(s.x, s.y - 7, 1.4);
+        }
+      });
+
+      const FIG_SCALE = 0.5;
+      this.units.forEach(u => {
+        if (!u.alive || u.hidden) return;
+        const isMine = u.team === config.side;
+        const s = baseProject(u.x, u.y);
+        if (offScreen(s, 40)) return;
+
+        if (u.kind === 'torre'){
+          g.fillStyle(0x000000, 0.22);
+          g.fillEllipse(s.x, s.y + 10, 18, 6);
+          g.fillStyle(0x5a4126, 1);
+          g.fillRect(s.x - 9, s.y - 9, 18, 18);
+          g.lineStyle(2, 0x2e2114, 0.9);
+          g.strokeRect(s.x - 9, s.y - 9, 18, 18);
+          g.fillStyle(0x8a6b45, 1);
+          g.fillRect(s.x - 6, s.y - 13, 12, 5);
+
+          const bw = 22;
+          g.fillStyle(0x000000, 0.5);
+          g.fillRect(s.x - bw / 2, s.y - 22, bw, 3.6);
+          const pctT = Math.max(0, u.hp / u.maxHp);
+          g.fillStyle(pctT > 0.5 ? 0x5c7a3d : pctT > 0.25 ? 0xb8862f : 0x963826, 1);
+          g.fillRect(s.x - bw / 2, s.y - 22, bw * pctT, 3.6);
+          return;
+        }
+
+        if (isMine && this.selectedIds.includes(u.id)){
+          g.lineStyle(1.6, 0xe0bb6f, 0.9);
+          g.strokeEllipse(s.x, s.y + 2, 15, 6);
+        }
+
+        this.drawFigure(g, u.kind, s.x, s.y, FIG_SCALE, this.elapsed, u.id);
+
+        if (u.kind === 'aldeao' && u.carrying > 0){
+          g.fillStyle(u.carryType === 'wood' ? 0x6b4f30 : 0x7a9c4e, 1);
+          g.fillCircle(s.x + 7, s.y - 30, 3.2);
+        }
+
+        const bw = 20, barY = s.y - 47 * FIG_SCALE - 2;
+        g.fillStyle(0x000000, 0.5);
+        g.fillRect(s.x - bw / 2, barY, bw, 3.4);
+        const pct = Math.max(0, u.hp / u.maxHp);
+        g.fillStyle(pct > 0.5 ? 0x5c7a3d : pct > 0.25 ? 0xb8862f : 0x963826, 1);
+        g.fillRect(s.x - bw / 2, barY, bw * pct, 3.4);
+
+        if (u.arrivalDelay > 0){
+          g.lineStyle(1, 0xe0bb6f, 0.55);
+          g.strokeEllipse(s.x, s.y + 2, 17, 7);
+        }
+      });
+
+      // caixa de selecao por arrasto — segue o cursor, nao o mundo, entao
+      // vive numa camada propria que nunca recebe o deslocamento da camera.
+      const ui = this.uiGraphics;
+      ui.clear();
+      if (this.isDragging && this.dragStart && this.dragCurrent){
+        const x0 = Math.min(this.dragStart.x, this.dragCurrent.x);
+        const y0 = Math.min(this.dragStart.y, this.dragCurrent.y);
+        const w = Math.abs(this.dragCurrent.x - this.dragStart.x);
+        const h = Math.abs(this.dragCurrent.y - this.dragStart.y);
+        ui.lineStyle(1.4, 0xe0bb6f, 0.85);
+        ui.strokeRect(x0, y0, w, h);
+        ui.fillStyle(0xe0bb6f, 0.08);
+        ui.fillRect(x0, y0, w, h);
+      }
+
+      // névoa de guerra — desenhada por cima de tudo, só sobre as células
+      // do mundo visíveis na tela agora que ainda não foram exploradas.
+      const fg = this.fogGraphics;
+      fg.clear();
+      fg.fillStyle(0x0a0d08, 0.94);
+      const c = this.FOG_CELL;
+      const corners = [
+        this.screenToWorld(0, 0), this.screenToWorld(VIEW_W, 0),
+        this.screenToWorld(VIEW_W, VIEW_H), this.screenToWorld(0, VIEW_H)
+      ];
+      // Sem recorte nos limites do mundo, de proposito. O canvas e
+      // transparente, entao qualquer celula nao coberta mostra o gradiente
+      // do palco — que por acaso e verde e parecia campo aberto sem nevoa
+      // logo depois da borda do mapa. Celulas fora do mundo nunca entram em
+      // exploredCells, portanto sao sempre pintadas e a borda do mapa fica
+      // sendo escuridao, nao pasto.
+      const minWX = Math.min(...corners.map(p => p.x)) - c;
+      const maxWX = Math.max(...corners.map(p => p.x)) + c;
+      const minWY = Math.min(...corners.map(p => p.y)) - c;
+      const maxWY = Math.max(...corners.map(p => p.y)) + c;
+      const i0 = Math.floor(minWX / c), i1 = Math.floor(maxWX / c);
+      const j0 = Math.floor(minWY / c), j1 = Math.floor(maxWY / c);
+      for (let i = i0; i <= i1; i++){
+        for (let j = j0; j <= j1; j++){
+          if (this.exploredCells.has(i + ',' + j)) continue;
+          const p0 = baseProject(i * c, j * c);
+          const p1 = baseProject((i + 1) * c, j * c);
+          const p2 = baseProject((i + 1) * c, (j + 1) * c);
+          const p3 = baseProject(i * c, (j + 1) * c);
+          fg.beginPath();
+          fg.moveTo(p0.x, p0.y); fg.lineTo(p1.x, p1.y); fg.lineTo(p2.x, p2.y); fg.lineTo(p3.x, p3.y);
+          fg.closePath(); fg.fillPath();
+        }
+      }
+    }
+  }
+
+  function startBattle(){
+    document.getElementById('config-panel').classList.add('hidden');
+    document.getElementById('start-btn').classList.add('hidden');
+    document.getElementById('hud-battle').classList.remove('hidden');
+    document.getElementById('instructions').classList.remove('hidden');
+    document.getElementById('resource-panel').classList.remove('hidden');
+    document.getElementById('result-panel').classList.add('hidden');
+
+    const gateBtn = document.getElementById('gate-btn');
+    gateBtn.textContent = 'Abrir portão';
+    gateBtn.classList.remove('hidden');
+
+    if (currentGame){
+      currentGame.destroy(true);
+      currentGame = null;
+    }
+    activeScene = null;
+    currentGame = new Phaser.Game({
+      type: Phaser.CANVAS,
+      parent: 'game-container',
+      width: VIEW_W, height: VIEW_H,
+      transparent: true,
+      backgroundColor: 'rgba(0,0,0,0)',
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: BattleScene
+    });
+  }
+
+  function onBattleEnd(result){
+    document.getElementById('instructions').classList.add('hidden');
+    document.getElementById('gate-btn').classList.add('hidden');
+    document.getElementById('resource-panel').classList.add('hidden');
+    const panel = document.getElementById('result-panel');
+    const headline = document.getElementById('result-headline');
+    const reveal = document.getElementById('result-reveal');
+
+    const perspective = config.side === 'colonial' ? 'defendendo o fortim' : 'atacando o fortim';
+    const HEADLINES = {
+      colonial: {
+        vitoria: 'Sua guarnição resistiu — o ataque ao fortim foi repelido.',
+        derrota: 'Sua guarnição foi dizimada — o fortim caiu desta vez.'
+      },
+      kaingang: {
+        vitoria: 'Seu grupo resistiu — o fortim foi tomado.',
+        derrota: 'Seu grupo foi dizimado — o ataque não passou desta vez.'
+      }
+    };
+    headline.textContent = HEADLINES[config.side][result];
+
+    reveal.innerHTML =
+      '<span class="label">O que os registros de fato dizem</span>' +
+      'O Fortim Atalaia sofreu um ataque em 29 de agosto de 1810 e resistiu — a guarnição repeliu o assalto, e o fortim seguiu ocupado nos anos seguintes, apesar das disputas que continuaram até por volta de 1819. Esse resultado histórico não muda com o que aconteceu nesta simulação: aqui, você jogou ' + perspective + ', com o terreno e o lado escolhidos por você — o desfecho do confronto real está documentado independentemente de como esta batalha específica correu.' +
+      '<br><br><span class="label" style="margin-top:10px">Terreno e lado usados nesta batalha</span>' +
+      'Terreno tático: ' + TERRAIN[config.terrain].label + '. Lado: ' + (config.side === 'colonial' ? 'defensor (expedição colonial)' : 'atacante (parcialidade Kaingang)') + '.';
+
+    panel.classList.remove('hidden');
+  }
+
+  document.getElementById('start-btn').addEventListener('click', startBattle);
+  document.getElementById('gate-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    activeScene.gateOpen = !activeScene.gateOpen;
+    document.getElementById('gate-btn').textContent = activeScene.gateOpen ? 'Fechar portão' : 'Abrir portão';
+  });
+  document.getElementById('build-tower-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.buildSecondTower();
+  });
+  document.getElementById('repair-wall-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.repairWall();
+  });
+  document.getElementById('again-btn').addEventListener('click', () => {
+    document.getElementById('result-panel').classList.add('hidden');
+    document.getElementById('hud-battle').classList.add('hidden');
+    document.getElementById('config-panel').classList.remove('hidden');
+    document.getElementById('start-btn').classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>

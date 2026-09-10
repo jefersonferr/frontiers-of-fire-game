@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Ordem do Padre — Abarracamento de Atalaia, 1810</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
+     versionada em vendor/. document.write e sincrono, entao o Phaser ainda
+     esta definido quando o script da cena roda logo abaixo. -->
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+<style>
+  :root{
+    --wood-dark:  #201509;
+    --wood:       #3a2814;
+    --wood-light: #4d341c;
+    --brass:      #b0863e;
+    --brass-light:#e0bb6f;
+    --parch:      #ecdfb8;
+    --parch-dark: #d8c48f;
+    --ink:        #241a0e;
+    --cream:      #f1e6c8;
+    --cream-dim:  #c9b98e;
+    --hp-green:   #5c7a3d;
+    --hp-amber:   #b8862f;
+    --hp-red:     #963826;
+    --focus:      #e0bb6f;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--wood) 0%, var(--wood-dark) 100%);
+    color: var(--cream);
+    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(12px, 3vw, 32px);
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 800px;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 6%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.3);
+  }
+
+  .dateline {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px clamp(14px, 3vw, 26px);
+    background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 100%);
+    color: var(--ink);
+    font-family: 'IM Fell English SC', 'EB Garamond', serif;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--wood-dark);
+  }
+  .dateline .place, .dateline .date { font-size: clamp(0.92rem, 2.1vw, 1.08rem); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-bottom: 2px solid var(--wood-dark);
+    background: linear-gradient(to bottom, #425b8c 0%, #6d6f96 24%, #b77467 52%, #d6b27d 74%, #b9ac7f 100%);
+  }
+  #game-container { position: absolute; inset: 0; }
+  #game-container canvas { width: 100% !important; height: 100% !important; display: block; }
+
+  .hud-bar {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+    flex-wrap: wrap;
+  }
+  .hud-chip {
+    flex: 1 1 0;
+    min-width: 92px;
+    background: rgba(24, 16, 6, 0.82);
+    border: 1px solid var(--brass);
+    padding: 5px 8px 6px;
+    backdrop-filter: blur(1px);
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+  }
+  .hud-icon { font-size: 1.08rem; line-height: 1; }
+  .hud-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.74rem, 1.7vw, 0.84rem);
+    color: var(--cream-dim);
+    letter-spacing: 0.02em;
+  }
+  .hud-track {
+    height: 6px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(176,134,62,0.5);
+  }
+  .hud-fill {
+    height: 100%;
+    background: var(--hp-green);
+    transition: width 0.5s ease;
+  }
+  .hud-fill.warn { background: var(--hp-amber); }
+  .hud-fill.danger { background: var(--hp-red); }
+
+  .lens-switch {
+    display: flex;
+    gap: 6px;
+    padding: 10px clamp(14px, 3vw, 26px) 0;
+  }
+  .lens-btn {
+    flex: 1 1 0;
+    background: var(--wood-dark);
+    border: 1px solid var(--brass);
+    color: var(--cream-dim);
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.78rem, 1.7vw, 0.9rem);
+    letter-spacing: 0.02em;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lens-btn.active {
+    background: var(--brass);
+    color: var(--ink);
+    border-color: var(--brass-light);
+  }
+  .lens-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .lens-note {
+    padding: 6px clamp(14px, 3vw, 26px) 0;
+    font-size: clamp(0.94rem, 2vw, 1.06rem);
+    color: var(--cream-dim);
+    text-align: center;
+  }
+
+  .caption {
+    padding: 8px clamp(14px, 3vw, 26px) 0;
+    font-size: clamp(1.02rem, 2.1vw, 1.14rem);
+    color: var(--cream-dim);
+    text-align: center;
+  }
+
+  .letter {
+    margin: 12px clamp(14px, 3vw, 26px) 0;
+    padding: 12px 14px;
+    background: var(--parch);
+    color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    font-size: clamp(1.02rem, 2.2vw, 1.16rem);
+    line-height: 1.55;
+  }
+
+  .prompt {
+    padding: 14px clamp(14px, 3vw, 26px) 10px;
+    font-size: clamp(1.08rem, 2.5vw, 1.24rem);
+    line-height: 1.55;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 clamp(14px, 3vw, 26px) 20px;
+  }
+  .choice-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-align: left;
+    background: var(--wood-light);
+    border: 1px solid var(--brass);
+    color: var(--cream);
+    font-family: 'EB Garamond', serif;
+    font-size: clamp(1.02rem, 2.3vw, 1.16rem);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    width: 100%;
+  }
+  .choice-btn .icon { font-size: 1.32rem; line-height: 1.3; flex-shrink: 0; }
+  .choice-btn:hover, .choice-btn:focus-visible { background: #5a3f22; border-color: var(--brass-light); }
+  .choice-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .choice-btn .tag {
+    display: block;
+    font-size: 0.88em;
+    color: var(--cream-dim);
+    margin-top: 3px;
+  }
+
+  .outcome {
+    padding: 4px clamp(14px, 3vw, 26px) 6px;
+    font-size: clamp(1.06rem, 2.3vw, 1.2rem);
+    line-height: 1.6;
+  }
+  .outcome .delta {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.86em;
+    color: var(--brass-light);
+    display: block;
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .reveal {
+    margin: 10px clamp(14px, 3vw, 26px) 18px;
+    padding: 14px 16px;
+    background: var(--parch);
+    color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    line-height: 1.6;
+  }
+  .reveal .label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.86em;
+    letter-spacing: 0.03em;
+    color: var(--hp-red);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .reveal a, .reveal a:visited { color: var(--wood); }
+
+  .again-btn {
+    display: block;
+    margin: 0 clamp(14px, 3vw, 26px) 22px;
+    background: none;
+    border: 1px solid var(--brass);
+    color: var(--brass-light);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.98rem;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .again-btn:hover { color: var(--cream); border-color: var(--cream); }
+
+  .hidden { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud-fill { transition: none; }
+  }
+
+  #game-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:50;display:none;background:#5b1f18;color:#fff4dd;border:1px solid #e0bb6f;padding:10px 12px;font:14px/1.35 Georgia,serif;}
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="dateline">
+    <span class="place">Abarracamento de Atalaia, Campos de Guarapuava</span>
+    <span class="date">dias depois de 17 de junho de 1810</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="game-container"></div><div id="game-error"></div>
+    <div class="hud-bar" id="hud-colonial">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">✝️</span><span class="hud-label">Autoridade do capelão</span></div>
+        <div class="hud-track"><div class="hud-fill" id="m-authority" style="width:50%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">⚔️</span><span class="hud-label">Atrito com a tropa</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-friction" style="width:35%"></div></div>
+      </div>
+    </div>
+    <div class="hud-bar hidden" id="hud-kaingang">
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">👁️</span><span class="hud-label">Leitura da recusa</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-reading" style="width:45%"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-top"><span class="hud-icon">🔥</span><span class="hud-label">Tensão com os recém-chegados</span></div>
+        <div class="hud-track"><div class="hud-fill warn" id="m-tension" style="width:50%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lens-switch">
+    <button class="lens-btn active" id="btn-colonial" data-lens="colonial">Leitura colonial — padre Chagas Lima</button>
+    <button class="lens-btn" id="btn-kaingang" data-lens="kaingang">Leitura Kaingang — Katui</button>
+  </div>
+  <div class="lens-note" id="lens-note"></div>
+
+  <div class="caption" id="caption-text"></div>
+
+  <div class="letter" id="letter-text"></div>
+
+  <div id="prompt-block">
+    <div class="prompt" id="prompt-text"></div>
+    <div class="choices" id="choices-container"></div>
+  </div>
+
+  <div id="outcome-block" class="hidden">
+    <div class="outcome" id="outcome-text"></div>
+    <div class="reveal" id="reveal-text"></div>
+    <button class="again-btn" id="again-btn">Tentar outra decisão</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W = 900, H = 506;
+
+  // ---------------------------------------------------------------------
+  // Conteúdo das duas leituras. O cenário mostra o abarracamento dentro do
+  // fortim ao fim de tarde, com barracas, fogueira e a paliçada de fundo
+  // com passarela interna. Nenhuma das duas leituras desenha as mulheres
+  // do episódio — nem sprite, nem silhueta. Tudo o que se sabe sobre elas
+  // fica só no texto. Só padre, tropa e o grupo Kaingang aparecem em cena.
+  // ---------------------------------------------------------------------
+  const LENSES = {
+    colonial: {
+      note: 'Você decide como o padre Francisco das Chagas Lima, capelão da expedição.',
+      caption: 'No abarracamento de Atalaia, poucos dias depois da chegada, o padre Chagas Lima enfrenta uma ordem que só ele tem autoridade para dar — e nenhum poder militar para fazer cumprir sozinho.',
+      letter: 'Mulheres foram trazidas ao abarracamento. Chagas Lima prometeu excomungar quem as tocasse. A ameaça foi feita diante da tropa — o que ele faz a seguir é outra decisão.',
+      prompt: 'Você é o padre Chagas Lima. Já anunciou a ameaça de excomunhão. Mas anunciar não é o mesmo que impor, e a tropa está observando o que você faz agora.',
+      hud: 'colonial',
+      choices: [
+        {
+          id: 'impor', icon: '⚖️', label: 'Impor a excomunhão publicamente, ali mesmo',
+          tag: 'A ordem fica inequívoca — e fica claro, também, que a partir de agora é você quem trava a vontade da tropa',
+          outcome: {
+            text: 'Você declara a excomunhão diante de todos. Alguns obedecem por fé, outros por cautela — mas ninguém esquece quem impôs o limite, nem que ele foi imposto em público.',
+            delta: 'Autoridade do capelão alta, Atrito com a tropa alto',
+            authority: 78, friction: 62
+          }
+        },
+        {
+          id: 'silenciar', icon: '📜', label: 'Não fazer cena agora — registrar o caso para depois',
+          tag: 'A ordem continua valendo no papel, mas ninguém a viu ser cumprida diante de testemunhas',
+          outcome: {
+            text: 'Você anota o episódio sem confronto público. A ameaça permanece registrada, mas quem quiser ignorá-la agora não tem ninguém na sua frente impedindo.',
+            delta: 'Autoridade do capelão baixa, Atrito com a tropa baixo',
+            authority: 34, friction: 24
+          }
+        },
+        {
+          id: 'junta', icon: '📯', label: 'Levar o caso à Junta da expedição',
+          tag: 'Ganha respaldo formal, se vier — mas entrega a uma autoridade distante uma decisão que só você estava ali para tomar a tempo',
+          outcome: {
+            text: 'Você encaminha o caso, em vez de decidir sozinho. A resposta pode validar sua autoridade depois — mas hoje, no abarracamento, a ordem ficou em suspenso.',
+            delta: 'Autoridade do capelão média, Atrito com a tropa médio',
+            authority: 55, friction: 40
+          }
+        }
+      ],
+      revealLabel: 'O que a memória do padre registra',
+      revealText: 'Chagas Lima escreveu, cerca de quinze anos depois, que mulheres foram trazidas ao abarracamento e que ele prometeu excomungar quem as tocasse. Não descreveu se enfrentou alguém publicamente, se recuou diante da tropa, ou se buscou apoio de um superior — só que a ameaça foi feita.<br><br>Fonte: Francisco das Chagas Lima, <em>Memória sobre o Descobrimento e Colônia de Guarapuava</em> (1842), escrita por volta de 1827 — quinze anos depois dos fatos que descreve.',
+      changesLabel: 'O que muda para você',
+      changesText: 'Autoridade do capelão e atrito com a tropa não desaparecem aqui — seguem com este destacamento para dentro dos próximos atos, junto com as outras escolhas já tomadas.'
+    },
+
+    kaingang: {
+      note: 'Você decide como Katui — personagem fictício, criado para este jogo, porque nenhum nome individual chegou até nós para esta cena.',
+      caption: 'A mesma cena, vista de outro lugar: mulheres foram levadas ao acampamento dos recém-chegados, e eles recusaram.',
+      letter: 'Chagas Lima registrou a recusa como devoção religiosa. Ele não perguntou aos Kaingang o que aquilo significava para eles — e a resposta que não foi dada não ficou escrita em lugar nenhum.',
+      prompt: 'Você é Katui. Um grupo levou mulheres ao acampamento dos recém-chegados. Eles recusaram, e um dos padres disse algo que ninguém ali traduziu. Como você entende essa recusa?',
+      hud: 'kaingang',
+      choices: [
+        {
+          id: 'desprezo', icon: '🗡️', label: 'Um insulto deliberado',
+          tag: 'Não há mal-entendido aqui — eles decidiram, e decidiram que não',
+          outcome: {
+            text: 'Você lê a recusa como rejeição direta, um gesto para marcar distância. Isso muda como o grupo trata qualquer oferta seguinte dos recém-chegados — e a vigilância sobre eles aumenta.',
+            delta: 'Leitura da recusa: hostil — Tensão alta',
+            reading: 20, tension: 76
+          }
+        },
+        {
+          id: 'costume', icon: '🌀', label: 'Um costume estranho, que eles seguem entre si',
+          tag: 'Estranho, mas sem relação direta com quem estava diante deles',
+          outcome: {
+            text: 'Você lê a recusa como parte de um hábito dos recém-chegados — algo interno ao grupo deles, não uma resposta a vocês especificamente. Não há motivo para reagir a isso agora.',
+            delta: 'Leitura da recusa: neutra — Tensão baixa',
+            reading: 68, tension: 28
+          }
+        },
+        {
+          id: 'aviso', icon: '⚠️', label: 'Um sinal sobre o que essa aliança vale',
+          tag: 'Não é sobre insulto pessoal — é sobre o que esperar deles depois',
+          outcome: {
+            text: 'Você não lê a recusa como ofensa nem como hábito qualquer: lê como um sinal sobre o futuro. Seja lá o que prometem, algo neles hesita diante do que é oferecido agora — e isso pesa na guarda que o grupo mantém.',
+            delta: 'Leitura da recusa: cautelosa — Tensão média',
+            reading: 46, tension: 52
+          }
+        }
+      ],
+      revealLabel: 'O que não sabemos',
+      revealText: 'Não existe registro Kaingang deste episódio. Tudo o que sabemos vem de Chagas Lima, quinze anos depois, e ele só contou o lado dele: a oferta, a recusa, a ameaça de excomunhão. O que a recusa significou para quem a fez — se foi desprezo, hábito ou outra coisa — não foi escrito por ninguém do outro lado.<br><br>Katui é um personagem fictício. O próprio termo "Pahi", usado nos relatos, é um título de liderança, não um nome próprio — não há um líder documentado e nomeado para esta cena.',
+      changesLabel: 'O que muda para você',
+      changesText: 'Leitura da recusa e tensão com os recém-chegados não desaparecem aqui — seguem com o grupo para dentro dos próximos atos, sem apagar que isto é uma reconstrução, não um registro do outro lado.'
+    }
+  };
+
+  let currentLens = 'colonial';
+  let scene = null;
+
+  // ---------------------------------------------------------------------
+  // Cenário Phaser: interior do abarracamento ao entardecer — cerca do
+  // fortim ocupando toda a largura da cena, passarela interna em destaque,
+  // barracas, fogueira, floresta de araucárias padronizada, lua crescente e
+  // estrelas. A composição muda com a lente, sem trocar o cenário em si.
+  // ---------------------------------------------------------------------
+  class AbarracamentoScene extends Phaser.Scene {
+    constructor(){ super('abarracamento'); }
+
+    create(){
+      this.skyGraphics = this.add.graphics();
+      this.cloudGraphics = this.add.graphics();
+      this.graphics = this.add.graphics();
+      this.fireGraphics = this.add.graphics();
+      this.stars = [
+        [72, 48, 1.3], [118, 77, 1.0], [164, 56, 1.1], [208, 39, 1.0], [252, 68, 1.2],
+        [306, 52, 1.3], [352, 82, 1.0], [408, 46, 1.2], [462, 71, 1.0], [516, 58, 1.1],
+        [572, 37, 1.0], [628, 76, 1.2], [686, 45, 1.1], [742, 68, 1.0], [798, 50, 1.2], [854, 74, 1.0]
+      ];
+    }
+
+    drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
+      const topY = baseY - h;
+      const wood = 0x4a3626;
+      const lean = Math.sin((x + variant * 31) * 0.08) * h * 0.012;
+      const trunkW = Math.max(1.2, h * 0.030);
+      g.lineStyle(trunkW, wood, alpha);
+      g.beginPath(); g.moveTo(x, baseY); g.lineTo(x + lean, topY + h * 0.06); g.strokePath();
+      const levels = [
+        { y: topY + h * 0.09, half: h * 0.18, lift: h * 0.020, tufts: 2 },
+        { y: topY + h * 0.19, half: h * 0.34, lift: h * 0.025, tufts: 3 },
+        { y: topY + h * 0.31, half: h * 0.43, lift: h * 0.032, tufts: 4 },
+        { y: topY + h * 0.43, half: h * 0.36, lift: h * 0.025, tufts: 3 }
+      ];
+      g.fillStyle(color, alpha);
+      const topR = Math.max(1.8, h * 0.046);
+      g.fillCircle(x + lean, topY + h * 0.045, topR * 1.15);
+      g.fillCircle(x + lean - topR * 0.85, topY + h * 0.065, topR);
+      g.fillCircle(x + lean + topR * 0.85, topY + h * 0.065, topR);
+      levels.forEach((lv, li) => {
+        const cx = x + lean * (1 - li * 0.08);
+        const branchW = Math.max(0.9, h * 0.017);
+        const tuftR = Math.max(1.6, h * (0.040 + li * 0.002));
+        g.lineStyle(branchW, wood, Math.min(1, alpha * 0.96));
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx - lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx - lv.half, lv.y - lv.lift); g.strokePath();
+        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx + lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx + lv.half, lv.y - lv.lift); g.strokePath();
+        g.fillStyle(color, alpha);
+        for (let k = 1; k <= lv.tufts; k++) {
+          const f = k / lv.tufts;
+          const wobble = ((k + li + variant) % 2 ? -1 : 1) * tuftR * 0.14;
+          g.fillCircle(cx - lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+          g.fillCircle(cx + lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
+        }
+        g.fillCircle(cx, lv.y, tuftR * 0.78);
+      });
+    }
+
+    // barraca de lona simples — só arquitetura, nenhuma figura associada a ela
+    drawTent(g, x, baseY, w, h){
+      g.fillStyle(0x8a7658, 1);
+      g.beginPath();
+      g.moveTo(x - w / 2, baseY);
+      g.lineTo(x, baseY - h);
+      g.lineTo(x + w / 2, baseY);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x6b5a40, 0.55);
+      g.beginPath();
+      g.moveTo(x, baseY - h);
+      g.lineTo(x + w / 2, baseY);
+      g.lineTo(x + w * 0.18, baseY);
+      g.closePath(); g.fillPath();
+      g.lineStyle(1.2, 0x4a3c28, 0.7);
+      g.beginPath(); g.moveTo(x - w * 0.12, baseY); g.lineTo(x - w * 0.05, baseY - h * 0.86); g.strokePath();
+      g.beginPath(); g.moveTo(x + w * 0.12, baseY); g.lineTo(x + w * 0.05, baseY - h * 0.86); g.strokePath();
+    }
+
+    drawSky(time){
+      const g = this.skyGraphics;
+      g.clear();
+
+      // estrelas discretas já visíveis no fim de tarde
+      this.stars.forEach(([x, y, r], i) => {
+        const tw = 0.42 + (Math.sin(time * 0.002 + i * 1.37) * 0.5 + 0.5) * 0.48;
+        g.fillStyle(0xf8edd2, tw);
+        g.fillCircle(x, y, r);
+      });
+
+      // lua crescente em céu de fim de tarde
+      g.fillStyle(0xf4efd9, 0.96);
+      g.fillCircle(788, 82, 17);
+      g.fillStyle(0x6f6c88, 0.94);
+      g.fillCircle(796, 79, 15.2);
+      g.fillStyle(0xf4efd9, 0.16);
+      g.fillCircle(788, 82, 23);
+    }
+
+    drawClouds(time){
+      const g = this.cloudGraphics;
+      g.clear();
+
+      const drawCloud = (cx, cy, scale, alpha, phase) => {
+        const wobble = Math.sin(phase) * 0.8;
+        g.fillStyle(0xf7efe4, alpha * 0.42);
+        g.fillEllipse(cx, cy + 3 * scale, 50 * scale, 16 * scale);
+        g.fillStyle(0xfff7ee, alpha);
+        g.fillEllipse(cx, cy, 30 * scale, 11 * scale);
+        g.fillEllipse(cx - 17 * scale, cy + 2.8 * scale, 18 * scale, 9.6 * scale);
+        g.fillEllipse(cx + 17 * scale, cy + 2.4 * scale, 20 * scale, 9.8 * scale);
+        g.fillEllipse(cx - 6 * scale, cy - 5.2 * scale, 17 * scale, 9.4 * scale);
+        g.fillEllipse(cx + 8 * scale, cy - 4.6 * scale, 15 * scale, 8.8 * scale);
+        g.fillStyle(0xe7d4cb, alpha * 0.18);
+        g.fillEllipse(cx + 1 * scale, cy + 4.8 * scale + wobble * 0.2, 38 * scale, 8 * scale);
+      };
+
+      this.clouds.forEach((c, i) => {
+        const drift = (time * 0.001 * c.speed * 10) % (W + 120);
+        let x = c.x + drift;
+        if (x > W + 60) x -= (W + 120);
+        const y = c.y + Math.sin(time * 0.00038 + i * 1.7) * 1.2;
+        drawCloud(x, y, c.scale, c.alpha, time * 0.0011 + i);
+      });
+    }
+
+    drawRearPalisadeAndWalkway(g){
+      const startX = -28, endX = W + 28;
+      const topYL = 226, topYR = 230;
+      const baseYL = 304, baseYR = 308;
+      const lerp = (a,b,t)=>a+(b-a)*t;
+
+      // paliçada um pouco mais baixa e mais recuada,
+      // ultrapassando ligeiramente as margens laterais da cena.
+      g.lineStyle(5.0, 0x62462a, 1);
+      for (let x = startX; x <= endX; x += 12){
+        const t = (x - startX) / (endX - startX);
+        const topY = lerp(topYL, topYR, t);
+        const baseY = lerp(baseYL, baseYR, t);
+        const tip = (Math.round((x - startX) / 12) % 2 === 0) ? 5.5 : 0;
+        g.beginPath(); g.moveTo(x, baseY); g.lineTo(x, topY - tip); g.strokePath();
+        g.fillStyle(0x62462a, 1);
+        g.fillTriangle(x - 3.3, topY - tip, x + 3.3, topY - tip, x, topY - tip - 6.5);
+      }
+      g.lineStyle(4.0, 0x4a341e, 0.88);
+      g.beginPath(); g.moveTo(startX, 252); g.lineTo(endX, 256); g.strokePath();
+      g.beginPath(); g.moveTo(startX, 279); g.lineTo(endX, 283); g.strokePath();
+
+      // piso da passarela interna mais ao fundo, extrapolando as bordas laterais
+      g.fillStyle(0x775636, 0.98);
+      g.beginPath();
+      g.moveTo(-14, 255); g.lineTo(W + 14, 259); g.lineTo(W - 6, 272); g.lineTo(6, 268);
+      g.closePath(); g.fillPath();
+      g.lineStyle(0.9, 0x5b4026, 0.62);
+      for (let t = 0.02; t < 1; t += 0.038){
+        const ax = lerp(-14, 6, t), ay = lerp(255, 268, t);
+        const bx = lerp(W + 14, W - 6, t), by = lerp(259, 272, t);
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.strokePath();
+      }
+
+      // guarda-corpo interno em madeira e mãos francesas
+      for (let x = 10; x <= W - 10; x += 38){
+        const t = (x - 10) / ((W - 10) - 10);
+        const y = lerp(266.5, 270.5, t);
+        g.lineStyle(1.7, 0x6a4b2c, 0.96);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 14.5); g.strokePath();
+        g.lineStyle(1.45, 0x65482b, 0.72);
+        g.beginPath(); g.moveTo(x - 1, y + 1.3); g.lineTo(x - 6, y + 9); g.strokePath();
+        g.beginPath(); g.moveTo(x - 1, y + 1.3); g.lineTo(x + 5, y + 9); g.strokePath();
+      }
+      g.lineStyle(2.1, 0x6f5130, 0.94);
+      g.beginPath(); g.moveTo(6, 255); g.lineTo(W - 6, 259); g.strokePath();
+      g.beginPath(); g.moveTo(6, 263); g.lineTo(W - 6, 267); g.strokePath();
+    }
+
+    drawStage(){
+      const g = this.graphics;
+      g.clear();
+
+      // floresta de araucárias do horizonte — mesma base visual da cena do Primeiro Encontro
+      const drawAraucaria = (x, h, color, alpha, variant = 0, baseY = 200) => {
+        this.drawAraucariaTree(g, x, h, color, alpha, variant, baseY);
+      };
+
+      g.fillStyle(0x8fa0a0, 0.22);
+      g.fillRect(0, 206, W, 12);
+
+      const backTrees = [
+        [-28, 43], [20, 49], [67, 41], [116, 53], [182, 45], [240, 39],
+        [309, 51], [362, 44], [418, 56], [490, 40], [551, 48], [618, 42],
+        [684, 54], [744, 39], [801, 46], [872, 43], [930, 50]
+      ];
+      backTrees.forEach(([x, h], i) => drawAraucaria(x, h, 0x58725a, 0.45, i, 222));
+
+      g.fillStyle(0x627652, 0.35);
+      g.fillRect(0, 219, W, 7);
+      const midTrees = [
+        [-18, 47], [38, 58], [92, 50], [146, 61], [208, 54], [256, 45],
+        [321, 57], [382, 48], [437, 60], [516, 46], [570, 55], [642, 49],
+        [701, 63], [765, 44], [824, 56], [885, 50], [944, 59]
+      ];
+      midTrees.forEach(([x, h], i) => drawAraucaria(x, h, 0x49633d, 0.68, i + 10, 230));
+
+      g.fillStyle(0x4f5d38, 0.55);
+      g.fillRect(0, 227, W, 9);
+      const frontTrees = [
+        [-14, 28], [28, 37], [72, 31], [119, 40], [171, 29], [214, 35],
+        [274, 33], [318, 42], [363, 30], [408, 38], [457, 29], [509, 36],
+        [564, 31], [612, 41], [657, 30], [702, 39], [748, 28], [796, 36],
+        [846, 32], [889, 40], [936, 29]
+      ];
+      frontTrees.forEach(([x, h], i) => drawAraucaria(x, h, 0x36552f, 0.92, i + 20, 236));
+
+      g.fillStyle(0x4a3c1e, 0.70);
+      g.fillRect(0, 234, W, 11);
+
+      // chão do abarracamento visto de dentro do fortim
+      g.fillStyle(0x817850, 1);
+      g.fillRect(0, 245, W, H - 245);
+      g.fillStyle(0x6f6844, 0.24);
+      for (let x = 0; x < W; x += 44){ g.fillRect(x, 245, 22, H - 245); }
+
+      // cerca de paliçada ao fundo, com passarela alta, ocupando toda a largura
+      this.drawRearPalisadeAndWalkway(g);
+
+      // barracas do abarracamento dentro do fortim
+      this.drawTent(g, 116, 420, 98, 84);
+      this.drawTent(g, 236, 404, 92, 78);
+      this.drawTent(g, 356, 392, 84, 72);
+      this.drawTent(g, 500, 390, 90, 74);
+      this.drawTent(g, 646, 400, 96, 78);
+      this.drawTent(g, 786, 384, 80, 64);
+
+      // fogueira maior
+      g.fillStyle(0x352617, 1);
+      g.fillEllipse(442, 422, 54, 12);
+      g.lineStyle(4.2, 0x24180f, 1);
+      [[-15,-1],[13,-2],[0,5],[-6,4],[6,4]].forEach(([dx,dy]) => {
+        g.beginPath(); g.moveTo(442 + dx - 12, 422 + dy + 5); g.lineTo(442 + dx + 12, 422 + dy - 5); g.strokePath();
+      });
+    }
+
+    drawFire(time){
+      const g = this.fireGraphics;
+      g.clear();
+      const fx = 442, fy = 414;
+      const flick = Math.sin(time * 0.012) * 3.4 + Math.sin(time * 0.021 + 1) * 2.4;
+      g.fillStyle(0xb9471f, 0.24);
+      g.fillEllipse(fx, fy + 11, 72, 20);
+      g.fillStyle(0xd68a2a, 0.90);
+      g.fillTriangle(fx - 16, fy + 5, fx + 16, fy + 5, fx + flick * 0.45, fy - 30 - flick);
+      g.fillStyle(0xea9f30, 0.94);
+      g.fillTriangle(fx - 10, fy + 5, fx + 8, fy + 5, fx - 5 + flick * 0.30, fy - 23 - flick * 0.6);
+      g.fillTriangle(fx - 3, fy + 5, fx + 18, fy + 5, fx + 11 + flick * 0.25, fy - 20 - flick * 0.45);
+      g.fillStyle(0xf3c258, 0.92);
+      g.fillTriangle(fx - 7, fy + 5, fx + 7, fy + 5, fx + flick * 0.20, fy - 17 - flick * 0.5);
+      g.fillStyle(0xfff0c8, 0.92);
+      g.fillCircle(fx, fy - 7, 3.5);
+      g.fillCircle(fx + 7, fy - 9, 2.4);
+      g.fillStyle(0x000000, 0.14);
+      g.fillEllipse(fx, fy + 13, 48, 9);
+    }
+
+    drawUnits(g, baseX, baseY, count, kind, time, scale = 1){
+      g.lineStyle(2, 0xe0bb6f, 0.4 * scale);
+      g.strokeEllipse(baseX, baseY + 46 * scale, Math.max(count, 2) * 15 * scale, 11 * scale);
+
+      const skinTones = [0xcfa876, 0xc2966a, 0xd8b283];
+      const coatTones = [0x3b4a63, 0x334059, 0x42526e];
+
+      for (let i = 0; i < count; i++){
+        const bob = Math.sin(time * 0.0022 + i * 1.7) * 1.6 * scale;
+        const x = baseX + (i * 24 - (count * 12)) * scale;
+        const y = baseY + (i % 2 === 0 ? 0 : 5 * scale) + bob;
+        const skin = skinTones[i % 3];
+        const coat = coatTones[i % 3];
+
+        g.fillStyle(0x000000, 0.24);
+        g.fillEllipse(x, y + 47 * scale, 15 * scale, 5 * scale);
+
+        // todo o corpo é desenhado a partir de um único fator de escala,
+        // reaproveitando a geometria dos outros sprites do projeto.
+        const S = scale;
+        if (kind === 'soldado'){
+          g.fillStyle(0x18120a, 0.95);
+          g.fillRect(x - 5*S, y + 39*S, 4*S, 7*S); g.fillRect(x + 1*S, y + 39*S, 4*S, 7*S);
+          g.fillStyle(0xb8b0a0, 0.95);
+          g.fillRect(x - 5*S, y + 31*S, 4*S, 9*S); g.fillRect(x + 1*S, y + 31*S, 4*S, 9*S);
+          g.fillStyle(coat, 0.98);
+          g.fillRect(x - 7*S, y + 13*S, 14*S, 19*S);
+          g.fillStyle(0x8f2d24, 0.92);
+          g.fillRect(x - 2*S, y + 13*S, 4*S, 19*S);
+          g.fillStyle(0x241a0e, 0.9);
+          g.fillRect(x - 7*S, y + 25*S, 14*S, 2.5*S);
+          g.fillStyle(coat, 0.9);
+          g.fillRect(x - 9*S, y + 15*S, 3*S, 11*S);
+          g.fillStyle(coat, 0.98);
+          g.beginPath(); g.moveTo(x + 5*S, y + 16*S); g.lineTo(x + 12*S, y + 16*S); g.lineTo(x + 12*S, y + 20*S); g.lineTo(x + 7*S, y + 20*S); g.closePath(); g.fillPath();
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 10*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 11*S, 3.2*S);
+          g.fillStyle(0x1c1712, 1);
+          g.beginPath();
+          g.moveTo(x - 7*S, y + 8*S); g.lineTo(x, y + 3*S); g.lineTo(x + 7*S, y + 8*S);
+          g.lineTo(x + 4*S, y + 9.5*S); g.lineTo(x, y + 6.5*S); g.lineTo(x - 4*S, y + 9.5*S);
+          g.closePath(); g.fillPath();
+        } else if (kind === 'padre'){
+          g.fillStyle(0x18120a, 0.95);
+          g.fillRect(x - 3*S, y + 41*S, 3*S, 5*S); g.fillRect(x + 0.5*S, y + 41*S, 3*S, 5*S);
+          g.fillStyle(0x1c1a18, 0.98);
+          g.beginPath();
+          g.moveTo(x - 4*S, y + 20*S); g.lineTo(x + 4*S, y + 20*S);
+          g.lineTo(x + 9*S, y + 42*S); g.lineTo(x - 9*S, y + 42*S);
+          g.closePath(); g.fillPath();
+          g.lineStyle(0.9*S, 0x000000, 0.3);
+          [-5, -1.5, 2, 5.5].forEach(dx => {
+            g.beginPath(); g.moveTo(x + dx * 0.5*S, y + 22*S); g.lineTo(x + dx*S, y + 41*S); g.strokePath();
+          });
+          g.lineStyle(1.6*S, 0x6b5230, 0.9);
+          g.beginPath(); g.moveTo(x - 6*S, y + 29*S); g.lineTo(x + 6*S, y + 29*S); g.strokePath();
+          g.fillStyle(0xf1e6c8, 0.95);
+          g.fillRect(x - 2.4*S, y + 12*S, 4.8*S, 5*S);
+          g.fillStyle(0x1c1a18, 0.96);
+          g.fillRect(x - 8*S, y + 19*S, 3*S, 10*S);
+          g.fillRect(x + 5*S, y + 19*S, 3*S, 10*S);
+          g.fillStyle(skin, 1);
+          g.fillCircle(x - 1*S, y + 30*S, 2.1*S);
+          g.fillCircle(x + 2*S, y + 30*S, 2.1*S);
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 8*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 9*S, 3.2*S);
+          g.fillStyle(0x1c1a18, 1);
+          g.fillEllipse(x, y + 4.8*S, 8*S, 2.6*S);
+          g.fillEllipse(x, y + 2*S, 4.6*S, 3.4*S);
+        } else if (kind === 'kaingang' || kind === 'kaingang-arqueiro'){
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 4*S, y + 33*S, 3.4*S, 13*S);
+          g.fillRect(x + 1.4*S, y + 33*S, 3.4*S, 13*S);
+          g.fillStyle(0x8a6b45, 0.7);
+          g.fillRect(x - 4.2*S, y + 40*S, 3.8*S, 2*S);
+          g.fillRect(x + 1.2*S, y + 40*S, 3.8*S, 2*S);
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 6*S, y + 14*S, 12*S, 20*S);
+          g.fillStyle(0x000000, 0.12);
+          g.fillRect(x + 1*S, y + 14*S, 5*S, 20*S);
+          g.fillStyle(0x8a6b45, 0.9);
+          g.fillRect(x - 6*S, y + 27*S, 12*S, 3.5*S);
+          // braço traseiro
+          g.fillStyle(skin, 1);
+          g.fillRect(x - 8.5*S, y + 16*S, 3*S, 12*S);
+          // braço da frente, relaxado ao lado do corpo
+          g.beginPath();
+          g.moveTo(x + 5*S, y + 17*S); g.lineTo(x + 9*S, y + 22*S); g.lineTo(x + 6*S, y + 25*S); g.lineTo(x + 3*S, y + 20*S);
+          g.closePath(); g.fillPath();
+          g.fillStyle(0x6b4f30, 0.75);
+          g.fillCircle(x - 8*S, y + 20*S, 0.9*S);
+          g.fillCircle(x - 8*S, y + 23*S, 0.9*S);
+          if (kind === 'kaingang-arqueiro'){
+            // arco, relaxado, com corda visível — só na figura solo
+            g.lineStyle(1.7*S, 0x4a3420, 0.95);
+            g.beginPath();
+            g.arc(x + 10*S, y + 30*S, 11*S, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340));
+            g.strokePath();
+            const bowStrX1 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(200));
+            const bowStrY1 = y + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(200));
+            const bowStrX2 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(340));
+            const bowStrY2 = y + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(340));
+            g.lineStyle(0.7*S, 0xcfc4a0, 0.55);
+            g.beginPath();
+            g.moveTo(bowStrX1, bowStrY1);
+            g.lineTo(bowStrX2, bowStrY2);
+            g.strokePath();
+            // flecha encaixada na corda, apontando para a frente
+            const nockX = (bowStrX1 + bowStrX2) / 2, nockY = (bowStrY1 + bowStrY2) / 2;
+            const tipX = x + 21*S, tipY = y + 21*S;
+            g.lineStyle(1.1*S, 0x6a4a28, 0.95);
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(tipX, tipY); g.strokePath();
+            g.fillStyle(0x8a8a8a, 0.95);
+            g.beginPath();
+            g.moveTo(tipX, tipY);
+            g.lineTo(tipX - 2.6*S, tipY - 1.2*S);
+            g.lineTo(tipX - 2.6*S, tipY + 1.2*S);
+            g.closePath(); g.fillPath();
+            g.lineStyle(0.8*S, 0x3a2c1c, 0.8);
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY - 1.6*S); g.strokePath();
+            g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY + 1.6*S); g.strokePath();
+          }
+          g.fillStyle(skin, 1);
+          g.fillCircle(x, y + 10*S, 4.6*S);
+          g.fillStyle(0x000000, 0.16);
+          g.fillCircle(x + 2*S, y + 11*S, 3.2*S);
+          g.fillStyle(0x241c12, 1);
+          g.fillEllipse(x - 1*S, y + 6.5*S, 5.6*S, 4.2*S);
+          g.fillRect(x - 5.5*S, y + 8*S, 3*S, 7*S);
+          if (kind === 'kaingang-arqueiro'){
+            // cocar — faixa de cordão trançado (cipó/tucum) com penas de ave doméstica
+            // tingidas de preto e vermelho, as cores rituais Kamé/Kairu. Baseado em peças
+            // catalogadas do povo Kaingang (arco e chocalho do acervo do Museu Índia Vanuíre,
+            // que descrevem penas de galinha/pato tingidas, não penas exóticas multicoloridas).
+            g.fillStyle(0x6b5230, 0.92);
+            g.fillRect(x - 5.4*S, y + 4.6*S, 10.8*S, 1.7*S);
+            const cocarFeathers = [
+              [-4.6, 0x171009, 6.0], [-3.0, 0x8f2418, 7.2], [-1.4, 0x171009, 8.0],
+              [ 0.2, 0x8f2418, 8.2], [ 1.8, 0x171009, 7.4], [ 3.4, 0x8f2418, 6.4]
+            ];
+            cocarFeathers.forEach(([dx, col, len]) => {
+              const fx = x + dx * S;
+              g.fillStyle(col, 0.94);
+              g.beginPath();
+              g.moveTo(fx - 0.9*S, y + 4.8*S);
+              g.lineTo(fx + 0.9*S, y + 4.8*S);
+              g.lineTo(fx + 0.35*S, y + (4.8 - len)*S);
+              g.lineTo(fx - 0.35*S, y + (4.8 - len)*S);
+              g.closePath(); g.fillPath();
+              g.lineStyle(0.35*S, 0xcfc4a0, 0.4);
+              g.beginPath(); g.moveTo(fx, y + 4.6*S); g.lineTo(fx, y + (4.9 - len)*S); g.strokePath();
+            });
+          }
+        }
+      }
+    }
+
+    update(time){
+      this.drawSky(time);
+      this.drawStage();
+      this.drawFire(time);
+
+      const g = this.graphics;
+      if (currentLens === 'colonial'){
+        // padre e três soldados em primeiro plano; o grupo Kaingang e o arqueiro, ao lado.
+        this.drawUnits(g, 304, 430, 3, 'soldado', time, 1.0);
+        this.drawUnits(g, 534, 422, 1, 'padre', time, 1.0);
+        this.drawUnits(g, 652, 418, 3, 'kaingang', time, 0.98);
+        this.drawUnits(g, 764, 412, 1, 'kaingang-arqueiro', time, 1.02);
+      } else {
+        // leitura Kaingang: o grupo indígena ganha o primeiro plano, mesmas posições do ChatGPT.
+        this.drawUnits(g, 286, 420, 3, 'kaingang', time, 1.0);
+        this.drawUnits(g, 414, 414, 1, 'kaingang-arqueiro', time, 1.05);
+        this.drawUnits(g, 590, 426, 1, 'padre', time, 0.92);
+        this.drawUnits(g, 724, 432, 3, 'soldado', time, 0.94);
+      }
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-container',
+    width: W, height: H,
+    transparent: true,
+    backgroundColor: 'rgba(0,0,0,0)',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: AbarracamentoScene
+  });
+
+  // ---------------------------------------------------------------------
+  // UI: troca de lente, escolhas, e o painel de resultado
+  // ---------------------------------------------------------------------
+  const captionText = document.getElementById('caption-text');
+  const letterText = document.getElementById('letter-text');
+  const promptText = document.getElementById('prompt-text');
+  const choicesContainer = document.getElementById('choices-container');
+  const lensNote = document.getElementById('lens-note');
+  const promptBlock = document.getElementById('prompt-block');
+  const outcomeBlock = document.getElementById('outcome-block');
+  const outcomeText = document.getElementById('outcome-text');
+  const revealText = document.getElementById('reveal-text');
+  const hudColonial = document.getElementById('hud-colonial');
+  const hudKaingang = document.getElementById('hud-kaingang');
+  const mAuthority = document.getElementById('m-authority');
+  const mFriction = document.getElementById('m-friction');
+  const mReading = document.getElementById('m-reading');
+  const mTension = document.getElementById('m-tension');
+  const btnColonial = document.getElementById('btn-colonial');
+  const btnKaingang = document.getElementById('btn-kaingang');
+  const againBtn = document.getElementById('again-btn');
+
+  function renderChoices(lens){
+    choicesContainer.innerHTML = '';
+    lens.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="icon">' + choice.icon + '</span><span>' + choice.label +
+        '<span class="tag">' + choice.tag + '</span></span>';
+      btn.addEventListener('click', () => applyChoice(lens, choice));
+      choicesContainer.appendChild(btn);
+    });
+  }
+
+  function applyChoice(lens, choice){
+    const o = choice.outcome;
+    outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
+    revealText.innerHTML =
+      '<span class="label">' + lens.revealLabel + '</span>' + lens.revealText +
+      '<br><br><span class="label" style="margin-top:10px">' + lens.changesLabel + '</span>' + lens.changesText;
+
+    if (lens.hud === 'colonial'){
+      mAuthority.style.width = o.authority + '%';
+      mFriction.style.width = o.friction + '%';
+      mFriction.className = 'hud-fill ' + (o.friction > 55 ? 'danger' : o.friction > 35 ? 'warn' : '');
+    } else {
+      mReading.style.width = o.reading + '%';
+      mReading.className = 'hud-fill ' + (o.reading < 35 ? 'danger' : o.reading < 60 ? 'warn' : '');
+      mTension.style.width = o.tension + '%';
+      mTension.className = 'hud-fill ' + (o.tension > 60 ? 'danger' : o.tension > 35 ? 'warn' : '');
+    }
+
+    promptBlock.classList.add('hidden');
+    outcomeBlock.classList.remove('hidden');
+  }
+
+  function setLens(lensKey){
+    currentLens = lensKey;
+    const lens = LENSES[lensKey];
+
+    btnColonial.classList.toggle('active', lensKey === 'colonial');
+    btnKaingang.classList.toggle('active', lensKey === 'kaingang');
+    hudColonial.classList.toggle('hidden', lensKey !== 'colonial');
+    hudKaingang.classList.toggle('hidden', lensKey !== 'kaingang');
+
+    lensNote.textContent = lens.note;
+    captionText.textContent = lens.caption;
+    letterText.textContent = lens.letter;
+    promptText.textContent = lens.prompt;
+    renderChoices(lens);
+
+    promptBlock.classList.remove('hidden');
+    outcomeBlock.classList.add('hidden');
+  }
+
+  btnColonial.addEventListener('click', () => setLens('colonial'));
+  btnKaingang.addEventListener('click', () => setLens('kaingang'));
+  againBtn.addEventListener('click', () => setLens(currentLens));
+
+  setLens('colonial');
+})();
+</script>
+</body>
+</html>
