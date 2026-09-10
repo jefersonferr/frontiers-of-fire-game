@@ -12,6 +12,9 @@
 <script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
 <!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
      fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
 <script>
 (function(){
@@ -100,6 +103,10 @@
 <body>
 
 <div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
   <div class="dateline">
     <span class="place">Fortim Atalaia</span>
     <span class="date">29 de agosto de 1810</span>

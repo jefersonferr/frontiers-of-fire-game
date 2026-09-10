@@ -19,6 +19,9 @@
 <script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
 <!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
      fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
 <script>
 (function(){
@@ -31,6 +34,10 @@
 <body>
 
 <div class="sheet">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">&larr; Índice das cenas</a>
+    <span id="seletor-idioma"></span>
+  </div>
   <div class="dateline">
     <span class="place">Roças ao pé da Serra da Esperança</span>
     <span class="date">22 de novembro de 1810</span>
@@ -654,7 +661,9 @@
   });
 
   // ---- decision logic ----
-  const outcomes = {
+  // A camada de ingles entra por cima deste objeto; o portugues fica aqui,
+  // como idioma de origem. Ver o cabecalho de src/shared/i18n.js.
+  const outcomes = Guarapuava.i18n.localize('s01.outcomes', {
     agora: {
       text: "Os doze entram na roça de uma vez. O milho é salvo antes que o sol o queime — mas a escolta, esticada por toda a extensão da lavoura, não cobre ninguém por completo. Este destacamento chega ao confronto de agosto com mais comida guardada e mais gente nervosa.",
       delta: "Suprimento alto, Tensão alta, Milho quase todo salvo",
@@ -670,7 +679,7 @@
       delta: "Suprimento médio, Tensão média, Milho parcialmente salvo",
       supply: 60, tension: 42, days: 30
     }
-  };
+  });
 
   const promptBlock = document.getElementById('prompt-block');
   const outcomeBlock = document.getElementById('outcome-block');
@@ -692,8 +701,31 @@
       promptBlock.classList.add('hidden');
       outcomeBlock.classList.remove('hidden');
       outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+      // atravessa para as cenas seguintes e para o indice
+      Guarapuava.state.registrarEscolha('01', key, {
+        suprimento: o.supply, tensao: o.tension, dias: o.days
+      });
     });
   });
+
+  Guarapuava.i18n.init({
+    'title': 's01.tituloAba',
+    '.dateline .place': 's01.lugar',
+    '.dateline .date': 's01.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '.hud-chip:nth-of-type(1) .hud-label': 's01.hud.suprimento',
+    '.hud-chip:nth-of-type(2) .hud-label': 's01.hud.tensao',
+    '.hud-chip:nth-of-type(3) .hud-label': 's01.hud.dias',
+    '.caption': 's01.caption#html',
+    '.letter': 's01.letter',
+    '.prompt': 's01.prompt',
+    '[data-choice="agora"] > span:not(.icon)': 's01.escolhas.agora#html',
+    '[data-choice="esperar"] > span:not(.icon)': 's01.escolhas.esperar#html',
+    '[data-choice="dividir"] > span:not(.icon)': 's01.escolhas.dividir#html',
+    '.reveal': 's01.reveal#html',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
 
   document.getElementById('again-btn').addEventListener('click', () => {
     outcomeBlock.classList.add('hidden');

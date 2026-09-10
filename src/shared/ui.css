@@ -280,3 +280,37 @@ body {
     color: var(--ink);
   }
 .lang-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------
+ * Barra de navegacao da cena: volta para o indice e troca de idioma.
+ * Nova: as cenas eram arquivos isolados, sem nada que ligasse uma a outra.
+ * ------------------------------------------------------------------- */
+.cena-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px clamp(14px, 3vw, 26px) 0;
+  }
+.nav-hub, .nav-hub:visited {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.84rem, 1.8vw, 0.94rem);
+    letter-spacing: 0.04em;
+    color: var(--brass-light);
+    text-decoration: none;
+    padding: 3px 0;
+  }
+.nav-hub:hover { color: var(--cream); text-decoration: underline; }
+.nav-hub:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Aviso de estado herdado do hub, mostrado na batalha quando o terreno e o
+ * lado ja vieram decididos das Decisoes 5 e 6. */
+.estado-herdado {
+    margin: 8px clamp(14px, 3vw, 26px) 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--brass);
+    background: rgba(0, 0, 0, 0.22);
+    font-size: clamp(0.88rem, 1.9vw, 0.98rem);
+    color: var(--cream-dim);
+  }
+.estado-herdado strong { color: var(--cream); font-weight: 600; }

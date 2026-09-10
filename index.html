@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frontiers of Fire — A Saga de Guarapuava</title>
+<meta name="description" content="Jogo histórico sobre o Fortim Atalaia, 1810 — Guarapuava, Paraná.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/shared/ui.css">
+<style>
+  body {
+    display: block;
+    padding: clamp(16px, 4vw, 40px) 16px;
+  }
+  .sheet { padding-bottom: 4px; }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: clamp(14px, 3vw, 26px) clamp(14px, 3vw, 26px) 0;
+  }
+  .titulo {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(1.5rem, 4.6vw, 2.25rem);
+    line-height: 1.1;
+    color: var(--cream);
+    margin: 0;
+  }
+  .subtitulo {
+    font-size: clamp(0.96rem, 2.1vw, 1.1rem);
+    color: var(--cream-dim);
+    padding: 6px clamp(14px, 3vw, 26px) 0;
+    max-width: 62ch;
+  }
+
+  /* Painel do estado da partida: o que as decisões já carregaram adiante */
+  .partida {
+    margin: 16px clamp(14px, 3vw, 26px) 0;
+    border: 1px solid var(--brass);
+    background: rgba(0, 0, 0, 0.22);
+    padding: 12px 14px;
+  }
+  .partida h2 {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.94rem, 2vw, 1.04rem);
+    letter-spacing: 0.04em;
+    color: var(--brass-light);
+    margin: 0 0 8px;
+    font-weight: normal;
+  }
+  .estado-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 8px 14px;
+  }
+  .estado-item .rotulo {
+    display: block;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+  }
+  .estado-item .valor {
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    color: var(--cream);
+  }
+  .estado-item .valor.vazio { color: var(--cream-dim); }
+  .partida-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .botao {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.94rem, 2vw, 1.05rem);
+    letter-spacing: 0.03em;
+    padding: 9px 16px;
+    background: var(--brass);
+    border: 1px solid var(--brass-light);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .botao:hover { background: var(--brass-light); }
+  .botao:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .botao.secundario {
+    background: transparent;
+    color: var(--cream-dim);
+    border-color: var(--brass);
+  }
+  .botao.secundario:hover { background: rgba(224, 187, 111, 0.14); color: var(--cream); }
+
+  /* Lista de cenas */
+  .cenas {
+    list-style: none;
+    margin: 18px clamp(14px, 3vw, 26px) 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .cena {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--brass);
+    background: var(--wood-light);
+    padding: 10px 14px;
+    text-decoration: none;
+    color: var(--cream);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .cena:hover, .cena:focus-visible {
+    background: #5c4023;
+    border-color: var(--brass-light);
+  }
+  .cena:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cena .num {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 1.3rem;
+    color: var(--brass-light);
+    min-width: 1.6em;
+    text-align: center;
+  }
+  .cena .nome {
+    font-size: clamp(1.02rem, 2.3vw, 1.16rem);
+    line-height: 1.3;
+  }
+  .cena .meta {
+    display: block;
+    font-size: clamp(0.85rem, 1.9vw, 0.94rem);
+    color: var(--cream-dim);
+    margin-top: 2px;
+  }
+  .cena .marca {
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border: 1px solid var(--brass);
+    color: var(--cream-dim);
+    white-space: nowrap;
+  }
+  .cena.feita .marca { background: rgba(92, 122, 61, 0.5); color: var(--cream); }
+  .cena.proxima { border-color: var(--brass-light); }
+  .cena.proxima .marca { background: var(--brass); color: var(--ink); border-color: var(--brass-light); }
+  .cena.batalha { border-style: double; border-width: 3px; }
+
+  .nota {
+    margin: 18px clamp(14px, 3vw, 26px) 0;
+    font-size: clamp(0.9rem, 2vw, 1rem);
+    color: var(--cream-dim);
+    max-width: 74ch;
+  }
+  .nota + .nota { margin-top: 10px; }
+  .nota strong { color: var(--cream); font-weight: 600; }
+  .rodape {
+    margin: 20px clamp(14px, 3vw, 26px);
+    padding-top: 12px;
+    border-top: 1px solid rgba(224, 187, 111, 0.25);
+    font-size: 0.9rem;
+    color: var(--cream-dim);
+  }
+  .rodape a, .rodape a:visited { color: var(--brass-light); }
+
+  @media (max-width: 460px) {
+    .cena { grid-template-columns: auto 1fr; }
+    .cena .marca { grid-column: 2; justify-self: start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="topo">
+    <h1 class="titulo" id="t-titulo">Frontiers of Fire<br>A Saga de Guarapuava</h1>
+    <div id="seletor-idioma"></div>
+  </div>
+
+  <p class="subtitulo" id="t-subtitulo">
+    Fortim Atalaia, 1810. Seis cenas sobre a conquista e a colonização dos
+    campos de Guarapuava — cada uma uma decisão, vista por mais de um lado.
+  </p>
+
+  <section class="partida">
+    <h2 id="t-partida">Sua partida</h2>
+    <div class="estado-grade">
+      <div class="estado-item">
+        <span class="rotulo" id="t-rot-progresso">Decisões tomadas</span>
+        <span class="valor" id="v-progresso">—</span>
+      </div>
+      <div class="estado-item">
+        <span class="rotulo" id="t-rot-terreno">Terreno tático (Decisão 5)</span>
+        <span class="valor vazio" id="v-terreno">ainda não decidido</span>
+      </div>
+      <div class="estado-item">
+        <span class="rotulo" id="t-rot-lado">Lado no confronto (Decisão 6)</span>
+        <span class="valor vazio" id="v-lado">ainda não decidido</span>
+      </div>
+    </div>
+    <div class="partida-acoes">
+      <a class="botao" id="btn-continuar" href="#">Continuar</a>
+      <button class="botao secundario" id="btn-reiniciar" type="button">Recomeçar a partida</button>
+    </div>
+  </section>
+
+  <ul class="cenas" id="lista-cenas"></ul>
+
+  <p class="nota" id="t-nota-fato">
+    <strong>O resultado histórico não muda com a sua escolha.</strong>
+    O fortim resiste ao ataque de 29 de agosto de 1810 em qualquer caminho
+    que você tome. O que as decisões mudam é o estado tático com que o
+    destacamento chega lá — quantas unidades, que terreno, de que lado você
+    luta e com quanto suprimento.
+  </p>
+
+  <p class="nota" id="t-nota-katui">
+    <strong>Katui</strong> é um composto fictício, e o jogo diz isso no
+    próprio texto: não há nome de liderança Kaingang documentado para estas
+    cenas — "Pahi", nos relatos, é título, não nome próprio.
+  </p>
+
+  <div class="rodape">
+    <span id="t-rodape">Fontes historiográficas e decisões de arte estão em</span>
+    <a href="docs/GUIA-DE-ESTILO.md">docs/GUIA-DE-ESTILO.md</a>.
+  </div>
+</div>
+
+<script src="src/shared/i18n.js"></script>
+<script src="src/shared/state.js"></script>
+<script src="src/i18n/en.js"></script>
+<script>
+(function(){
+  'use strict';
+  var i18n = Guarapuava.i18n;
+  var state = Guarapuava.state;
+
+  // ---------------------------------------------------------------------
+  // Catalogo das cenas. O texto em portugues mora aqui; o ingles vem da
+  // camada de src/i18n/en.js, como no resto do projeto.
+  // ---------------------------------------------------------------------
+  var CENAS = [
+    { id: '01', arquivo: 'cenas/01-roca-esperanca.html',
+      nome: 'A Roça da Esperança',
+      meta: '22 de novembro de 1810 — Decisão 1: a colheita sob escolta' },
+    { id: '02', arquivo: 'cenas/02-primeiro-encontro.html',
+      nome: 'O Primeiro Encontro',
+      meta: 'junho de 1810 — Decisão 3: como receber a primeira visita' },
+    { id: '03', arquivo: 'cenas/03-ordem-do-padre.html',
+      nome: 'A Ordem do Padre',
+      meta: 'Decisão 4: impor a ameaça, ou não — leitura colonial e Kaingang' },
+    { id: '04', arquivo: 'cenas/04-onde-ficar.html',
+      nome: 'Onde Ficar',
+      meta: 'Decisão 5: o sítio decide o terreno da batalha antes dela começar' },
+    { id: '05', arquivo: 'cenas/05-com-quem-se-alinhar.html',
+      nome: 'Com Quem se Alinhar',
+      meta: 'Decisão 6: de que lado você luta — escolha travada' },
+    { id: '06', arquivo: 'cenas/06-batalha-atalaia.html',
+      nome: 'A Batalha do Fortim Atalaia',
+      meta: '29 de agosto de 1810 — consome o terreno e o lado que você escolheu' }
+  ];
+
+  var TERRENO_NOME = {
+    campo_aberto: 'Campo aberto',
+    alto_defensavel: 'Alto defensável',
+    dois_postos: 'Dois postos'
+  };
+  var LADO_NOME = {
+    colonial: 'Expedição colonial — defender o fortim',
+    kaingang: 'Kaingang — atacar o fortim'
+  };
+
+  function t(chave, pt, vars) { return i18n.t(chave, pt, vars); }
+
+  function render() {
+    var e = state.get();
+    var cfg = state.configBatalha();
+    var prox = state.proximaCena();
+
+    // --- painel da partida ---
+    var feitas = e.concluidas.length;
+    document.getElementById('v-progresso').textContent =
+      t('hub.progresso', '{n} de {total}', { n: feitas, total: CENAS.length });
+
+    var elTerreno = document.getElementById('v-terreno');
+    if (cfg.terreno) {
+      elTerreno.textContent = t('terreno.' + cfg.terreno, TERRENO_NOME[cfg.terreno]);
+      elTerreno.classList.remove('vazio');
+    } else {
+      elTerreno.textContent = t('hub.naoDecidido', 'ainda não decidido');
+      elTerreno.classList.add('vazio');
+    }
+
+    var elLado = document.getElementById('v-lado');
+    if (cfg.lado) {
+      elLado.textContent = t('lado.' + cfg.lado, LADO_NOME[cfg.lado]);
+      elLado.classList.remove('vazio');
+    } else {
+      elLado.textContent = t('hub.naoDecidido', 'ainda não decidido');
+      elLado.classList.add('vazio');
+    }
+
+    // --- botao continuar ---
+    var btn = document.getElementById('btn-continuar');
+    var alvo = CENAS.filter(function (c) { return c.id === prox.id; })[0] || CENAS[0];
+    btn.href = i18n.comIdioma(alvo.arquivo);
+    btn.textContent = feitas === 0
+      ? t('hub.comecar', 'Começar pela primeira cena')
+      : t('hub.continuar', 'Continuar: {nome}', { nome: t('cena.' + alvo.id + '.nome', alvo.nome) });
+
+    // --- lista de cenas ---
+    var ul = document.getElementById('lista-cenas');
+    ul.innerHTML = '';
+    CENAS.forEach(function (c, ix) {
+      var feita = e.concluidas.indexOf(c.id) !== -1;
+      var ehProxima = c.id === prox.id && !feita;
+
+      var a = document.createElement('a');
+      a.className = 'cena' + (feita ? ' feita' : '') + (ehProxima ? ' proxima' : '') +
+                    (c.id === '06' ? ' batalha' : '');
+      a.href = i18n.comIdioma(c.arquivo);
+
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = String(ix + 1);
+
+      var meio = document.createElement('span');
+      var nome = document.createElement('span');
+      nome.className = 'nome';
+      nome.textContent = t('cena.' + c.id + '.nome', c.nome);
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = t('cena.' + c.id + '.meta', c.meta);
+      meio.appendChild(nome);
+      meio.appendChild(meta);
+
+      var marca = document.createElement('span');
+      marca.className = 'marca';
+      marca.textContent = feita ? t('hub.marca.feita', 'jogada')
+                        : ehProxima ? t('hub.marca.proxima', 'próxima')
+                        : t('hub.marca.aberta', 'aberta');
+
+      a.appendChild(num);
+      a.appendChild(meio);
+      a.appendChild(marca);
+
+      var li = document.createElement('li');
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+  }
+
+  // window.confirm num wrapper: se algum navegador bloquear dialogos, o
+  // reinicio ainda acontece em vez de falhar em silencio.
+  function confirma(msg) {
+    try { return window.confirm(msg); } catch (e) { return true; }
+  }
+
+  document.getElementById('btn-reiniciar').addEventListener('click', function () {
+    var msg = t('hub.confirmaReinicio',
+      'Recomeçar apaga as decisões já tomadas nesta partida. Continuar?');
+    if (confirma(msg)) {
+      state.reiniciar();
+      render();
+    }
+  });
+
+  // Traducao do texto estatico do hub. O portugues fica no HTML; o ingles
+  // entra por cima. Ver o cabecalho de src/shared/i18n.js.
+  i18n.init({
+    'title': 'hub.tituloAba',
+    '#t-titulo': 'hub.titulo#html',
+    '#t-subtitulo': 'hub.subtitulo',
+    '#t-partida': 'hub.partida',
+    '#t-rot-progresso': 'hub.rotProgresso',
+    '#t-rot-terreno': 'hub.rotTerreno',
+    '#t-rot-lado': 'hub.rotLado',
+    '#btn-reiniciar': 'hub.reiniciar',
+    '#t-nota-fato': 'hub.notaFato#html',
+    '#t-nota-katui': 'hub.notaKatui#html',
+    '#t-rodape': 'hub.rodape'
+  });
+  i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+  render();
+})();
+</script>
+</body>
+</html>
