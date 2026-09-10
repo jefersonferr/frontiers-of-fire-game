@@ -8,225 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<style>
+<!-- Estilo compartilhado do projeto. Carregado antes do bloco local
+     abaixo, para que qualquer regra da cena continue vencendo. -->
+<link rel="stylesheet" href="../src/shared/ui.css">
 
-  :root{
-    --wood-dark:  #201509;
-    --wood:       #3a2814;
-    --wood-light: #4d341c;
-    --brass:      #b0863e;
-    --brass-light:#e0bb6f;
-    --parch:      #ecdfb8;
-    --parch-dark: #d8c48f;
-    --ink:        #241a0e;
-    --cream:      #f1e6c8;
-    --cream-dim:  #c9b98e;
-    --hp-green:   #5c7a3d;
-    --hp-amber:   #b8862f;
-    --hp-red:     #963826;
-    --focus:      #e0bb6f;
-  }
-
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: radial-gradient(ellipse at 50% 0%, var(--wood) 0%, var(--wood-dark) 100%);
-    color: var(--cream);
-    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
-    min-height: 100vh;
-  }
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: clamp(12px, 3vw, 32px);
-  }
-
-  .sheet {
-    width: 100%;
-    max-width: 800px;
-    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 6%, var(--wood) 100%);
-    border: 2px solid var(--brass);
-    box-shadow: 0 4px 24px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.3);
-  }
-
-  .dateline {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 10px clamp(14px, 3vw, 26px);
-    background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 100%);
-    color: var(--ink);
-    font-family: 'IM Fell English SC', 'EB Garamond', serif;
-    letter-spacing: 0.03em;
-    border-bottom: 2px solid var(--wood-dark);
-  }
-  .dateline .place, .dateline .date { font-size: clamp(0.92rem, 2.1vw, 1.08rem); }
-
-  .stage-wrap {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-bottom: 2px solid var(--wood-dark);
-    background: linear-gradient(to bottom, #7ab1da 0%, #b7d6e8 42%, #d8e3d6 60%, #d8e3d6 100%);
-  }
-  #game-container { position: absolute; inset: 0; }
-  #game-container canvas { width: 100% !important; height: 100% !important; display: block; }
-
-  /* HUD de recursos, sobreposto ao topo do cenário */
-  .hud-bar {
-    position: absolute;
-    top: 8px; left: 8px; right: 8px;
-    display: flex;
-    gap: 6px;
-    z-index: 3;
-    flex-wrap: wrap;
-  }
-  .hud-chip {
-    flex: 1 1 0;
-    min-width: 92px;
-    background: rgba(24, 16, 6, 0.82);
-    border: 1px solid var(--brass);
-    padding: 5px 8px 6px;
-    backdrop-filter: blur(1px);
-  }
-  .hud-top {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-bottom: 3px;
-  }
-  .hud-icon { font-size: 1.08rem; line-height: 1; }
-  .hud-label {
-    font-family: 'IM Fell English SC', serif;
-    font-size: clamp(0.74rem, 1.7vw, 0.84rem);
-    color: var(--cream-dim);
-    letter-spacing: 0.02em;
-  }
-  .hud-track {
-    height: 6px;
-    background: rgba(0,0,0,0.5);
-    border: 1px solid rgba(176,134,62,0.5);
-  }
-  .hud-fill {
-    height: 100%;
-    background: var(--hp-green);
-    transition: width 0.5s ease;
-  }
-  .hud-fill.warn { background: var(--hp-amber); }
-  .hud-fill.danger { background: var(--hp-red); }
-
-  .caption {
-    padding: 8px clamp(14px, 3vw, 26px) 0;
-    font-size: clamp(1.02rem, 2.1vw, 1.14rem);
-    color: var(--cream-dim);
-    text-align: center;
-  }
-
-  .letter {
-    margin: 12px clamp(14px, 3vw, 26px) 0;
-    padding: 12px 14px;
-    background: var(--parch);
-    color: var(--ink);
-    border: 1px solid var(--wood-dark);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-    font-size: clamp(1.02rem, 2.2vw, 1.16rem);
-    line-height: 1.55;
-  }
-
-  .prompt {
-    padding: 14px clamp(14px, 3vw, 26px) 10px;
-    font-size: clamp(1.08rem, 2.5vw, 1.24rem);
-    line-height: 1.55;
-  }
-
-  .choices {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 0 clamp(14px, 3vw, 26px) 20px;
-  }
-  .choice-btn {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    text-align: left;
-    background: var(--wood-light);
-    border: 1px solid var(--brass);
-    color: var(--cream);
-    font-family: 'EB Garamond', serif;
-    font-size: clamp(1.02rem, 2.3vw, 1.16rem);
-    padding: 10px 14px;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-  .choice-btn .icon { font-size: 1.32rem; line-height: 1.3; flex-shrink: 0; }
-  .choice-btn:hover, .choice-btn:focus-visible { background: #5a3f22; border-color: var(--brass-light); }
-  .choice-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .choice-btn .tag {
-    display: block;
-    font-size: 0.88em;
-    color: var(--cream-dim);
-    margin-top: 3px;
-  }
-
-  .outcome {
-    padding: 4px clamp(14px, 3vw, 26px) 6px;
-    font-size: clamp(1.06rem, 2.3vw, 1.2rem);
-    line-height: 1.6;
-  }
-  .outcome .delta {
-    font-family: 'IM Fell English SC', serif;
-    font-size: 0.86em;
-    color: var(--brass-light);
-    display: block;
-    margin-top: 8px;
-    letter-spacing: 0.02em;
-  }
-
-  .reveal {
-    margin: 10px clamp(14px, 3vw, 26px) 18px;
-    padding: 14px 16px;
-    background: var(--parch);
-    color: var(--ink);
-    border: 1px solid var(--wood-dark);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-    font-size: clamp(1rem, 2.2vw, 1.12rem);
-    line-height: 1.6;
-  }
-  .reveal .label {
-    font-family: 'IM Fell English SC', serif;
-    font-size: 0.86em;
-    letter-spacing: 0.03em;
-    color: var(--hp-red);
-    display: block;
-    margin-bottom: 6px;
-  }
-  .reveal a, .reveal a:visited { color: var(--wood); }
-
-  .again-btn {
-    display: block;
-    margin: 0 clamp(14px, 3vw, 26px) 22px;
-    background: none;
-    border: 1px solid var(--brass);
-    color: var(--brass-light);
-    font-family: 'IM Fell English SC', serif;
-    font-size: 0.98rem;
-    padding: 8px 14px;
-    cursor: pointer;
-  }
-  .again-btn:hover { color: var(--cream); border-color: var(--cream); }
-
-  .hidden { display: none !important; }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hud-fill { transition: none; }
-  }
-
-  #game-error{position:absolute;left:12px;right:12px;bottom:12px;z-index:20;display:none;background:#5b1f18;color:#fff4dd;border:1px solid #e0bb6f;padding:10px 12px;font:14px/1.35 Georgia,serif;}
-
-</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
 <!-- Fallback local: se o CDN estiver bloqueado ou fora do ar, carrega a copia
      versionada em vendor/. document.write e sincrono, entao o Phaser ainda
@@ -538,7 +323,6 @@
           this.drawCornStalk(g, x, rowY, stalkH, sway);
         }
       });
-
 
       // escarpa rochosa à esquerda — aumentada em cerca de 15%, ainda toda acima da linha do horizonte,
       // com paredão mais bem definido e pedras expostas na face da rocha.
@@ -922,9 +706,6 @@
   });
 })();
 </script>
-
-
-
 
 </body>
 </html>
