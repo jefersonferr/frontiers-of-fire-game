@@ -808,7 +808,8 @@
     scene: FortimScene
   });
 
-  const outcomes = {
+  // Camada de ingles por cima; o portugues fica aqui. Ver src/shared/i18n.js.
+  const outcomes = Guarapuava.i18n.localize('s02.outcomes', {
     exibir: {
       text: "Você manda dispor os mosquetes bem à vista, alinhados junto à paliçada. Eles olham, contam, e não dizem nada. Não há como saber se o que levam consigo é respeito ou o começo de um cálculo.",
       delta: "Confiança baixa, Informação revelada alta",
@@ -824,7 +825,7 @@
       delta: "Confiança alta, Informação revelada média",
       trust: 68, intel: 45
     }
-  };
+  });
 
   const promptBlock = document.getElementById('prompt-block');
   const outcomeBlock = document.getElementById('outcome-block');
@@ -834,7 +835,8 @@
 
   document.querySelectorAll('.choice-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const o = outcomes[btn.getAttribute('data-choice')];
+      const key = btn.getAttribute('data-choice');
+      const o = outcomes[key];
       if (!o) return;
       outcomeText.innerHTML = o.text + '<span class="delta">' + o.delta + '</span>';
       mTrust.style.width = o.trust + '%';
@@ -844,8 +846,27 @@
       promptBlock.classList.add('hidden');
       outcomeBlock.classList.remove('hidden');
       outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+      Guarapuava.state.registrarEscolha('02', key, { confianca: o.trust, informacao: o.intel });
     });
   });
+
+  Guarapuava.i18n.init({
+    'title': 's02.tituloAba',
+    '.dateline .place': 's02.lugar',
+    '.dateline .date': 's02.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '.hud-chip:nth-of-type(1) .hud-label': 's02.hud.confianca',
+    '.hud-chip:nth-of-type(2) .hud-label': 's02.hud.informacao',
+    '.caption': 's02.caption#html',
+    '.letter': 's02.letter#html',
+    '.prompt': 's02.prompt',
+    '[data-choice="exibir"] > span:not(.icon)': 's02.escolhas.exibir#html',
+    '[data-choice="esconder"] > span:not(.icon)': 's02.escolhas.esconder#html',
+    '[data-choice="desarmado"] > span:not(.icon)': 's02.escolhas.desarmado#html',
+    '.reveal': 's02.reveal#html',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
 
   document.getElementById('again-btn').addEventListener('click', () => {
     outcomeBlock.classList.add('hidden');

@@ -130,7 +130,10 @@
   // do episódio — nem sprite, nem silhueta. Tudo o que se sabe sobre elas
   // fica só no texto. Só padre, tropa e o grupo Kaingang aparecem em cena.
   // ---------------------------------------------------------------------
-  const LENSES = {
+    // Camada de ingles por cima; o portugues fica aqui, como idioma de origem.
+  // Os arrays de escolha sao fundidos por indice, entao a traducao traz so os
+  // textos — id, icone e numeros continuam vindo daqui. Ver src/shared/i18n.js.
+  const LENSES = Guarapuava.i18n.localize('s03.lentes', {
     colonial: {
       note: 'Você decide como o padre Francisco das Chagas Lima, capelão da expedição.',
       caption: 'No abarracamento de Atalaia, poucos dias depois da chegada, o padre Chagas Lima enfrenta uma ordem que só ele tem autoridade para dar — e nenhum poder militar para fazer cumprir sozinho.',
@@ -212,7 +215,7 @@
       changesLabel: 'O que muda para você',
       changesText: 'Leitura da recusa e tensão com os recém-chegados não desaparecem aqui — seguem com o grupo para dentro dos próximos atos, sem apagar que isto é uma reconstrução, não um registro do outro lado.'
     }
-  };
+  });
 
   let currentLens = 'colonial';
   let scene = null;
@@ -516,6 +519,15 @@
 
     promptBlock.classList.add('hidden');
     outcomeBlock.classList.remove('hidden');
+    // A leitura (colonial ou Kaingang) faz parte do registro: a Decisao 4 e um
+    // alternador livre, e o indice mostra por qual angulo ela foi jogada.
+    Guarapuava.state.registrarEscolha('03', choice.id, {
+      leitura: lens.hud,
+      autoridade: choice.outcome.authority,
+      atrito: choice.outcome.friction,
+      leituraRecusa: choice.outcome.reading,
+      tensao: choice.outcome.tension
+    });
   }
 
   function setLens(lensKey){
@@ -541,6 +553,23 @@
   btnKaingang.addEventListener('click', () => setLens('kaingang'));
   againBtn.addEventListener('click', () => setLens(currentLens));
 
+  Guarapuava.i18n.init({
+    'title': 's03.tituloAba',
+    '.dateline .place': 's03.lugar',
+    '.dateline .date': 's03.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '#btn-colonial': 's03.botaoColonial',
+    '#btn-kaingang': 's03.botaoKaingang',
+    '#hud-colonial .hud-chip:nth-of-type(1) .hud-label': 's03.hud.autoridade',
+    '#hud-colonial .hud-chip:nth-of-type(2) .hud-label': 's03.hud.atrito',
+    '#hud-kaingang .hud-chip:nth-of-type(1) .hud-label': 's03.hud.leituraRecusa',
+    '#hud-kaingang .hud-chip:nth-of-type(2) .hud-label': 's03.hud.tensao',
+    '#again-btn': 'ui.tentarOutra'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // depois do init: setLens escreve caption/letter/prompt a partir de LENSES,
+  // que ja passou pela camada de traducao.
   setLens('colonial');
 })();
 </script>

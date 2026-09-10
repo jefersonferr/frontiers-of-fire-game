@@ -151,7 +151,10 @@
   // demonstração, mas não representa como o jogo completo vai se comportar
   // — lá, a escolha trava de verdade para o resto do Ato III.
   // ---------------------------------------------------------------------
-  const SIDES = {
+    // Camada de ingles por cima; o portugues fica aqui, como idioma de origem.
+  // Arrays de escolha sao fundidos por indice: a traducao traz so os textos,
+  // e id, icone e numeros continuam vindo daqui. Ver src/shared/i18n.js.
+  const SIDES = Guarapuava.i18n.localize('s05.lados', {
     colonial: {
       banner: 'Lado escolhido: expedição colonial — travado para o Ato III',
       caption: 'No fortim, a notícia chega antes da poeira assentar: Cames, Votorões, Dorins e Xocrens não se movem como um só povo, e a rivalidade entre eles pode virar arma ou fardo.',
@@ -233,7 +236,7 @@
       changesLabel: 'O que muda para você',
       changesText: 'Lado da batalha e confiança entre parcialidades seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta.'
     }
-  };
+  });
 
   let currentSide = null;
 
@@ -433,6 +436,16 @@
 
     promptBlock.classList.add('hidden');
     outcomeBlock.classList.remove('hidden');
+    // Decisao 6 define o LADO com que o jogador luta na batalha. E uma
+    // escolha travada: diferente das Decisoes 4 e 5, nao se desfaz trocando
+    // de leitura — so recomecando do zero, que e o que resetAll faz.
+    Guarapuava.state.registrarEscolha('05', choice.id, {
+      lado: side.hud,
+      aliados: choice.outcome.allies,
+      dividaMoral: choice.outcome.debt,
+      ladoBatalha: choice.outcome.side || null,
+      confiancaParcialidades: choice.outcome.unity
+    });
   }
 
   function chooseSide(sideKey){
@@ -458,6 +471,9 @@
 
   function resetAll(){
     currentSide = null;
+    // apaga o registro desta cena: o indice e a batalha nao devem seguir
+    // mostrando um lado que o jogador acabou de abandonar
+    Guarapuava.state.esquecerCena('05');
     sideSelect.classList.remove('hidden');
     sideBanner.classList.add('hidden');
     hudColonial.classList.add('hidden');
@@ -473,6 +489,23 @@
   });
   againBtn.addEventListener('click', () => chooseSide(currentSide));
   resetLink.addEventListener('click', resetAll);
+
+  Guarapuava.i18n.init({
+    'title': 's05.tituloAba',
+    '.dateline .place': 's05.lugar',
+    '.dateline .date': 's05.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '#hud-colonial .hud-chip:nth-of-type(1) .hud-label': 's05.hud.aliados',
+    '#hud-colonial .hud-chip:nth-of-type(2) .hud-label': 's05.hud.divida',
+    '#hud-kaingang .hud-chip:nth-of-type(1) .hud-label': 's05.hud.ladoBatalha',
+    '#hud-kaingang .hud-chip:nth-of-type(2) .hud-label': 's05.hud.confianca',
+    '#side-select .prompt': 's05.promptEscolhaLado',
+    '[data-side="colonial"] > span:not(.icon)': 's05.botaoColonial#html',
+    '[data-side="kaingang"] > span:not(.icon)': 's05.botaoKaingang#html',
+    '#again-btn': 's05.tentarOutraMesmoLado',
+    '#reset-link': 's05.recomecarOutroLado'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
 })();
 </script>
 </body>

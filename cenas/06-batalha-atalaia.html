@@ -158,8 +158,8 @@
     <div class="config-group">
       <h3>Recursos trazidos pelos aldeões ao fortim</h3>
       <div class="config-options">
-        <div class="opt-btn active" style="cursor:default;">🪵 Madeira<span class="tag" id="v-wood">0</span></div>
-        <div class="opt-btn active" style="cursor:default;">🌽 Alimento<span class="tag" id="v-food">0</span></div>
+        <div class="opt-btn active" style="cursor:default;"><span id="t-madeira">🪵 Madeira</span><span class="tag" id="v-wood">0</span></div>
+        <div class="opt-btn active" style="cursor:default;"><span id="t-alimento">🌽 Alimento</span><span class="tag" id="v-food">0</span></div>
       </div>
     </div>
     <div class="config-group">
@@ -198,11 +198,16 @@
     return { x: (dx / ISO_KX + dy / ISO_KY) / 2, y: (dy / ISO_KY - dx / ISO_KX) / 2 };
   }
 
+  // Os rotulos de terreno sao os mesmos que o indice mostra, e vivem numa
+  // chave compartilhada (terreno.*) para nao divergirem entre as duas telas.
   const TERRAIN = {
     campo_aberto: { label: 'Campo aberto', defenseBonus: 0, splitDefense: false, attackerSpread: 1.3 },
     alto_defensavel: { label: 'Alto defensável', defenseBonus: 0.28, splitDefense: false, attackerSpread: 0.85 },
     dois_postos: { label: 'Dois postos', defenseBonus: 0.1, splitDefense: true, attackerSpread: 1.0 }
   };
+  function rotuloTerreno(chave){
+    return Guarapuava.i18n.t('terreno.' + chave, TERRAIN[chave].label);
+  }
 
   let config = { terrain: 'alto_defensavel', side: 'colonial' };
   let currentGame = null;
@@ -222,6 +227,52 @@
       config.side = btn.getAttribute('data-side');
     });
   });
+
+  // ---------------------------------------------------------------------
+  // Estado herdado das cenas anteriores. A Decisao 5 (onde fixar o sitio)
+  // define o terreno tatico; a Decisao 6 (com quem se alinhar) define o
+  // lado. Se o jogador chegou aqui pelo indice, essas escolhas ja estao
+  // feitas e o painel abre marcado nelas — e uma nota diz de onde vieram,
+  // para nao parecer que o jogo decidiu sozinho. Quem abre a batalha
+  // direto, sem ter jogado as cenas, continua escolhendo no painel.
+  // ---------------------------------------------------------------------
+  function marcarOpcao(seletor, attr, valor){
+    if (!valor) return false;
+    const alvo = document.querySelector(seletor + ' [data-' + attr + '="' + valor + '"]');
+    if (!alvo) return false;
+    document.querySelectorAll(seletor + ' .opt-btn').forEach(b => b.classList.remove('active'));
+    alvo.classList.add('active');
+    return true;
+  }
+
+  function aplicarEstadoHerdado(){
+    const cfg = Guarapuava.state.configBatalha();
+    const herdouTerreno = marcarOpcao('#opts-terrain', 'terrain', cfg.terreno);
+    const herdouLado = marcarOpcao('#opts-side', 'side', cfg.lado);
+    if (herdouTerreno) config.terrain = cfg.terreno;
+    if (herdouLado) config.side = cfg.lado;
+    if (!herdouTerreno && !herdouLado) return;
+
+    const i18n = Guarapuava.i18n;
+    const partes = [];
+    if (herdouTerreno){
+      partes.push(i18n.t('s06.herdado.terreno', 'terreno <strong>{v}</strong>, da Decisão 5',
+        { v: rotuloTerreno(cfg.terreno) }));
+    }
+    if (herdouLado){
+      partes.push(i18n.t('s06.herdado.lado', 'lado <strong>{v}</strong>, da Decisão 6',
+        { v: i18n.t('s06.lado.' + cfg.lado,
+            cfg.lado === 'colonial' ? 'expedição colonial' : 'parcialidades Kaingang') }));
+    }
+    const aviso = document.createElement('div');
+    aviso.className = 'estado-herdado';
+    aviso.id = 'estado-herdado';
+    aviso.innerHTML = i18n.t('s06.herdado.prefixo',
+      'Vindo da sua partida: {lista}. Você ainda pode mudar abaixo.',
+      { lista: partes.join(i18n.t('s06.herdado.conector', ' e ')) });
+    const painel = document.getElementById('config-panel');
+    painel.parentNode.insertBefore(aviso, painel);
+  }
 
   // ---------------------------------------------------------------------
   // Modelo de unidade — objeto simples, sem GameObjects do Phaser.
@@ -1094,7 +1145,7 @@
     document.getElementById('result-panel').classList.add('hidden');
 
     const gateBtn = document.getElementById('gate-btn');
-    gateBtn.textContent = 'Abrir portão';
+    gateBtn.textContent = Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
     gateBtn.classList.remove('hidden');
 
     if (currentGame){
@@ -1121,8 +1172,11 @@
     const headline = document.getElementById('result-headline');
     const reveal = document.getElementById('result-reveal');
 
-    const perspective = config.side === 'colonial' ? 'defendendo o fortim' : 'atacando o fortim';
-    const HEADLINES = {
+    const i18n = Guarapuava.i18n;
+    const perspective = config.side === 'colonial'
+      ? i18n.t('s06.perspectiva.colonial', 'defendendo o fortim')
+      : i18n.t('s06.perspectiva.kaingang', 'atacando o fortim');
+    const HEADLINES = i18n.localize('s06.manchetes', {
       colonial: {
         vitoria: 'Sua guarnição resistiu — o ataque ao fortim foi repelido.',
         derrota: 'Sua guarnição foi dizimada — o fortim caiu desta vez.'
@@ -1131,14 +1185,26 @@
         vitoria: 'Seu grupo resistiu — o fortim foi tomado.',
         derrota: 'Seu grupo foi dizimado — o ataque não passou desta vez.'
       }
-    };
+    });
     headline.textContent = HEADLINES[config.side][result];
+    Guarapuava.state.registrarEscolha('06', result, {
+      lado: config.side, terreno: config.terrain
+    });
 
     reveal.innerHTML =
-      '<span class="label">O que os registros de fato dizem</span>' +
-      'O Fortim Atalaia sofreu um ataque em 29 de agosto de 1810 e resistiu — a guarnição repeliu o assalto, e o fortim seguiu ocupado nos anos seguintes, apesar das disputas que continuaram até por volta de 1819. Esse resultado histórico não muda com o que aconteceu nesta simulação: aqui, você jogou ' + perspective + ', com o terreno e o lado escolhidos por você — o desfecho do confronto real está documentado independentemente de como esta batalha específica correu.' +
-      '<br><br><span class="label" style="margin-top:10px">Terreno e lado usados nesta batalha</span>' +
-      'Terreno tático: ' + TERRAIN[config.terrain].label + '. Lado: ' + (config.side === 'colonial' ? 'defensor (expedição colonial)' : 'atacante (parcialidade Kaingang)') + '.';
+      '<span class="label">' +
+      i18n.t('s06.revelaTitulo', 'O que os registros de fato dizem') + '</span>' +
+      i18n.t('s06.revelaTexto',
+        'O Fortim Atalaia sofreu um ataque em 29 de agosto de 1810 e resistiu — a guarnição repeliu o assalto, e o fortim seguiu ocupado nos anos seguintes, apesar das disputas que continuaram até por volta de 1819. Esse resultado histórico não muda com o que aconteceu nesta simulação: aqui, você jogou {perspectiva}, com o terreno e o lado escolhidos por você — o desfecho do confronto real está documentado independentemente de como esta batalha específica correu.',
+        { perspectiva: perspective }) +
+      '<br><br><span class="label" style="margin-top:10px">' +
+      i18n.t('s06.usadoTitulo', 'Terreno e lado usados nesta batalha') + '</span>' +
+      i18n.t('s06.usadoTexto', 'Terreno tático: {terreno}. Lado: {lado}.', {
+        terreno: rotuloTerreno(config.terrain),
+        lado: config.side === 'colonial'
+          ? i18n.t('s06.papel.defensor', 'defensor (expedição colonial)')
+          : i18n.t('s06.papel.atacante', 'atacante (parcialidade Kaingang)')
+      });
 
     panel.classList.remove('hidden');
   }
@@ -1147,7 +1213,9 @@
   document.getElementById('gate-btn').addEventListener('click', () => {
     if (!activeScene) return;
     activeScene.gateOpen = !activeScene.gateOpen;
-    document.getElementById('gate-btn').textContent = activeScene.gateOpen ? 'Fechar portão' : 'Abrir portão';
+    document.getElementById('gate-btn').textContent = activeScene.gateOpen
+      ? Guarapuava.i18n.t('s06.fecharPortao', 'Fechar portão')
+      : Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
   });
   document.getElementById('build-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildSecondTower();
@@ -1161,6 +1229,35 @@
     document.getElementById('config-panel').classList.remove('hidden');
     document.getElementById('start-btn').classList.remove('hidden');
   });
+
+  Guarapuava.i18n.init({
+    'title': 's06.tituloAba',
+    '.dateline .place': 's06.lugar',
+    '.dateline .date': 's06.data',
+    '#t-nav-hub': 'ui.voltarIndice',
+    '.config-group:nth-of-type(1) h3': 's06.grupoTerreno',
+    '.config-group:nth-of-type(2) h3': 's06.grupoLado',
+    '[data-terrain="campo_aberto"]': 's06.opt.campoAberto#html',
+    '[data-terrain="alto_defensavel"]': 's06.opt.altoDefensavel#html',
+    '[data-terrain="dois_postos"]': 's06.opt.doisPostos#html',
+    '[data-side="colonial"]': 's06.opt.defender#html',
+    '[data-side="kaingang"]': 's06.opt.atacar#html',
+    '#start-btn': 's06.iniciar',
+    '#hud-battle .hud-chip:nth-of-type(1) .hud-label': 's06.hud.minhas',
+    '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.inimigos',
+    '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.muralha',
+    '#instructions': 's06.instrucoes',
+    '#resource-panel h3': 's06.recursosTitulo',
+    '#t-madeira': 's06.madeira',
+    '#t-alimento': 's06.alimento',
+    '#build-tower-btn': 's06.construirTorre#html',
+    '#repair-wall-btn': 's06.consertarMuralha#html',
+    '#again-btn': 's06.outraBatalha'
+  });
+  Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // depois do i18n: a nota de estado herdado usa as traducoes
+  aplicarEstadoHerdado();
 })();
 </script>
 </body>

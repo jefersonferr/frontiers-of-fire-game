@@ -137,6 +137,22 @@
       };
     },
 
+    /**
+     * Desfaz o registro de UMA cena, deixando as outras intactas. A cena 05
+     * (Decisao 6) usa isto no "recomecar do zero — escolher o outro lado":
+     * e uma escolha travada, e enquanto ela nao for retomada nem o indice
+     * nem a batalha devem seguir mostrando um lado abandonado.
+     */
+    esquecerCena: function (cenaId) {
+      var e = ler();
+      delete e.escolhas[cenaId];
+      var i = e.concluidas.indexOf(cenaId);
+      if (i !== -1) e.concluidas.splice(i, 1);
+      gravar(e);
+      notificar(e);
+      return e;
+    },
+
     reiniciar: function () {
       var e = gravar(vazio());
       notificar(e);

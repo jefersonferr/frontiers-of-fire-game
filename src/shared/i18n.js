@@ -84,11 +84,38 @@
     return no;
   }
 
+  /**
+   * Funde `novo` em cima de `alvo`, sem apagar irmãos.
+   *
+   * Arrays são fundidos POR ÍNDICE, não substituídos. É o que permite a
+   * tradução de uma lista de escolhas trazer só os textos — o `id`, o
+   * ícone e os números do efeito mecânico continuam vindo do original em
+   * português, num lugar só. Um item a mais no original que na tradução
+   * fica em português; a estrutura e o tamanho da lista nunca mudam.
+   */
   function funde(alvo, novo) {
+    if (Array.isArray(novo)) {
+      if (!Array.isArray(alvo)) return novo.slice();
+      var saida = alvo.slice();
+      novo.forEach(function (v, i) {
+        if (v === undefined || v === null) return;
+        if (typeof v === 'object' && typeof saida[i] === 'object' && saida[i] !== null) {
+          saida[i] = funde(saida[i], v);
+        } else {
+          saida[i] = v;
+        }
+      });
+      return saida;
+    }
     Object.keys(novo).forEach(function (k) {
       var v = novo[k];
-      if (v && typeof v === 'object' && !Array.isArray(v)) {
-        alvo[k] = funde(alvo[k] && typeof alvo[k] === 'object' ? alvo[k] : {}, v);
+      if (v && typeof v === 'object') {
+        var base = alvo[k];
+        if (Array.isArray(v)) {
+          alvo[k] = funde(Array.isArray(base) ? base : [], v);
+        } else {
+          alvo[k] = funde(base && typeof base === 'object' && !Array.isArray(base) ? base : {}, v);
+        }
       } else {
         alvo[k] = v;
       }
