@@ -21,6 +21,18 @@ Nome correto — **não** "Morro do Chapéu" (trocado após correção). Silhuet
 
 ### Sprites de unidade (`drawUnits`, padronizada)
 - **Soldado:** farda azul, tricórnio, braços separados, cinto, botões.
+- **Miliciano (`kind: 'miliciano'`):** morador armado do Corpo de Milícias.
+  Mesma base do colono — camisa de pano, **sem farda e sem botões** — mas
+  com talabarte de couro cruzado, mosquete e chapéu redondo de feltro em
+  vez do tricórnio. A silhueta tem de se distinguir do soldado de linha à
+  primeira vista, porque a mecânica os trata de forma diferente.
+- **Trabalhador (`kind: 'trabalhador'`):** desenha a mesma figura de
+  `aldeao`. São os lavradores pobres agregados e as pessoas escravizadas
+  que sustentavam a tropa. **Não existe marcador visual separando quem era
+  escravizado.** Inventar um seria, na prática, tom de pele ou correntes —
+  sem lastro em fonte e degradante. A composição do grupo fica no texto
+  histórico, que é onde as fontes a colocam: a mesma lógica que esta seção
+  já aplica ao episódio das mulheres.
 - **Padre (Chagas Lima):** sotaina preta de dobras, cíngulo, sem adorno.
 - **Kaingang (grupo, `kind: 'kaingang'`):** pele à mostra, faixa de cintura simples, cabelo preso — **sem cocar por padrão**, sem pintura de guerra, sem adorno genérico. Tratados com o mesmo cuidado visual que as figuras europeias.
 - **Kaingang arqueiro (`kind: 'kaingang-arqueiro'`):** mesma base, mas com arco e flecha visíveis (corda, seta encaixada) e cocar — ver seção 3 para a base de pesquisa do cocar. Usado só para a figura solo/liderança, não para o grupo.
@@ -183,7 +195,48 @@ cabeçalho de `src/i18n/en.js`.
 Termos sem equivalente ficam em português com glosa curta na primeira
 aparição: *fortim*, *abarracamento*, *roça*.
 
-## 6. Pendências conhecidas
+## 6. Efetivos da batalha
+
+Os números vêm do briefing do autor do projeto, **e ainda faltam as fontes
+específicas para eles** — o que esta seção exige de qualquer afirmação
+histórica. Registrados aqui para não se perderem, e marcados como pendência
+de fonte:
+
+- Na região, cerca de **300 Kaingang**.
+- Do outro lado, **~200 soldados**, **~30 pessoas escravizadas e
+  empregadas** abrindo estrada e **~70 lavradores pobres agregados** — mas
+  espalhados entre Linhares, na parte baixa, a serra e o fortim.
+- Presentes no ataque de 29 de agosto de 1810: estima-se **no máximo 60
+  pessoas**.
+
+O que o jogo usa, na tabela `EFETIVO` no topo da cena 06: **25 soldados +
+10 milicianos** (35 combatentes) e **15 trabalhadores** que não combatem, do
+lado colonial; **23 no corpo a corpo + 12 arqueiros** (35 combatentes) do
+lado Kaingang. Isso soma 50 no fortim — o briefing citava 60 como teto de
+gente presente, e ficou o detalhamento, que é o número específico e o que
+casa com "força de ataque comparável aos 35 soldados + milicianos".
+
+**Dificuldade** mexe só no efetivo combatente do lado do jogador: fácil
++20%, médio igual, difícil −20%. Os 15 trabalhadores não escalam — são a
+contagem histórica de quem sustentava a tropa, não força de combate.
+
+**Trabalhadores não combatem**: coletam madeira e alimento. Por isso atacar
+quem colhe é estratégia de verdade, dos dois lados, e o HUD conta
+combatentes e trabalhadores separado — somar tudo num número só esconderia
+exatamente a informação que decide a partida.
+
+### Guarnição guarda o posto
+
+Sem ordem explícita do jogador, uma unidade engaja só o que alcança sem
+abandonar o posto (`posto` e `guarda` em `makeUnit`); uma ordem do jogador
+passa por cima disso e passa a valer como o novo posto. Atacante tem guarda
+infinita e avança sobre o mapa; a guarnição do fortim para na muralha.
+
+Isso não era visível com 4 defensores. Com 35, a guarnição inteira saía do
+fortim atrás dos atacantes, deixava os trabalhadores sozinhos e fazia a
+paliçada — e o bônus de terreno — não valerem nada.
+
+## 7. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
   de design original tinha três papéis — Chagas Lima, Rocha Loures,

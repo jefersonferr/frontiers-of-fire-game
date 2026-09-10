@@ -130,7 +130,8 @@ const modulos = {
   i18n: await ler('src/shared/i18n.js'),
   state: await ler('src/shared/state.js'),
   en: await ler('src/i18n/en.js'),
-  art: await ler('src/shared/art.js')
+  art: await ler('src/shared/art.js'),
+  drawer: await ler('src/shared/drawer.js')
 };
 
 const arquivosCena = (await readdir(join(RAIZ, 'cenas'))).filter(f => f.endsWith('.html')).sort();
@@ -221,6 +222,10 @@ ${modulos.en}
 <script>
 /* ===== src/shared/art.js ===== */
 ${modulos.art}
+</script>
+<script>
+/* ===== src/shared/drawer.js ===== */
+${modulos.drawer}
 </script>
 
 <script>

@@ -217,8 +217,21 @@
   // Figura de unidade, desenhada a partir de um único fator de escala S.
   // Todas as juntas são preenchidas, nunca linhas soltas.
   //
-  // kind: 'soldado' | 'colono' | 'padre' | 'kaingang' | 'kaingang-arqueiro'
-  //     | 'aldeao'
+  // kind: 'soldado' | 'miliciano' | 'colono' | 'padre' | 'kaingang'
+  //     | 'kaingang-arqueiro' | 'aldeao' | 'trabalhador'
+  //
+  // 'miliciano' é o morador armado do Corpo de Milícias: mesma base do
+  //     colono (camisa de pano, sem farda), mas com talabarte de couro,
+  //     mosquete e chapéu redondo de feltro em vez do tricórnio. A
+  //     silhueta tem de se distinguir do soldado de linha à primeira
+  //     vista, porque a mecânica os trata de forma diferente.
+  // 'trabalhador' desenha a mesma figura de 'aldeao'. São os lavradores
+  //     pobres agregados e as pessoas escravizadas que sustentavam a
+  //     tropa. NÃO existe marcador visual separando quem era escravizado:
+  //     inventar um seria, na prática, tom de pele ou correntes, sem
+  //     lastro em fonte e degradante. A composição do grupo fica no
+  //     texto histórico, que é onde as fontes a colocam — a mesma lógica
+  //     que o guia de estilo já aplica ao episódio das mulheres.
   // opts.pose: 'musket' (soldado empunhando mosquete) | 'rest' (braço baixo)
   // opts.tool:  para o colono, 'enxada' | 'none'
   // opts.anchor: 'top' (padrão — `y` é o topo da figura, como nas cenas
@@ -250,7 +263,7 @@
       g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
     }
 
-    if (kind === 'aldeao') {
+    if (kind === 'aldeao' || kind === 'trabalhador') {
       // Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo.
       // Não combate — só coleta e carrega.
       g.fillStyle(0x6b6248, 1);
@@ -274,8 +287,10 @@
       return;
     }
 
-    if (kind === 'soldado' || kind === 'colono') {
-      var armed = kind === 'soldado';
+    if (kind === 'soldado' || kind === 'miliciano' || kind === 'colono') {
+      var soldado = kind === 'soldado';
+      var miliciano = kind === 'miliciano';
+      var armed = soldado || miliciano;
       var pose = opts.pose || (armed ? 'musket' : 'enxada');
 
       // botas
@@ -283,29 +298,43 @@
       g.fillRect(x - 5 * S, y + 39 * S, 4 * S, 7 * S);
       g.fillRect(x + 1 * S, y + 39 * S, 4 * S, 7 * S);
       // calça / coxa
-      g.fillStyle(armed ? PALETTE.trouser : 0x8a7048, 0.95);
+      g.fillStyle(soldado ? PALETTE.trouser : 0x8a7048, 0.95);
       g.fillRect(x - 5 * S, y + 31 * S, 4 * S, 9 * S);
       g.fillRect(x + 1 * S, y + 31 * S, 4 * S, 9 * S);
 
       if (armed) {
-        // casaco
-        g.fillStyle(coat, 0.98);
+        // Torso: farda azul de debrum vermelho e botões de latão só no
+        // soldado de linha. O miliciano é morador armado, de camisa de
+        // pano e talabarte de couro cruzado — sem farda, sem botões.
+        var torso = soldado ? coat : shirt;
+        g.fillStyle(torso, 0.98);
         g.fillRect(x - 7 * S, y + 13 * S, 14 * S, 19 * S);
-        // debrum central no peitoral
-        g.fillStyle(PALETTE.facing, 0.92);
-        g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 19 * S);
+        if (soldado) {
+          // debrum central no peitoral
+          g.fillStyle(PALETTE.facing, 0.92);
+          g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 19 * S);
+        } else {
+          // talabarte cruzado sobre o peito
+          g.lineStyle(2.2 * S, PALETTE.leather, 0.85);
+          g.beginPath();
+          g.moveTo(x - 6.5 * S, y + 14 * S);
+          g.lineTo(x + 5.5 * S, y + 27 * S);
+          g.strokePath();
+        }
         // cinturão
         g.fillStyle(PALETTE.leather, 0.9);
         g.fillRect(x - 7 * S, y + 25 * S, 14 * S, 2.5 * S);
-        // botões de latão — o guia lista "botões" na farda do soldado
-        g.fillStyle(PALETTE.brass, 0.95);
-        g.fillCircle(x - 2 * S, y + 17 * S, 1.1 * S);
-        g.fillCircle(x - 2 * S, y + 21 * S, 1.1 * S);
+        if (soldado) {
+          // botões de latão — o guia lista "botões" na farda do soldado
+          g.fillStyle(PALETTE.brass, 0.95);
+          g.fillCircle(x - 2 * S, y + 17 * S, 1.1 * S);
+          g.fillCircle(x - 2 * S, y + 21 * S, 1.1 * S);
+        }
         // braço traseiro, encolhido junto ao corpo
-        g.fillStyle(coat, 0.9);
+        g.fillStyle(torso, 0.9);
         g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 11 * S);
 
-        g.fillStyle(coat, 0.98);
+        g.fillStyle(torso, 0.98);
         if (pose === 'musket') {
           // braço da frente erguido, segurando o mosquete
           g.beginPath();
@@ -331,19 +360,27 @@
         g.fillCircle(x, y + 10 * S, 4.6 * S);
         g.fillStyle(0x000000, 0.16);
         g.fillCircle(x + 2 * S, y + 11 * S, 3.2 * S);
-        // tricórnio: aba dobrada em três pontas
-        g.fillStyle(PALETTE.tricorn, 1);
-        g.beginPath();
-        g.moveTo(x - 7 * S, y + 8 * S);
-        g.lineTo(x, y + 3 * S);
-        g.lineTo(x + 7 * S, y + 8 * S);
-        g.lineTo(x + 4 * S, y + 9.5 * S);
-        g.lineTo(x, y + 6.5 * S);
-        g.lineTo(x - 4 * S, y + 9.5 * S);
-        g.closePath(); g.fillPath();
-        // escarcela de latão no chapéu
-        g.fillStyle(PALETTE.brass, 0.95);
-        g.fillCircle(x, y + 5 * S, 1.1 * S);
+        if (soldado) {
+          // tricórnio: aba dobrada em três pontas
+          g.fillStyle(PALETTE.tricorn, 1);
+          g.beginPath();
+          g.moveTo(x - 7 * S, y + 8 * S);
+          g.lineTo(x, y + 3 * S);
+          g.lineTo(x + 7 * S, y + 8 * S);
+          g.lineTo(x + 4 * S, y + 9.5 * S);
+          g.lineTo(x, y + 6.5 * S);
+          g.lineTo(x - 4 * S, y + 9.5 * S);
+          g.closePath(); g.fillPath();
+          // escarcela de latão no chapéu
+          g.fillStyle(PALETTE.brass, 0.95);
+          g.fillCircle(x, y + 5 * S, 1.1 * S);
+        } else {
+          // chapéu redondo de feltro, aba curta e copa baixa
+          g.fillStyle(0x3a2f23, 1);
+          g.fillEllipse(x, y + 7.4 * S, 10 * S, 2.8 * S);
+          g.fillStyle(0x4a3c2c, 1);
+          g.fillEllipse(x, y + 5.2 * S, 5.8 * S, 3.4 * S);
+        }
 
         if (pose === 'musket') {
           // mosquete: coronha, cano e baioneta

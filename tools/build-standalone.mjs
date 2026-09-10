@@ -70,7 +70,8 @@ async function construir(arquivo) {
     ['../src/shared/i18n.js', 'src/shared/i18n.js'],
     ['../src/shared/state.js', 'src/shared/state.js'],
     ['../src/i18n/en.js', 'src/i18n/en.js'],
-    ['../src/shared/art.js', 'src/shared/art.js']
+    ['../src/shared/art.js', 'src/shared/art.js'],
+    ['../src/shared/drawer.js', 'src/shared/drawer.js']
   ];
   for (const [href, rel] of modulos) {
     const tag = `<script src="${href}"></script>`;

@@ -100,6 +100,14 @@
     // -----------------------------------------------------------------
     // Interface comum às cenas
     // -----------------------------------------------------------------
+    // Gaveta lateral, comum a todas as cenas
+    gaveta: {
+      rotulo: 'Decisions and sources panel',
+      titulo: 'The decision',
+      verMapa: 'See the map ›',
+      resultado: 'What happened'
+    },
+
     ui: {
       voltarIndice: '← Scene index',   // caractere literal: o bind usa textContent
       tentarOutra: 'Try another decision',
@@ -111,6 +119,7 @@
     // Cena 01 — A Roça da Esperança / The Field of Hope
     // -----------------------------------------------------------------
     s01: {
+      gavetaTitulo: 'Decision 1 — the harvest',
       tituloAba: 'The Field of Hope — 22 November 1810',
       lugar: 'Planting fields below the Serra da Esperança',
       data: '22 November 1810',
@@ -190,6 +199,7 @@
     // inventa uma versão inglesa como se fosse a fonte.
     // -----------------------------------------------------------------
     s02: {
+      gavetaTitulo: 'Decision 3 — the first visit',
       tituloAba: 'The First Encounter — Atalaia stockade, 1810',
       lugar: 'Atalaia stockade, Guarapuava grasslands',
       data: 'days after 17 June 1810',
@@ -269,6 +279,7 @@
     // nenhuma deste jogo, e essa regra não muda com o idioma.
     // -----------------------------------------------------------------
     s03: {
+      gavetaTitulo: "Decision 4 — the priest's order",
       tituloAba: "The Priest's Order — Atalaia abarracamento, 1810",
       lugar: 'Atalaia abarracamento, Guarapuava grasslands',
       data: 'days after 17 June 1810',
@@ -410,6 +421,7 @@
     // lugar só.
     // -----------------------------------------------------------------
     s04: {
+      gavetaTitulo: 'Decision 5 — where to settle',
       tituloAba: 'Where to Settle — the Atalaia hill, 1810',
       lugar: 'Between Linhares and the Atalaia hill',
       data: 'August 1810, days before the confrontation',
@@ -555,6 +567,7 @@
     // batalha.
     // -----------------------------------------------------------------
     s05: {
+      gavetaTitulo: 'Decision 6 — whom to side with',
       tituloAba: 'Whom to Side With — Guarapuava grasslands, 1810',
       lugar: 'Guarapuava grasslands',
       data: 'August 1810, the eve of the confrontation',
@@ -700,15 +713,21 @@
       tituloAba: 'The Battle of Atalaia — 29 August 1810',
       lugar: 'Atalaia stockade',
       data: '29 August 1810',
+      gavetaConfig: 'Before the battle',
+      gavetaBatalha: 'The battle',
+      grupoDificuldade: 'Difficulty',
       grupoTerreno: 'Tactical ground (Decision 5)',
       grupoLado: 'Your side (Decision 6)',
       opt: {
+        facil: 'Easy<span class="tag">Your side takes the field with 20% more combatants</span>',
+        medio: 'Medium<span class="tag">Even numbers — 35 combatants on each side</span>',
+        dificil: 'Hard<span class="tag">Your side takes the field with 20% fewer combatants</span>',
         campoAberto: 'Open field<span class="tag">No defensive bonus — more lines of attack</span>',
         altoDefensavel: 'Defensible height<span class="tag">Defenders take reduced damage</span>',
         doisPostos: 'Two posts<span class="tag">Defence divided — half the garrison arrives ' +
           'late</span>',
-        defender: 'Hold the stockade<span class="tag">You command soldiers and villagers inside ' +
-          'the palisade</span>',
+        defender: 'Hold the stockade<span class="tag">You command soldiers, militia and the ' +
+          'workers inside the palisade</span>',
         atacar: 'Attack the stockade<span class="tag">You command the group hidden somewhere on ' +
           'the map</span>'
       },
@@ -726,15 +745,23 @@
       abrirPortao: 'Open the gate',
       fecharPortao: 'Close the gate',
       hud: {
-        minhas: 'Your units',
+        minhas: 'Your combatants',
+        trabalhadores: 'Workers',
         inimigos: 'Enemies in sight',
         muralha: 'Palisade'
+      },
+      // Quem entra em campo com o lado e a dificuldade escolhidos.
+      resumo: {
+        fortim: 'At the stockade',
+        colonial: '{s} soldiers, {m} militia and {t} workers (who do not fight)',
+        ataque: 'In the attack',
+        kaingang: '{c} in close combat and {a} archers'
       },
       instrucoes: 'Click one of your units (or drag to select several) and click an empty spot to ' +
         'move, an enemy to attack, or a tree or food source for a villager to gather. Right click ' +
         'clears the selection. Move near the edge of the screen to scroll the map. The map is much ' +
         'larger than the screen — start by exploring.',
-      recursosTitulo: 'Resources brought to the stockade by the villagers',
+      recursosTitulo: 'Resources brought to the stockade by the workers',
       madeira: '🪵 Wood',
       alimento: '🌽 Food',
       construirTorre: 'Build a 2nd watchtower<span class="tag">100 wood — another point of ' +
