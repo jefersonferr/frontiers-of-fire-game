@@ -27,16 +27,20 @@
      abaixo, para que qualquer regra da cena continue vencendo. -->
 <link rel="stylesheet" href="../src/shared/ui.css">
 <style>
-    .hud-value {
+  .hud-value {
     font-family: 'IM Fell English SC', serif;
     font-size: clamp(0.8rem, 1.8vw, 0.92rem);
     color: var(--brass-light);
     letter-spacing: 0.01em;
-  }.lens-switch {
+  }
+
+  .lens-switch {
     display: flex;
     gap: 6px;
     padding: 10px clamp(14px, 3vw, 26px) 0;
-  }.lens-btn {
+  }
+
+  .lens-btn {
     flex: 1 1 0;
     background: var(--wood-dark);
     border: 1px solid var(--brass);
@@ -47,11 +51,17 @@
     padding: 8px 10px;
     cursor: pointer;
     text-align: center;
-  }.lens-btn.active {
+  }
+
+  .lens-btn.active {
     background: var(--brass);
     color: var(--ink);
     border-color: var(--brass-light);
-  }.lens-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }.lens-note {
+  }
+
+  .lens-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .lens-note {
     padding: 6px clamp(14px, 3vw, 26px) 0;
     font-size: clamp(0.94rem, 2vw, 1.06rem);
     color: var(--cream-dim);

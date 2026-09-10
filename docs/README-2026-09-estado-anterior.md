@@ -1,3 +1,11 @@
+> **Documento histórico.** Este era o README do projeto quando ele chegou ao
+> Claude Code, com o diagnóstico do bug de câmera da batalha ainda pendente e
+> a pergunta de arquitetura ainda aberta. Está guardado aqui porque registra
+> como o projeto foi construído em sessões de chat, e por quê. O estado atual
+> está no `README.md` da raiz.
+
+---
+
 # Jogo de Guarapuava — Fortim Atalaia, 1810
 
 Jogo histórico sobre a conquista/colonização de Guarapuava-PR, centrado no

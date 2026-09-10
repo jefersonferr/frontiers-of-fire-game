@@ -1,6 +1,6 @@
 # Guia de Estilo — Jogo de Guarapuava (Fortim Atalaia, 1810)
 
-Este documento consolida as decisões de arte, técnica e conteúdo tomadas ao longo das cinco cenas construídas até agora (A Roça da Esperança, O Primeiro Encontro, A Ordem do Padre, Onde Ficar, Com Quem se Alinhar). O objetivo é que qualquer pessoa — eu numa sessão futura, o ChatGPT editando arte, ou você revisando — consiga retomar o contexto sem reconstruí-lo do zero.
+Este documento consolida as decisões de arte, técnica e conteúdo tomadas ao longo das seis cenas construídas até agora (A Roça da Esperança, O Primeiro Encontro, A Ordem do Padre, Onde Ficar, Com Quem se Alinhar, A Batalha do Fortim Atalaia). O objetivo é que qualquer pessoa — eu numa sessão futura, o ChatGPT editando arte, ou você revisando — consiga retomar o contexto sem reconstruí-lo do zero.
 
 ---
 
@@ -49,11 +49,53 @@ Baseado em pesquisa real, não em geração livre de IA:
 
 ## 2. Estrutura técnica dos arquivos
 
-- HTML único, autocontido, sem dependências locais.
-- Phaser via cdnjs, versão fixa: `https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js`.
-- Fontes via Google Fonts: **IM Fell English SC** (títulos/HUD) + **EB Garamond** (corpo de texto), carregadas por `<link>`, nunca embutidas.
-- Renderer: `Phaser.CANVAS` (não WebGL/AUTO) — decisão do ChatGPT ao editar as primeiras cenas, mantida por consistência de traço fino.
-- Tamanhos de fonte sincronizados entre todas as cenas (mesmos valores `clamp()` para `.caption`, `.letter`, `.prompt`, `.choice-btn`, `.outcome`, `.reveal`, `.lens-note`/`.lens-btn`). Sem itálico em nenhum bloco de texto.
+**Isto mudou.** As cenas não são mais HTML autocontido com o código colado
+dentro de cada uma. Há uma fonte de verdade para cada coisa, e as versões
+autocontidas passaram a ser geradas.
+
+- `cenas/` é a versão de desenvolvimento: referencia `src/shared/` e
+  `src/i18n/` por `<link>` e `<script src>`. Scripts clássicos, não módulos
+  ES, para abrir tanto por `http://` quanto por `file://`. Sem build step.
+- `dist/` é a versão autocontida, para publicar uma cena isoladamente.
+  Gerada por `node tools/build-standalone.mjs`, que embute CSS, módulos e
+  tradução num arquivo só. **Nunca editar `dist/`**: editar a cena e os
+  módulos, e rodar o script de novo. `dist/` não entra no git.
+- Phaser via cdnjs, versão fixa
+  (`https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js`),
+  com fallback para `vendor/phaser.min.js` — que é o que permite jogar e
+  testar offline, ou com o CDN bloqueado.
+- Fontes via Google Fonts: **IM Fell English SC** (títulos/HUD) + **EB
+  Garamond** (corpo de texto), carregadas por `<link>`, nunca embutidas.
+- Renderer: `Phaser.CANVAS` (não WebGL/AUTO) — decisão do ChatGPT ao editar
+  as primeiras cenas, mantida por consistência de traço fino.
+- Tamanhos de fonte sincronizados entre todas as cenas (mesmos valores
+  `clamp()` para `.caption`, `.letter`, `.prompt`, `.choice-btn`, `.outcome`,
+  `.reveal`, `.lens-note`/`.lens-btn`). Sem itálico em nenhum bloco de texto.
+  **Isso agora é estrutural, não disciplina**: essas regras vivem em
+  `src/shared/ui.css`, num lugar só.
+
+### O que está compartilhado, e por quê
+
+`src/shared/art.js` — sprites de unidade, `drawAraucaria`, nuvens, paleta.
+`src/shared/ui.css` — todo o estilo comum: HUD, folha, blocos de texto.
+`src/shared/i18n.js` + `src/i18n/en.js` — tradução.
+`src/shared/state.js` — o estado que atravessa entre cenas.
+
+Isto existe porque a duplicação **de fato causou divergência silenciosa**,
+como este guia temia. Quando as cópias foram comparadas, havia 4 variantes
+reais de `drawUnits` em 5 cenas, e três perdas concretas contra o que este
+guia especifica:
+
+- o soldado das cenas 03/04/05 havia perdido os **botões de latão**, a
+  escarcela do tricórnio e o mosquete;
+- a araucária das cenas 03/04/05/06 havia perdido as **raízes discretas**;
+- as nuvens das cenas 04/05 haviam perdido a camada base e os realces.
+
+A união fiel a este guia foi restaurada em `art.js`. A variação que é
+legítima entre cenas virou **parâmetro**, não cópia: pose do soldado
+(mosquete ou braço baixo), cor do tronco (0x4a3626 ou 0x5a4126 conforme a
+cena), céu de dia ou de entardecer, ancoragem da figura no topo (cenas
+narrativas) ou no chão (batalha).
 
 ### Ao receber arquivos editados pelo ChatGPT
 1. Extrair o zip, comparar (`diff`) contra a última versão publicada antes de mesclar qualquer coisa.
@@ -62,6 +104,28 @@ Baseado em pesquisa real, não em geração livre de IA:
 4. **Ler o diff procurando por conteúdo que viole a seção 1** (sprites de mulher, cocar genérico) antes de mesclar qualquer coisa de arte.
 5. Validar sintaxe JS (`node --check`) antes de publicar.
 6. Publicar de volta no mesmo `url` do artifact, não criar um novo.
+7. **Se a edição mexeu em arte compartilhada** (sprite, araucária, nuvem,
+   paleta), a mudança tem que voltar para `src/shared/art.js`, não para uma
+   cena. Uma correção aplicada só numa cena é exatamente como as
+   divergências acima começaram.
+
+### Ao editar CSS ou arte, verifique de verdade
+
+O que pegou os erros desta refatoração, e vale repetir:
+
+- `node --check` em cada bloco `<script>` e em cada módulo.
+- Abrir as seis cenas num navegador de verdade e conferir que não há erro de
+  JS no console. Uma regex ingênua de CSS cortou um `@media` no primeiro
+  `}` e jogou `.hud-bar` para dentro do bloco de mídia — o HUD de três cenas
+  quebrou sem nenhum erro aparecer.
+- Comparar **estilo computado** antes e depois (`getComputedStyle` em
+  `.hud-bar`, `.hud-chip`, `.caption`, `.letter`, `.prompt`, `.choice-btn`,
+  `.reveal`, `.stage-wrap`, `.sheet`, com as dimensões de caixa). Diff de
+  pixels sozinho engana: o canvas anima, então nuvens e figuras mudam entre
+  duas capturas mesmo sem regressão nenhuma.
+- Nenhuma string de tradução escrita via `textContent` pode conter marcação
+  HTML — a tag aparece literal na tela. Vale um teste que percorra as chaves
+  de texto simples procurando `<tag>` e `&entidade;`.
 
 ---
 
@@ -98,8 +162,46 @@ Baseado em pesquisa real, não em geração livre de IA:
 
 ---
 
-## 5. Pendências conhecidas
+## 5. Bilinguismo (pt-BR / en)
 
-- Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento de design original tinha três papéis — Chagas Lima, Rocha Loures, Jykre/Katui — só os dois primeiros foram usados nas cenas 3–6, e Loures nunca virou uma leitura própria).
-- Estrutura exata do cocar Kaingang, além da paleta de cores — não confirmada.
-- A batalha de 29 de agosto de 1810 em si ainda não foi construída; é o próximo destino natural, e já pode consumir o terreno tático (Decisão 5) e o lado escolhido (Decisão 6).
+O **português é o idioma de origem**: é nele que o conteúdo histórico foi
+pesquisado e escrito, e é onde ele continua morando — no HTML das cenas e
+nos objetos de conteúdo do JS. `src/i18n/en.js` contém **só inglês**, como
+camada de sobreposição. Não existe uma segunda cópia do texto em português,
+e portanto não há como as duas divergirem.
+
+Uma chave sem tradução cai no português original em vez de virar texto
+vazio: o jogo nunca fica ilegível por falta de tradução.
+
+As **regras da seção 1 não mudam com o idioma**. Nenhuma figura feminina do
+episódio do abarracamento é desenhada em nenhum idioma; o cocar Kaingang
+segue a mesma base de pesquisa; e "Kaingang" nunca é traduzido nem
+pluralizado com `-s`, como as parcialidades (Camé, Votorão, Dorin, Xocrén) e
+os pares rituais Kamé/Kairu. As notas de tradução completas estão no
+cabeçalho de `src/i18n/en.js`.
+
+Termos sem equivalente ficam em português com glosa curta na primeira
+aparição: *fortim*, *abarracamento*, *roça*.
+
+## 6. Pendências conhecidas
+
+- Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
+  de design original tinha três papéis — Chagas Lima, Rocha Loures,
+  Jykre/Katui — só os dois primeiros foram usados nas cenas 3–6, e Loures
+  nunca virou uma leitura própria).
+- Estrutura exata do cocar Kaingang, além da paleta de cores — não
+  confirmada.
+- **Citações entre aspas ainda não resolvidas.** A regra da seção 3 manda
+  parafrasear citação que não tenha sido conferida palavra por palavra, e
+  quatro trechos entre aspas seguem no texto: "elevação de 40 palmos sobre
+  quatro esteios" e "Vieram os índios reconhecer as armas" (cena 02), "ao
+  sul de Atalaia, à distância de uma légua e meia" (cena 04) e
+  "semi-bárbaros" (cena 05). Se foram conferidas na fonte, vale registrar
+  isso aqui; se não, vale parafrasear. Na tradução, essas frases ficam no
+  original em português entre aspas, com a versão inglesa ao lado — que é a
+  prática correta de citação e não inventa uma versão inglesa como se fosse
+  a fonte.
+- Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
+  batalha ainda só consome terreno (Decisão 5) e lado (Decisão 6).
+  Suprimento, tensão, autoridade do capelão e confiança ainda não alteram a
+  mecânica do confronto.

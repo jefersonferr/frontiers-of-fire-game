@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 *.log
+
+# dist/ e artefato de build: gerado por tools/build-standalone.mjs a partir
+# de cenas/ e src/. Nunca editar la, nunca versionar.
+dist/
