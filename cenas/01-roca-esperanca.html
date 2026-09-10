@@ -232,6 +232,9 @@
      versionada em vendor/. document.write e sincrono, entao o Phaser ainda
      esta definido quando o script da cena roda logo abaixo. -->
 <script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/art.js"></script>
 <script>
 (function(){
   function showError(msg){var el=document.getElementById('game-error'); if(el){el.style.display='block'; el.textContent='Falha ao iniciar o cenário: '+msg;}}
@@ -498,35 +501,7 @@
     drawClouds(time){
       const g = this.cloudGraphics;
       g.clear();
-
-      const drawCloud = (cx, cy, scale, alpha, phase) => {
-        const wobble = Math.sin(phase) * 0.9;
-        // camada base mais macia
-        g.fillStyle(0xeaf4fb, alpha * 0.42);
-        g.fillEllipse(cx, cy + 2.0 * scale, 48 * scale, 16 * scale);
-        // volumes principais
-        g.fillStyle(0xffffff, alpha);
-        g.fillEllipse(cx, cy, 30 * scale, 11 * scale);
-        g.fillEllipse(cx - 17 * scale, cy + 2.8 * scale, 18 * scale, 9.4 * scale);
-        g.fillEllipse(cx + 17 * scale, cy + 2.3 * scale, 20 * scale, 9.8 * scale);
-        g.fillEllipse(cx - 6 * scale, cy - 5.4 * scale, 18 * scale, 10 * scale);
-        g.fillEllipse(cx + 9 * scale, cy - 4.8 * scale, 16 * scale, 9 * scale);
-        // realces superiores para melhor definição
-        g.fillStyle(0xffffff, alpha * 0.70);
-        g.fillEllipse(cx - 10 * scale, cy - 6.4 * scale, 11 * scale, 5.5 * scale);
-        g.fillEllipse(cx + 6 * scale, cy - 5.8 * scale, 12 * scale, 5.8 * scale);
-        // base suave levemente sombreada
-        g.fillStyle(0xd7e7f3, alpha * 0.22);
-        g.fillEllipse(cx + 2 * scale, cy + 4.6 * scale + wobble * 0.15, 38 * scale, 9 * scale);
-      };
-
-      this.clouds.forEach((c, i) => {
-        const drift = (time * 0.001 * c.speed * 10) % (W + 140);
-        let x = c.x + drift;
-        if (x > W + 70) x -= (W + 140);
-        const y = c.y + Math.sin(time * 0.00045 + i * 1.7) * 1.4;
-        drawCloud(x, y, c.scale, c.alpha, time * 0.0012 + i);
-      });
+      Guarapuava.art.drawClouds(g, this.clouds, time, W);
     }
 
     update(time){
@@ -876,140 +851,10 @@
     }
 
     drawUnits(g, baseX, baseY, count, armed, time){
-      // anel de seleção do grupo — leitura de RTS
-      g.lineStyle(2, 0xe0bb6f, 0.55);
-      g.strokeEllipse(baseX, baseY + 48, count * 15, 11);
-
-      const skinTones = [0xcfa876, 0xc2966a, 0xd8b283];
-      const coatTones  = [0x3b4a63, 0x334059, 0x42526e];
-      const shirtTones = [0x7a5a35, 0x6e5030, 0x86633c];
-
-      for (let i = 0; i < count; i++){
-        const bob = Math.sin(time * 0.0022 + i * 1.7) * 1.6;
-        const x = baseX + i * 24 - (count * 12);
-        const y = baseY + (i % 2 === 0 ? 0 : 5) + bob;
-        const skin = skinTones[i % 3];
-        const coat = coatTones[i % 3];
-        const shirt = shirtTones[i % 3];
-
-        // sombra de contato
-        g.fillStyle(0x000000, 0.24);
-        g.fillEllipse(x, y + 47, 15, 5);
-
-        // BOTAS
-        g.fillStyle(0x18120a, 0.95);
-        g.fillRect(x - 5, y + 39, 4, 7);
-        g.fillRect(x + 1, y + 39, 4, 7);
-        // CALÇA / COXA
-        g.fillStyle(armed ? 0xb8b0a0 : 0x8a7048, 0.95);
-        g.fillRect(x - 5, y + 31, 4, 9);
-        g.fillRect(x + 1, y + 31, 4, 9);
-
-        if (armed){
-          // CASACO
-          g.fillStyle(coat, 0.98);
-          g.fillRect(x - 7, y + 13, 14, 19);
-          // debrum central (peitoral)
-          g.fillStyle(0x8f2d24, 0.92);
-          g.fillRect(x - 2, y + 13, 4, 19);
-          // cinturão
-          g.fillStyle(0x241a0e, 0.9);
-          g.fillRect(x - 7, y + 25, 14, 2.5);
-          // botões de latão
-          g.fillStyle(0xd9b968, 0.95);
-          g.fillCircle(x - 2, y + 17, 1.1);
-          g.fillCircle(x - 2, y + 21, 1.1);
-          // braço traseiro (encolhido, junto ao corpo)
-          g.fillStyle(coat, 0.9);
-          g.fillRect(x - 9, y + 15, 3, 11);
-          // braço da frente (segurando o mosquete)
-          g.fillStyle(coat, 0.98);
-          g.beginPath();
-          g.moveTo(x + 5, y + 16);
-          g.lineTo(x + 13, y + 10);
-          g.lineTo(x + 15, y + 13);
-          g.lineTo(x + 7, y + 20);
-          g.closePath();
-          g.fillPath();
-          // mão
-          g.fillStyle(skin, 1);
-          g.fillCircle(x + 14, y + 11, 2);
-          // cabeça com sombreamento
-          g.fillStyle(skin, 1);
-          g.fillCircle(x, y + 10, 4.6);
-          g.fillStyle(0x000000, 0.16);
-          g.fillCircle(x + 2, y + 11, 3.2);
-          // tricórnio: aba dobrada em três pontas
-          g.fillStyle(0x1c1712, 1);
-          g.beginPath();
-          g.moveTo(x - 7, y + 8);
-          g.lineTo(x, y + 3);
-          g.lineTo(x + 7, y + 8);
-          g.lineTo(x + 4, y + 9.5);
-          g.lineTo(x, y + 6.5);
-          g.lineTo(x - 4, y + 9.5);
-          g.closePath();
-          g.fillPath();
-          // escarcela de latão no chapéu
-          g.fillStyle(0xd9b968, 0.95);
-          g.fillCircle(x, y + 5, 1.1);
-          // mosquete: coronha + cano + baioneta
-          g.fillStyle(0x2c1e10, 1);
-          g.fillRect(x + 9, y + 9, 6, 2.6);
-          g.lineStyle(1.6, 0x1a1208, 1);
-          g.beginPath();
-          g.moveTo(x + 13, y + 9);
-          g.lineTo(x + 24, y - 1);
-          g.strokePath();
-          g.fillStyle(0xcfcfc4, 1);
-          g.fillCircle(x + 24, y - 1, 1.1);
-        } else {
-          // CAMISA
-          g.fillStyle(shirt, 0.98);
-          g.fillRect(x - 7, y + 13, 14, 18);
-          // peito mais claro (camisa aberta)
-          g.fillStyle(0xd8c48f, 0.5);
-          g.fillRect(x - 2, y + 13, 4, 9);
-          // faixa na cintura
-          g.fillStyle(0x3a2a14, 0.7);
-          g.fillRect(x - 7, y + 25, 14, 2);
-          // saco a tiracolo
-          g.fillStyle(0x5a4326, 0.9);
-          g.fillEllipse(x - 8, y + 22, 6, 8);
-          // braço traseiro
-          g.fillStyle(shirt, 0.9);
-          g.fillRect(x - 9, y + 15, 3, 10);
-          // braço da frente segurando a enxada
-          g.fillStyle(shirt, 0.98);
-          g.beginPath();
-          g.moveTo(x + 5, y + 16);
-          g.lineTo(x + 11, y + 11);
-          g.lineTo(x + 13, y + 13);
-          g.lineTo(x + 7, y + 19);
-          g.closePath();
-          g.fillPath();
-          g.fillStyle(skin, 1);
-          g.fillCircle(x + 12, y + 12, 1.9);
-          // cabeça com sombreamento
-          g.fillStyle(skin, 1);
-          g.fillCircle(x, y + 10, 4.6);
-          g.fillStyle(0x000000, 0.16);
-          g.fillCircle(x + 2, y + 11, 3.2);
-          // chapéu de palha, aba larga e copa baixa
-          g.fillStyle(0xc9a34a, 1);
-          g.fillEllipse(x, y + 6.5, 9.5, 3);
-          g.fillStyle(0xb4903f, 1);
-          g.fillEllipse(x, y + 4.5, 5, 3.2);
-          // cabo da enxada + lâmina
-          g.lineStyle(1.8, 0x4a3420, 1);
-          g.beginPath();
-          g.moveTo(x + 4, y + 27);
-          g.lineTo(x + 12, y + 12);
-          g.strokePath();
-          g.fillStyle(0x2c2317, 1);
-          g.fillRect(x + 10, y + 10, 6, 2.6);
-        }
-      }
+      // `armed` desta cena virou o `kind` canonico: soldado (com
+      // mosquete) ou colono (com enxada e chapeu de palha).
+      Guarapuava.art.drawFigureRow(g, baseX, baseY, count,
+        armed ? 'soldado' : 'colono', time, 1, { ringAlpha: 0.55 });
     }
   }
 

@@ -10,6 +10,9 @@
      versionada em vendor/. document.write e sincrono, entao o Phaser ainda
      esta definido quando o script da cena roda logo abaixo. -->
 <script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<!-- Arte compartilhada: sprites, araucaria, nuvens e paleta, numa unica
+     fonte de verdade. Script classico, sem build step. -->
+<script src="../src/shared/art.js"></script>
 <script>
 (function(){
   function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
@@ -509,48 +512,12 @@
     }
 
     drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
-      const topY = baseY - h;
-      const wood = 0x4a3626;
-      const lean = Math.sin((x + variant * 31) * 0.08) * h * 0.012;
-      const trunkW = Math.max(1.2, h * 0.030);
-      g.lineStyle(trunkW, wood, alpha);
-      g.beginPath(); g.moveTo(x, baseY); g.lineTo(x + lean, topY + h * 0.06); g.strokePath();
-      const levels = [
-        { y: topY + h * 0.09, half: h * 0.18, lift: h * 0.020, tufts: 2 },
-        { y: topY + h * 0.19, half: h * 0.34, lift: h * 0.025, tufts: 3 },
-        { y: topY + h * 0.31, half: h * 0.43, lift: h * 0.032, tufts: 4 },
-        { y: topY + h * 0.43, half: h * 0.36, lift: h * 0.025, tufts: 3 }
-      ];
-      g.fillStyle(color, alpha);
-      const topR = Math.max(1.8, h * 0.046);
-      g.fillCircle(x + lean, topY + h * 0.045, topR * 1.15);
-      g.fillCircle(x + lean - topR * 0.85, topY + h * 0.065, topR);
-      g.fillCircle(x + lean + topR * 0.85, topY + h * 0.065, topR);
-      levels.forEach((lv, li) => {
-        const cx = x + lean * (1 - li * 0.08);
-        const branchW = Math.max(0.9, h * 0.017);
-        const tuftR = Math.max(1.6, h * (0.040 + li * 0.002));
-        g.lineStyle(branchW, wood, Math.min(1, alpha * 0.96));
-        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx - lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx - lv.half, lv.y - lv.lift); g.strokePath();
-        g.beginPath(); g.moveTo(cx, lv.y); g.lineTo(cx + lv.half * 0.52, lv.y + lv.lift * 0.30); g.lineTo(cx + lv.half, lv.y - lv.lift); g.strokePath();
-        g.fillStyle(color, alpha);
-        for (let k = 1; k <= lv.tufts; k++) {
-          const f = k / lv.tufts;
-          const wobble = ((k + li + variant) % 2 ? -1 : 1) * tuftR * 0.14;
-          g.fillCircle(cx - lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
-          g.fillCircle(cx + lv.half * f, lv.y - lv.lift * f + wobble, tuftR * (0.82 + f * 0.20));
-        }
-        g.fillCircle(cx, lv.y, tuftR * 0.78);
-      });
+      // delega para src/shared/art.js — ver o cabecalho daquele arquivo
+      Guarapuava.art.drawAraucaria(g, x, h, color, alpha, variant, baseY);
     }
 
     drawPost(g, x, yBase, h){
-      g.fillStyle(0x5a4126, 1);
-      g.fillRect(x - 3.2, yBase - h, 6.4, h);
-      g.fillStyle(0x46321d, 1);
-      g.fillTriangle(x - 3.2, yBase - h, x + 3.2, yBase - h, x, yBase - h - 6);
-      g.lineStyle(1, 0x2e2114, 0.6);
-      g.strokeRect(x - 3.2, yBase - h, 6.4, h);
+      Guarapuava.art.drawPost(g, x, yBase, h);
     }
 
     drawMap(){
@@ -762,158 +729,11 @@
     // de contato com o chão; o corpo é montado para cima a partir dali.
     // ------------------------------------------------------------------
     drawFigure(g, kind, groundX, groundY, S, time, seed){
-      const x = groundX, y = groundY - 47 * S;
-      const bob = Math.sin(time * 0.0022 + seed * 1.7) * 1.2 * S;
-      const yb = y + bob;
-      const skinTones = [0xcfa876, 0xc2966a, 0xd8b283];
-      const skin = skinTones[seed % 3];
-
-      g.fillStyle(0x000000, 0.24);
-      g.fillEllipse(x, groundY + 2, 15 * S, 5 * S);
-
-      if (kind === 'soldado'){
-        const coat = 0x3b4a63;
-        g.fillStyle(0x18120a, 0.95);
-        g.fillRect(x - 5*S, yb + 39*S, 4*S, 7*S); g.fillRect(x + 1*S, yb + 39*S, 4*S, 7*S);
-        g.fillStyle(0xb8b0a0, 0.95);
-        g.fillRect(x - 5*S, yb + 31*S, 4*S, 9*S); g.fillRect(x + 1*S, yb + 31*S, 4*S, 9*S);
-        g.fillStyle(coat, 0.98);
-        g.fillRect(x - 7*S, yb + 13*S, 14*S, 19*S);
-        g.fillStyle(0x8f2d24, 0.92);
-        g.fillRect(x - 2*S, yb + 13*S, 4*S, 19*S);
-        g.fillStyle(0x241a0e, 0.9);
-        g.fillRect(x - 7*S, yb + 25*S, 14*S, 2.5*S);
-        g.fillStyle(coat, 0.9);
-        g.fillRect(x - 9*S, yb + 15*S, 3*S, 11*S);
-        g.fillStyle(coat, 0.98);
-        g.beginPath(); g.moveTo(x + 5*S, yb + 16*S); g.lineTo(x + 12*S, yb + 16*S); g.lineTo(x + 12*S, yb + 20*S); g.lineTo(x + 7*S, yb + 20*S); g.closePath(); g.fillPath();
-        g.fillStyle(skin, 1);
-        g.fillCircle(x, yb + 10*S, 4.6*S);
-        g.fillStyle(0x000000, 0.16);
-        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
-        g.fillStyle(0x1c1712, 1);
-        g.beginPath();
-        g.moveTo(x - 7*S, yb + 8*S); g.lineTo(x, yb + 3*S); g.lineTo(x + 7*S, yb + 8*S);
-        g.lineTo(x + 4*S, yb + 9.5*S); g.lineTo(x, yb + 6.5*S); g.lineTo(x - 4*S, yb + 9.5*S);
-        g.closePath(); g.fillPath();
-      } else if (kind === 'padre'){
-        g.fillStyle(0x18120a, 0.95);
-        g.fillRect(x - 3*S, yb + 41*S, 3*S, 5*S); g.fillRect(x + 0.5*S, yb + 41*S, 3*S, 5*S);
-        g.fillStyle(0x1c1a18, 0.98);
-        g.beginPath();
-        g.moveTo(x - 4*S, yb + 20*S); g.lineTo(x + 4*S, yb + 20*S);
-        g.lineTo(x + 9*S, yb + 42*S); g.lineTo(x - 9*S, yb + 42*S);
-        g.closePath(); g.fillPath();
-        g.lineStyle(0.9*S, 0x000000, 0.3);
-        [-5, -1.5, 2, 5.5].forEach(dx => {
-          g.beginPath(); g.moveTo(x + dx * 0.5*S, yb + 22*S); g.lineTo(x + dx*S, yb + 41*S); g.strokePath();
-        });
-        g.lineStyle(1.6*S, 0x6b5230, 0.9);
-        g.beginPath(); g.moveTo(x - 6*S, yb + 29*S); g.lineTo(x + 6*S, yb + 29*S); g.strokePath();
-        g.fillStyle(0xf1e6c8, 0.95);
-        g.fillRect(x - 2.4*S, yb + 12*S, 4.8*S, 5*S);
-        g.fillStyle(0x1c1a18, 0.96);
-        g.fillRect(x - 8*S, yb + 19*S, 3*S, 10*S);
-        g.fillRect(x + 5*S, yb + 19*S, 3*S, 10*S);
-        g.fillStyle(skin, 1);
-        g.fillCircle(x - 1*S, yb + 30*S, 2.1*S);
-        g.fillCircle(x + 2*S, yb + 30*S, 2.1*S);
-        g.fillStyle(skin, 1);
-        g.fillCircle(x, yb + 8*S, 4.6*S);
-        g.fillStyle(0x000000, 0.16);
-        g.fillCircle(x + 2*S, yb + 9*S, 3.2*S);
-        g.fillStyle(0x1c1a18, 1);
-        g.fillEllipse(x, yb + 4.8*S, 8*S, 2.6*S);
-        g.fillEllipse(x, yb + 2*S, 4.6*S, 3.4*S);
-      } else if (kind === 'kaingang' || kind === 'kaingang-arqueiro'){
-        g.fillStyle(skin, 1);
-        g.fillRect(x - 4*S, yb + 33*S, 3.4*S, 13*S);
-        g.fillRect(x + 1.4*S, yb + 33*S, 3.4*S, 13*S);
-        g.fillStyle(0x8a6b45, 0.7);
-        g.fillRect(x - 4.2*S, yb + 40*S, 3.8*S, 2*S);
-        g.fillRect(x + 1.2*S, yb + 40*S, 3.8*S, 2*S);
-        g.fillStyle(skin, 1);
-        g.fillRect(x - 6*S, yb + 14*S, 12*S, 20*S);
-        g.fillStyle(0x000000, 0.12);
-        g.fillRect(x + 1*S, yb + 14*S, 5*S, 20*S);
-        g.fillStyle(0x8a6b45, 0.9);
-        g.fillRect(x - 6*S, yb + 27*S, 12*S, 3.5*S);
-        g.fillStyle(skin, 1);
-        g.fillRect(x - 8.5*S, yb + 16*S, 3*S, 12*S);
-        g.beginPath();
-        g.moveTo(x + 5*S, yb + 17*S); g.lineTo(x + 9*S, yb + 22*S); g.lineTo(x + 6*S, yb + 25*S); g.lineTo(x + 3*S, yb + 20*S);
-        g.closePath(); g.fillPath();
-        g.fillStyle(0x6b4f30, 0.75);
-        g.fillCircle(x - 8*S, yb + 20*S, 0.9*S);
-        g.fillCircle(x - 8*S, yb + 23*S, 0.9*S);
-        if (kind === 'kaingang-arqueiro'){
-          g.lineStyle(1.7*S, 0x4a3420, 0.95);
-          g.beginPath();
-          g.arc(x + 10*S, yb + 30*S, 11*S, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340));
-          g.strokePath();
-          const bowStrX1 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(200));
-          const bowStrY1 = yb + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(200));
-          const bowStrX2 = x + 10*S + 11*S * Math.cos(Phaser.Math.DegToRad(340));
-          const bowStrY2 = yb + 30*S + 11*S * Math.sin(Phaser.Math.DegToRad(340));
-          g.lineStyle(0.7*S, 0xcfc4a0, 0.55);
-          g.beginPath(); g.moveTo(bowStrX1, bowStrY1); g.lineTo(bowStrX2, bowStrY2); g.strokePath();
-          const nockX = (bowStrX1 + bowStrX2) / 2, nockY = (bowStrY1 + bowStrY2) / 2;
-          const tipX = x + 21*S, tipY = yb + 21*S;
-          g.lineStyle(1.1*S, 0x6a4a28, 0.95);
-          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(tipX, tipY); g.strokePath();
-          g.fillStyle(0x8a8a8a, 0.95);
-          g.beginPath();
-          g.moveTo(tipX, tipY); g.lineTo(tipX - 2.6*S, tipY - 1.2*S); g.lineTo(tipX - 2.6*S, tipY + 1.2*S);
-          g.closePath(); g.fillPath();
-          g.lineStyle(0.8*S, 0x3a2c1c, 0.8);
-          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY - 1.6*S); g.strokePath();
-          g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2*S, nockY + 1.6*S); g.strokePath();
-        }
-        g.fillStyle(skin, 1);
-        g.fillCircle(x, yb + 10*S, 4.6*S);
-        g.fillStyle(0x000000, 0.16);
-        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
-        g.fillStyle(0x241c12, 1);
-        g.fillEllipse(x - 1*S, yb + 6.5*S, 5.6*S, 4.2*S);
-        g.fillRect(x - 5.5*S, yb + 8*S, 3*S, 7*S);
-        if (kind === 'kaingang-arqueiro'){
-          g.fillStyle(0x6b5230, 0.92);
-          g.fillRect(x - 5.4*S, yb + 4.6*S, 10.8*S, 1.7*S);
-          const cocarFeathers = [
-            [-4.6, 0x171009, 6.0], [-3.0, 0x8f2418, 7.2], [-1.4, 0x171009, 8.0],
-            [ 0.2, 0x8f2418, 8.2], [ 1.8, 0x171009, 7.4], [ 3.4, 0x8f2418, 6.4]
-          ];
-          cocarFeathers.forEach(([dx, col, len]) => {
-            const fx2 = x + dx * S;
-            g.fillStyle(col, 0.94);
-            g.beginPath();
-            g.moveTo(fx2 - 0.9*S, yb + 4.8*S); g.lineTo(fx2 + 0.9*S, yb + 4.8*S);
-            g.lineTo(fx2 + 0.35*S, yb + (4.8 - len)*S); g.lineTo(fx2 - 0.35*S, yb + (4.8 - len)*S);
-            g.closePath(); g.fillPath();
-            g.lineStyle(0.35*S, 0xcfc4a0, 0.4);
-            g.beginPath(); g.moveTo(fx2, yb + 4.6*S); g.lineTo(fx2, yb + (4.9 - len)*S); g.strokePath();
-          });
-        }
-      } else if (kind === 'aldeao'){
-        g.fillStyle(0x6b6248, 1);
-        g.fillRect(x - 4*S, yb + 33*S, 3.4*S, 12*S);
-        g.fillRect(x + 1.4*S, yb + 33*S, 3.4*S, 12*S);
-        g.fillStyle(0x8a7d54, 1);
-        g.fillRect(x - 7*S, yb + 15*S, 14*S, 21*S);
-        g.fillStyle(0x6b6248, 0.7);
-        g.fillRect(x - 7*S, yb + 27*S, 14*S, 3*S);
-        g.fillStyle(0x8a7d54, 1);
-        g.fillRect(x - 9.5*S, yb + 17*S, 3*S, 12*S);
-        g.fillRect(x + 6.5*S, yb + 17*S, 3*S, 12*S);
-        g.fillStyle(0x5a5240, 0.85);
-        g.fillEllipse(x + 9*S, yb + 25*S, 5*S, 6*S);
-        g.fillStyle(skin, 1);
-        g.fillCircle(x, yb + 10*S, 4.6*S);
-        g.fillStyle(0x000000, 0.16);
-        g.fillCircle(x + 2*S, yb + 11*S, 3.2*S);
-        g.fillStyle(0x3a2c1c, 1);
-        g.fillEllipse(x, yb + 6*S, 6.6*S, 3.6*S);
-      }
+      // delega para src/shared/art.js. A batalha ancora a figura no chao
+      // (a posicao vem da projecao isometrica do terreno), diferente das
+      // cenas narrativas, que ancoram no topo — daí anchor: 'ground'.
+      Guarapuava.art.drawFigure(g, kind, groundX, groundY, S, time, seed,
+        { anchor: 'ground', pose: 'rest' });
     }
 
     isInsideFort(x, y){
