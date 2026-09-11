@@ -522,11 +522,33 @@ madeiras da segunda torre por volta dos **19 s**. A isca aparece perto dos
 à vista fica em torno dos **40 s**. Antes era 24 s, e dava para construir
 apenas quem já soubesse e fosse direto.
 
+### O desfecho conta quem está VIVO, não quem está à vista
+
+A condição de fim usava o mesmo número do HUD, que conta só o que já saiu da
+névoa. O resultado: a batalha acabava no primeiro contato — a isca aparecia,
+era abatida, e como o resto da coluna ainda estava escondido no mato o jogo
+declarava vitória com trinta e tantos atacantes inteiros a caminho.
+
+O HUD continua mostrando **os avistados** (é a informação certa para quem
+joga); quem decide o fim é a contagem de **vivos**.
+
 ### Estratégia do assalto
 
 O ataque não chega como uma massa só pela frente do portão. Ele se divide em
 **isca** (um grupo pequeno que rodeia o fortim a distância, para puxar
-atenção e fogo) e **assalto** em duas ondas, com intervalo. O assalto vai ao
+atenção e fogo) e **assalto em três ondas**, por **faces diferentes**: o
+trecho mais longe das torres, o flanco norte e o flanco sul. Antes eram duas
+ondas convergindo no mesmo ponto — bastava cobrir um trecho e o assalto
+inteiro passava por ali.
+
+Dentro de cada onda os atacantes chegam **espalhados** (ângulo de ouro em
+torno do ponto da onda, para distribuir sem alinhar), o que obriga a defesa
+a cobrir uma frente larga em vez de um ponto.
+
+A isca sai perto dos 30 s e as ondas caem por volta dos 48 s, 72 s e 96 s —
+o espaçamento é o que faz a defesa ter de se recompor entre uma e outra.
+Medido com o jogador parado: no fácil a batalha dura ~128 s e o fortim
+resiste; no médio vai a ~192 s e cai na terceira onda. O assalto vai ao
 trecho de muralha **mais longe das torres** (`escolherTrechoAlvo`): a torre
 alcança 240 e atira por cima da cerca, então bater no trecho que ela cobre é
 trabalhar debaixo de fogo de graça.

@@ -1866,9 +1866,22 @@
       // (escolherTrechoAlvo roda de novo), e consertar a muralha desfaz o
       // trabalho de quem esta batendo nela.
       const trecho = this.escolherTrechoAlvo() || { x: this.fortGate.x, yMid: this.fortGate.y };
-      const reuniao = { x: trecho.x - 120, y: trecho.yMid };
-      // A isca roda por fora, a distancia da paliçada
-      const voltaIsca = { x: b.x - 260, y: b.y + b.h + 200 };
+      // TRES ONDAS, POR FACES DIFERENTES. Antes eram duas e as duas
+      // convergiam no mesmo ponto: bastava cobrir um trecho e o assalto
+      // inteiro passava por ali. Agora cada onda tem o seu ponto de
+      // chegada, e quem defende nao pode concentrar tudo num lugar so.
+      //
+      //   onda 0  o trecho mais longe das torres (a leitura tatica obvia)
+      //   onda 1  o flanco norte, pela quina de cima
+      //   onda 2  o flanco sul, pela quina de baixo
+      //
+      // A isca continua rodando por fora, a distancia, puxando fogo.
+      const pontosDeOnda = [
+        { x: trecho.x - 130, y: trecho.yMid },
+        { x: b.x - 90,  y: b.y - 120 },
+        { x: b.x - 90,  y: b.y + b.h + 120 }
+      ];
+      const voltaIsca = { x: b.x - 300, y: b.y + b.h + 220 };
       // Ninguem nasce dentro de uma arvore nem de uma pedra: com vinte e
       // quatro arqueiros em formacao, alguns caiam em cima do mato. Eles
       // sairiam dali no primeiro passo (resolverColisao), mas ate a marcha
@@ -1895,25 +1908,24 @@
       const comAvanco = (p0, kind, arco) => {
         const p = foraDeObstaculo(p0);
         const i = n++;
-        // um em cada quatro vai de isca; o resto se divide em duas ondas
-        const isca = !arco && (i % 4 === 3);
-        const onda = isca ? 0 : (i % 2);
+        // um em cada cinco vai de isca; o resto se divide em tres ondas
+        const isca = !arco && (i % 5 === 4);
+        const onda = isca ? 0 : (i % 3);
         const stats = { ...KIND_STATS[kind], hidden: true,
                         // Atraso de aproximacao: o respiro antes do assalto.
                         // Era 5,2s a 8,2s e chegava rapido demais para quem
                         // defende — nao dava tempo de ler o mapa, mandar os
                         // trabalhadores ao servico nem posicionar ninguem.
                         // A isca sai na frente; a segunda onda vem depois.
-                        // A isca sai perto dos 26s e as duas ondas depois,
-                        // ate perto de um minuto. Medido: com o portao
+                        // A isca sai perto dos 30s; as tres ondas caem por
+                        // volta dos 48s, 72s e 96s. Medido: com o portao
                         // fechado e ninguem mandando nada, o fortim junta as
                         // 100 madeiras da segunda torre por volta dos 19s.
-                        // Antes o primeiro inimigo aparecia aos 24s — dava
-                        // para construir, mas so quem ja soubesse disso e
-                        // fosse direto. Agora ha tempo de ver a madeira
-                        // entrar, levantar a torre e ainda posicionar gente.
+                        // O espacamento entre ondas e o que faz a defesa ter
+                        // de se recompor entre uma e outra, em vez de
+                        // resolver tudo num choque so.
                         avanco: souEuAtacando ? 0
-                              : ((isca ? 26000 : 36000 + onda * 13000) + Math.random() * 5000)
+                              : ((isca ? 30000 : 48000 + onda * 24000) + Math.random() * 6000)
                                 * this.h.atraso,
                         // Quem ataca sob comando do jogo avanca sobre o mapa;
                         // a coluna do jogador guarda o lugar onde esta.
@@ -1923,9 +1935,15 @@
         if (!souEuAtacando){
           // mantem a formacao durante a marcha: cada um caminha para o mesmo
           // deslocamento que tinha em relacao ao ponto de origem
-          const destino = isca ? voltaIsca : reuniao;
-          u.avancarPara = { x: destino.x + (p.x - baseX) * 0.5,
-                            y: destino.y + (p.y - baseY) * 0.5 + (arco ? 40 : 0) };
+          const destino = isca ? voltaIsca : pontosDeOnda[onda];
+          // Espalhados: cada um chega num ponto proprio em torno do destino
+          // da sua onda, em vez de todos empilhados no mesmo lugar. Uma
+          // coluna espalhada obriga a defesa a cobrir uma frente larga.
+          const espalhaAng = (i * 2.39996);            // angulo de ouro: distribui sem alinhar
+          const espalhaR = 40 + (i % 5) * 26;
+          u.avancarPara = { x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
+                            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
+                                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) };
         }
         this.units.push(u);
       };
@@ -2491,13 +2509,20 @@
       wallFill.style.width = wallPct + '%';
       wallFill.className = 'hud-fill ' + (wallPct < 30 ? 'danger' : wallPct < 65 ? 'warn' : '');
 
-      // condição de vitória/derrota só é avaliada depois que os atacantes
-      // já foram descobertos pelo menos uma vez — antes disso não há "inimigo
-      // vivo" contável, e o jogo não pode terminar por uma batalha que
-      // ainda nem começou.
-      const anyDiscovered = this.units.some(u => u.team === 'kaingang' && !u.hidden
-                                               && this.entraNaBatalha(u));
-      if (anyDiscovered && (mine === 0 || enemy === 0) && this.elapsed > 400){
+      // DESFECHO: conta quem ESTA VIVO, nao quem esta a vista.
+      //
+      // Isto usava o mesmo numero do HUD, que conta so o que ja saiu da
+      // nevoa. O resultado era que a batalha acabava no primeiro contato: a
+      // isca aparecia, era abatida, e como o resto da coluna ainda estava
+      // escondido no mato o jogo declarava vitoria com trinta e tantos
+      // atacantes inteiros a caminho. O HUD continua mostrando os avistados
+      // — e a informacao certa para quem joga —, mas quem decide o fim e a
+      // contagem de vivos.
+      const inimigosVivos = this.units.filter(u => u.team !== config.side && u.alive
+                                                 && this.entraNaBatalha(u)).length;
+      const jaApareceu = this.units.some(u => u.team === 'kaingang' && !u.hidden
+                                            && this.entraNaBatalha(u));
+      if (jaApareceu && (mine === 0 || inimigosVivos === 0) && this.elapsed > 400){
         this.result = mine > 0 ? 'vitoria' : 'derrota';
         onBattleEnd(this.result);
       }
