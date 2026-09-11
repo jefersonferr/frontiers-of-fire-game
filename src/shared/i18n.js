@@ -46,6 +46,14 @@
   var overlays = {};   // { en: { s01: {...}, ui: {...} } }
   var atual = null;
   var guardas = [];    // confirmações antes de recarregar — ver aoTrocarIdioma
+  var pendente = null, pendenteAte = 0;   // troca armada, esperando o 2º clique
+  var ouvintesAviso = [];
+
+  function avisar(msg, loc) {
+    ouvintesAviso.forEach(function (fn) {
+      try { fn(msg, loc); } catch (e) { /* um ouvinte quebrado não derruba os outros */ }
+    });
+  }
 
   function normaliza(loc) {
     if (!loc) return null;
@@ -232,14 +240,40 @@
       return API;
     },
 
+    /**
+     * Recebe o aviso do guarda quando a troca fica armada esperando o
+     * segundo clique. É por aqui que a cena mostra a mensagem — sem
+     * diálogo, que o iframe do artifact bloqueia.
+     */
+    aoAvisarTroca: function (fn) {
+      if (typeof fn === 'function') ouvintesAviso.push(fn);
+      return API;
+    },
+
     setLocale: function (loc) {
       var norm = normaliza(loc);
       if (!norm || norm === API.locale) return;
+      // CONFIRMACAO EM DOIS CLIQUES, SEM DIALOGO.
+      //
+      // Isto chamava global.confirm. Dentro de um artifact publicado a
+      // pagina roda num iframe com dialogos bloqueados: o confirm nao abre
+      // e devolve FALSO, e a troca de idioma simplesmente nunca acontecia.
+      // O mesmo defeito deixou o botao de recomecar do indice sem funcao.
+      //
+      // Agora o primeiro clique arma e devolve o aviso para quem montou o
+      // seletor mostrar; o segundo, dentro de oito segundos, troca.
       for (var i = 0; i < guardas.length; i++) {
         var aviso;
         try { aviso = guardas[i](norm); } catch (e) { aviso = null; }
-        if (aviso && !global.confirm(aviso)) return;
+        if (!aviso) continue;
+        if (pendente !== norm || Date.now() > pendenteAte) {
+          pendente = norm;
+          pendenteAte = Date.now() + 8000;
+          avisar(aviso, norm);
+          return;
+        }
       }
+      pendente = null;
       try { global.localStorage.setItem(CHAVE, norm); } catch (e) { /* sem storage */ }
       try {
         var u = new global.URL(global.location.href);

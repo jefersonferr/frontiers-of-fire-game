@@ -51,7 +51,7 @@
       comecar: 'Start with the first scene',
       continuar: 'Continue: {nome}',
       reiniciar: 'Restart the run',
-      confirmaReinicio: 'Restarting clears the decisions already taken in this run. Continue?',
+      confirmaReinicio: 'Click again to clear the decisions taken in this run',
       marca: {
         feita: 'played',
         proxima: 'next',
@@ -111,6 +111,7 @@
     ui: {
       voltarIndice: '← Scene index',   // caractere literal: o bind usa textContent
       tentarOutra: 'Try another decision',
+      proximo: 'Next ›',   // caractere literal: o bind usa textContent
       fonte: 'Source',
       oQueMuda: 'What changes for you'
     },
@@ -718,13 +719,10 @@
       grupoDificuldade: 'Difficulty',
       grupoTerreno: 'Tactical ground (Decision 5)',
       grupoLado: 'Your side (Decision 6)',
+      // Rotulos do cursor de dificuldade: so o nome do nivel. O resumo de
+      // efetivo logo abaixo e que diz o que cada posicao significa.
+      nivel: { facil: 'Easy', medio: 'Medium', dificil: 'Hard' },
       opt: {
-        facil: 'Easy<span class="tag">Your side takes the field with 20% more combatants, and ' +
-          'the battle runs slower</span>',
-        medio: 'Medium<span class="tag">Even numbers — 35 combatants on each side, at normal ' +
-          'pace</span>',
-        dificil: 'Hard<span class="tag">Your side takes the field with 20% fewer combatants, ' +
-          'and the battle runs faster</span>',
         campoAberto: 'Open field<span class="tag">No defensive bonus — more lines of attack</span>',
         altoDefensavel: 'Defensible height<span class="tag">Defenders take reduced damage</span>',
         doisPostos: 'Two posts<span class="tag">Defence divided — half the garrison arrives ' +
@@ -745,8 +743,8 @@
         kaingang: 'Kaingang groups'
       },
       iniciar: 'Start the battle',
-      avisoIdioma: 'The battle is under way. Switching language reloads the page and ' +
-        'restarts the battle from the beginning. Switch anyway?',
+      avisoIdioma: 'The battle is under way. Switching language restarts the battle from ' +
+        'the beginning. Click again to switch.',
       hud: {
         minhas: 'Your combatants',
         trabalhadores: 'Workers',

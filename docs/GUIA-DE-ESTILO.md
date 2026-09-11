@@ -338,7 +338,56 @@ partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
 disputada e o que o jogador faz é o que decide. O desfecho **documentado**
 não depende disso e continua dito no texto de fecho.
 
-### O paiol, e o postigo
+### Nunca use window.confirm
+
+Dentro de um artifact publicado a página roda num iframe com diálogos
+bloqueados: `window.confirm` **não abre e devolve falso**. Dois recursos
+ficaram sem função por isso, sem nem uma mensagem de erro para dar pista —
+o "Recomeçar a partida" do índice e a troca de idioma durante a batalha.
+
+O padrão do projeto é **confirmação em dois cliques**: o primeiro arma e diz
+o que vai acontecer (no próprio rótulo do botão, ou por
+`i18n.aoAvisarTroca`), o segundo faz. Desarma sozinho em oito segundos.
+
+### Cenas narrativas: painel docado, não gaveta
+
+O texto, as escolhas e o resultado são o **conteúdo** da cena, não um
+aparte. Atrás de uma lingueta, obrigavam a abrir e fechar a gaveta para
+jogar. `drawer.montar({ modo: 'docado' })` põe o painel ao lado do palco,
+sempre visível; abaixo de 1060px empilha.
+
+Duas regras que o guarda-corpo de layout cobra: **o painel nunca fica mais
+largo que o palco** (numa folha de 800px, um painel fixo de 440 deixava o
+palco em 356 — o texto ocupando mais tela que a cena), e **as escolhas
+cabem sem rolagem**. A tipografia do painel é menor que a da folha de
+leitura, e menor ainda em janela baixa: a 720px de altura, as cenas 03 e 04
+têm um seletor de leitura a mais e a terceira escolha caía abaixo da dobra.
+
+A batalha continua com a gaveta: lá o conteúdo é mesmo um aparte, e o mapa
+é que precisa da tela inteira.
+
+**Depois do desfecho** aparece um "Próximo", ao lado de "tentar outra
+decisão", apontando para a cena seguinte da ordem canônica. No build de
+página única as cenas são rotas de hash; nos arquivos separados, irmãos em
+`cenas/`.
+
+### O portão é do fortim
+
+Jogando de kaingang o jogador **não** controla o portão: quem guarda a
+paliçada é que decide quando abre, e é isso que obriga o assalto a arrombar
+em vez de entrar andando. Nessa situação a guarnição é comandada pelo jogo —
+abre para a turma trabalhar, fecha quando vê gente a menos de 520 do centro.
+
+**E ninguém atravessa a paliçada fechada, nem quem trabalha.** Houve um
+"postigo" aqui, que deixava o trabalhador passar com o portão fechado para
+resolver a economia travada em zero. A resposta certa não era essa: é o
+jogador quem decide se deixa o portão aberto para a turma colher do lado de
+fora, e esse é o custo de abrir. Quem procura serviço sozinho só considera o
+que alcança (`alcancavel`), quem está com a carga e não consegue voltar
+espera junto ao portão, e a turma sem serviço alcançável se junta ali — é a
+forma de o fortim dizer, sem texto, que precisa do portão aberto.
+
+### O paiol
 
 A carga era entregue num ponto abstrato no meio da paliçada. Agora há
 prédio: o **paiol** (`drawPaiol`), construção de madeira lavrada sobre

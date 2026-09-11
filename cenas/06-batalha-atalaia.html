@@ -154,10 +154,17 @@
   <div id="config-panel" class="config-panel">
     <div class="config-group">
       <h3 id="t-grupo-dificuldade">Dificuldade</h3>
-      <div class="config-options" id="opts-difficulty">
-        <button class="opt-btn" data-difficulty="facil">Fácil<span class="tag">Seu lado entra com 20% mais combatentes, e a batalha corre mais devagar</span></button>
-        <button class="opt-btn active" data-difficulty="medio">Médio<span class="tag">Efetivos equilibrados — 35 combatentes de cada lado, em ritmo normal</span></button>
-        <button class="opt-btn" data-difficulty="dificil">Difícil<span class="tag">Seu lado entra com 20% menos combatentes, e a batalha corre mais rápido</span></button>
+      <!-- Um controle de tres posicoes, sem explicacao em cada uma. As
+           consequencias (efetivo e ritmo) aparecem de outra forma: o resumo
+           de efetivo logo abaixo ja diz quantos entram de cada lado. -->
+      <div class="cursor-dificuldade">
+        <input type="range" id="slider-dificuldade" min="0" max="2" step="1" value="1"
+               aria-label="Dificuldade" list="marcas-dificuldade">
+        <div class="cursor-marcas" aria-hidden="true">
+          <span data-em="0">Fácil</span>
+          <span data-em="1">Médio</span>
+          <span data-em="2">Difícil</span>
+        </div>
       </div>
     </div>
     <div class="config-group">
@@ -423,14 +430,20 @@
       atualizarResumoEfetivo();
     });
   });
-  document.querySelectorAll('#opts-difficulty .opt-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#opts-difficulty .opt-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      config.difficulty = btn.getAttribute('data-difficulty');
-      atualizarResumoEfetivo();
+  // Dificuldade num cursor de tres posicoes. O rotulo ativo fica marcado;
+  // o resumo de efetivo abaixo e que diz o que cada posicao significa.
+  const NIVEIS = ['facil', 'medio', 'dificil'];
+  const slider = document.getElementById('slider-dificuldade');
+  function aplicarDificuldade(){
+    config.difficulty = NIVEIS[+slider.value] || 'medio';
+    document.querySelectorAll('.cursor-marcas span').forEach(m => {
+      m.classList.toggle('ativa', +m.getAttribute('data-em') === +slider.value);
     });
-  });
+    atualizarResumoEfetivo();
+  }
+  slider.addEventListener('input', aplicarDificuldade);
+  slider.value = String(Math.max(0, NIVEIS.indexOf(config.difficulty)));
+  aplicarDificuldade();
 
   // Quantos entram em campo, com a dificuldade e o lado escolhidos. Mostrar
   // isso antes de comecar evita que o jogador descubra o desequilibrio so
@@ -713,7 +726,8 @@
 
       this.input.on('pointermove', (pointer) => {
         // realce do portao acompanha o cursor mesmo sem arrastar
-        this.gateHover = !this.result && this.sobreOPortao(pointer.x, pointer.y);
+        this.gateHover = !this.result && config.side === 'colonial'
+                      && this.sobreOPortao(pointer.x, pointer.y);
         if (this.result || !this.dragStart) return;
         this.dragCurrent = { x: pointer.x, y: pointer.y };
         if (!this.isDragging && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > DRAG_THRESHOLD){
@@ -743,8 +757,11 @@
         // Clique no portao abre e fecha — sem botao. Vem antes de
         // qualquer outra leitura do clique, senao a ordem de movimento
         // para o outro lado da muralha roubaria o clique.
+        // O portao e do fortim. Jogando de kaingang, abrir e fechar nao e
+        // decisao sua: quem guarda a paliçada e que decide quando abre, e e
+        // isso que faz o assalto ter de arrombar em vez de entrar andando.
         if (this.sobreOPortao(px, py)){
-          this.gateOpen = !this.gateOpen;
+          if (config.side === 'colonial') this.gateOpen = !this.gateOpen;
           return;
         }
 
@@ -1351,11 +1368,28 @@
      * excesso de gente. E o que faz os trabalhadores comecarem a trabalhar
      * sozinhos assim que a batalha abre, em vez de esperarem ordem.
      */
+    /**
+     * true se a unidade tem caminho ate o ponto — o portao aberto ou uma
+     * brecha, quando o ponto esta do outro lado da paliçada.
+     *
+     * Com o portao fechado, mandar o trabalhador para uma frente de fora e
+     * mandar ele encostar na cerca e ficar la. Quem procura servico sozinho
+     * passa a so considerar o que alcanca; quem ja esta com a carga e nao
+     * consegue voltar espera junto ao portao, em vez de travar no mato.
+     */
+    alcancavel(u, x, y){
+      if (this.isInsideFort(u.x, u.y) === this.isInsideFort(x, y)) return true;
+      if (this.gateOpen) return true;
+      return this.wallSegments.some(seg => seg.breached);
+    }
+
     procurarTrabalho(u){
       let melhor = null, melhorCusto = Infinity;
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
         if (r.maduro !== undefined && r.maduro < 0.6) return;   // roca ainda verde
+        // frente do outro lado da paliçada fechada: nao da para ir nem voltar
+        if (!this.alcancavel(u, r.x, r.y)) return;
         // quantos ja estao nesta frente: espalha a mao de obra em vez de
         // amontoar todo mundo na arvore mais perto
         let ocupados = 0;
@@ -1665,17 +1699,13 @@
       if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
 
       const crossings = [];
-      // O trabalhador passa pelo portao esteja ele aberto ou fechado: e o
-      // postigo, a porta pequena por onde entra e sai quem trabalha. Sem
-      // isto a economia do fortim simplesmente nao existia — quem saia para
-      // cortar madeira nao conseguia VOLTAR para entregar a carga, e todo o
-      // alimento que aparecia vinha das duas rocas de dentro da paliçada.
-      // Medido: setenta segundos de partida com madeira em ZERO.
-      //
-      // Quem combate nao tem esse passe. E essa a diferenca entre fechar o
-      // portao e nao fechar.
-      const passaSempre = NAO_COMBATE.indexOf(u.kind) !== -1;
-      if (this.gateOpen || passaSempre){
+      // NINGUEM atravessa a paliçada fechada — nem quem trabalha. Houve um
+      // "postigo" aqui, que deixava o trabalhador passar com o portao
+      // fechado, para resolver a economia travada em zero. A resposta certa
+      // nao era essa: e o jogador quem decide se deixa o portao aberto para
+      // a turma colher do lado de fora, e esse e o custo de abrir. Quem
+      // procura servico ja leva isso em conta (ver alcancavel()).
+      if (this.gateOpen){
         crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
       }
       this.wallSegments.forEach(seg => {
@@ -1801,6 +1831,14 @@
       // voltando carregado: entrega no fortim
       if (u.carrying > 0){
         const drop = this.paiol;
+        // Sem caminho de volta (portao fechado enquanto ele estava fora):
+        // vai esperar junto ao portao em vez de bater na cerca eternamente.
+        // A carga nao se perde — ele entrega quando o portao abrir.
+        if (!this.alcancavel(u, drop.x, drop.y)){
+          const fora = { x: this.fortGate.x - 46, y: this.fortGate.y };
+          if (Math.hypot(fora.x - u.x, fora.y - u.y) > 24) this.moveToward(u, fora, dt);
+          return;
+        }
         const d = Math.hypot(drop.x - u.x, drop.y - u.y);
         // A ENTREGA ACONTECE NA PORTA, nao no meio do predio. O paiol ocupa
         // chao (raio 24 no indice de obstaculos) e a colisao empurra quem
@@ -1857,7 +1895,15 @@
       u.buscaCd = (u.buscaCd || 0) - dt;
       if (u.buscaCd <= 0){
         u.buscaCd = 700;
-        this.procurarTrabalho(u);
+        if (!this.procurarTrabalho(u) && this.isInsideFort(u.x, u.y)){
+          // Nao ha servico ALCANCAVEL: com o portao fechado, so as rocas de
+          // dentro rendem, e quando elas acabam nao sobra nada. A turma se
+          // junta junto ao portao em vez de ficar espalhada parada — e a
+          // forma de o fortim dizer, sem texto, que precisa do portao aberto
+          // para ir buscar madeira la fora.
+          const espera = { x: this.fortGate.x + 60, y: this.fortGate.y };
+          if (Math.hypot(espera.x - u.x, espera.y - u.y) > 46) this.moveToward(u, espera, dt);
+        }
       }
     }
 
@@ -2031,6 +2077,17 @@
           r.maduro = Math.min(1, r.maduro + dtSim / r.crescer);
         }
       });
+
+      // PORTAO SOB COMANDO DO FORTIM quando o jogador esta do outro lado.
+      // A guarnicao abre para a turma trabalhar e fecha quando ve gente
+      // chegando — e a mesma leitura que um jogador faria no lugar dela.
+      if (config.side !== 'colonial' && !this.pausado){
+        const b = this.fortBounds;
+        const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        const ameaca = this.units.some(u => u.team === 'kaingang' && u.alive && !u.hidden
+                                         && Math.hypot(u.x - cx, u.y - cy) < 520);
+        this.gateOpen = !ameaca;
+      }
 
       this.units.forEach(u => this.stepUnit(u, dtSim));
 
@@ -2573,9 +2630,9 @@
     '.dateline .date': 's06.data',
     '#t-nav-hub': 'ui.voltarIndice',
     '#t-grupo-dificuldade': 's06.grupoDificuldade',
-    '[data-difficulty="facil"]': 's06.opt.facil#html',
-    '[data-difficulty="medio"]': 's06.opt.medio#html',
-    '[data-difficulty="dificil"]': 's06.opt.dificil#html',
+    '.cursor-marcas [data-em="0"]': 's06.nivel.facil',
+    '.cursor-marcas [data-em="1"]': 's06.nivel.medio',
+    '.cursor-marcas [data-em="2"]': 's06.nivel.dificil',
     '.config-group:nth-of-type(2) h3': 's06.grupoTerreno',
     '.config-group:nth-of-type(3) h3': 's06.grupoLado',
     '[data-terrain="campo_aberto"]': 's06.opt.campoAberto#html',
@@ -2608,8 +2665,16 @@
   Guarapuava.i18n.aoTrocarIdioma(function () {
     if (!activeScene || activeScene.result) return null;
     return Guarapuava.i18n.t('s06.avisoIdioma',
-      'A batalha está em curso. Trocar de idioma recarrega a página e '
-      + 'recomeça a batalha do zero. Trocar mesmo assim?');
+      'A batalha está em curso. Trocar de idioma recomeça a batalha do zero. '
+      + 'Clique de novo para trocar.');
+  });
+  // O aviso aparece na tarja de baixo, que a cena ja usa para erro de carga.
+  Guarapuava.i18n.aoAvisarTroca(function (msg) {
+    const el = document.getElementById('game-error');
+    if (!el) return;
+    el.style.display = 'block';
+    el.textContent = msg;
+    setTimeout(() => { el.style.display = 'none'; }, 8000);
   });
 
   // A gaveta recebe as DECISOES e os TEXTOS: painel de configuracao,

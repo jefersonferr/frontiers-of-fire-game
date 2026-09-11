@@ -898,6 +898,9 @@
   // marcacao e duplicada, e os ids seguem os mesmos, entao o resto do JS
   // desta cena nao muda. Ver src/shared/drawer.js.
   gaveta = Guarapuava.drawer.montar({
+    // cenas narrativas: painel docado, nada escondido atras de lingueta
+    modo: 'docado',
+    proximo: '02',
     titulo: { chave: 's02.gavetaTitulo', pt: 'Decisão 3 — a primeira visita' },
     mover: ['.caption', '.letter', '#prompt-block', '#outcome-block']
   });

@@ -430,6 +430,24 @@ body {
  * eles tem de ter a altura do proprio conteudo. */
 .gaveta-corpo .config-options .opt-btn { flex: 0 0 auto; }
 
+/* Janela baixa: o painel de configuracao da batalha tem tres grupos de
+ * opcoes com uma linha de explicacao em cada uma, mais o resumo de efetivo
+ * e o botao de iniciar. A 768px de altura o resumo caia abaixo da dobra e o
+ * jogador tinha de rolar para ver com quantos entrava — justamente o numero
+ * que a tela existe para mostrar. Menos corpo de texto resolve sem tirar
+ * nenhuma informacao. */
+@media (max-height: 860px) {
+  .gaveta-corpo .config-group { margin-bottom: 9px; }
+  .gaveta-corpo .config-group h3 { font-size: 0.86rem; margin-bottom: 5px; }
+  .gaveta-corpo .opt-btn { font-size: 0.86rem; padding: 6px 9px; }
+  .gaveta-corpo .opt-btn .tag { font-size: 0.78em; margin-top: 1px; }
+  .gaveta-corpo .config-options { gap: 4px; }
+  .gaveta-corpo .resumo-efetivo { font-size: 0.84rem; padding: 7px 10px; margin-top: 7px; }
+  .gaveta-corpo .estado-herdado { font-size: 0.83rem; padding: 6px 10px; }
+  .gaveta-corpo .start-btn { font-size: 0.94rem; padding: 9px 12px; margin-bottom: 12px; }
+  .gaveta-corpo .cursor-marcas span { font-size: 0.8rem; }
+}
+
 /* A acao principal da gaveta fica presa ao rodape dela: com dificuldade,
  * terreno, lado e resumo de efetivo empilhados, "Iniciar a batalha"
  * caia abaixo da dobra. */
@@ -630,6 +648,164 @@ body {
     box-shadow: 0 0 0 2px rgba(224, 187, 111, 0.4);
   }
 .controles-mapa .opt-btn.armado .tag { color: var(--ink); opacity: 0.8; }
+
+/* =====================================================================
+ * PAINEL DOCADO — as cenas narrativas
+ * ---------------------------------------------------------------------
+ * O texto, as escolhas e o resultado sao o CONTEUDO da cena, nao um
+ * aparte. Escondidos atras de uma lingueta, obrigavam a abrir e fechar a
+ * gaveta para jogar. Docado, o palco fica a esquerda e o painel a direita,
+ * os dois visiveis; numa tela estreita o painel desce para baixo do palco.
+ *
+ * A tipografia aqui e MENOR que a da folha de leitura. Numa coluna de 420
+ * pixels, o corpo de 1,16rem centrado do desenho antigo gastava a altura
+ * toda em tres paragrafos e empurrava as escolhas para fora da tela.
+ * ================================================================== */
+.tela-docada {
+    display: grid;
+    /* O painel nunca fica mais largo que o palco: numa folha de 800px um
+     * painel fixo de 440 deixava o palco em 356 — o texto ocupando mais
+     * tela que a cena. Proporcional, com piso e teto. */
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 40%, 440px);
+    align-items: start;
+  }
+/* a tarja de data e a navegacao atravessam as duas colunas */
+.tela-docada > .cena-nav,
+.tela-docada > .dateline { grid-column: 1 / -1; }
+
+.painel-cena {
+    display: flex;
+    flex-direction: column;
+    /* Toda a altura util da janela, nao uma fracao dela: 72dvh deixava as
+     * tres escolhas abaixo da dobra do painel numa janela de 900px. */
+    max-height: calc(100dvh - 116px);
+    background: linear-gradient(180deg, rgba(32, 21, 9, 0.55) 0%, rgba(26, 17, 7, 0.35) 100%);
+    border-left: 1px solid rgba(176, 134, 62, 0.45);
+    border-bottom: 2px solid var(--wood-dark);
+  }
+.painel-cena .gaveta-cabeca { flex: 0 0 auto; }
+.painel-cena .gaveta-corpo {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 10px;
+  }
+/* Corpo de texto mais contido, alinhado a esquerda. Centralizado, cada
+ * paragrafo virava um bloco de linhas curtas e desencontradas. */
+.painel-cena .caption,
+.painel-cena .letter,
+.painel-cena .prompt,
+.painel-cena .outcome,
+.painel-cena .reveal,
+.painel-cena .lens-note {
+    text-align: left;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+.painel-cena .caption { padding-top: 8px; }
+.painel-cena .letter,
+.painel-cena .reveal { padding: 8px 10px; margin-top: 8px; }
+.painel-cena .prompt { padding-top: 9px; padding-bottom: 6px; }
+.painel-cena .choices { gap: 6px; padding-bottom: 12px; }
+.painel-cena .choice-btn { font-size: 0.9rem; padding: 7px 10px; gap: 8px; }
+.painel-cena .choice-btn .tag { font-size: 0.86em; }
+.painel-cena .choice-btn .icon { font-size: 1.1rem; }
+.painel-cena .side-banner { font-size: 0.9rem; }
+.painel-cena .lens-switch { padding-top: 8px; gap: 4px; }
+.painel-cena .lens-btn { font-size: 0.8rem; padding: 5px 7px; }
+.painel-cena .lens-note { padding-top: 5px; }
+
+/* Janela baixa: as cenas com troca de leitura (03 e 04) tem um seletor e
+ * uma nota a mais no painel, e a 720px de altura a terceira escolha caia
+ * abaixo da dobra. Menos corpo de texto resolve sem esconder nada. */
+@media (max-height: 780px) {
+  .painel-cena .caption,
+  .painel-cena .letter,
+  .painel-cena .prompt,
+  .painel-cena .outcome,
+  .painel-cena .reveal,
+  .painel-cena .lens-note { font-size: 0.83rem; line-height: 1.34; }
+  .painel-cena .letter,
+  .painel-cena .reveal { padding: 7px 9px; margin-top: 6px; }
+  .painel-cena .choice-btn { font-size: 0.85rem; padding: 6px 9px; }
+  .painel-cena .choices { gap: 5px; }
+}
+.painel-cena .again-btn,
+.painel-cena .reset-link { font-size: 0.9rem; }
+.painel-cena .outcome .delta { font-size: 0.82em; }
+
+/* Linha de acoes depois do desfecho: "Próximo" ao lado de "tentar outra". */
+.acoes-desfecho {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 10px 12px 16px;
+  }
+.acoes-desfecho .again-btn,
+.acoes-desfecho .botao-proximo { margin: 0; }
+.botao-proximo {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.03em;
+    padding: 8px 15px;
+    background: var(--brass);
+    border: 1px solid var(--brass-light);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+.botao-proximo:hover { background: var(--brass-light); }
+.botao-proximo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Abaixo disto nao ha largura para duas colunas: o palco ficaria menor que
+ * o painel. Empilha — palco em cima, painel embaixo, os dois inteiros. */
+@media (max-width: 1060px) {
+  .tela-docada { grid-template-columns: minmax(0, 1fr); }
+  .painel-cena {
+    max-height: none;
+    border-left: none;
+    border-top: 1px solid rgba(176, 134, 62, 0.45);
+  }
+  .painel-cena .gaveta-corpo { overflow-y: visible; }
+}
+
+/* ---------------------------------------------------------------------
+ * Cursor de dificuldade: tres posicoes, sem explicacao em cada uma. Eram
+ * tres botoes com um paragrafo dentro, e os tres paragrafos empurravam o
+ * resto do painel de configuracao para fora da tela.
+ * ------------------------------------------------------------------- */
+.cursor-dificuldade { padding: 2px 2px 0; }
+.cursor-dificuldade input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--brass);
+    cursor: pointer;
+  }
+.cursor-dificuldade input[type="range"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.cursor-marcas {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+.cursor-marcas span {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.84rem;
+    letter-spacing: 0.03em;
+    color: var(--cream-dim);
+  }
+/* a posicao escolhida e a unica acesa — o cursor sozinho nao diz qual e */
+.cursor-marcas span.ativa { color: var(--brass-light); }
+.cursor-marcas span:first-child { text-align: left; }
+.cursor-marcas span:last-child { text-align: right; }
+
+/* Botao de confirmacao armado (recomecar a partida, em dois cliques). */
+.botao.armado, .botao.secundario.armado {
+    background: var(--hp-red);
+    border-color: var(--brass-light);
+    color: var(--cream);
+  }
 
 /* =====================================================================
  * MODO JOGO — a batalha ocupa a janela inteira
