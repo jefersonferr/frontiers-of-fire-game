@@ -926,7 +926,7 @@
       // altura irregular: estacas cortadas a mão nao ficam no esquadro
       var h = altura * (0.9 + 0.1 * Math.abs(Math.sin(px * 0.7 + py * 0.3)));
       if (dano > 0) h *= (1 - dano * 0.45 * Math.abs(Math.cos(px * 0.5)));
-      var w = Math.max(1.6, altura * 0.075);
+      var w = Math.max(2.2, altura * 0.085);
 
       g.fillStyle(0x5a4126, 1);
       g.fillRect(px - w / 2, py - h, w, h);

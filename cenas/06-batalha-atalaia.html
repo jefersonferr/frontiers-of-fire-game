@@ -392,8 +392,15 @@
   // Alturas em pixels de tela, ja na escala isometrica. A palicada de
   // Atalaia foi descrita na epoca como "elevacao de 40 palmos sobre
   // quatro esteios": e um muro de gente em pe, nao uma cerca de quintal.
-  const ALTURA_PALICADA = 34;
-  const ALTURA_PORTAO = 40;
+  // Paliçada mais alta e mais fechada. Estava em 34 com estaca a cada 12
+  // pixels: dava para ver o campo por entre as frestas, e a cerca parecia
+  // um cercado de quintal. A fonte descreve uma obra de vulto — estacas
+  // encostadas umas nas outras, altura de gente em pe e mais um tanto.
+  const ALTURA_PALICADA = 46;
+  const ALTURA_PORTAO = 54;
+  // Espacamento das estacas. Com a estaca em ~4px de largura, 5 deixa uma
+  // fresta de cerca de um pixel — cerrada, sem virar um bloco macico.
+  const PASSO_ESTACA = 5;
 
   let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };
   // Atribuida na montagem, mais abaixo (precisa do i18n pronto).
@@ -1108,11 +1115,11 @@
       const oesteB = [P(fx, fy + fh / 2 + gateW / 2), P(fx, fy + fh)];
 
       [norte, leste].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: 12 });
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: PASSO_ESTACA });
       });
-      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: 12 });
+      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
       [oesteA, oesteB].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: 12 });
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
       });
 
       // Geometria do portao, guardada em coordenadas de MUNDO: o desenho
@@ -2431,7 +2438,13 @@
   if (window.ResizeObserver){
     const alvo = document.getElementById('hud-battle');
     if (alvo) new ResizeObserver(() => medirFaixaNav()).observe(alvo);
+    // A faixa de navegacao cresce quando a fonte de titulo termina de
+    // carregar. Sem observar isso, a conta do palco 16:9 usava a altura da
+    // fonte de reserva e o rodape do palco ficava abaixo da dobra.
+    const nav = document.querySelector('.cena-nav');
+    if (nav) new ResizeObserver(() => medirFaixaNav()).observe(nav);
   }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirFaixaNav);
 
   function startBattle(){
     document.getElementById('config-panel').classList.add('hidden');

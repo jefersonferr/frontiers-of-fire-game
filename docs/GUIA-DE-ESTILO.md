@@ -409,6 +409,22 @@ ia clicar em "Índice das cenas" passava pela faixa de rolagem e o mapa saía
 andando para longe do fortim. `updateCamera` ignora a faixa do HUD
 (`FAIXA_HUD`) e o ponteiro fora do canvas.
 
+**Minimapa e barra de comandos ficam presos à JANELA, não ao rodapé do
+palco.** Os dois viviam no rodapé do palco, e bastava o palco passar um fio
+da altura da janela — e passava, porque a altura da faixa de navegação só
+fica certa depois que a fonte de título carrega — para os dois caírem abaixo
+da dobra e sumirem. Não eram dois problemas ("o minimapa sumiu", "o botão de
+construir não apareceu"): era o rodapé do palco fora da tela. A medida da
+faixa também passou a ser observada (`ResizeObserver` e `document.fonts.ready`),
+e o palco tem `max-height` como segunda linha de defesa.
+
+**Palisada:** `ALTURA_PALICADA` 46 e `PASSO_ESTACA` 5. Estava em 34 com
+estaca a cada 12 pixels, e dava para ver o campo por entre as frestas — um
+cercado de quintal. Com a estaca em ~4px de largura, o passo 5 deixa uma
+fresta de cerca de um pixel: cerrada, sem virar bloco maciço. Medido: a
+densidade **não** é gargalo de desempenho — esconder a camada de fundo
+inteira rende cerca de 2 fps.
+
 **Placares e comandos.** Madeira e alimento são ícone + número na barra de
 cima. Consertar, construir torre e plantar roça vivem numa barra ao pé da
 tela que **só aparece com trabalhador selecionado** — são coisas que um

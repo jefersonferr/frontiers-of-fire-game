@@ -598,7 +598,7 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    max-width: min(760px, calc(100% - 520px));
+    max-width: min(1000px, calc(100% - 500px));
   }
 @media (max-width: 900px) {
   .controles-mapa { max-width: calc(100% - 20px); }
@@ -684,10 +684,29 @@ body[data-modo="jogo"] .cena-nav {
 body[data-modo="jogo"] .dateline { display: none; }
 body[data-modo="jogo"] .palco {
     flex: 0 0 auto;
-    width: min(100vw, calc((100dvh - var(--faixa-nav, 32px)) * 16 / 9));
+    width: min(100vw, calc((100dvh - var(--faixa-nav, 44px)) * 16 / 9));
     border-bottom: none;
   }
 body[data-modo="jogo"] .hud-bar { top: 8px; }
+
+/* MINIMAPA E BARRA DE COMANDOS PRESOS A JANELA.
+ *
+ * Os dois viviam no rodape do PALCO. Se o palco passasse um fio da altura
+ * da janela — e passava, porque a altura da faixa de navegacao so fica
+ * certa depois que a fonte carrega, e ate la a conta do 16:9 usa um valor
+ * velho — os dois caiam abaixo da dobra e simplesmente sumiam. Era isso o
+ * "o minimapa sumiu" e o "a opcao de construir torre nao apareceu": nao
+ * eram dois problemas, era o rodape do palco fora da tela.
+ *
+ * Presos a janela, nao dependem mais de o palco caber com precisao. */
+body[data-modo="jogo"] .minimapa,
+body[data-modo="jogo"] .controles-mapa {
+    position: fixed;
+  }
+body[data-modo="jogo"] .minimapa { right: 10px; bottom: 10px; }
+body[data-modo="jogo"] .controles-mapa { bottom: 10px; }
+/* e o palco nunca passa da altura util, mesmo com a medida atrasada */
+body[data-modo="jogo"] .palco { max-height: calc(100dvh - var(--faixa-nav, 44px)); }
 
 /* ---------------------------------------------------------------------
  * Placares discretos no alto: so icone e numero. Madeira e alimento
@@ -734,6 +753,10 @@ button.hud-chip.hud-acao.armado .hud-icon { color: var(--ink); }
     align-items: stretch;
     gap: 6px;
     flex-wrap: wrap;
+    /* a barra tem a largura do que ela contem, nao a do container: centrada
+     * e justa, em vez de uma faixa larga com os botoes amontoados num canto */
+    width: max-content;
+    max-width: 100%;
     padding: 7px 9px;
     background: rgba(10, 13, 8, 0.9);
     border: 1px solid var(--brass);
