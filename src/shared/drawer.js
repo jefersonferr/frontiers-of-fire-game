@@ -96,6 +96,28 @@
     // O HUD sobreposto usa isto para nao ficar escondido atras da gaveta.
     palco.setAttribute('data-gaveta', 'aberta');
 
+    // ALTURA DO HUD, publicada em --faixa-hud.
+    //
+    // No telefone a gaveta cobre o palco inteiro — nao existe espaco "ao
+    // lado dela" para os chips. A gaveta entao comeca ABAIXO do HUD, e para
+    // isso precisa saber a altura dele. Que nao e fixa: o numero de chips
+    // muda de cena para cena, e eles quebram de linha conforme a largura.
+    //
+    // Isto mora aqui, e nao na cena, porque quem cobre o HUD e a GAVETA.
+    // Enquanto a medida vivia so na cena da batalha, as cinco cenas
+    // narrativas ficavam com chip atras da gaveta — foi o guarda-corpo de
+    // layout que apontou.
+    var hud = palco.querySelector('.hud-bar');
+    if (hud) {
+      var mede = function () {
+        var h = Math.ceil(hud.getBoundingClientRect().height);
+        if (h > 0) doc.documentElement.style.setProperty('--faixa-hud', (h + 14) + 'px');
+      };
+      mede();
+      if (global.ResizeObserver) new global.ResizeObserver(mede).observe(hud);
+      global.addEventListener('resize', mede);
+    }
+
     var API = {
       elemento: gaveta,
 

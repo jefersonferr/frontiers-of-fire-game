@@ -1176,6 +1176,121 @@
     }
   }
 
+  /**
+   * Paiol — o depósito do fortim, onde a madeira cortada e o alimento
+   * colhido são entregues. Antes a carga sumia num ponto abstrato no meio
+   * da paliçada; agora tem prédio, e o prédio ocupa chão.
+   *
+   * Construção de madeira lavrada sobre esteios curtos — o chão do planalto
+   * é úmido e o que se guarda ali é milho e farinha. Telhado de duas águas
+   * em tabuinha, porta na face voltada para dentro do fortim.
+   *
+   * `cheio` (0..1) faz crescer a pilha de toras encostada na lateral: dá
+   * para ler de longe se o paiol está fornido ou vazio.
+   */
+  function drawPaiol(g, x, baseY, S, cheio) {
+    S = S || 1;
+    cheio = Math.max(0, Math.min(1, cheio === undefined ? 0 : cheio));
+    var w = 46 * S;          // meia largura do losango de base
+    var d = w * 0.5;         // profundidade aparente, na mesma projeção
+    var h = 30 * S;          // altura da parede
+    var madeira = 0x6b4a2c, madeiraEsc = 0x4a3320, sombra = 0x33241a;
+
+    // sombra no chão
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.05, d * 2.05);
+
+    // esteios curtos, sob o assoalho
+    g.fillStyle(sombra, 1);
+    [[-w * 0.7, 0], [w * 0.7, 0], [0, -d * 0.7], [0, d * 0.7]].forEach(function (p) {
+      g.fillRect(x + p[0] - 2.4 * S, baseY + p[1] - 6 * S, 4.8 * S, 8 * S);
+    });
+
+    // assoalho: losango
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d - 6 * S); g.lineTo(x + w, baseY - 6 * S);
+    g.lineTo(x, baseY + d - 6 * S); g.lineTo(x - w, baseY - 6 * S);
+    g.closePath(); g.fillPath();
+
+    var pisoY = baseY - 6 * S;
+
+    // parede esquerda (face iluminada) e direita (face na sombra)
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - w, pisoY); g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h); g.lineTo(x - w, pisoY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x + w, pisoY); g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h); g.lineTo(x + w, pisoY - h);
+    g.closePath(); g.fillPath();
+
+    // tábuas: riscos acompanhando a inclinação de cada face
+    g.lineStyle(0.9 * S, sombra, 0.45);
+    for (var i = 1; i < 5; i++) {
+      var t = i / 5;
+      g.beginPath();
+      g.moveTo(x - w + w * t, pisoY + d * t);
+      g.lineTo(x - w + w * t, pisoY + d * t - h);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x + w - w * t, pisoY + d * t);
+      g.lineTo(x + w - w * t, pisoY + d * t - h);
+      g.strokePath();
+    }
+
+    // porta, na quina voltada para quem olha
+    g.fillStyle(0x2a1c10, 1);
+    g.beginPath();
+    g.moveTo(x - w * 0.42, pisoY + d * 0.42);
+    g.lineTo(x - w * 0.06, pisoY + d * 0.78);
+    g.lineTo(x - w * 0.06, pisoY + d * 0.78 - h * 0.66);
+    g.lineTo(x - w * 0.42, pisoY + d * 0.42 - h * 0.66);
+    g.closePath(); g.fillPath();
+
+    // telhado de duas águas: cumeeira no eixo do losango
+    var topo = pisoY - h, cume = topo - 16 * S, beira = 7 * S;
+    g.fillStyle(0x7a5a34, 1);
+    g.beginPath();
+    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.5);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x5c4327, 1);
+    g.beginPath();
+    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.5);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    // tabuinhas
+    g.lineStyle(0.8 * S, 0x3c2b18, 0.4);
+    for (var k = 1; k < 4; k++) {
+      var f = k / 4;
+      g.beginPath();
+      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume + d * 0.2) * 0 + (1 - f) * 0);
+      g.lineTo(x - (w + beira) * (1 - f), topo + d * f);
+      g.strokePath();
+    }
+    // cumeeira
+    g.lineStyle(1.6 * S, 0x3c2b18, 0.85);
+    g.beginPath();
+    g.moveTo(x - w - beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
+    g.beginPath();
+    g.moveTo(x + w + beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
+
+    // pilha de toras encostada na lateral direita — cresce com o estoque
+    var toras = Math.round(cheio * 6);
+    for (var n = 0; n < toras; n++) {
+      var col = n % 3, lin = Math.floor(n / 3);
+      var tx = x + w * 0.72 + col * 5.4 * S - lin * 2.7 * S;
+      var ty = pisoY + d * 0.28 - lin * 4.4 * S;
+      g.fillStyle(0x8a6b45, 1);
+      g.fillEllipse(tx, ty, 5.2 * S, 4.2 * S);
+      g.fillStyle(0x5c4327, 1);
+      g.fillEllipse(tx, ty, 2.4 * S, 2 * S);
+    }
+  }
+
   function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
     alpha = alpha === undefined ? 1 : alpha;
     variant = variant || 0;
@@ -1200,6 +1315,7 @@
     drawVegetacao: drawVegetacao,
     drawRock: drawRock,
     drawMilho: drawMilho,
-    drawRoca: drawRoca
+    drawRoca: drawRoca,
+    drawPaiol: drawPaiol
   };
 })(typeof window !== 'undefined' ? window : globalThis);

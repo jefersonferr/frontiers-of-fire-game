@@ -507,11 +507,16 @@ body {
     right: calc(min(430px, 42%) + 8px);
   }
 @media (max-width: 620px) {
-  /* Nesta largura a gaveta cobre o palco inteiro, entao nao existe espaco
-   * "ao lado dela" para o HUD: os chips ficariam integralmente atras. Com
-   * a gaveta aberta o HUD sai; ao minimizar, volta. Nada se perde — os
-   * medidores sao justamente o que se olha DEPOIS de decidir. */
-  .palco[data-gaveta="aberta"] .hud-bar { display: none; }
+  /* Nesta largura a gaveta cobre o palco inteiro. Antes o HUD saia de cena
+   * enquanto ela estava aberta — o argumento era que os medidores sao o que
+   * se olha DEPOIS de decidir. Deixou de valer quando madeira, alimento e o
+   * botao de pausa foram para essa mesma barra: sumir com ela e sumir com o
+   * placar e com a pausa. Agora o HUD encolhe para icone e numero, e e a
+   * GAVETA que comeca abaixo dele. */
+  .hud-chip .hud-label { display: none; }
+  .hud-chip { min-width: 0; padding: 4px 7px; }
+  .hud-bar { gap: 4px; }
+  .palco[data-gaveta="aberta"] .gaveta { top: var(--faixa-hud, 64px); }
 }
 
 /* Lingueta com decisao ou resultado esperando: chama mais atencao, mas sem
@@ -655,27 +660,34 @@ body[data-modo="jogo"] #app {
     box-shadow: none;
     background: #100c06;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
   }
+/* A navegacao tem FAIXA PROPRIA, nao sobreposicao.
+ *
+ * Ela era `position: fixed` por cima de tudo, com o argumento de nao roubar
+ * altura do tabuleiro. O que ela roubava era pior: passava por cima do
+ * primeiro chip do HUD, a esquerda, e por cima do cabecalho da gaveta com o
+ * botao de minimizar, a direita — o placar e o botao simplesmente nao
+ * apareciam. Trinta pixels de faixa custam menos do que isso.
+ *
+ * O palco desconta essa faixa da altura disponivel, para continuar 16:9
+ * inteiro dentro da janela. */
+body[data-modo="jogo"] .cena-nav {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 3px 12px;
+    background: rgba(16, 12, 6, 0.96);
+    border-bottom: 1px solid rgba(176, 134, 62, 0.35);
+  }
+body[data-modo="jogo"] .dateline { display: none; }
 body[data-modo="jogo"] .palco {
-    width: min(100vw, calc(100dvh * 16 / 9));
+    flex: 0 0 auto;
+    width: min(100vw, calc((100dvh - var(--faixa-nav, 32px)) * 16 / 9));
     border-bottom: none;
   }
-/* A tarja de data e a navegacao saem do fluxo e viram sobreposicao fina no
- * alto do palco: sem elas nao ha como voltar ao indice nem trocar de
- * idioma, mas elas tambem nao podem roubar altura do tabuleiro. */
-body[data-modo="jogo"] .dateline { display: none; }
-body[data-modo="jogo"] .cena-nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 9;
-    padding: 4px 12px;
-    background: linear-gradient(180deg, rgba(16, 12, 6, 0.92) 0%, rgba(16, 12, 6, 0) 100%);
-    pointer-events: none;
-  }
-body[data-modo="jogo"] .cena-nav > * { pointer-events: auto; }
-body[data-modo="jogo"] .hud-bar { top: 30px; }
+body[data-modo="jogo"] .hud-bar { top: 8px; }
 
 /* ---------------------------------------------------------------------
  * Placares discretos no alto: so icone e numero. Madeira e alimento

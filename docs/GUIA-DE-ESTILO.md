@@ -338,6 +338,40 @@ partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
 disputada e o que o jogador faz é o que decide. O desfecho **documentado**
 não depende disso e continua dito no texto de fecho.
 
+### O paiol, e o postigo
+
+A carga era entregue num ponto abstrato no meio da paliçada. Agora há
+prédio: o **paiol** (`drawPaiol`), construção de madeira lavrada sobre
+esteios curtos, com telhado de duas águas e uma pilha de toras que cresce
+com o estoque. Fica na metade de trás do fortim, longe da face do portão.
+
+Duas medidas que **precisam** andar juntas: o prédio ocupa `RAIO_PAIOL` de
+chão no índice de obstáculos, e a entrega acontece a `RAIO_ENTREGA` do
+centro — **na porta, não no meio do prédio**. O segundo tem de ser maior que
+o primeiro, senão a colisão empurra o trabalhador para longe demais para
+entregar, e nada nunca é entregue. Foi exatamente o que aconteceu na
+primeira versão, com madeira e alimento travados em zero.
+
+**O postigo.** O trabalhador atravessa o portão esteja ele aberto ou
+fechado; quem combate, não. Sem isso a economia do fortim não existia: quem
+saía para cortar madeira não conseguia **voltar** para entregar, e todo o
+alimento que aparecia vinha das duas roças de dentro da paliçada. Medido:
+setenta segundos de partida com a madeira em zero. É essa a diferença entre
+fechar o portão e não fechar — ele barra o assalto, não o serviço.
+
+O portão **começa fechado**. Chegou a começar aberto, com o argumento de ser
+dia de trabalho, mas portão aberto é caminho livre para o assalto entrar sem
+derrubar nada, e quem não soubesse disso perderia o fortim sem entender por
+quê.
+
+### Tempo até o primeiro contato
+
+Medido, não chutado: com o jogador sem dar uma ordem, o fortim junta as 100
+madeiras da segunda torre por volta dos **19 s**. A isca aparece perto dos
+**26 s** e as duas ondas depois, até perto de um minuto — o primeiro inimigo
+à vista fica em torno dos **40 s**. Antes era 24 s, e dava para construir
+apenas quem já soubesse e fosse direto.
+
 ### Estratégia do assalto
 
 O ataque não chega como uma massa só pela frente do portão. Ele se divide em
@@ -390,15 +424,15 @@ Os atributos das unidades da batalha vêm de uma planilha do autor, e a
 conversão está escrita em `KIND_STATS` para poder ser conferida linha por
 linha:
 
-| | Soldado | Dragão | Índio | Guerreiro |
+| | Soldado / Miliciano | Dragão | Índio | Guerreiro |
 |---|---|---|---|---|
 | Locomoção | à pé | cavalo | à pé | à pé |
 | Arma | mosquetão | espada | mãos | arco e flecha |
-| Letalidade | 10 | 8 | 4 | 8 |
+| Letalidade | 10 | 8 | 4 | 7 |
 | Tempo entre ataques | lento (4) | rápido (2) | rápido (1) | rápido (2) |
-| Resistência | 7 | 10 | 5 | 8 |
+| Resistência | 6 | 10 | 4 | 6 |
 | Velocidade | 5 | 10 | 7 | 7 |
-| Distribuição | 60% | 40% | 30% | 70% |
+| Distribuição | 60% | 40% | 35% | 65% |
 
 Conversão: `atk` = letalidade; `cooldown` = 300 ms × o número entre
 parênteses; `hp` = resistência × 10; `speed` = velocidade × 0,011. O

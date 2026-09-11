@@ -302,7 +302,7 @@
   // A DISTRIBUICAO veio da planilha de personagens:
   //
   //   Portugueses   60% a pe com mosquetao    40% dragao (a cavalo)
-  //   Indigenas     30% indio (maos)          70% guerreiro (arco e flecha)
+  //   Indigenas     35% indio (maos)          65% guerreiro (arco e flecha)
   //
   // Sao 35 combatentes de cada lado no nivel medio. Dos 21 portugueses a pe,
   // a proporcao entre tropa de linha e moradores armados e a de antes
@@ -311,7 +311,7 @@
   // e: morador da povoacao, nao tropa paga.
   const EFETIVO = {
     colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 },
-    kaingang: { kaingang: 11, 'kaingang-arqueiro': 24 }
+    kaingang: { kaingang: 12, 'kaingang-arqueiro': 23 }
   };
   const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao'];
@@ -338,6 +338,12 @@
   // simulacao ate a espiga dar; antes disso o pe esta no chao e nao se
   // colhe. `rende` e o que a roca tem para dar depois de madura.
   const ROCA = { plantar: 2600, cresce: 22000, rende: 420, raio: 52 };
+
+  // Paiol: o predio ocupa RAIO_PAIOL de chao e a carga e entregue na porta,
+  // a RAIO_ENTREGA do centro. O segundo TEM de ser maior que o primeiro,
+  // senao a colisao empurra o trabalhador para longe demais para entregar.
+  const RAIO_PAIOL = 24;
+  const RAIO_ENTREGA = 44;
 
   // A PALICADA, EM TRES REGRAS
   //
@@ -542,18 +548,19 @@
   // soldado, apesar da arma mais letal da tabela, e quem menos machuca por
   // segundo — e o preco dos quatro tempos de recarga.
   const KIND_STATS = {
-    // 10 de letalidade, lento (4), resistencia 7, velocidade 5
-    soldado:            { hp: 70,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
-    // Morador armado, mesmo perfil do soldado — muda quem e, nao o que faz
-    miliciano:          { hp: 70,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    // 10 de letalidade, lento (4), resistencia 6, velocidade 5.
+    // Na planilha soldado e miliciano sao UMA coluna so: mesma arma, mesmo
+    // tudo. O que os separa e quem sao — tropa paga e morador da povoacao.
+    soldado:            { hp: 60,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    miliciano:          { hp: 60,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
     // 8 de letalidade, rapido (2), resistencia 10, velocidade 10. A espada
     // so alcanca corpo a corpo: o dragao precisa SAIR do fortim para servir,
     // e e por isso que o portao tem uso tatico.
     dragao:             { hp: 100, atk: 8,  range: 24, speed: 0.110, cooldown: 600 },
-    // 4 de letalidade (maos), rapido (1), resistencia 5, velocidade 7
-    kaingang:            { hp: 50,  atk: 4,  range: 18, speed: 0.077, cooldown: 300 },
-    // 8 de letalidade (arco e flecha), rapido (2), resistencia 8, velocidade 7
-    'kaingang-arqueiro': { hp: 80,  atk: 8,  range: 92, speed: 0.077, cooldown: 600 },
+    // 4 de letalidade (maos), rapido (1), resistencia 4, velocidade 7
+    kaingang:            { hp: 40,  atk: 4,  range: 18, speed: 0.077, cooldown: 300 },
+    // 7 de letalidade (arco e flecha), rapido (2), resistencia 6, velocidade 7
+    'kaingang-arqueiro': { hp: 60,  atk: 7,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
     aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
@@ -1116,9 +1123,20 @@
       };
       this.fortGate = { x: fx, y: fy + fh / 2 };
       this.fortInner = { x: fx + fw / 2, y: fy + fh / 2 };
+      // PAIOL: o deposito do fortim. A carga era entregue num ponto abstrato
+      // no meio da palicada — agora ha predio, e e ate ele que o trabalhador
+      // leva a madeira e o alimento. Fica na metade de tras, longe da face
+      // do portao, que e onde a briga acontece.
+      this.paiol = { x: fx + fw * 0.70, y: fy + fh * 0.66 };
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
       this.fortBounds = { x: fx, y: fy, w: fw, h: fh };
       this.gateHalfW = gateW / 2;
+      // Comeca FECHADO. Chegou a ser aberto aqui, com o argumento de ser
+      // dia de trabalho, mas o portao aberto e caminho livre para o assalto
+      // entrar sem derrubar nada — quem nao soubesse disso perderia o fortim
+      // sem entender por que. A economia nao depende disso: o trabalhador
+      // tem o postigo (ver planWaypoint). Abrir e a jogada de quem vai
+      // soltar os dragoes.
       this.gateOpen = false;
 
       // 4 trechos. A resistencia foi de 320 para 1500: com 320, os onze de
@@ -1435,6 +1453,8 @@
       this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 30, b.y + 30, KIND_STATS.torre));
       // o obstaculo da torre entra no cenario: ninguem atravessa os esteios
       this.cenario.push({ id: 90001, tipo: 'estrutura', x: b.x + 30, y: b.y + 30, h: 0, raio: 16, variante: 0 });
+      // o paiol tambem ocupa chao — ninguem atravessa o predio
+      this.cenario.push({ id: 90003, tipo: 'estrutura', x: this.paiol.x, y: this.paiol.y, h: 0, raio: RAIO_PAIOL, variante: 0 });
       this.indexarCenario();
 
       // --- soldados de linha: guarnecem a face do portao
@@ -1563,8 +1583,16 @@
                         // defende — nao dava tempo de ler o mapa, mandar os
                         // trabalhadores ao servico nem posicionar ninguem.
                         // A isca sai na frente; a segunda onda vem depois.
+                        // A isca sai perto dos 26s e as duas ondas depois,
+                        // ate perto de um minuto. Medido: com o portao
+                        // fechado e ninguem mandando nada, o fortim junta as
+                        // 100 madeiras da segunda torre por volta dos 19s.
+                        // Antes o primeiro inimigo aparecia aos 24s — dava
+                        // para construir, mas so quem ja soubesse disso e
+                        // fosse direto. Agora ha tempo de ver a madeira
+                        // entrar, levantar a torre e ainda posicionar gente.
                         avanco: souEuAtacando ? 0
-                              : (isca ? 11000 : 17000 + onda * 9000) + Math.random() * 4000,
+                              : (isca ? 26000 : 36000 + onda * 13000) + Math.random() * 5000,
                         // Quem ataca sob comando do jogo avanca sobre o mapa;
                         // a coluna do jogador guarda o lugar onde esta.
                         guarda: souEuAtacando ? GUARDA_FORTIM : Infinity };
@@ -1630,7 +1658,19 @@
       if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
 
       const crossings = [];
-      if (this.gateOpen) crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
+      // O trabalhador passa pelo portao esteja ele aberto ou fechado: e o
+      // postigo, a porta pequena por onde entra e sai quem trabalha. Sem
+      // isto a economia do fortim simplesmente nao existia — quem saia para
+      // cortar madeira nao conseguia VOLTAR para entregar a carga, e todo o
+      // alimento que aparecia vinha das duas rocas de dentro da paliçada.
+      // Medido: setenta segundos de partida com madeira em ZERO.
+      //
+      // Quem combate nao tem esse passe. E essa a diferenca entre fechar o
+      // portao e nao fechar.
+      const passaSempre = NAO_COMBATE.indexOf(u.kind) !== -1;
+      if (this.gateOpen || passaSempre){
+        crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
+      }
       this.wallSegments.forEach(seg => {
         if (seg.breached) crossings.push({ x: seg.x, y: seg.yMid, halfW: (seg.y1 - seg.y0) / 2 });
       });
@@ -1753,9 +1793,14 @@
 
       // voltando carregado: entrega no fortim
       if (u.carrying > 0){
-        const drop = this.fortInner;
+        const drop = this.paiol;
         const d = Math.hypot(drop.x - u.x, drop.y - u.y);
-        if (d < 22){
+        // A ENTREGA ACONTECE NA PORTA, nao no meio do predio. O paiol ocupa
+        // chao (raio 24 no indice de obstaculos) e a colisao empurra quem
+        // encosta para fora dele: se o raio de entrega fosse menor que o do
+        // predio, ninguem jamais entregaria nada — e foi o que aconteceu na
+        // primeira versao, com madeira e alimento travados em zero.
+        if (d < RAIO_ENTREGA){
           if (u.carryType === 'wood') this.wood += u.carrying; else this.food += u.carrying;
           u.carrying = 0; u.carryType = null;
           const node = this.resources.find(r => r.id === u.gatherNodeId);
@@ -2239,6 +2284,15 @@
         }
       });
 
+      // PAIOL, antes das figuras: quem passa na frente dele aparece por cima
+      if (this.paiol){
+        const sp = baseProject(this.paiol.x, this.paiol.y);
+        if (!offScreen(sp, 90)){
+          // a pilha de toras encostada nele cresce com o estoque guardado
+          Guarapuava.art.drawPaiol(g, sp.x, sp.y, 0.62, Math.min(1, this.wood / 260));
+        }
+      }
+
       const FIG_SCALE = 0.5;
       this.units.forEach(u => {
         if (!u.alive || u.hidden) return;
@@ -2345,6 +2399,40 @@
     }
   }
 
+  /**
+   * Mede a altura real da faixa de navegacao e publica em --faixa-nav.
+   *
+   * O palco desconta essa faixa para continuar 16:9 inteiro dentro da
+   * janela. A altura depende do tamanho da fonte, que e clamp() e muda com
+   * a largura — por isso e medida, nao chutada, e remedida ao redimensionar.
+   */
+  function medirFaixaNav(){
+    const nav = document.querySelector('.cena-nav');
+    if (nav){
+      const h = Math.ceil(nav.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--faixa-nav', h + 'px');
+    }
+    // Altura real do HUD. No telefone a gaveta cobre o palco inteiro e
+    // comeca ABAIXO do HUD — e o HUD tem sete chips, que quebram em duas
+    // linhas conforme a largura. Um valor fixo deixava chip atras da gaveta.
+    const hud = document.getElementById('hud-battle');
+    if (hud && !hud.classList.contains('hidden')){
+      const h2 = Math.ceil(hud.getBoundingClientRect().height);
+      if (h2 > 0) document.documentElement.style.setProperty('--faixa-hud', (h2 + 14) + 'px');
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (document.body.getAttribute('data-modo') === 'jogo') medirFaixaNav();
+  });
+  // O HUD muda de altura sozinho: os numeros entram, os chips quebram de
+  // linha, a gaveta abre e fecha e ele se encolhe. Medir uma vez no inicio
+  // deixava a medida velha — e um chip atras da gaveta no telefone. Um
+  // ResizeObserver mantem --faixa-hud em dia sem ninguem ter de lembrar.
+  if (window.ResizeObserver){
+    const alvo = document.getElementById('hud-battle');
+    if (alvo) new ResizeObserver(() => medirFaixaNav()).observe(alvo);
+  }
+
   function startBattle(){
     document.getElementById('config-panel').classList.add('hidden');
     document.getElementById('start-btn').classList.add('hidden');
@@ -2355,6 +2443,10 @@
     // Modo jogo: a folha deixa de ser uma folha de papel no meio da pagina e
     // passa a ocupar a janela inteira. As cenas narrativas nao mudam.
     document.body.setAttribute('data-modo', 'jogo');
+    medirFaixaNav();
+    // o HUD so ganha altura depois de sair do hidden e o texto ser medido
+    requestAnimationFrame(medirFaixaNav);
+    setTimeout(medirFaixaNav, 120);
     // A gaveta sai da frente: a partir daqui o mapa e o que importa, e os
     // avisos e o resultado ficam a um clique na lingueta.
     if (gaveta) { gaveta.titulo('s06.gavetaBatalha', 'A batalha'); gaveta.minimizar(); }
