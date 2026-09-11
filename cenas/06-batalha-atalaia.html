@@ -488,10 +488,13 @@
   // isso antes de comecar evita que o jogador descubra o desequilibrio so
   // quando a batalha ja esta perdida.
   function efetivoPrevisto(lado, kind){
-    const base = EFETIVO[lado][kind] || 0;
-    const ehJogador = lado === config.side;
+    let base = EFETIVO[lado][kind] || 0;
     const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
-    if (!ehJogador || !ehCombatente) return base;
+    // A mesma conta da batalha, para o resumo nao prometer um numero e o
+    // jogo entregar outro: a coluna de assalto muda com atrito e unidade.
+    if (lado === 'kaingang' && ehCombatente) base = base * heranca().forcaAtaque;
+    const ehJogador = lado === config.side;
+    if (!ehJogador || !ehCombatente) return Math.round(base);
     return Math.max(1, Math.round(base * DIFICULDADE[config.difficulty].fator));
   }
   function atualizarResumoEfetivo(){
@@ -530,12 +533,115 @@
     return true;
   }
 
+  // =====================================================================
+  // O QUE AS DECISOES DE 1 A 5 FAZEM NA BATALHA
+  // ---------------------------------------------------------------------
+  // Ate agora a batalha consumia so o terreno (Decisao 5) e o lado (Decisao
+  // 6). Os medidores das outras decisoes eram gravados no estado e nao
+  // mexiam em nada — o jogador decidia e nada acontecia.
+  //
+  // Todos os medidores das cenas sao numeros de 0 a 100, e 50 e o meio.
+  // Cada efeito abaixo e um desvio em torno desse meio, para que uma
+  // partida "media" caia no comportamento que ja existia.
+  //
+  // A regra que nao muda: nada disto altera o DESFECHO DOCUMENTADO. O
+  // fortim resistiu ao ataque de 29 de agosto de 1810, e o texto de fecho
+  // continua dizendo isso independentemente de como esta partida correu.
+  // =====================================================================
+  function heranca(){
+    const e = Guarapuava.state.get().escolhas || {};
+    const n = (v, padrao) => (typeof v === 'number' ? v : padrao);
+    const d1 = e['01'] || {}, d2 = e['02'] || {}, d3 = e['03'] || {},
+          d4 = e['04'] || {}, d5 = e['05'] || {};
+    const jogou = ['01','02','03','04','05'].some(k => e[k]);
+
+    const suprimento = n(d1.suprimento, 50);
+    const tensao = Math.max(n(d1.tensao, 50), n(d3.tensao, 50));
+    const confianca = n(d2.confianca, 50);
+    const informacao = n(d2.informacao, 50);
+    const autoridade = n(d3.autoridade, 50);
+    const atrito = n(d3.atrito, 50);
+    const corte = n(d4.corteSuprimento, 50);
+    const unidade = n(d5.confiancaParcialidades, 50);
+
+    return {
+      jogou,
+      medidores: { suprimento, tensao, confianca, informacao, autoridade, atrito, corte, unidade },
+      // Decisao 1 — o milho salvo na roca da Esperanca esta no paiol quando
+      // a batalha comeca.
+      alimentoInicial: Math.round(suprimento * 4),
+      // Decisao 4 — suprimento cortado e lenha que nao chegou.
+      madeiraInicial: Math.round((100 - corte) * 1.1),
+      // Decisao 1 e 3 — tropa tensa guarda pior o posto: sai atras do
+      // inimigo em vez de segurar a linha.
+      guarda: Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100 * 0.7)),
+      // Decisao 2 — quem soube ler a primeira visita enxerga mais longe da
+      // torre e avista a coluna antes.
+      visao: 1 + (informacao - 50) / 100 * 0.5,
+      // Decisao 2 — desconfianca encurta o tempo ate o assalto.
+      atraso: 0.7 + confianca / 100 * 0.6,
+      // Decisao 3 — a autoridade do capelao segura miliciano e trabalhador.
+      firmeza: 0.85 + autoridade / 100 * 0.3,
+      // Decisao 3 e 5 — atrito de um lado e unidade entre parcialidades do
+      // outro engrossam o assalto.
+      forcaAtaque: 1 + ((atrito - 50) + (unidade - 50)) / 400
+    };
+  }
+
+  /** Lista, em texto, o que a partida trouxe — para o jogador ver antes. */
+  function textoDaHeranca(h){
+    const i18n = Guarapuava.i18n;
+    const linhas = [];
+    const cmp = (v, alto, baixo, neutro) => v > 58 ? alto : v < 42 ? baixo : neutro;
+    const m = h.medidores;
+    linhas.push(i18n.t('s06.efeito.alimento',
+      '<strong>{v}</strong> de alimento já no paiol, do milho salvo na Decisão 1',
+      { v: h.alimentoInicial }));
+    linhas.push(i18n.t('s06.efeito.madeira',
+      '<strong>{v}</strong> de madeira em estoque, pelo suprimento da Decisão 5',
+      { v: h.madeiraInicial }));
+    linhas.push(cmp(m.tensao,
+      i18n.t('s06.efeito.tensaoAlta', 'Tropa tensa: a guarnição persegue mais longe do posto'),
+      i18n.t('s06.efeito.tensaoBaixa', 'Tropa calma: a guarnição segura a linha da muralha'),
+      i18n.t('s06.efeito.tensaoMedia', 'Tropa em tensão comum')));
+    linhas.push(cmp(m.informacao,
+      i18n.t('s06.efeito.infoAlta', 'A vigia sabe de onde vem: enxerga mais longe da torre'),
+      i18n.t('s06.efeito.infoBaixa', 'Pouca informação: a coluna só é avistada de perto'),
+      i18n.t('s06.efeito.infoMedia', 'Informação comum sobre o que vem pelo mato')));
+    linhas.push(cmp(m.confianca,
+      i18n.t('s06.efeito.confiancaAlta', 'O assalto demora mais a vir'),
+      i18n.t('s06.efeito.confiancaBaixa', 'O assalto vem mais cedo'),
+      i18n.t('s06.efeito.confiancaMedia', 'O assalto vem no tempo esperado')));
+    linhas.push(cmp(m.autoridade,
+      i18n.t('s06.efeito.autoridadeAlta', 'Milicianos e trabalhadores aguentam mais'),
+      i18n.t('s06.efeito.autoridadeBaixa', 'Milicianos e trabalhadores cedem antes'),
+      i18n.t('s06.efeito.autoridadeMedia', 'Milicianos e trabalhadores no normal')));
+    const fa = Math.round((h.forcaAtaque - 1) * 100);
+    if (fa !== 0){
+      linhas.push(fa > 0
+        ? i18n.t('s06.efeito.ataqueMaior', 'O assalto vem <strong>{v}% maior</strong>', { v: fa })
+        : i18n.t('s06.efeito.ataqueMenor', 'O assalto vem <strong>{v}% menor</strong>', { v: -fa }));
+    }
+    return linhas;
+  }
+
   function aplicarEstadoHerdado(){
     const cfg = Guarapuava.state.configBatalha();
     const herdouTerreno = marcarOpcao('#opts-terrain', 'terrain', cfg.terreno);
     const herdouLado = marcarOpcao('#opts-side', 'side', cfg.lado);
     if (herdouTerreno) config.terrain = cfg.terreno;
     if (herdouLado) config.side = cfg.lado;
+
+    // O QUE JA FOI DECIDIDO NAO SE PERGUNTA DE NOVO. O terreno vem da
+    // Decisao 5 e o lado da Decisao 6; perguntar outra vez aqui e desfazer a
+    // decisao que a pessoa acabou de tomar, e ainda ocupa metade do painel.
+    // Fica so o que a partida trouxe, em texto.
+    const escondeGrupo = (sel) => {
+      const opts = document.querySelector(sel);
+      if (opts && opts.parentNode) opts.parentNode.classList.add('hidden');
+    };
+    if (herdouTerreno) escondeGrupo('#opts-terrain');
+    if (herdouLado) escondeGrupo('#opts-side');
     if (!herdouTerreno && !herdouLado) return;
 
     const i18n = Guarapuava.i18n;
@@ -552,9 +658,14 @@
     const aviso = document.createElement('div');
     aviso.className = 'estado-herdado';
     aviso.id = 'estado-herdado';
-    aviso.innerHTML = i18n.t('s06.herdado.prefixo',
-      'Vindo da sua partida: {lista}. Você ainda pode mudar abaixo.',
+    const h = heranca();
+    let html = i18n.t('s06.herdado.prefixo',
+      'Da sua partida: {lista}.',
       { lista: partes.join(i18n.t('s06.herdado.conector', ' e ')) });
+    if (h.jogou){
+      html += '<ul class="herdado-lista"><li>' + textoDaHeranca(h).join('</li><li>') + '</li></ul>';
+    }
+    aviso.innerHTML = html;
     // Entra como primeiro bloco DENTRO do painel de configuracao: o painel
     // agora mora na gaveta, e um irmao anterior a ele ficaria orfao fora.
     const painel = document.getElementById('config-panel');
@@ -1232,9 +1343,12 @@
         { x: fx + fw * 0.44, y: fy + fh * 0.40 },
         { x: fx + fw * 0.82, y: fy + fh * 0.50 }
       ];
+      // As fogueiras ficam no MEIO do acampamento, longe da linha da cerca:
+      // encostadas nela, a labareda lia como se a paliçada estivesse
+      // pegando fogo antes de qualquer ataque.
       this.fogueiras = [
-        { x: fx + fw * 0.60, y: fy + fh * 0.44 },
-        { x: fx + fw * 0.36, y: fy + fh * 0.58 }
+        { x: fx + fw * 0.62, y: fy + fh * 0.40 },
+        { x: fx + fw * 0.50, y: fy + fh * 0.56 }
       ];
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
       this.fortBounds = { x: fx, y: fy, w: fw, h: fh };
@@ -1588,7 +1702,10 @@
     // numeros e a ressalva sobre as fontes.
     // ---------------------------------------------------------------------
     quantos(lado, kind){
-      const base = EFETIVO[lado][kind] || 0;
+      let base = EFETIVO[lado][kind] || 0;
+      // Decisao 3 (atrito) e Decisao 6 (confianca entre parcialidades)
+      // engrossam ou afinam a coluna de assalto.
+      if (lado === 'kaingang' && this.h) base = base * this.h.forcaAtaque;
       // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador.
       const ehJogador = lado === config.side;
       const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
@@ -1621,8 +1738,11 @@
       // nevoa cresce com o numero de celulas.
       this.FOG_CELL = 90;
 
-      this.wood = 0;
-      this.food = 0;
+      // O que as decisoes de 1 a 5 trouxeram. Lido uma vez, aqui, e usado
+      // no resto desta funcao e no passo da simulacao. Ver heranca().
+      this.h = heranca();
+      this.wood = this.h.madeiraInicial;
+      this.food = this.h.alimentoInicial;
       this.foodKaingang = 0;
       this.secondTowerBuilt = false;
       this.secondTowerSpot = { x: b.x + 30, y: b.y + b.h - 30 };
@@ -1638,7 +1758,8 @@
       const nTrab = this.quantos('colonial', 'trabalhador');
       this.formacao(b.x + b.w * 0.42, b.y + b.h * 0.62, nTrab, 26).forEach(p => {
         const q = dentro(p);
-        this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y, KIND_STATS.trabalhador));
+        this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y,
+          { ...KIND_STATS.trabalhador, hp: Math.round(KIND_STATS.trabalhador.hp * this.h.firmeza) }));
       });
 
       // --- torre de vigia, no canto oposto ao portao
@@ -1664,7 +1785,7 @@
       const atrasoDe = (i, n) => (t.splitDefense && i >= Math.floor(n / 2)) ? 1800 + (i - Math.floor(n / 2)) * 260 : 0;
       this.formacao(gx + 78, gy, nSold, 30).forEach((p, i) => {
         const q = dentro(p);
-        const stats = { ...KIND_STATS.soldado, arrivalDelay: atrasoDe(i, nSold), guarda: GUARDA_FORTIM };
+        const stats = { ...KIND_STATS.soldado, arrivalDelay: atrasoDe(i, nSold), guarda: this.h.guarda };
         this.units.push(makeUnit(id++, 'colonial', 'soldado', q.x, q.y, stats));
       });
 
@@ -1675,7 +1796,8 @@
         .concat(this.formacao(gx + 54, gy + b.h * 0.30, nMil - metade, 28));
       flancos.forEach((p, i) => {
         const q = dentro(p);
-        const stats = { ...KIND_STATS.miliciano, arrivalDelay: atrasoDe(i, nMil), guarda: GUARDA_FORTIM };
+        const stats = { ...KIND_STATS.miliciano, arrivalDelay: atrasoDe(i, nMil), guarda: this.h.guarda,
+                        hp: Math.round(KIND_STATS.miliciano.hp * this.h.firmeza) };
         this.units.push(makeUnit(id++, 'colonial', 'miliciano', q.x, q.y, stats));
       });
 
@@ -1687,7 +1809,7 @@
       const nDrag = this.quantos('colonial', 'dragao');
       this.formacao(gx + 132, gy, nDrag, 40).forEach((p, i) => {
         const q = dentro(p);
-        const stats = { ...KIND_STATS.dragao, arrivalDelay: atrasoDe(i, nDrag), guarda: GUARDA_FORTIM };
+        const stats = { ...KIND_STATS.dragao, arrivalDelay: atrasoDe(i, nDrag), guarda: this.h.guarda };
         this.units.push(makeUnit(id++, 'colonial', 'dragao', q.x, q.y, stats));
       });
 
@@ -1791,7 +1913,8 @@
                         // fosse direto. Agora ha tempo de ver a madeira
                         // entrar, levantar a torre e ainda posicionar gente.
                         avanco: souEuAtacando ? 0
-                              : (isca ? 26000 : 36000 + onda * 13000) + Math.random() * 5000,
+                              : ((isca ? 26000 : 36000 + onda * 13000) + Math.random() * 5000)
+                                * this.h.atraso,
                         // Quem ataca sob comando do jogo avanca sobre o mapa;
                         // a coluna do jogador guarda o lugar onde esta.
                         guarda: souEuAtacando ? GUARDA_FORTIM : Infinity };
@@ -2304,7 +2427,9 @@
       // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
       this.units.forEach(u => {
         if (u.team !== config.side || !u.alive) return;
-        const radius = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        const base = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        // Decisao 2: quem soube ler a primeira visita enxerga mais longe.
+        const radius = base * (u.team === 'colonial' ? this.h.visao : 1);
         this.revealAround(u.x, u.y, radius);
       });
       this.units.forEach(u => {
@@ -2581,8 +2706,11 @@
         } else if (pct < 1){
           // O trecho arde enquanto esta sendo derrubado: da para ver de
           // longe por onde o assalto entrou.
+          // Fogo so quando o trecho esta MESMO ruindo. Com o limiar em 15%
+          // um arranhao ja punha a cerca em chamas, e dava para ler como se
+          // ela ardesse sozinha. Abaixo disso ficam as rachaduras.
           const dano = 1 - pct;
-          if (dano > 0.15){
+          if (dano > 0.45){
             const A3 = Guarapuava.art;
             [0.3, 0.55, 0.8].forEach((f, i) => {
               const c = lerp(pA, pB, f);
@@ -2668,7 +2796,7 @@
         });
         (this.fogueiras || []).forEach((f2, i) => {
           const s3 = baseProject(f2.x, f2.y);
-          if (!offScreen(s3, 60)) A4.drawFogueira(g, s3.x, s3.y, 0.72, this.wood > 0 ? 1 : 0, this.elapsed, i * 5);
+          if (!offScreen(s3, 60)) A4.drawFogueira(g, s3.x, s3.y, 0.58, this.wood > 0 ? 0.7 : 0, this.elapsed, i * 5);
         });
       }
 

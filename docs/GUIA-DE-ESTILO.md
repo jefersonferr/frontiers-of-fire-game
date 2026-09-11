@@ -338,6 +338,49 @@ partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
 disputada e o que o jogador faz é o que decide. O desfecho **documentado**
 não depende disso e continua dito no texto de fecho.
 
+### O que as decisões de 1 a 5 fazem na batalha
+
+Era a pendência mais antiga do projeto: os medidores das decisões anteriores
+eram gravados no estado e **não mexiam em nada**. A pessoa decidia e nada
+acontecia. Agora `heranca()` lê o estado e devolve os modificadores; todos os
+medidores das cenas são números de 0 a 100, e **50 é o meio**, de modo que
+uma partida "média" cai no comportamento que já existia.
+
+| Decisão | Medidor | O que muda na batalha |
+|---|---|---|
+| 1 — a colheita | `suprimento` | alimento já no paiol quando a batalha começa |
+| 1 e 3 | `tensao` | tropa tensa guarda pior o posto: persegue mais longe |
+| 2 — o primeiro encontro | `informacao` | alcance de visão da torre e da guarnição |
+| 2 | `confianca` | quanto o assalto demora a vir |
+| 3 — a ordem do padre | `autoridade` | resistência de milicianos e trabalhadores |
+| 3 e 5 | `atrito` + `confiancaParcialidades` | tamanho da coluna de assalto |
+| 4 — onde ficar | escolha | terreno tático (já era) |
+| 4 | `corteSuprimento` | madeira em estoque no início |
+| 5 — com quem se alinhar | `lado` | de que lado se joga (já era) |
+
+O painel de configuração **lista esses efeitos em texto** antes de começar —
+sem isso o jogador não teria como saber que decidiu alguma coisa.
+
+**A regra que não muda:** nada disto altera o desfecho DOCUMENTADO. O fortim
+resistiu ao ataque de 29 de agosto de 1810, e o texto de fecho continua
+dizendo isso independentemente de como a partida correu.
+
+**O que já foi decidido não se pergunta de novo.** O terreno vem da Decisão
+5 e o lado da Decisão 6; o painel esconde esses dois grupos quando eles já
+vieram da partida. Perguntar outra vez é desfazer a decisão que a pessoa
+acabou de tomar — e ainda ocupava metade da tela.
+
+### Fogo: só onde há dano
+
+A paliçada **não** arde antes de ser atacada. Medido: 28 segundos de partida
+com os quatro trechos em 1500/1500 e ninguém batendo neles. O que ardia
+desde o início eram as **fogueiras do abarracamento**, que ficavam perto da
+linha da cerca e liam como se ela estivesse pegando fogo — foram para o meio
+do acampamento e diminuíram.
+
+O limiar do fogo na muralha subiu de 15% para **45%** de dano: abaixo disso
+ficam as rachaduras. Um arranhão não põe uma cerca em chamas.
+
 ### A aldeia Kaingang, e a população civil
 
 O oeste do mapa era mato vazio, e os Kaingang existiam só como coluna de

@@ -563,6 +563,26 @@ body {
   }
 .resumo-efetivo strong { color: var(--cream); font-weight: 600; }
 
+/* Lista do que a partida trouxe para a batalha: um item por efeito, para a
+ * pessoa ver que as decisoes anteriores mexem em alguma coisa. */
+.herdado-lista {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    list-style: none;
+  }
+.herdado-lista li {
+    position: relative;
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+.herdado-lista li::before {
+    content: '·';
+    position: absolute;
+    left: -12px;
+    color: var(--brass);
+  }
+.herdado-lista strong { color: var(--brass-light); }
+
 /* ---------------------------------------------------------------------
  * Minimapa da batalha, no canto inferior direito. Fica ACIMA da lingueta
  * da gaveta na ordem de empilhamento, mas deslocado para a esquerda dela

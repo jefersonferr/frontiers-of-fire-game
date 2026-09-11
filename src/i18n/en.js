@@ -733,7 +733,7 @@
           'the map</span>'
       },
       herdado: {
-        prefixo: 'Carried over from your run: {lista}. You can still change it below.',
+        prefixo: 'From your run: {lista}.',
         conector: ' and ',
         terreno: '<strong>{v}</strong> ground, from Decision 5',
         lado: 'the <strong>{v}</strong> side, from Decision 6'
@@ -741,6 +741,25 @@
       lado: {
         colonial: 'colonial expedition',
         kaingang: 'Kaingang groups'
+      },
+      // O que cada decisão anterior faz na batalha.
+      efeito: {
+        alimento: '<strong>{v}</strong> food already in the store, from the maize saved in Decision 1',
+        madeira: '<strong>{v}</strong> wood in stock, from the supply line in Decision 5',
+        tensaoAlta: 'Tense troops: the garrison chases further from its post',
+        tensaoBaixa: 'Calm troops: the garrison holds the line of the wall',
+        tensaoMedia: 'Troops under ordinary strain',
+        infoAlta: 'The watch knows where they come from: it sees further from the tower',
+        infoBaixa: 'Little information: the column is only sighted up close',
+        infoMedia: 'Ordinary word about what comes through the woods',
+        confiancaAlta: 'The assault takes longer to come',
+        confiancaBaixa: 'The assault comes sooner',
+        confiancaMedia: 'The assault comes when expected',
+        autoridadeAlta: 'Militia and workers hold out longer',
+        autoridadeBaixa: 'Militia and workers give way sooner',
+        autoridadeMedia: 'Militia and workers as usual',
+        ataqueMaior: 'The assault comes <strong>{v}% larger</strong>',
+        ataqueMenor: 'The assault comes <strong>{v}% smaller</strong>'
       },
       iniciar: 'Start the battle',
       avisoIdioma: 'The battle is under way. Switching language restarts the battle from ' +
