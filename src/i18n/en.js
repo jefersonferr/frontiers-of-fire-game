@@ -745,6 +745,8 @@
         kaingang: 'Kaingang groups'
       },
       iniciar: 'Start the battle',
+      avisoIdioma: 'The battle is under way. Switching language reloads the page and ' +
+        'restarts the battle from the beginning. Switch anyway?',
       hud: {
         minhas: 'Your combatants',
         trabalhadores: 'Workers',

@@ -284,6 +284,37 @@ Isso não era visível com 4 defensores. Com 35, a guarnição inteira saía do
 fortim atrás dos atacantes, deixava os trabalhadores sozinhos e fazia a
 paliçada — e o bônus de terreno — não valerem nada.
 
+**A guarda tem uma exceção, e ela decide a batalha:** alvo dentro do fortim
+nunca está fora da guarda (`foraDaGuarda`). Guardar um trecho de muralha
+enquanto trinta pessoas entram pela brecha ao lado é perder o fortim de pé.
+Rompido o perímetro, a guarnição inteira converge.
+
+### A paliçada corta a linha de tiro dos dois lados
+
+Quem está dentro não alcança quem está fora, e vice-versa: é preciso o
+portão aberto ou uma brecha. **A torre é a exceção, e é a razão de ela
+existir** — dela se enxerga e se atira por cima da cerca, o que é o sentido
+da elevação sobre quatro esteios que a fonte descreve.
+
+A regra valia só para o soldado, e o resultado era uma paliçada que
+atrapalhava apenas quem estava atrás dela: os 25 soldados da guarnição não
+podiam atirar de dentro, enquanto os 12 arqueiros os alvejavam de fora sem
+estorvo nenhum. O fortim caía em toda partida.
+
+### Os atacantes marcham, mesmo escondidos
+
+Nascem escondidos e longe, e enquanto escondidos não lutam nem podem ser
+atacados — mas **andam** (`avancarEscondido`). Ficavam parados esperando que
+alguém do lado do jogador revelasse a névoa exatamente ali; defendendo, com
+a guarnição guardando o posto, ninguém ia, e o ataque simplesmente não
+acontecia. O ataque de 29 de agosto de 1810 aconteceu: quem ataca vem ao
+fortim, e o momento em que a coluna é avistada é a batalha começando.
+
+O ponto de origem fica no arco que aponta para dentro do mapa. O fortim está
+encostado na borda leste, e sortear 360° punha a coluna fora do mundo — o
+`Clamp`, que só conhece as bordas, trazia todo mundo de volta para cima da
+paliçada, com vinte e três atacantes nascendo dentro do fortim.
+
 ## 7. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento

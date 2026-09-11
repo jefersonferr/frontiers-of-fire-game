@@ -45,6 +45,7 @@
 
   var overlays = {};   // { en: { s01: {...}, ui: {...} } }
   var atual = null;
+  var guardas = [];    // confirmações antes de recarregar — ver aoTrocarIdioma
 
   function normaliza(loc) {
     if (!loc) return null;
@@ -212,9 +213,33 @@
     },
 
     /** Troca o idioma recarregando a página — ver o cabeçalho. */
+    /**
+     * Registra um guarda para a troca de idioma.
+     *
+     * A troca RECARREGA a página — é o que garante que nada fique meio
+     * traduzido, e está explicado no cabeçalho deste arquivo. O preço é
+     * que qualquer estado que só existe em memória se perde, e numa cena
+     * há um estado assim: a batalha em curso. Trocar de idioma no meio
+     * dela reiniciava a partida sem avisar.
+     *
+     * O guarda devolve a mensagem de confirmação quando há algo a perder,
+     * e nada quando não há. Se qualquer guarda avisar e a pessoa recusar,
+     * a troca não acontece — e o idioma também não fica gravado, senão a
+     * próxima carga da página mudaria de idioma sozinha.
+     */
+    aoTrocarIdioma: function (fn) {
+      if (typeof fn === 'function') guardas.push(fn);
+      return API;
+    },
+
     setLocale: function (loc) {
       var norm = normaliza(loc);
       if (!norm || norm === API.locale) return;
+      for (var i = 0; i < guardas.length; i++) {
+        var aviso;
+        try { aviso = guardas[i](norm); } catch (e) { aviso = null; }
+        if (aviso && !global.confirm(aviso)) return;
+      }
       try { global.localStorage.setItem(CHAVE, norm); } catch (e) { /* sem storage */ }
       try {
         var u = new global.URL(global.location.href);
