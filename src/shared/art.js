@@ -392,6 +392,60 @@
       return;
     }
 
+    if (kind === 'aldeia-mulher' || kind === 'aldeia-crianca') {
+      // POPULAÇÃO CIVIL DA ALDEIA KAINGANG — não combatentes.
+      //
+      // ONDE ISTO VALE, E ONDE NÃO VALE. O guia veta figura feminina do
+      // EPISÓDIO DAS MULHERES NO ABARRACAMENTO: aquilo fica só em texto, e
+      // a regra não muda. Isto aqui é outra coisa — uma aldeia com gente
+      // vivendo nela, do lado oposto do mapa. Mostrar os Kaingang só como
+      // coluna de assalto é que seria a leitura pobre.
+      //
+      // Estas figuras não são alvo: a cena 06 recusa ordem de ataque contra
+      // elas. Um jogo sobre esta fronteira não precisa oferecer isso.
+      var crianca = kind === 'aldeia-crianca';
+      var E = crianca ? 0.66 : 1;          // criança é a mesma figura, menor
+      var yb = y + (crianca ? 14 * S : 0);
+      var panoTons = [0x8a6b45, 0x7d5f3c, 0x96764e];
+      var pano = panoTons[seed % 3];
+
+      // pernas
+      g.fillStyle(skin, 1);
+      g.fillRect(x - 3.4 * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+      g.fillRect(x + 0.6 * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+      // veste de pano, presa no ombro
+      g.fillStyle(pano, 1);
+      g.beginPath();
+      g.moveTo(x - 6.5 * S * E, yb + 15 * S);
+      g.lineTo(x + 6.5 * S * E, yb + 15 * S);
+      g.lineTo(x + 7.6 * S * E, yb + 35 * S);
+      g.lineTo(x - 7.6 * S * E, yb + 35 * S);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x000000, 0.12);
+      g.fillRect(x + 1 * S * E, yb + 15 * S, 5.5 * S * E, 20 * S);
+      // braços
+      g.fillStyle(skin, 1);
+      g.fillRect(x - 9 * S * E, yb + 17 * S, 2.8 * S * E, 12 * S * E);
+      g.fillRect(x + 6.2 * S * E, yb + 17 * S, 2.8 * S * E, 12 * S * E);
+      // cabeça e cabelo — franja reta e cabelo longo escuro
+      g.fillStyle(skin, 1);
+      g.fillCircle(x, yb + 10 * S, 4.4 * S * E);
+      g.fillStyle(0x000000, 0.16);
+      g.fillCircle(x + 1.8 * S * E, yb + 11 * S, 3 * S * E);
+      g.fillStyle(PALETTE.hair, 1);
+      g.fillEllipse(x, yb + 6.6 * S, 9.2 * S * E, 4.4 * S * E);
+      if (!crianca) {
+        g.fillRect(x - 4.6 * S * E, yb + 7.5 * S, 2.4 * S * E, 11 * S * E);
+        g.fillRect(x + 2.2 * S * E, yb + 7.5 * S, 2.4 * S * E, 11 * S * E);
+        // cesto ao quadril, de quem está no serviço da aldeia
+        g.fillStyle(0x9a7b4a, 0.95);
+        g.fillEllipse(x + 9.6 * S, yb + 26 * S, 5.2 * S, 5.6 * S);
+        g.lineStyle(0.6 * S, 0x6b5230, 0.8);
+        g.beginPath(); g.moveTo(x + 6.6 * S, yb + 25 * S); g.lineTo(x + 12.6 * S, yb + 25 * S); g.strokePath();
+      }
+      return;
+    }
+
     if (kind === 'aldeao' || kind === 'trabalhador') {
       // Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo.
       // Não combate — só coleta e carrega.
@@ -1291,6 +1345,207 @@
     }
   }
 
+  /**
+   * Fogo. Usado para mostrar que uma estrutura está sendo batida: a torre e
+   * os trechos de muralha pegam fogo conforme apanham, e é assim que se lê
+   * de longe onde o assalto está concentrado.
+   *
+   * `forca` de 0 a 1 controla o tamanho da labareda e a quantidade de
+   * fumaça. `tempo` faz o fogo bailar — é seno, não aleatório, para não
+   * tremer de um quadro para o outro.
+   */
+  function drawFogo(g, x, baseY, escala, forca, tempo, semente) {
+    forca = Math.max(0, Math.min(1, forca));
+    if (forca <= 0.01) return;
+    semente = semente || 0;
+    tempo = tempo || 0;
+    var S = escala * (0.55 + forca * 0.45);
+    var t = tempo * 0.006 + semente * 1.7;
+
+    // fumaça primeiro: sai por trás da labareda
+    for (var f = 0; f < 3; f++) {
+      var sobe = ((tempo * 0.03 + f * 70 + semente * 33) % 210) / 210;
+      var fx = x + Math.sin(t + f * 2.1 + sobe * 3) * 6 * S;
+      var fy = baseY - 14 * S - sobe * 46 * S;
+      g.fillStyle(0x3c3630, 0.26 * forca * (1 - sobe));
+      g.fillCircle(fx, fy, (3.5 + sobe * 9) * S);
+    }
+
+    // três línguas de fogo, do escuro para o claro
+    var alturas = [1, 0.72, 0.44];
+    var cores = [0x8f2d18, 0xd07a1e, 0xf0c04a];
+    for (var i = 0; i < 3; i++) {
+      var h = 20 * S * alturas[i];
+      var bal = Math.sin(t * (1.3 + i * 0.4) + i) * 2.6 * S * alturas[i];
+      var larg = 6.5 * S * alturas[i];
+      g.fillStyle(cores[i], 0.85);
+      g.beginPath();
+      g.moveTo(x - larg, baseY);
+      g.lineTo(x + larg, baseY);
+      g.lineTo(x + bal * 0.4, baseY - h * 0.55);
+      g.lineTo(x + bal, baseY - h);
+      g.lineTo(x - bal * 0.3, baseY - h * 0.5);
+      g.closePath(); g.fillPath();
+    }
+    // brasa na base
+    g.fillStyle(0xf0c04a, 0.5 * forca);
+    g.fillEllipse(x, baseY, 12 * S, 4 * S);
+  }
+
+  /**
+   * Fogueira de acampamento: pedras em roda, achas cruzadas e chama.
+   * `viva` de 0 a 1 — em zero sobra só a roda de pedra e o carvão, que é o
+   * que se vê quando acaba a lenha.
+   */
+  function drawFogueira(g, x, baseY, S, viva, tempo, semente) {
+    S = S || 1;
+    viva = Math.max(0, Math.min(1, viva === undefined ? 1 : viva));
+    // roda de pedras
+    for (var i = 0; i < 7; i++) {
+      var a = (i / 7) * Math.PI * 2;
+      g.fillStyle(i % 2 ? 0x6b6358 : 0x565049, 1);
+      g.fillEllipse(x + Math.cos(a) * 13 * S, baseY + Math.sin(a) * 6.5 * S, 5.4 * S, 4 * S);
+    }
+    // achas cruzadas
+    g.lineStyle(2.6 * S, viva > 0.05 ? 0x4a3320 : 0x2e2620, 1);
+    g.beginPath(); g.moveTo(x - 8 * S, baseY + 2 * S); g.lineTo(x + 8 * S, baseY - 4 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x + 8 * S, baseY + 2 * S); g.lineTo(x - 8 * S, baseY - 4 * S); g.strokePath();
+    if (viva > 0.05) drawFogo(g, x, baseY - 2 * S, S * 0.8, viva, tempo, semente);
+    else { g.fillStyle(0x241a10, 0.8); g.fillEllipse(x, baseY - 1 * S, 9 * S, 3.4 * S); }
+  }
+
+  /**
+   * Barraca do abarracamento — a tenda de campanha que dá nome ao lugar.
+   * "Fortim" nomeia a fortificação; "abarracamento", o acampamento de
+   * barracas dentro dela. Lona crua esticada sobre uma cumeeira, com as
+   * abas amarradas atrás.
+   */
+  function drawBarraca(g, x, baseY, S) {
+    S = S || 1;
+    var w = 22 * S, h = 20 * S, d = w * 0.5;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.9, d * 1.7);
+    // água esquerda, iluminada
+    g.fillStyle(0xbdb094, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35); g.lineTo(x - w * 0.1, baseY - h);
+    g.closePath(); g.fillPath();
+    // água direita, na sombra
+    g.fillStyle(0x93886f, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35); g.lineTo(x + w * 0.1, baseY - h);
+    g.closePath(); g.fillPath();
+    // cumeeira e vão da entrada
+    g.lineStyle(1.4 * S, 0x6b5230, 0.9);
+    g.beginPath(); g.moveTo(x - w * 0.1, baseY - h); g.lineTo(x + w * 0.1, baseY - h); g.strokePath();
+    g.fillStyle(0x3a3327, 0.9);
+    g.beginPath();
+    g.moveTo(x - w * 0.22, baseY + d * 0.55); g.lineTo(x + w * 0.22, baseY + d * 0.55);
+    g.lineTo(x + w * 0.05, baseY + d * 0.55 - h * 0.58);
+    g.lineTo(x - w * 0.05, baseY + d * 0.55 - h * 0.58);
+    g.closePath(); g.fillPath();
+    // estacas e cordas
+    g.lineStyle(0.9 * S, 0x6b5230, 0.7);
+    g.beginPath(); g.moveTo(x - w, baseY); g.lineTo(x - w * 1.35, baseY + 4 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x + w, baseY); g.lineTo(x + w * 1.35, baseY + 4 * S); g.strokePath();
+  }
+
+  /**
+   * Habitação da aldeia Kaingang.
+   *
+   * RESSALVA: a forma aqui é uma construção plausível — estrutura de varas
+   * arqueadas coberta de palha, sobre planta ovalada —, NÃO a réplica de um
+   * tipo documentado. Vale a mesma regra do cocar: o que está no código é a
+   * melhor construção possível com o que se tem, e está registrado como
+   * pendente de fonte no guia de estilo.
+   */
+  function drawOca(g, x, baseY, S, variante) {
+    S = S || 1;
+    variante = variante || 0;
+    var w = 30 * S + variante % 3 * 2 * S, h = 22 * S;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.5, w * 0.6);
+    // palha: duas meias-cúpulas, a da frente mais clara
+    g.fillStyle(0x7a6436, 1);
+    g.fillEllipse(x, baseY - h * 0.2, w * 1.35, h * 1.25);
+    g.fillStyle(0x8f7742, 1);
+    g.fillEllipse(x - w * 0.12, baseY - h * 0.28, w * 1.05, h * 1.02);
+    // fiadas de palha
+    g.lineStyle(0.9 * S, 0x5c4a28, 0.45);
+    for (var i = 1; i <= 3; i++) {
+      g.beginPath();
+      g.arc(x, baseY - h * 0.2, w * 0.68 * (i / 3.4), Math.PI, Math.PI * 2);
+      g.strokePath();
+    }
+    // entrada baixa
+    g.fillStyle(0x2b2318, 0.92);
+    g.beginPath();
+    g.moveTo(x - 5 * S, baseY); g.lineTo(x + 5 * S, baseY);
+    g.lineTo(x + 4 * S, baseY - 9 * S); g.lineTo(x - 4 * S, baseY - 9 * S);
+    g.closePath(); g.fillPath();
+    // varas aparecendo na cumeeira
+    g.lineStyle(1.1 * S, 0x4a3320, 0.8);
+    g.beginPath(); g.moveTo(x - w * 0.5, baseY - h * 0.9); g.lineTo(x - w * 0.35, baseY - h * 1.15); g.strokePath();
+    g.beginPath(); g.moveTo(x + w * 0.4, baseY - h * 0.85); g.lineTo(x + w * 0.25, baseY - h * 1.12); g.strokePath();
+  }
+
+  /**
+   * Ponto de pesca: juncos na margem e um covo — o cesto de vara em que o
+   * peixe entra e não sai. `cheio` de 0 a 1 encolhe conforme o ponto rende.
+   */
+  function drawPesca(g, x, baseY, S, cheio) {
+    S = S || 1;
+    cheio = cheio === undefined ? 1 : cheio;
+    // juncos
+    g.lineStyle(1.2 * S, 0x6f8c3a, 0.9);
+    for (var i = -3; i <= 3; i++) {
+      var jx = x + i * 3.4 * S;
+      g.beginPath();
+      g.moveTo(jx, baseY);
+      g.lineTo(jx + Math.sin(i * 1.7) * 3 * S, baseY - (9 + Math.abs(i) * 2) * S);
+      g.strokePath();
+    }
+    // covo deitado na água
+    g.fillStyle(0x9a7b4a, 0.95);
+    g.fillEllipse(x + 7 * S, baseY + 2 * S, 13 * S, 6 * S);
+    g.fillStyle(0x6b5230, 0.9);
+    g.fillEllipse(x + 12 * S, baseY + 2 * S, 4.4 * S, 4.4 * S);
+    g.lineStyle(0.7 * S, 0x5c4327, 0.8);
+    for (var k = -1; k <= 1; k++) {
+      g.beginPath();
+      g.moveTo(x + (7 + k * 4) * S, baseY - 1 * S);
+      g.lineTo(x + (7 + k * 4) * S, baseY + 5 * S);
+      g.strokePath();
+    }
+    // peixe à tona, enquanto o ponto rende
+    if (cheio > 0.3) {
+      g.fillStyle(0x8fa8b5, 0.8);
+      g.fillEllipse(x - 9 * S, baseY + 4 * S, 7 * S, 3 * S);
+      g.fillTriangle(x - 13 * S, baseY + 4 * S, x - 15 * S, baseY + 2 * S, x - 15 * S, baseY + 6 * S);
+    }
+  }
+
+  /**
+   * Riacho: uma faixa d'água com curva, margem e brilho. Desenhado em
+   * coordenadas de tela já projetadas — quem chama passa a lista de pontos.
+   */
+  function drawRiacho(g, pontos, largura) {
+    if (!pontos || pontos.length < 2) return;
+    largura = largura || 18;
+    var traca = function (w, cor, alpha) {
+      g.lineStyle(w, cor, alpha);
+      g.beginPath();
+      g.moveTo(pontos[0].x, pontos[0].y);
+      for (var i = 1; i < pontos.length; i++) g.lineTo(pontos[i].x, pontos[i].y);
+      g.strokePath();
+    };
+    traca(largura + 7, 0x6f7a4a, 0.55);   // margem de barro e capim
+    traca(largura, 0x3f6478, 0.95);       // água funda
+    traca(largura * 0.45, 0x7ba3bb, 0.5); // brilho no meio da corrente
+  }
+
   function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
     alpha = alpha === undefined ? 1 : alpha;
     variant = variant || 0;
@@ -1316,6 +1571,12 @@
     drawRock: drawRock,
     drawMilho: drawMilho,
     drawRoca: drawRoca,
-    drawPaiol: drawPaiol
+    drawPaiol: drawPaiol,
+    drawFogo: drawFogo,
+    drawFogueira: drawFogueira,
+    drawBarraca: drawBarraca,
+    drawOca: drawOca,
+    drawPesca: drawPesca,
+    drawRiacho: drawRiacho
   };
 })(typeof window !== 'undefined' ? window : globalThis);

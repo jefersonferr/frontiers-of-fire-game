@@ -338,6 +338,64 @@ partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
 disputada e o que o jogador faz é o que decide. O desfecho **documentado**
 não depende disso e continua dito no texto de fecho.
 
+### A aldeia Kaingang, e a população civil
+
+O oeste do mapa era mato vazio, e os Kaingang existiam só como coluna de
+assalto. Agora há aldeia: ocas, fogueira, um riacho, e as frentes de serviço
+dela — frutífera, caça e **pesca**. O índio de mãos, que na planilha é o
+combatente mais fraco, é também quem traz a comida: quatro deles vivem na
+aldeia e procuram serviço sozinhos. Mandar um ao serviço é tirá-lo da linha
+de frente, e é esse o ponto de ele ter as duas funções.
+
+**Sobre a população civil — mulheres e crianças.** A regra da seção 1 veta
+figura feminina **do episódio das mulheres no abarracamento**: aquilo fica
+só em texto, e a regra não muda. O que existe aqui é outra coisa — uma
+aldeia com gente vivendo nela. Mostrar os Kaingang só como coluna de assalto
+é que seria a leitura pobre. **O abarracamento continua sem figura
+feminina.**
+
+Duas decisões de desenho que vêm junto, e que valem discussão:
+
+- **Os civis não são alvo.** A ordem de ataque contra eles não existe, e a
+  busca automática de alvo os ignora. Um jogo sobre esta fronteira não
+  precisa oferecer isso.
+- **Civis e gente da aldeia não contam para o desfecho** (`entraNaBatalha`).
+  Sem isso a batalha nunca acabaria para quem defende — e pior, acabaria se
+  o jogo mandasse o jogador ir matá-los.
+
+**Pendência de fonte:** a forma da oca (`drawOca`) é uma construção
+plausível — estrutura de varas arqueadas coberta de palha, sobre planta
+ovalada —, **não** a réplica de um tipo documentado. Vale a mesma ressalva
+do cocar.
+
+### O abarracamento, e o fogo
+
+"Fortim" nomeia a fortificação; "abarracamento", o acampamento de barracas
+dentro dela. Até agora só a fortificação aparecia. Agora há quatro barracas
+e duas fogueiras — e **as fogueiras consomem a lenha guardada**: manter a
+tropa aquecida custa madeira, e disputa o mesmo monte de que saem a torre e
+os consertos. Medido: a 0,0016 por milissegundo as duas comiam 3,2 de
+madeira por segundo, e as 100 da segunda torre viravam fumaça em meio
+minuto. Ficou em 0,0004.
+
+**Fogo como medidor.** A torre e os trechos de muralha pegam fogo conforme
+apanham (`drawFogo`, força proporcional ao dano): é assim que se lê de longe
+onde o assalto está concentrado. A torre ganhou conserto próprio
+(`repairTower`), que apaga o fogo e refaz os esteios.
+
+### Seleção: Ctrl soma, Alt é em lote
+
+- clique simples — só esta unidade
+- **Ctrl+clique** — junta (ou tira) esta unidade da seleção, para montar um
+  grupo a dedo; Ctrl+arrasto soma a caixa inteira
+- **Alt+clique**, duplo clique ou a tecla **T** — todos do mesmo tipo, no
+  mapa inteiro
+
+### O fim da batalha é um modal
+
+O desfecho ficava na gaveta — que no fim da batalha está minimizada. O jogo
+acabava e o mapa só parava de se mexer, sem dizer o que tinha acontecido.
+
 ### Nunca use window.confirm
 
 Dentro de um artifact publicado a página roda num iframe com diálogos

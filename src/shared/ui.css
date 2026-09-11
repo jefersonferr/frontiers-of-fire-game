@@ -800,6 +800,50 @@ body {
 .cursor-marcas span:first-child { text-align: left; }
 .cursor-marcas span:last-child { text-align: right; }
 
+/* ---------------------------------------------------------------------
+ * FIM DA BATALHA: modal no meio da tela.
+ * O desfecho ficava na gaveta — que no fim da batalha esta minimizada. O
+ * jogo acabava e o mapa so parava de se mexer, sem dizer o que aconteceu.
+ * ------------------------------------------------------------------- */
+.fim-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(10, 7, 3, 0.72);
+    backdrop-filter: blur(2px);
+  }
+.modal-fim {
+    width: min(640px, 100%);
+    max-height: min(82dvh, 720px);
+    overflow-y: auto;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 8%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    padding: 16px 18px 6px !important;
+    animation: fim-entra 0.22s ease-out;
+  }
+@keyframes fim-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-fim { animation: none; }
+}
+.modal-fim .headline { font-size: clamp(1.1rem, 2.4vw, 1.3rem); }
+.modal-fim .reveal { margin: 10px 0 14px; }
+.fim-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding-bottom: 12px;
+  }
+.fim-acoes .again-btn { margin: 0 !important; }
+
 /* Botao de confirmacao armado (recomecar a partida, em dois cliques). */
 .botao.armado, .botao.secundario.armado {
     background: var(--hp-red);

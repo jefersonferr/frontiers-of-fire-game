@@ -759,8 +759,9 @@
         kaingang: '{c} in close combat and {a} with bow and arrow'
       },
       instrucoes: 'Click one of your units (or drag to select several) and click an empty spot to ' +
-        'move, or an enemy to attack. <strong>Ctrl+click, double click or the T key</strong> ' +
-        'selects everyone of the same type, across the whole map. With a worker selected, click a ' +
+        'move, or an enemy to attack. <strong>Ctrl+click</strong> adds units to the group; ' +
+        '<strong>Alt+click, double click or the T key</strong> selects everyone of the same type, ' +
+        'across the whole map. With a worker selected, click a ' +
         'tree to cut wood, a fruit tree to gather, or use <strong>Plant a maize field</strong> and ' +
         'click where to plant. Left to themselves, the workers find their own jobs. Click the gate ' +
         'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
@@ -773,9 +774,12 @@
         'automatic defence</span>',
       consertarMuralha: 'Repair the palisade<span class="tag">40 wood — repairs or closes the ' +
         'worst-damaged stretch</span>',
+      consertarTorre: 'Repair the tower<span class="tag">60 wood — puts out the fire and ' +
+        'rebuilds the battered posts</span>',
       plantarRoca: 'Plant a maize field<span class="tag">Click where to plant — the ears take ' +
         'a while to come in</span>',
       outraBatalha: 'New battle',
+      fimIndice: 'Scene index ›',   // caractere literal: o bind usa textContent
       perspectiva: {
         colonial: 'holding the stockade',
         kaingang: 'attacking the stockade'
