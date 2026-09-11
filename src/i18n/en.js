@@ -756,16 +756,18 @@
       // Quem entra em campo com o lado e a dificuldade escolhidos.
       resumo: {
         fortim: 'At the stockade',
-        colonial: '{s} soldiers, {m} militia and {t} workers (who do not fight)',
+        colonial: '{s} soldiers, {m} militia, {d} mounted dragoons and {t} workers (who do not fight)',
         ataque: 'In the attack',
-        kaingang: '{c} in close combat and {a} archers'
+        kaingang: '{c} in close combat and {a} with bow and arrow'
       },
       instrucoes: 'Click one of your units (or drag to select several) and click an empty spot to ' +
-        'move, or an enemy to attack. The workers find their own jobs — cutting wood, picking ' +
-        'fruit, hunting and tending the field — and you can send them to another work front by ' +
-        'clicking it. Click the gate to open or close it. Right click clears the selection. Trees ' +
-        'and rocks block the way: go around them. Move near the edge of the screen to scroll the ' +
-        'map. The map is much larger than the screen — start by exploring.',
+        'move, or an enemy to attack. <strong>Ctrl+click, double click or the T key</strong> ' +
+        'selects everyone of the same type, across the whole map. With a worker selected, click a ' +
+        'tree to cut wood, a fruit tree to gather, or use <strong>Plant a maize field</strong> and ' +
+        'click where to plant. Left to themselves, the workers find their own jobs. Click the gate ' +
+        'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
+        'clears the selection. Trees and rocks block the way: go around them. Move near the edge ' +
+        'of the screen to scroll the map.',
       recursosTitulo: 'Resources brought to the stockade by the workers',
       madeira: '🪵 Wood',
       alimento: '🌽 Food',
@@ -773,6 +775,8 @@
         'automatic defence</span>',
       consertarMuralha: 'Repair the palisade<span class="tag">40 wood — repairs or closes the ' +
         'worst-damaged stretch</span>',
+      plantarRoca: 'Plant a maize field<span class="tag">Select a worker and click where to ' +
+        'plant — the ears take a while to come in</span>',
       outraBatalha: 'New battle',
       perspectiva: {
         colonial: 'holding the stockade',

@@ -605,6 +605,17 @@ body {
 .controles-mapa .config-options { gap: 5px; }
 .controles-mapa .opt-btn { padding: 5px 8px; font-size: 0.86rem; }
 .controles-mapa .opt-btn .tag { font-size: 0.74rem; }
+/* Botao de ordem em dois tempos (plantar): armado, fica aceso ate o clique
+ * no mapa dizer onde. Sem isto nao ha como saber que o jogo esta esperando
+ * um ponto em vez de uma ordem comum. */
+.controles-mapa .opt-btn.armado,
+.opt-btn.armado {
+    background: var(--brass);
+    color: var(--ink);
+    border-color: var(--brass-light);
+    box-shadow: 0 0 0 2px rgba(224, 187, 111, 0.4);
+  }
+.controles-mapa .opt-btn.armado .tag { color: var(--ink); opacity: 0.8; }
 @media (max-width: 620px) {
   .controles-mapa { max-width: calc(100% - 20px); }
 }

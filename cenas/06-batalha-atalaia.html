@@ -205,7 +205,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. Os trabalhadores procuram serviço sozinhos — cortam madeira, colhem frutas, caçam e cuidam da roça — e você pode mandá-los para outra frente clicando nela. Clique no portão para abri-lo ou fechá-lo. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, ou use <strong>Plantar roça de milho</strong> e clique onde plantar. Sem ordem, os trabalhadores procuram serviço sozinhos. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa.
   </div>
 
   <div class="config-panel hidden" id="resource-panel">
@@ -220,6 +220,7 @@
       <div class="config-options">
         <button class="opt-btn" id="build-tower-btn">Construir 2ª torre de vigia<span class="tag">100 madeira — outro ponto de defesa automática</span></button>
         <button class="opt-btn" id="repair-wall-btn">Consertar muralha<span class="tag">40 madeira — repara ou fecha o trecho mais danificado</span></button>
+        <button class="opt-btn" id="plant-btn" disabled>Plantar roça de milho<span class="tag">Selecione um trabalhador e clique onde plantar — a espiga leva um tempo para dar</span></button>
       </div>
     </div>
   </div>
@@ -291,11 +292,22 @@
   // a tropa. Por isso atacar quem colhe e uma estrategia de verdade, dos
   // dois lados.
   // ---------------------------------------------------------------------
+  //
+  // A DISTRIBUICAO veio da planilha de personagens:
+  //
+  //   Portugueses   60% a pe com mosquetao    40% dragao (a cavalo)
+  //   Indigenas     30% indio (maos)          70% guerreiro (arco e flecha)
+  //
+  // Sao 35 combatentes de cada lado no nivel medio. Dos 21 portugueses a pe,
+  // a proporcao entre tropa de linha e moradores armados e a de antes
+  // (25:10), o que da 15 soldados e 6 milicianos — o miliciano tem o MESMO
+  // perfil do soldado (mosquetao, a pe, tudo igual), e o que muda e quem ele
+  // e: morador da povoacao, nao tropa paga.
   const EFETIVO = {
-    colonial: { soldado: 25, miliciano: 10, trabalhador: 15 },
-    kaingang: { kaingang: 23, 'kaingang-arqueiro': 12 }
+    colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 },
+    kaingang: { kaingang: 11, 'kaingang-arqueiro': 24 }
   };
-  const COMBATENTES = { colonial: ['soldado', 'miliciano'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
+  const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao'];
 
   // Tipos de trabalho. `rende` e o recurso que entra no fortim; `porViagem`
@@ -307,6 +319,19 @@
     caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
     plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' }
   };
+
+  // O que cada especie do cenario rende quando um trabalhador e mandado
+  // nela. Arbusto e pedra nao rendem nada: continuam obstaculo e paisagem.
+  const COLHEITA = {
+    araucaria: { frente: 'madeira', quanto: 260 },
+    pinheiro:  { frente: 'madeira', quanto: 200 },
+    frutifera: { frente: 'fruta',   quanto: 150 }
+  };
+
+  // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
+  // simulacao ate a espiga dar; antes disso o pe esta no chao e nao se
+  // colhe. `rende` e o que a roca tem para dar depois de madura.
+  const ROCA = { plantar: 2600, cresce: 22000, rende: 420, raio: 52 };
 
   // Quanto a guarnicao pode se afastar do posto por conta propria, em
   // unidades de mundo. O fortim tem 380 de lado, entao 110 deixa o
@@ -378,15 +403,16 @@
     const i18n = Guarapuava.i18n;
     const sold = efetivoPrevisto('colonial', 'soldado');
     const mil = efetivoPrevisto('colonial', 'miliciano');
+    const drag = efetivoPrevisto('colonial', 'dragao');
     const trab = efetivoPrevisto('colonial', 'trabalhador');
     const corpo = efetivoPrevisto('kaingang', 'kaingang');
     const arco = efetivoPrevisto('kaingang', 'kaingang-arqueiro');
     el.innerHTML =
       '<strong>' + i18n.t('s06.resumo.fortim', 'No fortim') + ':</strong> ' +
-      i18n.t('s06.resumo.colonial', '{s} soldados, {m} milicianos e {t} trabalhadores (que não combatem)',
-        { s: sold, m: mil, t: trab }) +
+      i18n.t('s06.resumo.colonial', '{s} soldados, {m} milicianos, {d} dragões a cavalo e {t} trabalhadores (que não combatem)',
+        { s: sold, m: mil, d: drag, t: trab }) +
       '<br><strong>' + i18n.t('s06.resumo.ataque', 'No ataque') + ':</strong> ' +
-      i18n.t('s06.resumo.kaingang', '{c} no corpo a corpo e {a} arqueiros',
+      i18n.t('s06.resumo.kaingang', '{c} no corpo a corpo e {a} com arco e flecha',
         { c: corpo, a: arco });
   }
 
@@ -453,6 +479,7 @@
       cd: 0, dest: null, targetId: null, alive: true, arrivalDelay: stats.arrivalDelay || 0,
       hidden: stats.hidden || false,
       avanco: stats.avanco || 0, avancarPara: null,
+      plantarEm: null, plantarCd: 0,
       // POSTO E GUARDA. Sem ordem do jogador, a unidade guarda o posto em
       // vez de atravessar o mapa atras do inimigo mais proximo.
       //
@@ -468,14 +495,33 @@
     };
   }
 
+  // Os numeros da planilha de personagens, convertidos uma vez so. Deixar a
+  // conversao explicita e o que permite reabrir a planilha e conferir linha
+  // por linha, em vez de ter de adivinhar de onde saiu cada constante:
+  //
+  //   letalidade da arma   -> atk              (direto)
+  //   tempo entre ataques  -> cooldown = 300ms x o numero entre parenteses
+  //   resistencia          -> hp  = valor x 10
+  //   velocidade           -> speed = valor x 0.011
+  //   alcance              -> NAO esta na planilha; vem da arma
+  //
+  // O mosquetao alcanca longe e recarrega devagar; a espada e as maos so
+  // alcancam corpo a corpo; o arco fica entre os dois. Reparar que o
+  // soldado, apesar da arma mais letal da tabela, e quem menos machuca por
+  // segundo — e o preco dos quatro tempos de recarga.
   const KIND_STATS = {
-    // Soldado de linha: mosquete, alcance e cadencia melhores.
-    soldado:            { hp: 100, atk: 13, range: 78, speed: 0.055, cooldown: 760 },
-    // Miliciano: morador armado. Arma pior, recarga mais lenta, menos
-    // resistente — mas mais rapido a pe do que a tropa de linha.
-    miliciano:          { hp: 84,  atk: 10, range: 62, speed: 0.062, cooldown: 980 },
-    kaingang:            { hp: 92,  atk: 11, range: 20, speed: 0.075, cooldown: 620 },
-    'kaingang-arqueiro': { hp: 82,  atk: 10, range: 92, speed: 0.062, cooldown: 820 },
+    // 10 de letalidade, lento (4), resistencia 7, velocidade 5
+    soldado:            { hp: 70,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    // Morador armado, mesmo perfil do soldado — muda quem e, nao o que faz
+    miliciano:          { hp: 70,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    // 8 de letalidade, rapido (2), resistencia 10, velocidade 10. A espada
+    // so alcanca corpo a corpo: o dragao precisa SAIR do fortim para servir,
+    // e e por isso que o portao tem uso tatico.
+    dragao:             { hp: 100, atk: 8,  range: 24, speed: 0.110, cooldown: 600 },
+    // 4 de letalidade (maos), rapido (1), resistencia 5, velocidade 7
+    kaingang:            { hp: 50,  atk: 4,  range: 18, speed: 0.077, cooldown: 300 },
+    // 8 de letalidade (arco e flecha), rapido (2), resistencia 8, velocidade 7
+    'kaingang-arqueiro': { hp: 80,  atk: 8,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
     aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
@@ -530,7 +576,8 @@
       // camadas sao do MUNDO: desenhadas em coordenadas absolutas e
       // deslocadas juntas pela camera. A quarta e de TELA: a caixa de
       // selecao segue o cursor, nao o mundo, e nunca recebe deslocamento.
-      this.bgGraphics = this.add.graphics();   // fundo estatico
+      this.bgGraphics = this.add.graphics();   // chao e palicada, pintados uma vez
+      this.cenarioGraphics = this.add.graphics(); // mata e pedras, repintaveis
       this.graphics = this.add.graphics();     // mundo dinamico
       this.fogGraphics = this.add.graphics();  // nevoa, por cima do mundo
       this.uiGraphics = this.add.graphics();   // UI de tela, por cima de tudo
@@ -586,6 +633,14 @@
       const DRAG_THRESHOLD = 6;
       this.input.mouse.disableContextMenu();
 
+      // TECLA DE ATALHO: T expande a selecao para todos do mesmo tipo. O
+      // mesmo vale para Ctrl+clique e duplo clique numa unidade — sao as
+      // tres formas que um jogador de RTS tenta primeiro. Com 50 unidades
+      // do seu lado, distribuir tarefa uma a uma era o atrito principal.
+      this.input.keyboard.on('keydown-T', () => this.selecionarPorTipo());
+      // ESC cancela o plantio armado
+      this.input.keyboard.on('keydown-ESC', () => { this.plantando = false; this.atualizarBotoes(); });
+
       // rolagem de borda: liga no primeiro movimento real do ponteiro sobre a
       // tela, desliga quando ele sai dela (senao o mapa seguiria rolando com
       // o cursor parado fora do canvas).
@@ -597,6 +652,8 @@
         if (this.result) return;
         if (pointer.rightButtonDown()){
           this.selectedIds = [];
+          this.plantando = false;
+          this.atualizarBotoes();
           return;
         }
         this.dragStart = { x: pointer.x, y: pointer.y };
@@ -628,6 +685,7 @@
           });
           if (inside.length > 0) this.selectedIds = inside.map(u => u.id);
           this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
+          this.atualizarBotoes();
           return;
         }
         this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
@@ -640,12 +698,30 @@
           return;
         }
 
+        // Plantio armado pelo botao: o proximo clique em chao livre e onde a
+        // roca vai. Vem antes de tudo, senao o clique viraria ordem de andar.
+        if (this.plantando){
+          this.mandarPlantar(this.screenToWorld(px, py));
+          return;
+        }
+
         const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
         const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
         const clickedResource = this.resourceAt(px, py);
+        const clickedCenario = clickedResource ? null : this.cenarioAt(px, py);
 
         if (clickedMine){
+          // Ctrl+clique ou duplo clique: todos do mesmo tipo. Clique simples:
+          // so esta unidade.
+          const agora = this.time.now;
+          const duplo = this.ultimoCliqueId === clickedMine.id && (agora - (this.ultimoCliqueEm || 0)) < 380;
           this.selectedIds = [clickedMine.id];
+          if (pointer.event && (pointer.event.ctrlKey || pointer.event.metaKey) || duplo){
+            this.selecionarPorTipo();
+          }
+          this.ultimoCliqueId = clickedMine.id;
+          this.ultimoCliqueEm = agora;
+          this.atualizarBotoes();
           return;
         }
         const sel = this.units.filter(u => this.selectedIds.includes(u.id) && u.alive);
@@ -659,11 +735,16 @@
             // Ordem explicita: pode perseguir para fora do posto.
             u.ordenado = true;
           });
-        } else if (clickedResource && sel.some(u => NAO_COMBATE.indexOf(u.kind) !== -1)){
-          sel.forEach(u => {
-            if (NAO_COMBATE.indexOf(u.kind) === -1) return;
-            u.gatherNodeId = clickedResource.id; u.carrying = 0; u.dest = null; u.targetId = null;
-          });
+        } else if ((clickedResource || clickedCenario) && sel.some(u => NAO_COMBATE.indexOf(u.kind) !== -1)){
+          // Arvore do cenario vira frente de trabalho no clique: araucaria e
+          // pinheiro dao madeira, frutifera da comida.
+          const alvo = clickedResource || this.promoverCenario(clickedCenario);
+          if (alvo){
+            sel.forEach(u => {
+              if (NAO_COMBATE.indexOf(u.kind) === -1) return;
+              u.gatherNodeId = alvo.id; u.carrying = 0; u.dest = null; u.targetId = null;
+            });
+          }
         } else {
           const cols = Math.ceil(Math.sqrt(sel.length));
           sel.forEach((u, i) => {
@@ -721,6 +802,117 @@
         if (d < bestD){ bestD = d; found = r; }
       });
       return found;
+    }
+
+    /**
+     * Expande a selecao para todos do mesmo tipo, no mapa inteiro — nao so
+     * no que esta na tela. E o contrario do que um RTS moderno costuma
+     * fazer, e aqui e de proposito: o mapa tem 3400x2000 e o trabalho esta
+     * espalhado por ele. Selecionar "os trabalhadores" e justamente querer
+     * os quinze, inclusive os que estao fora de vista.
+     */
+    selecionarPorTipo(){
+      const base = this.units.filter(u => this.selectedIds.indexOf(u.id) !== -1 && u.alive);
+      if (base.length === 0) return;
+      const tipos = {};
+      base.forEach(u => { tipos[u.kind] = true; });
+      this.selectedIds = this.units
+        .filter(u => u.alive && u.team === config.side && !u.hidden && u.speed !== 0 && tipos[u.kind])
+        .map(u => u.id);
+      this.atualizarBotoes();
+    }
+
+    /** Trabalhadores vivos na selecao — quem pode plantar. */
+    trabalhadoresSelecionados(){
+      return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
+                                 && NAO_COMBATE.indexOf(u.kind) !== -1);
+    }
+
+    /**
+     * Manda plantar uma roca de milho no ponto escolhido. O trabalhador mais
+     * proximo vai ate la, gasta o tempo de plantar e deixa a roca no chao;
+     * ela leva mais um tanto para dar espiga, e so entao rende comida.
+     */
+    mandarPlantar(pt){
+      this.plantando = false;
+      const livres = this.trabalhadoresSelecionados();
+      this.atualizarBotoes();
+      if (livres.length === 0) return;
+      // nao planta em cima de pedra, de arvore nem fora do mundo
+      const x = Phaser.Math.Clamp(pt.x, 40, WORLD_W - 40);
+      const y = Phaser.Math.Clamp(pt.y, 40, WORLD_H - 40);
+      if (this.bloqueado(x, y, ROCA.raio * 0.5)) return;
+      let quem = livres[0], melhor = Infinity;
+      livres.forEach(u => {
+        const d = Math.hypot(u.x - x, u.y - y);
+        if (d < melhor){ melhor = d; quem = u; }
+      });
+      quem.plantarEm = { x, y };
+      quem.plantarCd = ROCA.plantar;
+      quem.gatherNodeId = null;
+      quem.carrying = 0;
+      quem.dest = null;
+      quem.targetId = null;
+    }
+
+    /** Liga e desliga os botoes conforme a selecao e os recursos. */
+    atualizarBotoes(){
+      const btTorre = document.getElementById('build-tower-btn');
+      const btMuro = document.getElementById('repair-wall-btn');
+      const btRoca = document.getElementById('plant-btn');
+      if (btTorre) btTorre.disabled = this.secondTowerBuilt || this.wood < 100;
+      if (btMuro) btMuro.disabled = this.wood < 40 ||
+        this.wallSegments.every(s2 => !s2.breached && s2.hp >= s2.maxHp);
+      if (btRoca){
+        const podem = this.trabalhadoresSelecionados().length;
+        btRoca.disabled = podem === 0;
+        btRoca.classList.toggle('armado', !!this.plantando);
+      }
+    }
+
+    /**
+     * O item de cenario sob o ponteiro, se houver. So responde por
+     * arvore: pedra e arbusto continuam sendo obstaculo e paisagem.
+     */
+    cenarioAt(px, py){
+      let achado = null, melhor = 26;
+      for (let i = 0; i < this.cenario.length; i++){
+        const o = this.cenario[i];
+        if (!COLHEITA[o.tipo]) continue;
+        const s = this.worldToScreen(o.x, o.y);
+        // o clique mira a copa, nao o pe do tronco
+        const d = Math.hypot(s.x - px, (s.y - o.h * 0.45) - py);
+        if (d < melhor){ melhor = d; achado = o; }
+      }
+      return achado;
+    }
+
+    /**
+     * Transforma uma arvore do cenario numa frente de trabalho.
+     *
+     * As 305 arvores do mapa eram decoracao: so as 20 frentes sorteadas no
+     * inicio aceitavam trabalhador, e clicar em qualquer outra arvore nao
+     * fazia nada — dava a impressao de que o trabalhador ignorava a ordem.
+     * Agora qualquer araucaria ou pinheiro vira corte de madeira, e qualquer
+     * frutifera vira colheita, no clique.
+     *
+     * A arvore sai do cenario (deixa de ser obstaculo e de ser pintada no
+     * fundo) e entra em `resources`, onde ja existe todo o ciclo de
+     * consumir, encolher e acabar.
+     */
+    promoverCenario(o){
+      const regra = COLHEITA[o.tipo];
+      if (!regra) return null;
+      const i = this.cenario.indexOf(o);
+      if (i === -1) return null;
+      this.cenario.splice(i, 1);
+      this.indexarCenario();
+      this.pintarCenario();
+      const r = { id: this.proxRecursoId++, tipo: regra.frente, x: o.x, y: o.y,
+                  amount: regra.quanto, maxAmount: regra.quanto, variante: o.variante,
+                  alturaOriginal: o.h };
+      this.resources.push(r);
+      return r;
     }
 
     drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
@@ -839,7 +1031,12 @@
      * ordem de desenho e a profundidade.
      */
     pintarCenario(){
-      const g = this.bgGraphics;
+      // Camada propria, e limpa antes de repintar: uma arvore derrubada sai
+      // do cenario estatico e passa a ser desenhada como frente de trabalho,
+      // encolhendo conforme e cortada. Enquanto tudo isto era pintado junto
+      // com o chao, remover uma arvore exigiria repintar o mapa inteiro.
+      const g = this.cenarioGraphics;
+      g.clear();
       const A = Guarapuava.art;
       this.cenario
         .slice()
@@ -995,9 +1192,13 @@
 
       // roca, dentro da palicada: pouco rendimento, mas segura
       this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.72, y: b.y + b.h * 0.24,
-                            amount: 500, maxAmount: 500, variante: 0 });
+                            amount: 500, maxAmount: 500, variante: 0, maduro: 1 });
       this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.80, y: b.y + b.h * 0.40,
-                            amount: 500, maxAmount: 500, variante: 1 });
+                            amount: 500, maxAmount: 500, variante: 1, maduro: 1 });
+
+      // Daqui para a frente os ids saem deste contador: arvore promovida do
+      // cenario e roca plantada em partida tambem entram em `resources`.
+      this.proxRecursoId = rid;
     }
 
     /**
@@ -1009,6 +1210,7 @@
       let melhor = null, melhorCusto = Infinity;
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
+        if (r.maduro !== undefined && r.maduro < 0.6) return;   // roca ainda verde
         // quantos ja estao nesta frente: espalha a mao de obra em vez de
         // amontoar todo mundo na arvore mais perto
         let ocupados = 0;
@@ -1138,6 +1340,18 @@
         this.units.push(makeUnit(id++, 'colonial', 'miliciano', q.x, q.y, stats));
       });
 
+      // --- dragoes: a cavalo, formados atras do portao. A espada so alcanca
+      // corpo a corpo, entao a cavalaria nao serve para nada parada atras da
+      // palicada — ela existe para SAIR. Abrir o portao e mandar os dragoes
+      // sobre os arqueiros e a jogada que a planilha desenha: dez de
+      // resistencia e o dobro da velocidade de um homem a pe.
+      const nDrag = this.quantos('colonial', 'dragao');
+      this.formacao(gx + 132, gy, nDrag, 40).forEach((p, i) => {
+        const q = dentro(p);
+        const stats = { ...KIND_STATS.dragao, arrivalDelay: atrasoDe(i, nDrag), guarda: GUARDA_FORTIM };
+        this.units.push(makeUnit(id++, 'colonial', 'dragao', q.x, q.y, stats));
+      });
+
       // --- atacantes: surgem escondidos, num ponto aleatorio do mapa,
       // longe o bastante para nao serem vistos de saida. Escondidos eles
       // nao lutam — mas ANDAM: o ataque de 29 de agosto de 1810 aconteceu,
@@ -1172,7 +1386,25 @@
       // outro. Chegando ali a coluna ja foi avistada, e a logica normal de
       // combate assume: engajar quem alcanca, ou bater na muralha.
       const reuniao = { x: this.fortGate.x - 150, y: this.fortGate.y };
-      const comAvanco = (p, kind, arco) => {
+      // Ninguem nasce dentro de uma arvore nem de uma pedra: com vinte e
+      // quatro arqueiros em formacao, alguns caiam em cima do mato. Eles
+      // sairiam dali no primeiro passo (resolverColisao), mas ate a marcha
+      // comecar ficavam encravados no tronco.
+      const foraDeObstaculo = (pt) => {
+        let x2 = pt.x, y2 = pt.y;
+        for (let tent = 0; tent < 10; tent++){
+          const o = this.bloqueado(x2, y2, 6);
+          if (!o) break;
+          const dx = x2 - o.x, dy = y2 - o.y;
+          const d = Math.hypot(dx, dy) || 1;
+          x2 = o.x + (dx / d) * (o.raio + 9);
+          y2 = o.y + (dy / d) * (o.raio + 9);
+        }
+        return { x: Phaser.Math.Clamp(x2, 40, WORLD_W - 40), y: Phaser.Math.Clamp(y2, 40, WORLD_H - 40) };
+      };
+
+      const comAvanco = (p0, kind, arco) => {
+        const p = foraDeObstaculo(p0);
         const stats = { ...KIND_STATS[kind], hidden: true,
                         // atraso de aproximacao: um respiro antes do ataque,
                         // para o fortim nao abrir a partida ja sob assalto
@@ -1323,6 +1555,33 @@
     // quando ele de fato chega ao fortim carregando.
     // ------------------------------------------------------------------
     stepVillager(u, dt){
+      // Plantar tem prioridade sobre tudo o que o trabalhador faria sozinho:
+      // e uma ordem explicita do jogador.
+      if (u.plantarEm){
+        const d = Math.hypot(u.plantarEm.x - u.x, u.plantarEm.y - u.y);
+        if (d > 16){
+          // Sem caminho ate la — tipico de mandar plantar do lado de fora com
+          // o portao fechado. Desiste em vez de ficar parado para sempre
+          // esperando um caminho que nao existe.
+          if (!this.moveToward(u, u.plantarEm, dt)){
+            u.plantarEm = null;
+            this.procurarTrabalho(u);
+          }
+          return;
+        }
+        u.plantarCd -= dt;
+        if (u.plantarCd <= 0){
+          this.resources.push({ id: this.proxRecursoId++, tipo: 'plantio',
+                                x: u.plantarEm.x, y: u.plantarEm.y,
+                                amount: ROCA.rende, maxAmount: ROCA.rende,
+                                variante: 0, maduro: 0, crescer: ROCA.cresce });
+          u.plantarEm = null;
+          // fica cuidando da propria roca ate ela dar
+          this.procurarTrabalho(u);
+        }
+        return;
+      }
+
       // voltando carregado: entrega no fortim
       if (u.carrying > 0){
         const drop = this.fortInner;
@@ -1346,6 +1605,9 @@
         const t = TRABALHO[node.tipo] || TRABALHO.madeira;
         const d = Math.hypot(node.x - u.x, node.y - u.y);
         if (d < t.alcance){
+          // roca recem-plantada: o trabalhador fica junto dela, mas nao ha o
+          // que colher antes da espiga dar
+          if (node.maduro !== undefined && node.maduro < 0.6) return;
           u.gatherCd -= dt;
           if (u.gatherCd <= 0){
             const take = Math.min(t.porViagem, node.amount);
@@ -1531,13 +1793,19 @@
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
 
+      // a roca plantada cresce com o tempo de SIMULACAO, entao a dificuldade
+      // tambem muda o tanto que se espera pela colheita
+      this.resources.forEach(r => {
+        if (r.crescer && r.maduro < 1){
+          r.maduro = Math.min(1, r.maduro + dtSim / r.crescer);
+        }
+      });
+
       this.units.forEach(u => this.stepUnit(u, dtSim));
 
       document.getElementById('v-wood').textContent = Math.floor(this.wood);
       document.getElementById('v-food').textContent = Math.floor(this.food);
-      document.getElementById('build-tower-btn').disabled = this.secondTowerBuilt || this.wood < 100;
-      document.getElementById('repair-wall-btn').disabled = this.wood < 40 ||
-        this.wallSegments.every(s => !s.breached && s.hp >= s.maxHp);
+      this.atualizarBotoes();
 
       // Combatentes e trabalhadores contam separado: sao 15 pessoas que
       // sustentam a tropa sem lutar, e somar tudo num numero so esconderia
@@ -1712,6 +1980,7 @@
       // para dar referencia de movimento ou de rolagem.
       const ox = -this.camRX, oy = -this.camRY;
       this.bgGraphics.setPosition(ox, oy);
+      this.cenarioGraphics.setPosition(ox, oy);
       this.graphics.setPosition(ox, oy);
       this.fogGraphics.setPosition(ox, oy);
       // uiGraphics fica em (0,0) de proposito: espaco de tela puro.
@@ -1781,17 +2050,10 @@
           g.beginPath(); g.moveTo(s2.x + 9, s2.y - 2); g.lineTo(s2.x + 9, s2.y + 2); g.strokePath();
           g.beginPath(); g.moveTo(s2.x + 17, s2.y - 2); g.lineTo(s2.x + 17, s2.y + 2); g.strokePath();
         } else {
-          // roca: leiras de milho, mais ralas conforme se colhe
-          const leiras = Math.max(1, Math.round(4 * pct));
-          for (let li = 0; li < leiras; li++){
-            const ly = s2.y - li * 5;
-            g.lineStyle(2.2, 0x6f8c3a, 0.85);
-            g.beginPath(); g.moveTo(s2.x - 22 + li * 3, ly); g.lineTo(s2.x + 22 - li * 3, ly - 3); g.strokePath();
-            g.fillStyle(0xc9a34a, 0.9);
-            for (let k = -2; k <= 2; k++){
-              g.fillCircle(s2.x + k * 9 + li * 2, ly - 2 - Math.abs(k), 1.3);
-            }
-          }
+          // roca de milho — o mesmo pe da cena 01 (a roca da Esperanca), em
+          // fileiras. Cresce do broto a espiga e rareia conforme se colhe.
+          const crescimento = r.maduro === undefined ? 1 : r.maduro;
+          A.drawRoca(g, s2.x, s2.y, ROCA.raio * (0.6 + pct * 0.4), crescimento, this.elapsed, r.id);
         }
       });
 
@@ -1981,6 +2243,13 @@
   document.getElementById('repair-wall-btn').addEventListener('click', () => {
     if (activeScene) activeScene.repairWall();
   });
+  // Plantar e uma ordem em dois tempos: o botao arma, o clique no mapa diz
+  // onde. Botao direito ou ESC desarma.
+  document.getElementById('plant-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    activeScene.plantando = !activeScene.plantando;
+    activeScene.atualizarBotoes();
+  });
   document.getElementById('again-btn').addEventListener('click', () => {
     document.getElementById('result-panel').classList.add('hidden');
     document.getElementById('hud-battle').classList.add('hidden');
@@ -2025,12 +2294,16 @@
     '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.trabalhadores',
     '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.inimigos',
     '#hud-battle .hud-chip:nth-of-type(4) .hud-label': 's06.hud.muralha',
-    '#instructions': 's06.instrucoes',
+    // com marcacao: o texto destaca as teclas de atalho, entao vai por
+    // innerHTML. Sem o sufixo #html a tag apareceria literal na tela — ja
+    // aconteceu neste projeto, com <em> nas citacoes.
+    '#instructions': 's06.instrucoes#html',
     '#resource-panel h3': 's06.recursosTitulo',
     '#t-madeira': 's06.madeira',
     '#t-alimento': 's06.alimento',
     '#build-tower-btn': 's06.construirTorre#html',
     '#repair-wall-btn': 's06.consertarMuralha#html',
+    '#plant-btn': 's06.plantarRoca#html',
     '#again-btn': 's06.outraBatalha'
   });
   Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));

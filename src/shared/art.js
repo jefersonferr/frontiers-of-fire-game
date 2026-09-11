@@ -263,6 +263,135 @@
       g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
     }
 
+    if (kind === 'dragao') {
+      // DRAGAO — cavalaria da Real Expedicao. A montaria e desenhada de
+      // perfil, olhando para o lado do avanco: e a silhueta que se le num
+      // tabuleiro isometrico, onde a figura tem uns quarenta pixels de alto.
+      // O cavaleiro reaproveita a farda do soldado (mesmo azul, mesmos
+      // botoes de latao), porque e a mesma tropa — o que muda e a montaria,
+      // a espada no lugar do mosquetao e a bota alta de montaria.
+      var chao = opts.anchor === 'ground' ? y + 47 * S : y + 47 * S;
+      var lado = opts.espelho ? -1 : 1;
+      var X = function (d) { return x + d * S * lado; };
+      var Y = function (d) { return chao + d * S; };
+      var pelagem = [0x4a3526, 0x6b4a30, 0x2e2620][seed % 3];
+      var pelagemEscura = [0x33241a, 0x4c3420, 0x1d1814][seed % 3];
+      var crina = [0x241a10, 0x3a2a18, 0x120f0c][seed % 3];
+      var passo = Math.sin(time * 0.006 + seed * 2.1) * 1.6 * S;
+
+      // patas de tras, depois o corpo, depois as da frente: e o que da
+      // profundidade sem precisar de duas camadas de Graphics
+      g.fillStyle(pelagemEscura, 1);
+      g.fillRect(X(-13), Y(-15), 3.4 * S, 15 * S);
+      g.fillRect(X(6), Y(-15), 3.4 * S, 15 * S);
+      g.fillStyle(0x1a1410, 0.9);
+      g.fillRect(X(-13.4), Y(-2.6), 4.2 * S, 2.6 * S);
+      g.fillRect(X(5.6), Y(-2.6), 4.2 * S, 2.6 * S);
+
+      // tronco
+      g.fillStyle(pelagem, 1);
+      g.fillEllipse(X(-2), Y(-22), 26 * S, 13 * S);
+      // garupa e peito, para o corpo nao ficar um ovo
+      g.fillEllipse(X(-12), Y(-23), 12 * S, 12 * S);
+      g.fillEllipse(X(8), Y(-22), 11 * S, 11 * S);
+
+      // patas da frente, com o passo
+      g.fillStyle(pelagem, 1);
+      g.fillRect(X(7) + passo, Y(-15), 3.4 * S, 15 * S);
+      g.fillRect(X(-11) - passo, Y(-15), 3.4 * S, 15 * S);
+      g.fillStyle(0x1a1410, 0.9);
+      g.fillRect(X(6.6) + passo, Y(-2.6), 4.2 * S, 2.6 * S);
+      g.fillRect(X(-11.4) - passo, Y(-2.6), 4.2 * S, 2.6 * S);
+
+      // pescoco e cabeca
+      g.fillStyle(pelagem, 1);
+      g.beginPath();
+      g.moveTo(X(9), Y(-27));
+      g.lineTo(X(16), Y(-40));
+      g.lineTo(X(21), Y(-39));
+      g.lineTo(X(14), Y(-23));
+      g.closePath(); g.fillPath();
+      g.fillEllipse(X(20), Y(-40), 10 * S, 6 * S);
+      g.fillStyle(pelagemEscura, 1);
+      g.fillEllipse(X(24), Y(-38.5), 5 * S, 3.6 * S);
+      // orelha
+      g.fillStyle(pelagem, 1);
+      g.fillTriangle(X(17), Y(-43), X(19), Y(-43), X(17.6), Y(-46.5));
+      // olho
+      g.fillStyle(0x0d0a07, 0.9);
+      g.fillCircle(X(21), Y(-41), 0.9 * S);
+      // crina, do topo do pescoco ate a cernelha
+      g.fillStyle(crina, 0.95);
+      g.beginPath();
+      g.moveTo(X(16), Y(-42));
+      g.lineTo(X(9), Y(-30));
+      g.lineTo(X(6), Y(-28));
+      g.lineTo(X(13), Y(-41));
+      g.closePath(); g.fillPath();
+      // rabo
+      g.beginPath();
+      g.moveTo(X(-15), Y(-28));
+      g.lineTo(X(-21), Y(-18));
+      g.lineTo(X(-18), Y(-8));
+      g.lineTo(X(-15), Y(-9));
+      g.lineTo(X(-17), Y(-19));
+      g.lineTo(X(-13), Y(-27));
+      g.closePath(); g.fillPath();
+      // redea
+      g.lineStyle(0.7 * S, 0x3a2a18, 0.9);
+      g.beginPath(); g.moveTo(X(21), Y(-40)); g.lineTo(X(4), Y(-30)); g.strokePath();
+
+      // xairel e sela
+      g.fillStyle(PALETTE.facing, 0.95);
+      g.fillRect(X(-9), Y(-29), 13 * S, 6 * S);
+      g.fillStyle(PALETTE.brass, 0.9);
+      g.fillRect(X(-9), Y(-24), 13 * S, 1.2 * S);
+      g.fillStyle(0x3a2a18, 1);
+      g.fillEllipse(X(-2.5), Y(-30), 12 * S, 4 * S);
+
+      // --- cavaleiro ---
+      var cy = Y(-30);   // assento
+      // perna, dobrada no estribo
+      g.fillStyle(coat, 0.98);
+      g.fillRect(X(-3), cy - 1 * S, 4.5 * S, 8 * S);
+      g.fillStyle(PALETTE.boot, 0.95);
+      g.fillRect(X(-3.4), cy + 6 * S, 5 * S, 7 * S);   // bota alta de montaria
+      g.fillStyle(0x2a1d10, 0.9);
+      g.fillRect(X(-4), cy + 11 * S, 6 * S, 2.4 * S);  // estribo
+      // tronco fardado
+      g.fillStyle(coat, 0.98);
+      g.fillRect(X(-4), cy - 17 * S, 10 * S, 17 * S);
+      g.fillStyle(PALETTE.facing, 0.92);
+      g.fillRect(X(-0.5), cy - 17 * S, 3 * S, 17 * S);
+      g.fillStyle(PALETTE.leather, 0.9);
+      g.fillRect(X(-4), cy - 7 * S, 10 * S, 2.2 * S);
+      // botoes de latao — o guia lista botoes na farda, e aqui e a mesma
+      g.fillStyle(PALETTE.brass, 0.95);
+      for (var bt = 0; bt < 3; bt++) g.fillCircle(X(2.4), cy - (14 - bt * 3.4) * S, 0.75 * S);
+      // braco da redea
+      g.fillStyle(coat, 0.95);
+      g.fillRect(X(4), cy - 13 * S, 5 * S, 3 * S);
+      // cabeca
+      g.fillStyle(skin, 1);
+      g.fillCircle(X(1), cy - 21 * S, 4.4 * S);
+      g.fillStyle(0x000000, 0.16);
+      g.fillCircle(X(2.6), cy - 20 * S, 3 * S);
+      // tricornio
+      g.fillStyle(PALETTE.tricorn, 1);
+      g.beginPath();
+      g.moveTo(X(-6), cy - 23 * S); g.lineTo(X(1), cy - 28 * S); g.lineTo(X(8), cy - 23 * S);
+      g.lineTo(X(5), cy - 21.5 * S); g.lineTo(X(1), cy - 24.5 * S); g.lineTo(X(-3), cy - 21.5 * S);
+      g.closePath(); g.fillPath();
+      // espada erguida — a arma do dragao na planilha
+      g.fillStyle(skin, 1);
+      g.fillRect(X(-8), cy - 17 * S, 4 * S, 3 * S);
+      g.lineStyle(1.5 * S, 0xc9c4b4, 0.95);
+      g.beginPath(); g.moveTo(X(-7), cy - 16 * S); g.lineTo(X(-14), cy - 30 * S); g.strokePath();
+      g.lineStyle(1.1 * S, PALETTE.brass, 0.95);
+      g.beginPath(); g.moveTo(X(-9.5), cy - 18 * S); g.lineTo(X(-5), cy - 15 * S); g.strokePath();
+      return;
+    }
+
     if (kind === 'aldeao' || kind === 'trabalhador') {
       // Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo.
       // Não combate — só coleta e carrega.
@@ -954,6 +1083,99 @@
   }
 
   /** Despacha por espécie — o chamador não precisa saber os nomes. */
+  /**
+   * Um pé de milho. Veio da cena 01 (a roça da Esperança), onde era um
+   * método privado da cena; a roça plantada pelos trabalhadores na batalha
+   * precisa exatamente do mesmo pé, e duas cópias divergem — foi o que já
+   * aconteceu neste projeto com os sprites de unidade.
+   *
+   * `sway` desloca o topo: passado como seno do tempo, o milharal balança.
+   */
+  function drawMilho(g, x, baseY, h, sway, maduro) {
+    sway = sway || 0;
+    maduro = maduro === undefined ? 1 : maduro;
+    var topX = x + sway, topY = baseY - h;
+    var midX = x + sway * 0.4, midY = baseY - h * 0.45;
+    var esc = h / 26;   // a cena 01 desenha a ~26px de altura; o resto escala
+
+    g.lineStyle(1.7 * esc, 0x3f6b1e, 0.92);
+    g.beginPath(); g.moveTo(x, baseY); g.lineTo(topX, topY); g.strokePath();
+
+    var leaf = function (x0, y0, dx, dy, color) {
+      var len = Math.hypot(dx, dy);
+      var px = -dy / len * 2.6 * esc, py = dx / len * 2.6 * esc;
+      g.fillStyle(color, 0.9);
+      g.beginPath();
+      g.moveTo(x0 - px * 0.5, y0 - py * 0.5);
+      g.lineTo(x0 + px * 0.5, y0 + py * 0.5);
+      g.lineTo(x0 + dx * esc, y0 + dy * esc);
+      g.closePath(); g.fillPath();
+    };
+    leaf(midX, midY, -8, -8, 0x4d8a28);
+    leaf(midX, midY - 3 * esc, 8, -7, 0x3f7a22);
+    leaf(topX, topY + h * 0.22, -6, -10, 0x4d8a28);
+    leaf(topX, topY + h * 0.35, 5, -9, 0x3f7a22);
+
+    // espiga, com bainha e grãos marcados, só em parte dos talos — e só
+    // depois que a roça amadurece
+    if (maduro > 0.55 && Math.round(x) % 3 === 0) {
+      var ex = midX + 2.5 * esc, ey = midY + 5 * esc;
+      g.fillStyle(0x4c7a2a, 0.9);
+      g.fillEllipse(ex, ey + 1.5 * esc, 3.6 * esc, 7.5 * esc);
+      g.fillStyle(0xd8bb5a, maduro);
+      g.fillEllipse(ex, ey - 0.5 * esc, 2.8 * esc, 5.8 * esc);
+      g.lineStyle(0.6 * esc, 0xb08c2f, 0.6);
+      for (var k = -1; k <= 1; k++) {
+        g.beginPath();
+        g.moveTo(ex - (1.3 - k * 1.2) * esc, ey - 3.5 * esc);
+        g.lineTo(ex - (1.3 - k * 1.2) * esc, ey + 3 * esc);
+        g.strokePath();
+      }
+    }
+  }
+
+  /**
+   * Uma roça de milho vista de cima na projeção isométrica: o talhão de
+   * terra revolvida e os pés em fileiras. `maduro` vai de 0 (recém-plantada,
+   * só a terra e os brotos) a 1 (pronta para colher).
+   */
+  function drawRoca(g, cx, cy, raio, maduro, time, seed) {
+    maduro = maduro === undefined ? 1 : maduro;
+    time = time || 0;
+    seed = seed || 0;
+    var rx = raio, ry = raio * 0.5;   // o mesmo achatamento da projeção
+
+    // terra revolvida
+    g.fillStyle(0x5a4429, 0.95);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x6b5233, 0.6);
+    g.fillEllipse(cx - rx * 0.18, cy - ry * 0.18, rx * 1.5, ry * 1.5);
+    // sulcos do arado
+    g.lineStyle(1.1, 0x46351f, 0.55);
+    for (var f = -2; f <= 2; f++) {
+      var off = f * ry * 0.34;
+      g.beginPath();
+      g.moveTo(cx - rx * 0.88, cy + off);
+      g.lineTo(cx + rx * 0.88, cy + off);
+      g.strokePath();
+    }
+
+    // pés de milho, em fileiras, de trás para a frente. O pé é BAIXO em
+    // relação à largura do talhão: um milharal visto de longe é uma mancha
+    // rente ao chão, não uma moita alta — com o pé alto demais a roça virava
+    // um arbusto do tamanho da torre de vigia.
+    var alt = 4 + maduro * 13;
+    for (var linha = -2; linha <= 2; linha++) {
+      var ly = cy + linha * ry * 0.34;
+      var largura = rx * Math.sqrt(Math.max(0, 1 - (linha / 2.6) * (linha / 2.6)));
+      for (var px2 = -largura * 0.82; px2 <= largura * 0.82; px2 += rx * 0.2) {
+        var sx = cx + px2;
+        var balanco = Math.sin(time * 0.0016 + (sx + linha * 13 + seed) * 0.09) * 1.6 * maduro;
+        drawMilho(g, sx, ly, alt, balanco, maduro);
+      }
+    }
+  }
+
   function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
     alpha = alpha === undefined ? 1 : alpha;
     variant = variant || 0;
@@ -976,6 +1198,8 @@
     drawPalisade: drawPalisade,
     drawGate: drawGate,
     drawVegetacao: drawVegetacao,
-    drawRock: drawRock
+    drawRock: drawRock,
+    drawMilho: drawMilho,
+    drawRoca: drawRoca
   };
 })(typeof window !== 'undefined' ? window : globalThis);

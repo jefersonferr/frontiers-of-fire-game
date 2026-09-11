@@ -315,6 +315,71 @@ encostado na borda leste, e sortear 360° punha a coluna fora do mundo — o
 `Clamp`, que só conhece as bordas, trazia todo mundo de volta para cima da
 paliçada, com vinte e três atacantes nascendo dentro do fortim.
 
+### Planilha de personagens (origem dos números de combate)
+
+Os atributos das unidades da batalha vêm de uma planilha do autor, e a
+conversão está escrita em `KIND_STATS` para poder ser conferida linha por
+linha:
+
+| | Soldado | Dragão | Índio | Guerreiro |
+|---|---|---|---|---|
+| Locomoção | à pé | cavalo | à pé | à pé |
+| Arma | mosquetão | espada | mãos | arco e flecha |
+| Letalidade | 10 | 8 | 4 | 8 |
+| Tempo entre ataques | lento (4) | rápido (2) | rápido (1) | rápido (2) |
+| Resistência | 7 | 10 | 5 | 8 |
+| Velocidade | 5 | 10 | 7 | 7 |
+| Distribuição | 60% | 40% | 30% | 70% |
+
+Conversão: `atk` = letalidade; `cooldown` = 300 ms × o número entre
+parênteses; `hp` = resistência × 10; `speed` = velocidade × 0,011. O
+**alcance não está na planilha** e vem da arma: mosquetão 78, arco 92,
+espada 24, mãos 18.
+
+Consequência que vale registrar: o soldado tem a arma mais letal e é quem
+menos machuca por segundo — quatro tempos de recarga. E o dragão, de espada,
+**não serve para nada parado atrás da paliçada**: a cavalaria existe para
+sair pelo portão.
+
+**O miliciano tem o mesmo perfil do soldado** — mosquetão, à pé, tudo igual.
+O que muda é quem ele é: morador da povoação, não tropa paga. Por isso ele
+não aparece como coluna própria na planilha, e mesmo assim continua no jogo:
+dos 21 portugueses à pé, 15 são soldados e 6 milicianos.
+
+### Trabalho: qualquer árvore serve
+
+As 305 árvores do mapa não são decoração. Com um trabalhador selecionado,
+clicar numa araucária ou num pinheiro abre uma frente de madeira, e clicar
+numa frutífera abre uma de colheita (`COLHEITA`, `promoverCenario`). A
+árvore sai do cenário estático e entra em `resources`, onde já existe o
+ciclo de consumir e encolher — por isso o cenário tem camada própria
+(`cenarioGraphics`), que pode ser repintada sem repintar o mapa inteiro.
+
+Sem ordem nenhuma os trabalhadores continuam procurando serviço sozinhos. A
+delegação manual é o que **falta** quando o jogador quer decidir, não o
+contrário.
+
+### Roça de milho
+
+`ROCA` define o tempo de plantar, o de crescer e o que a roça rende. O botão
+arma a ordem, e o clique seguinte no mapa diz onde — botão direito ou ESC
+desarma. A roça nasce com `maduro: 0` e só se colhe acima de 0,6; o
+crescimento corre no tempo de simulação, então a dificuldade também muda a
+espera.
+
+O pé de milho é o mesmo da cena 01 (`drawMilho` em `art.js`, que a cena 01
+passou a chamar em vez de ter a própria cópia). O pé é **baixo em relação à
+largura do talhão**: um milharal visto de longe é uma mancha rente ao chão,
+e com o pé alto a roça virava um arbusto do tamanho da torre.
+
+### Seleção por tipo
+
+Ctrl+clique, duplo clique e a tecla **T** selecionam todos do mesmo tipo, no
+**mapa inteiro** — não só no que está na tela, que é o que um RTS moderno
+costuma fazer. Aqui é de propósito: o mapa tem 3400×2000 e o trabalho está
+espalhado por ele; querer "os trabalhadores" é querer os quinze, inclusive
+os que estão fora de vista.
+
 ## 7. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
