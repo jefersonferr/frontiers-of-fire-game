@@ -155,9 +155,9 @@
     <div class="config-group">
       <h3 id="t-grupo-dificuldade">Dificuldade</h3>
       <div class="config-options" id="opts-difficulty">
-        <button class="opt-btn" data-difficulty="facil">Fácil<span class="tag">Seu lado entra com 20% mais combatentes</span></button>
-        <button class="opt-btn active" data-difficulty="medio">Médio<span class="tag">Efetivos equilibrados — 35 combatentes de cada lado</span></button>
-        <button class="opt-btn" data-difficulty="dificil">Difícil<span class="tag">Seu lado entra com 20% menos combatentes</span></button>
+        <button class="opt-btn" data-difficulty="facil">Fácil<span class="tag">Seu lado entra com 20% mais combatentes, e a batalha corre mais devagar</span></button>
+        <button class="opt-btn active" data-difficulty="medio">Médio<span class="tag">Efetivos equilibrados — 35 combatentes de cada lado, em ritmo normal</span></button>
+        <button class="opt-btn" data-difficulty="dificil">Difícil<span class="tag">Seu lado entra com 20% menos combatentes, e a batalha corre mais rápido</span></button>
       </div>
     </div>
     <div class="config-group">
@@ -205,9 +205,8 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover, num inimigo pra atacar, ou numa árvore/fonte de comida pra um aldeão coletar. Botão direito desmarca tudo. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. Os trabalhadores procuram serviço sozinhos — cortam madeira, colhem frutas, caçam e cuidam da roça — e você pode mandá-los para outra frente clicando nela. Clique no portão para abri-lo ou fechá-lo. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
   </div>
-  <button class="start-btn hidden" id="gate-btn" style="margin-top:0;">Abrir portão</button>
 
   <div class="config-panel hidden" id="resource-panel">
     <div class="config-group">
@@ -299,6 +298,16 @@
   const COMBATENTES = { colonial: ['soldado', 'miliciano'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao'];
 
+  // Tipos de trabalho. `rende` e o recurso que entra no fortim; `porViagem`
+  // e quanto se carrega de cada vez; `tempo` e o tanto que se leva para
+  // encher os bracos. Cacar rende mais por viagem e demora mais.
+  const TRABALHO = {
+    madeira:  { rende: 'wood', porViagem: 22, tempo: 1100, alcance: 18, rotulo: 'cortando madeira' },
+    fruta:    { rende: 'food', porViagem: 16, tempo:  850, alcance: 16, rotulo: 'colhendo frutas' },
+    caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
+    plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' }
+  };
+
   // Quanto a guarnicao pode se afastar do posto por conta propria, em
   // unidades de mundo. O fortim tem 380 de lado, entao 110 deixa o
   // defensor deslizar ao longo da muralha sem sair dela.
@@ -307,11 +316,21 @@
   // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador. Os 15
   // trabalhadores nao escalam: sao a contagem historica de quem sustentava
   // a tropa, nao forca de combate.
+  // `fator` mexe no efetivo combatente do lado do jogador; `ritmo`
+  // multiplica o passo de tempo da simulacao inteira. No facil tudo anda
+  // mais devagar — ha mais tempo para ler o mapa e dar ordens; no dificil
+  // a batalha acontece mais rapido do que se consegue reagir com calma.
   const DIFICULDADE = {
-    facil:   { fator: 1.2 },
-    medio:   { fator: 1.0 },
-    dificil: { fator: 0.8 }
+    facil:   { fator: 1.2, ritmo: 0.80 },
+    medio:   { fator: 1.0, ritmo: 1.00 },
+    dificil: { fator: 0.8, ritmo: 1.25 }
   };
+
+  // Alturas em pixels de tela, ja na escala isometrica. A palicada de
+  // Atalaia foi descrita na epoca como "elevacao de 40 palmos sobre
+  // quatro esteios": e um muro de gente em pe, nao uma cerca de quintal.
+  const ALTURA_PALICADA = 34;
+  const ALTURA_PORTAO = 40;
 
   let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };
   // Atribuida na montagem, mais abaixo (precisa do i18n pronto).
@@ -516,7 +535,14 @@
       this.uiGraphics = this.add.graphics();   // UI de tela, por cima de tudo
       // drawMap tambem inicializa fortBounds/fortGate/wallSegments, entao
       // precisa rodar antes de qualquer coisa que dependa deles.
+      // drawMap define fortBounds e pinta chao e palicada; spawnCenario
+      // depende de fortBounds para nao plantar arvore dentro do fortim; e a
+      // pintura do cenario depende de spawnCenario. Daí a ordem em tres
+      // passos, com o cenario pintado na mesma camada de fundo depois.
       this.drawMap();
+      this.spawnCenario();
+      this.indexarCenario();
+      this.pintarCenario();
       this.spawnResources();
       this.spawnUnits();
 
@@ -578,6 +604,8 @@
       });
 
       this.input.on('pointermove', (pointer) => {
+        // realce do portao acompanha o cursor mesmo sem arrastar
+        this.gateHover = !this.result && this.sobreOPortao(pointer.x, pointer.y);
         if (this.result || !this.dragStart) return;
         this.dragCurrent = { x: pointer.x, y: pointer.y };
         if (!this.isDragging && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > DRAG_THRESHOLD){
@@ -602,6 +630,14 @@
           return;
         }
         this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
+
+        // Clique no portao abre e fecha — sem botao. Vem antes de
+        // qualquer outra leitura do clique, senao a ordem de movimento
+        // para o outro lado da muralha roubaria o clique.
+        if (this.sobreOPortao(px, py)){
+          this.gateOpen = !this.gateOpen;
+          return;
+        }
 
         const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
         const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
@@ -642,6 +678,26 @@
           });
         }
       });
+    }
+
+    /**
+     * O ponteiro esta sobre o portao? Mede em espaco de TELA contra o
+     * segmento das duas folhas, com uma folga generosa: o portao e a
+     * unica coisa clicavel do cenario e nao deve exigir mira.
+     */
+    sobreOPortao(px, py){
+      if (!this.gateWorld) return false;
+      const a = this.worldToScreen(this.gateWorld.a.x, this.gateWorld.a.y);
+      const b = this.worldToScreen(this.gateWorld.b.x, this.gateWorld.b.y);
+      // o portao tem altura: o alvo e a faixa entre o chao e o topo
+      const topo = ALTURA_PORTAO;
+      const vx = b.x - a.x, vy = b.y - a.y;
+      const comp2 = vx * vx + vy * vy;
+      let t = comp2 > 0 ? ((px - a.x) * vx + (py - a.y) * vy) / comp2 : 0;
+      t = Phaser.Math.Clamp(t, 0, 1);
+      const cx = a.x + vx * t, cy = a.y + vy * t;
+      // dentro da faixa vertical do portao, e perto da linha dele
+      return Math.abs(px - cx) < 24 && py < cy + 12 && py > cy - topo - 14;
     }
 
     unitAt(px, py, filter){
@@ -722,28 +778,34 @@
       const fw = 380, fh = 380, fx = WORLD_W - 560, fy = (WORLD_H - fh) / 2;
       fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
 
-      const gateW = 46;
-      // Espacamento em unidades de MUNDO: com a escala isometrica em 0.9
-      // os 13 antigos davam 11 px de distancia e os postes se sobrepunham
-      // num muro de espinhos. Em 24 a palicada volta a ler como estacas.
-      const postSpacing = 24;
-      for (let wx = fx; wx <= fx + fw; wx += postSpacing){
-        const top = baseProject(wx, fy); this.drawPost(g, top.x, top.y, 22);
-        const bot = baseProject(wx, fy + fh); this.drawPost(g, bot.x, bot.y, 22);
-      }
-      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
-        if (Math.abs(wy - (fy + fh / 2)) < gateW / 2) continue;
-        const p = baseProject(fx, wy); this.drawPost(g, p.x, p.y, 28);
-      }
-      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
-        const p = baseProject(fx + fw, wy); this.drawPost(g, p.x, p.y, 22);
-      }
-      g.lineStyle(3, 0x46321d, 0.7);
-      const beamA = baseProject(fx, fy + 10), beamB = baseProject(fx, fy + fh / 2 - gateW / 2);
-      g.beginPath(); g.moveTo(beamA.x, beamA.y); g.lineTo(beamB.x, beamB.y); g.strokePath();
-      const beamC = baseProject(fx, fy + fh / 2 + gateW / 2), beamD = baseProject(fx, fy + fh - 10);
-      g.beginPath(); g.moveTo(beamC.x, beamC.y); g.lineTo(beamD.x, beamD.y); g.strokePath();
+      const gateW = 64;
+      const A = Guarapuava.art;
 
+      // Palicada. As faces do fundo (norte e leste) primeiro, para as da
+      // frente cobrirem quem estiver atras delas — em projecao isometrica
+      // a ordem de desenho E a profundidade.
+      const P = (wx, wy) => baseProject(wx, wy);
+      const norte = [P(fx, fy), P(fx + fw, fy)];
+      const leste = [P(fx + fw, fy), P(fx + fw, fy + fh)];
+      const sul   = [P(fx, fy + fh), P(fx + fw, fy + fh)];
+      // a face oeste e a do portao: dois trechos, com o vao no meio
+      const oesteA = [P(fx, fy), P(fx, fy + fh / 2 - gateW / 2)];
+      const oesteB = [P(fx, fy + fh / 2 + gateW / 2), P(fx, fy + fh)];
+
+      [norte, leste].forEach(seg => {
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: 12 });
+      });
+      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: 12 });
+      [oesteA, oesteB].forEach(seg => {
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: 12 });
+      });
+
+      // Geometria do portao, guardada em coordenadas de MUNDO: o desenho
+      // e o clique partem dos mesmos dois pontos.
+      this.gateWorld = {
+        a: { x: fx, y: fy + fh / 2 - gateW / 2 },
+        b: { x: fx, y: fy + fh / 2 + gateW / 2 }
+      };
       this.fortGate = { x: fx, y: fy + fh / 2 };
       this.fortInner = { x: fx + fw / 2, y: fy + fh / 2 };
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
@@ -764,31 +826,203 @@
     // distâncias variadas do fortim, algumas perto, outras exigindo
     // explorar mais. Cada uma tem uma quantidade limitada.
     // ---------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // CENARIO. Cada item tem um raio de colisao: ninguem atravessa tronco,
+    // moita nem pedra. Fica fora de `resources` de proposito — isto e
+    // paisagem e obstaculo, nao fonte de trabalho.
+    // ---------------------------------------------------------------------
+    /**
+     * Pinta vegetacao e pedras no fundo estatico. Sao centenas de itens que
+     * nunca se movem, entao nao ha por que devolve-los ao buffer a cada
+     * quadro. Desenhados de tras para a frente: em projecao isometrica a
+     * ordem de desenho e a profundidade.
+     */
+    pintarCenario(){
+      const g = this.bgGraphics;
+      const A = Guarapuava.art;
+      this.cenario
+        .slice()
+        .sort((a, b) => (a.x + a.y) - (b.x + b.y))
+        .forEach(o => {
+          if (o.tipo === 'estrutura') return;
+          const sp = baseProject(o.x, o.y);
+          if (o.tipo === 'pedra') A.drawRock(g, sp.x, sp.y, o.h, o.variante);
+          else A.drawVegetacao(g, o.tipo, sp.x, sp.y, o.h, 1, o.variante);
+        });
+    }
+
+    spawnCenario(){
+      this.cenario = [];
+      const b = this.fortBounds;
+      const rng = (i) => { const v = Math.sin(i * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
+
+      const longeDoFortim = (x, y, folga) =>
+        x < b.x - folga || x > b.x + b.w + folga || y < b.y - folga || y > b.y + b.h + folga;
+
+      // mata mista: a araucaria e a assinatura da paisagem, mas nao pode
+      // ser a unica arvore dos campos de Guarapuava
+      const especies = [
+        { kind: 'araucaria', peso: 34, hMin: 30, hMax: 52, raio: 11 },
+        { kind: 'pinheiro',  peso: 26, hMin: 24, hMax: 40, raio: 9 },
+        { kind: 'arbusto',   peso: 28, hMin: 12, hMax: 20, raio: 6 }
+      ];
+      const total = especies.reduce((a, e) => a + e.peso, 0);
+
+      let id = 0;
+      for (let i = 0; i < 260; i++){
+        const x = rng(i * 2.3 + 1) * WORLD_W;
+        const y = rng(i * 3.7 + 2) * WORLD_H;
+        if (!longeDoFortim(x, y, 40)) continue;
+        let r = rng(i * 5.1 + 3) * total, esp = especies[0];
+        for (const e of especies){ if (r < e.peso){ esp = e; break; } r -= e.peso; }
+        const h = esp.hMin + rng(i * 7.9 + 4) * (esp.hMax - esp.hMin);
+        this.cenario.push({
+          id: id++, tipo: esp.kind, x, y, h,
+          raio: esp.raio * (h / esp.hMax), variante: Math.floor(rng(i * 11.3) * 6)
+        });
+      }
+
+      // pedras e afloramentos — os obstaculos que mais mudam o caminho
+      for (let i = 0; i < 46; i++){
+        const x = rng(i * 13.7 + 71) * WORLD_W;
+        const y = rng(i * 17.3 + 89) * WORLD_H;
+        if (!longeDoFortim(x, y, 60)) continue;
+        const r = 10 + rng(i * 19.1) * 16;
+        this.cenario.push({ id: id++, tipo: 'pedra', x, y, h: r, raio: r * 0.85,
+                            variante: Math.floor(rng(i * 23.7) * 6) });
+      }
+    }
+
+    /**
+     * Obstaculos do cenario que podem atrapalhar um ponto. Consulta uma
+     * grade grosseira em vez da lista inteira: sao ~300 itens e isto roda
+     * por unidade por quadro.
+     */
+    indexarCenario(){
+      this.CELULA_OBST = 140;
+      this.gradeObst = new Map();
+      this.cenario.forEach(o => {
+        const i = Math.floor(o.x / this.CELULA_OBST), j = Math.floor(o.y / this.CELULA_OBST);
+        const k = i + ',' + j;
+        if (!this.gradeObst.has(k)) this.gradeObst.set(k, []);
+        this.gradeObst.get(k).push(o);
+      });
+    }
+
+    obstaculosPerto(x, y){
+      const c = this.CELULA_OBST;
+      const i0 = Math.floor((x - c) / c), i1 = Math.floor((x + c) / c);
+      const j0 = Math.floor((y - c) / c), j1 = Math.floor((y + c) / c);
+      const out = [];
+      for (let i = i0; i <= i1; i++)
+        for (let j = j0; j <= j1; j++){
+          const lista = this.gradeObst.get(i + ',' + j);
+          if (lista) out.push(...lista);
+        }
+      return out;
+    }
+
+    /** true se o ponto esta dentro de algum obstaculo. */
+    bloqueado(x, y, folga){
+      folga = folga || 0;
+      const perto = this.obstaculosPerto(x, y);
+      for (let i = 0; i < perto.length; i++){
+        const o = perto[i];
+        if (Math.hypot(o.x - x, o.y - y) < o.raio + folga) return o;
+      }
+      return null;
+    }
+
+    /**
+     * Empurra a unidade para fora de qualquer obstaculo em que tenha
+     * entrado. E a rede de seguranca: mesmo que o passo do movimento
+     * escorregue para dentro de uma pedra, ela nao fica presa la.
+     */
+    resolverColisao(u){
+      const RAIO_UN = 5;
+      const perto = this.obstaculosPerto(u.x, u.y);
+      for (let i = 0; i < perto.length; i++){
+        const o = perto[i];
+        const dx = u.x - o.x, dy = u.y - o.y;
+        const d = Math.hypot(dx, dy);
+        const min = o.raio + RAIO_UN;
+        if (d < min && d > 0.0001){
+          u.x = o.x + (dx / d) * min;
+          u.y = o.y + (dy / d) * min;
+        } else if (d <= 0.0001){
+          u.x = o.x + min;
+        }
+      }
+      u.x = Phaser.Math.Clamp(u.x, 8, WORLD_W - 8);
+      u.y = Phaser.Math.Clamp(u.y, 8, WORLD_H - 8);
+    }
+
+    // ---------------------------------------------------------------------
+    // FRENTES DE TRABALHO. Quatro tipos: cortar madeira, colher frutas,
+    // cacar e a roca dentro do fortim. Ficam separadas do cenario porque
+    // sao consumiveis — quando acabam, o trabalhador procura outra.
+    // ---------------------------------------------------------------------
     spawnResources(){
       const b = this.fortBounds;
       const fcx = b.x + b.w / 2, fcy = b.y + b.h / 2;
-      // Mais frentes de coleta, e mais longe: sao 15 trabalhadores, e o
-      // mapa triplicou de area. As frentes distantes sao as que ficam
-      // expostas — e por isso as que o outro lado tem interesse em cortar.
-      const specs = [
-        { type: 'wood', dist: 300, angle: 200 }, { type: 'wood', dist: 430, angle: 158 },
-        { type: 'food', dist: 340, angle: 232 }, { type: 'wood', dist: 700, angle: 250 },
-        { type: 'food', dist: 560, angle: 188 }, { type: 'wood', dist: 980, angle: 214 },
-        { type: 'food', dist: 900, angle: 170 }, { type: 'wood', dist: 520, angle: 140 },
-        { type: 'food', dist: 720, angle: 205 }, { type: 'wood', dist: 1180, angle: 196 },
-        { type: 'food', dist: 1080, angle: 236 }, { type: 'wood', dist: 840, angle: 132 },
-        { type: 'food', dist: 460, angle: 262 }, { type: 'wood', dist: 1320, angle: 222 },
-        { type: 'food', dist: 1240, angle: 180 }, { type: 'wood', dist: 620, angle: 118 }
-      ];
+      const rng = (i) => { const v = Math.sin(i * 57.3 + 7.7) * 43758.5453; return v - Math.floor(v); };
       let rid = 0;
-      specs.forEach(s => {
-        const rad = s.angle * Math.PI / 180;
-        const x = Phaser.Math.Clamp(fcx + Math.cos(rad) * s.dist, 40, WORLD_W - 40);
-        const y = Phaser.Math.Clamp(fcy + Math.sin(rad) * s.dist, 40, WORLD_H - 40);
-        const amt = s.type === 'wood' ? 400 : 300;
-        this.resources.push({ id: rid++, type: s.type, x, y, amount: amt, maxAmount: amt });
-      });
+
+      const por = (tipo, ang, dist, quanto) => {
+        const rad = ang * Math.PI / 180;
+        let x = Phaser.Math.Clamp(fcx + Math.cos(rad) * dist, 60, WORLD_W - 60);
+        let y = Phaser.Math.Clamp(fcy + Math.sin(rad) * dist, 60, WORLD_H - 60);
+        // nao nasce dentro de uma pedra nem de um tronco
+        for (let t = 0; t < 12 && this.bloqueado(x, y, 14); t++){
+          x = Phaser.Math.Clamp(x + 26, 60, WORLD_W - 60);
+          y = Phaser.Math.Clamp(y + 18, 60, WORLD_H - 60);
+        }
+        this.resources.push({ id: rid++, tipo, x, y, amount: quanto, maxAmount: quanto,
+                              variante: Math.floor(rng(rid * 3.1) * 6) });
+      };
+
+      // corte de madeira — araucarias grandes, mais longe
+      [[200, 320], [158, 430], [250, 700], [214, 980], [140, 520],
+       [196, 1180], [132, 840], [118, 620]].forEach(([a, d2], i) => por('madeira', a, d2, 420));
+
+      // frutiferas — perto o bastante para a colheita ser rotina
+      [[232, 340], [188, 560], [170, 900], [205, 720], [262, 460],
+       [180, 1240]].forEach(([a, d2]) => por('fruta', a, d2, 260));
+
+      // caca — longe e exposta: rende mais, custa mais
+      [[236, 1080], [150, 1320], [222, 1420], [166, 1150]].forEach(([a, d2]) => por('caca', a, d2, 340));
+
+      // roca, dentro da palicada: pouco rendimento, mas segura
+      this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.72, y: b.y + b.h * 0.24,
+                            amount: 500, maxAmount: 500, variante: 0 });
+      this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.80, y: b.y + b.h * 0.40,
+                            amount: 500, maxAmount: 500, variante: 1 });
     }
+
+    /**
+     * A frente de trabalho mais proxima que ainda tem o que dar, sem
+     * excesso de gente. E o que faz os trabalhadores comecarem a trabalhar
+     * sozinhos assim que a batalha abre, em vez de esperarem ordem.
+     */
+    procurarTrabalho(u){
+      let melhor = null, melhorCusto = Infinity;
+      this.resources.forEach(r => {
+        if (r.amount <= 0) return;
+        // quantos ja estao nesta frente: espalha a mao de obra em vez de
+        // amontoar todo mundo na arvore mais perto
+        let ocupados = 0;
+        this.units.forEach(o => { if (o.alive && o.gatherNodeId === r.id) ocupados++; });
+        const custo = Math.hypot(r.x - u.x, r.y - u.y) + ocupados * 260;
+        if (custo < melhorCusto){ melhorCusto = custo; melhor = r; }
+      });
+      if (melhor){
+        u.gatherNodeId = melhor.id;
+        u.dest = null;
+        return true;
+      }
+      return false;
+    }
+
 
     // ---------------------------------------------------------------------
     // Névoa de guerra — grade grosseira sobre o mundo. Uma célula, uma vez
@@ -876,6 +1110,9 @@
 
       // --- torre de vigia, no canto oposto ao portao
       this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 30, b.y + 30, KIND_STATS.torre));
+      // o obstaculo da torre entra no cenario: ninguem atravessa os esteios
+      this.cenario.push({ id: 90001, tipo: 'estrutura', x: b.x + 30, y: b.y + 30, h: 0, raio: 16, variante: 0 });
+      this.indexarCenario();
 
       // --- soldados de linha: guarnecem a face do portao
       const nSold = this.quantos('colonial', 'soldado');
@@ -1010,9 +1247,34 @@
       const dw = Math.hypot(wp.x - u.x, wp.y - u.y);
       if (dw > 0.001){
         const step = u.speed * dt;
-        u.x += (wp.x - u.x) / dw * Math.min(step, dw);
-        u.y += (wp.y - u.y) / dw * Math.min(step, dw);
+        const avanco = Math.min(step, dw);
+        let dx = (wp.x - u.x) / dw, dy = (wp.y - u.y) / dw;
+
+        // Se o passo em frente entra num obstaculo, tenta contornar: gira o
+        // rumo em leque para os dois lados e fica com o primeiro que passa.
+        // E steering simples, nao pathfinding — resolve tronco e pedra
+        // soltos no campo, que e o caso aqui.
+        if (this.bloqueado(u.x + dx * (avanco + 6), u.y + dy * (avanco + 6), 5)){
+          let achou = false;
+          for (let g2 = 1; g2 <= 5 && !achou; g2++){
+            const ang = g2 * 0.38;
+            for (const lado of [1, -1]){
+              const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
+              const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
+              if (!this.bloqueado(u.x + cx * (avanco + 6), u.y + cy * (avanco + 6), 5)){
+                dx = cx; dy = cy; achou = true; break;
+              }
+            }
+          }
+          // cercado por todos os lados: nao avanca neste quadro
+          if (!achou) { this.resolverColisao(u); return true; }
+        }
+
+        u.x += dx * avanco;
+        u.y += dy * avanco;
       }
+      // rede de seguranca: se ainda assim entrou em algo, sai de dentro
+      this.resolverColisao(u);
       return true;
     }
 
@@ -1022,41 +1284,58 @@
     // quando ele de fato chega ao fortim carregando.
     // ------------------------------------------------------------------
     stepVillager(u, dt){
+      // voltando carregado: entrega no fortim
       if (u.carrying > 0){
         const drop = this.fortInner;
         const d = Math.hypot(drop.x - u.x, drop.y - u.y);
-        if (d < 18){
+        if (d < 22){
           if (u.carryType === 'wood') this.wood += u.carrying; else this.food += u.carrying;
           u.carrying = 0; u.carryType = null;
           const node = this.resources.find(r => r.id === u.gatherNodeId);
-          if (!node || node.amount <= 0) u.gatherNodeId = null;
+          // a frente acabou enquanto ele levava a carga: procura outra
+          if (!node || node.amount <= 0){ u.gatherNodeId = null; this.procurarTrabalho(u); }
           return;
         }
         this.moveToward(u, drop, dt);
         return;
       }
+
+      // numa frente de trabalho
       if (u.gatherNodeId != null){
         const node = this.resources.find(r => r.id === u.gatherNodeId);
-        if (!node || node.amount <= 0){ u.gatherNodeId = null; return; }
+        if (!node || node.amount <= 0){ u.gatherNodeId = null; this.procurarTrabalho(u); return; }
+        const t = TRABALHO[node.tipo] || TRABALHO.madeira;
         const d = Math.hypot(node.x - u.x, node.y - u.y);
-        if (d < 16){
+        if (d < t.alcance){
           u.gatherCd -= dt;
           if (u.gatherCd <= 0){
-            const take = Math.min(20, node.amount);
+            const take = Math.min(t.porViagem, node.amount);
             node.amount -= take;
             u.carrying = take;
-            u.carryType = node.type;
-            u.gatherCd = 1000;
+            u.carryType = t.rende;
+            u.gatherCd = t.tempo;
           }
           return;
         }
         this.moveToward(u, node, dt);
         return;
       }
+
+      // ordem de deslocamento dada pelo jogador
       if (u.dest){
         const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
         if (dFinal < 3){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
+        return;
+      }
+
+      // ocioso: procura o que fazer por conta propria, sem esperar ordem.
+      // A verificacao e espacada para nao varrer as frentes a cada quadro
+      // com quinze trabalhadores parados.
+      u.buscaCd = (u.buscaCd || 0) - dt;
+      if (u.buscaCd <= 0){
+        u.buscaCd = 700;
+        this.procurarTrabalho(u);
       }
     }
 
@@ -1152,7 +1431,12 @@
 
     update(time, delta){
       if (this.result) return;
-      this.elapsed += delta;
+      // A dificuldade tambem muda o RITMO: o passo de tempo da simulacao e
+      // multiplicado antes de qualquer coisa. A camera fica de fora — quem
+      // rola o mapa nao deveria rolar mais devagar no facil.
+      const ritmo = DIFICULDADE[config.difficulty].ritmo;
+      const dtSim = delta * ritmo;
+      this.elapsed += dtSim;
       this.updateCamera(delta);
 
       // visão: cada unidade viva do seu lado revela a névoa ao redor dela.
@@ -1166,7 +1450,7 @@
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
 
-      this.units.forEach(u => this.stepUnit(u, delta));
+      this.units.forEach(u => this.stepUnit(u, dtSim));
 
       document.getElementById('v-wood').textContent = Math.floor(this.wood);
       document.getElementById('v-food').textContent = Math.floor(this.food);
@@ -1219,6 +1503,9 @@
       this.secondTowerBuilt = true;
       const nextId = Math.max(0, ...this.units.map(u => u.id)) + 1;
       this.units.push(makeUnit(nextId, 'colonial', 'torre', this.secondTowerSpot.x, this.secondTowerSpot.y, KIND_STATS.torre));
+      // a torre nova tambem vira obstaculo: os esteios ocupam o chao
+      this.cenario.push({ id: 90002, tipo: 'estrutura', x: this.secondTowerSpot.x, y: this.secondTowerSpot.y, h: 0, raio: 16, variante: 0 });
+      this.indexarCenario();
     }
 
     repairWall(){
@@ -1269,7 +1556,10 @@
       // recursos ainda de pe, so onde ja foi explorado
       this.resources.forEach(r => {
         if (r.amount <= 0 || !this.isExplored(r.x, r.y)) return;
-        cx.fillStyle = r.type === 'wood' ? '#6b4f30' : '#9ab84e';
+        cx.fillStyle = r.tipo === 'madeira' ? '#6b4f30'
+                     : r.tipo === 'fruta'    ? '#c4562c'
+                     : r.tipo === 'caca'     ? '#a88a52'
+                     :                         '#9ab84e';
         cx.fillRect(r.x * ex - 1, r.y * ey - 1, 3, 3);
       });
 
@@ -1351,21 +1641,13 @@
         p.y - this.camRY < -m || p.y - this.camRY > VIEW_H + m;
       const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-      // portão
-      const gx = this.fortGate.x, gy = this.fortGate.y, gh = this.gateHalfW;
-      const gTop = baseProject(gx, gy - gh), gBot = baseProject(gx, gy + gh);
-      if (this.gateOpen){
-        g.lineStyle(3.4, 0x4a3420, 0.9);
-        const hingeA = baseProject(gx - 10, gy - gh - 3);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(hingeA.x, hingeA.y); g.strokePath();
-        const hingeB = baseProject(gx - 10, gy + gh + 3);
-        g.beginPath(); g.moveTo(gBot.x, gBot.y); g.lineTo(hingeB.x, hingeB.y); g.strokePath();
-      } else {
-        g.lineStyle(7, 0x4a3420, 1);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
-        g.lineStyle(1.2, 0x2e2114, 0.8);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
-      }
+      // Portao de duas folhas. Abre e fecha com clique nele mesmo; o
+      // realce acompanha o cursor. Ver drawGate em src/shared/art.js.
+      const ga = baseProject(this.gateWorld.a.x, this.gateWorld.a.y);
+      const gb = baseProject(this.gateWorld.b.x, this.gateWorld.b.y);
+      this.gateAbertura = Phaser.Math.Linear(this.gateAbertura || 0, this.gateOpen ? 1 : 0, 0.14);
+      Guarapuava.art.drawGate(g, ga.x, ga.y, gb.x, gb.y, ALTURA_PORTAO,
+        this.gateAbertura, { realce: this.gateHover });
 
       // segmentos de muralha
       this.wallSegments.forEach(seg => {
@@ -1393,25 +1675,42 @@
         }
       });
 
-      // recursos — árvores (madeira) e touceiras (comida)
+      // frentes de trabalho: cada tipo tem a sua forma, para o jogador
+      // saber de longe o que aquele grupo esta fazendo
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
-        const s = baseProject(r.x, r.y);
-        if (offScreen(s, 30)) return;
+        const s2 = baseProject(r.x, r.y);
+        if (offScreen(s2, 60)) return;
         const pct = r.amount / r.maxAmount;
-        if (r.type === 'wood'){
-          this.drawAraucariaTree(g, s.x, 26 * (0.6 + pct * 0.4), 0x3f5a38, 0.5 + pct * 0.5, r.id, s.y);
-        } else {
+        const A = Guarapuava.art;
+
+        if (r.tipo === 'madeira'){
+          A.drawVegetacao(g, 'araucaria', s2.x, s2.y, 46 * (0.55 + pct * 0.45), 0.55 + pct * 0.45, r.variante);
+        } else if (r.tipo === 'fruta'){
+          A.drawVegetacao(g, 'frutifera', s2.x, s2.y, 34, 0.95, r.variante, pct);
+        } else if (r.tipo === 'caca'){
+          // touceira alta com um vulto de caca ao lado
+          A.drawVegetacao(g, 'arbusto', s2.x, s2.y, 20, 0.9, r.variante);
           g.fillStyle(0x000000, 0.2);
-          g.fillEllipse(s.x, s.y + 3, 16, 5);
-          g.fillStyle(0x7a9c4e, 0.5 + pct * 0.5);
-          g.fillCircle(s.x - 4, s.y - 2, 6);
-          g.fillCircle(s.x + 4, s.y - 3, 6.5);
-          g.fillCircle(s.x, s.y - 6, 6);
-          g.fillStyle(0xb8862f, 0.9 * pct + 0.1);
-          g.fillCircle(s.x - 3, s.y - 3, 1.4);
-          g.fillCircle(s.x + 3, s.y - 4, 1.4);
-          g.fillCircle(s.x, s.y - 7, 1.4);
+          g.fillEllipse(s2.x + 13, s2.y + 2, 13, 4);
+          g.fillStyle(0x8a6b45, 0.55 + pct * 0.45);
+          g.fillEllipse(s2.x + 13, s2.y - 6, 11, 6.5);
+          g.fillCircle(s2.x + 19, s2.y - 10, 3.4);
+          g.lineStyle(1.2, 0x6b4f30, 0.9);
+          g.beginPath(); g.moveTo(s2.x + 9, s2.y - 2); g.lineTo(s2.x + 9, s2.y + 2); g.strokePath();
+          g.beginPath(); g.moveTo(s2.x + 17, s2.y - 2); g.lineTo(s2.x + 17, s2.y + 2); g.strokePath();
+        } else {
+          // roca: leiras de milho, mais ralas conforme se colhe
+          const leiras = Math.max(1, Math.round(4 * pct));
+          for (let li = 0; li < leiras; li++){
+            const ly = s2.y - li * 5;
+            g.lineStyle(2.2, 0x6f8c3a, 0.85);
+            g.beginPath(); g.moveTo(s2.x - 22 + li * 3, ly); g.lineTo(s2.x + 22 - li * 3, ly - 3); g.strokePath();
+            g.fillStyle(0xc9a34a, 0.9);
+            for (let k = -2; k <= 2; k++){
+              g.fillCircle(s2.x + k * 9 + li * 2, ly - 2 - Math.abs(k), 1.3);
+            }
+          }
         }
       });
 
@@ -1423,21 +1722,18 @@
         if (offScreen(s, 40)) return;
 
         if (u.kind === 'torre'){
-          g.fillStyle(0x000000, 0.22);
-          g.fillEllipse(s.x, s.y + 10, 18, 6);
-          g.fillStyle(0x5a4126, 1);
-          g.fillRect(s.x - 9, s.y - 9, 18, 18);
-          g.lineStyle(2, 0x2e2114, 0.9);
-          g.strokeRect(s.x - 9, s.y - 9, 18, 18);
-          g.fillStyle(0x8a6b45, 1);
-          g.fillRect(s.x - 6, s.y - 13, 12, 5);
+          // Torre de vigia com a estrutura da cena do Primeiro Encontro —
+          // esteios convergentes, escoras, escada, patamar, guarda-corpo e
+          // telhado — em projecao isometrica. Ver drawWatchtower em
+          // src/shared/art.js.
+          Guarapuava.art.drawWatchtower(g, s.x, s.y, 1);
 
-          const bw = 22;
+          const bw = 26;
           g.fillStyle(0x000000, 0.5);
-          g.fillRect(s.x - bw / 2, s.y - 22, bw, 3.6);
+          g.fillRect(s.x - bw / 2, s.y - 116, bw, 3.6);
           const pctT = Math.max(0, u.hp / u.maxHp);
           g.fillStyle(pctT > 0.5 ? 0x5c7a3d : pctT > 0.25 ? 0xb8862f : 0x963826, 1);
-          g.fillRect(s.x - bw / 2, s.y - 22, bw * pctT, 3.6);
+          g.fillRect(s.x - bw / 2, s.y - 116, bw * pctT, 3.6);
           return;
         }
 
@@ -1536,9 +1832,6 @@
     // avisos e o resultado ficam a um clique na lingueta.
     if (gaveta) { gaveta.titulo('s06.gavetaBatalha', 'A batalha'); gaveta.minimizar(); }
 
-    const gateBtn = document.getElementById('gate-btn');
-    gateBtn.textContent = Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
-    gateBtn.classList.remove('hidden');
 
     if (currentGame){
       currentGame.destroy(true);
@@ -1558,7 +1851,6 @@
 
   function onBattleEnd(result){
     document.getElementById('instructions').classList.add('hidden');
-    document.getElementById('gate-btn').classList.add('hidden');
     document.getElementById('resource-panel').classList.add('hidden');
     const panel = document.getElementById('result-panel');
     const headline = document.getElementById('result-headline');
@@ -1602,13 +1894,6 @@
   }
 
   document.getElementById('start-btn').addEventListener('click', startBattle);
-  document.getElementById('gate-btn').addEventListener('click', () => {
-    if (!activeScene) return;
-    activeScene.gateOpen = !activeScene.gateOpen;
-    document.getElementById('gate-btn').textContent = activeScene.gateOpen
-      ? Guarapuava.i18n.t('s06.fecharPortao', 'Fechar portão')
-      : Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
-  });
   document.getElementById('build-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildSecondTower();
   });
@@ -1687,7 +1972,7 @@
   const controles = document.createElement('div');
   controles.className = 'controles-mapa';
   controles.id = 'controles-mapa';
-  ['#gate-btn', '#resource-panel'].forEach(sel => {
+  ['#resource-panel'].forEach(sel => {
     const el = document.querySelector(sel);
     if (el) controles.appendChild(el);
   });

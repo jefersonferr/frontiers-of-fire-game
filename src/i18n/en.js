@@ -719,9 +719,12 @@
       grupoTerreno: 'Tactical ground (Decision 5)',
       grupoLado: 'Your side (Decision 6)',
       opt: {
-        facil: 'Easy<span class="tag">Your side takes the field with 20% more combatants</span>',
-        medio: 'Medium<span class="tag">Even numbers — 35 combatants on each side</span>',
-        dificil: 'Hard<span class="tag">Your side takes the field with 20% fewer combatants</span>',
+        facil: 'Easy<span class="tag">Your side takes the field with 20% more combatants, and ' +
+          'the battle runs slower</span>',
+        medio: 'Medium<span class="tag">Even numbers — 35 combatants on each side, at normal ' +
+          'pace</span>',
+        dificil: 'Hard<span class="tag">Your side takes the field with 20% fewer combatants, ' +
+          'and the battle runs faster</span>',
         campoAberto: 'Open field<span class="tag">No defensive bonus — more lines of attack</span>',
         altoDefensavel: 'Defensible height<span class="tag">Defenders take reduced damage</span>',
         doisPostos: 'Two posts<span class="tag">Defence divided — half the garrison arrives ' +
@@ -742,8 +745,6 @@
         kaingang: 'Kaingang groups'
       },
       iniciar: 'Start the battle',
-      abrirPortao: 'Open the gate',
-      fecharPortao: 'Close the gate',
       hud: {
         minhas: 'Your combatants',
         trabalhadores: 'Workers',
@@ -758,9 +759,11 @@
         kaingang: '{c} in close combat and {a} archers'
       },
       instrucoes: 'Click one of your units (or drag to select several) and click an empty spot to ' +
-        'move, an enemy to attack, or a tree or food source for a villager to gather. Right click ' +
-        'clears the selection. Move near the edge of the screen to scroll the map. The map is much ' +
-        'larger than the screen — start by exploring.',
+        'move, or an enemy to attack. The workers find their own jobs — cutting wood, picking ' +
+        'fruit, hunting and tending the field — and you can send them to another work front by ' +
+        'clicking it. Click the gate to open or close it. Right click clears the selection. Trees ' +
+        'and rocks block the way: go around them. Move near the edge of the screen to scroll the ' +
+        'map. The map is much larger than the screen — start by exploring.',
       recursosTitulo: 'Resources brought to the stockade by the workers',
       madeira: '🪵 Wood',
       alimento: '🌽 Food',

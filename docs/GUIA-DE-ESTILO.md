@@ -57,6 +57,54 @@ Baseado em pesquisa real, não em geração livre de IA:
 - **Fortim vs. abarracamento:** são o mesmo lugar, não dois locais distintos — "fortim" nomeia a fortificação (paliçada, torre de vigia), "abarracamento" nomeia o acampamento de tendas/barracões dentro dela. Confirmado por fonte acadêmica (Souza & Lino, 2021, usa a expressão "abarracamento do fortim").
 - **Camadas para oclusão:** quando um elemento animado (ex.: o lobo-guará da cena 2) precisa passar atrás de outro elemento (árvores, construções), usar `Graphics` objects separados, adicionados à cena na ordem de profundidade desejada (criar primeiro o que fica atrás). Não dá para resolver isso com um só objeto de desenho.
 
+### Fortim, cenário e obstáculos na batalha (cena 06)
+
+O fortim da cena 06 não é uma cerca genérica: usa as mesmas funções de arte
+que o resto do projeto, em `src/shared/art.js`.
+
+- `drawPalisade(g, x1,y1, x2,y2, altura, opts)` — estacas apontadas de altura
+  irregular com duas travessas. `altura` é `ALTURA_PALICADA` (34), o
+  bastante para que a paliçada chegue ao peito de quem está do lado de
+  dentro. `opts.dano` (0..1) escurece e quebra o trecho conforme ele apanha;
+  `opts.passo` controla o espaçamento das estacas — abaixo de ~20 unidades
+  de mundo elas viram um borrão na projeção isométrica.
+- `drawGate(g, x1,y1, x2,y2, altura, abertura, opts)` — duas folhas que
+  giram para dentro. `abertura` vai de 0 (fechado) a 1 (aberto) e é
+  interpolada por quadro, não trocada de uma vez. `opts.realce` acende a
+  folha quando o ponteiro está em cima.
+- `drawWatchtower(g, x, y, S, opts)` — a mesma torre da cena 02, traduzida
+  para a projeção isométrica: quatro esteios convergentes sobre um losango,
+  mãos-francesas, dois níveis de travessas, escada frontal, plataforma de
+  tábuas, guarda-corpo e telhado piramidal. Não desenhe uma torre nova: a
+  silhueta da cena 02 é a referência.
+- `drawVegetacao(g, kind, x, baseY, h, alpha, variante, extra)` — despacha
+  para araucária, pinheiro, arbusto e frutífera. A mata é mista: a araucária
+  é a assinatura da paisagem, mas não pode ser a única espécie do terreno.
+  Em `frutifera`, `extra` é a maturação (0..1) e muda a quantidade de frutas
+  no galho.
+- `drawRock(g, x, baseY, r, variante)` — polígono irregular de sete pontos,
+  com face iluminada e sombra.
+
+**Obstáculos.** Árvores, pedras e os esteios das torres entram em
+`this.cenario` com um `raio`, são indexados numa grade espacial
+(`CELULA_OBST`) e barram a passagem: `bloqueado(x,y,folga)` responde se um
+ponto está dentro de algum, e `resolverColisao(u)` é a rede de segurança que
+empurra para fora quem escorregou para dentro. O desvio de verdade acontece
+em `moveToward`, que testa um leque de ângulos antes de bater. A torre é a
+única unidade que fica legitimamente dentro do próprio obstáculo — ela não
+anda.
+
+**Trabalhadores trabalham sozinhos.** As frentes de serviço estão em
+`TRABALHO` (madeira, fruta, caça, plantio); `procurarTrabalho(u)` escolhe a
+mais barata por distância, penalizando frente já cheia de gente, e é chamada
+assim que a batalha começa. O jogador pode redirecionar clicando numa
+frente, mas não precisa: ninguém fica parado.
+
+**A dificuldade mexe no ritmo, não só no efetivo.** `DIFICULDADE` tem
+`fator` (quantas pessoas entram) e `ritmo` (multiplicador do `delta` da
+simulação). Fácil corre a 0,80, difícil a 1,25. A câmera continua no `delta`
+cru — quem rola o mapa não deve sentir a dificuldade nos dedos.
+
 ---
 
 ## 2. Estrutura técnica dos arquivos

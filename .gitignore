@@ -5,3 +5,10 @@ node_modules/
 # dist/ e artefato de build: gerado por tools/build-standalone.mjs a partir
 # de cenas/ e src/. Nunca editar la, nunca versionar.
 dist/
+
+# Capturas de tela dos testes de navegador. Os scripts de teste vivem no
+# scratchpad da sessao, fora do repositorio; quando um deles perde o caminho
+# de saida, o Playwright escreve em ./undefined/ aqui dentro.
+undefined/
+*.png
+!docs/**/*.png
