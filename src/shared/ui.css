@@ -579,16 +579,25 @@ body {
  * construcoes sao acionados no meio da batalha, e abrir uma gaveta a
  * cada ordem seria atrito puro. O canto inferior direito e do minimapa.
  * ------------------------------------------------------------------- */
+/* Barra de comandos ao pe da tela, centrada — o lugar onde um RTS poe as
+ * acoes da unidade selecionada. Ficava no canto inferior esquerdo, em cima
+ * do tabuleiro. Os cantos continuam sendo do minimapa (direita) e de nada
+ * (esquerda): o mapa fica livre. */
 .controles-mapa {
     position: absolute;
-    left: 10px;
+    left: 50%;
+    transform: translateX(-50%);
     bottom: 10px;
     z-index: 4;
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 6px;
-    max-width: min(420px, 46%);
+    max-width: min(760px, calc(100% - 520px));
   }
+@media (max-width: 900px) {
+  .controles-mapa { max-width: calc(100% - 20px); }
+}
 .controles-mapa > * { margin: 0 !important; }
 .controles-mapa .start-btn {
     margin: 0 !important;
@@ -616,6 +625,128 @@ body {
     box-shadow: 0 0 0 2px rgba(224, 187, 111, 0.4);
   }
 .controles-mapa .opt-btn.armado .tag { color: var(--ink); opacity: 0.8; }
+
+/* =====================================================================
+ * MODO JOGO — a batalha ocupa a janela inteira
+ * ---------------------------------------------------------------------
+ * Fora da batalha o projeto e uma folha de papel no meio da pagina, e e
+ * assim que as cinco cenas narrativas continuam. Comecada a batalha, a
+ * cena 06 marca `body[data-modo="jogo"]` e a folha vira tela de jogo:
+ * presa na janela, sem borda, sem margem e sem a tarja de data.
+ *
+ * O palco continua 16:9 porque o canvas do Phaser tem resolucao fixa
+ * (1600x900) e e ele que define o alcance da camera, a rolagem de borda e
+ * o retangulo do minimapa. Esticar o canvas para uma janela de outra
+ * proporcao distorceria o desenho. Entao ele ocupa o maior 16:9 que cabe
+ * na janela e fica centrado — numa tela widescreen, a janela inteira.
+ * ================================================================== */
+body[data-modo="jogo"] {
+    padding: 0;
+    overflow: hidden;
+  }
+body[data-modo="jogo"] .tela,
+body[data-modo="jogo"] #app {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+    background: #100c06;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+body[data-modo="jogo"] .palco {
+    width: min(100vw, calc(100dvh * 16 / 9));
+    border-bottom: none;
+  }
+/* A tarja de data e a navegacao saem do fluxo e viram sobreposicao fina no
+ * alto do palco: sem elas nao ha como voltar ao indice nem trocar de
+ * idioma, mas elas tambem nao podem roubar altura do tabuleiro. */
+body[data-modo="jogo"] .dateline { display: none; }
+body[data-modo="jogo"] .cena-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 9;
+    padding: 4px 12px;
+    background: linear-gradient(180deg, rgba(16, 12, 6, 0.92) 0%, rgba(16, 12, 6, 0) 100%);
+    pointer-events: none;
+  }
+body[data-modo="jogo"] .cena-nav > * { pointer-events: auto; }
+body[data-modo="jogo"] .hud-bar { top: 30px; }
+
+/* ---------------------------------------------------------------------
+ * Placares discretos no alto: so icone e numero. Madeira e alimento
+ * viviam num quadro sobre o canto inferior esquerdo do mapa — em cima do
+ * tabuleiro, e justamente do lado por onde o ataque chega.
+ * ------------------------------------------------------------------- */
+.hud-chip.hud-mini {
+    flex: 0 0 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+.hud-chip.hud-mini .hud-icon { font-size: 0.98rem; }
+.hud-chip.hud-mini .hud-value {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.8rem, 1.7vw, 0.92rem);
+    color: var(--brass-light);
+  }
+button.hud-chip.hud-acao {
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+  }
+button.hud-chip.hud-acao:hover { border-color: var(--brass-light); }
+button.hud-chip.hud-acao:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button.hud-chip.hud-acao.armado {
+    background: var(--brass);
+    border-color: var(--brass-light);
+  }
+button.hud-chip.hud-acao.armado .hud-value,
+button.hud-chip.hud-acao.armado .hud-icon { color: var(--ink); }
+
+/* ---------------------------------------------------------------------
+ * Barra de comandos do trabalhador, rente ao pe da tela. So aparece com
+ * trabalhador selecionado: consertar, construir e plantar sao coisas que
+ * um trabalhador faz, e os tres botoes na frente do mapa o tempo todo
+ * atrapalhavam a batalha.
+ * ------------------------------------------------------------------- */
+.controles-mapa .barra-comandos { margin: 0 !important; }
+.barra-comandos {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 7px 9px;
+    background: rgba(10, 13, 8, 0.9);
+    border: 1px solid var(--brass);
+    border-radius: 3px;
+  }
+.barra-comandos .barra-titulo {
+    align-self: center;
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    padding-right: 4px;
+  }
+.barra-comandos .opt-btn {
+    flex: 0 1 auto;
+    max-width: 230px;
+    padding: 6px 10px;
+    font-size: 0.88rem;
+  }
+.barra-comandos .opt-btn .tag { font-size: 0.74rem; }
 @media (max-width: 620px) {
-  .controles-mapa { max-width: calc(100% - 20px); }
+  .barra-comandos .opt-btn .tag { display: none; }
+  .barra-comandos .barra-titulo { display: none; }
+}
+@media (max-width: 620px) {
+  .controles-mapa { max-width: calc(100% - 20px); bottom: 6px; }
 }

@@ -767,16 +767,16 @@
         'click where to plant. Left to themselves, the workers find their own jobs. Click the gate ' +
         'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
         'clears the selection. Trees and rocks block the way: go around them. Move near the edge ' +
-        'of the screen to scroll the map.',
-      recursosTitulo: 'Resources brought to the stockade by the workers',
-      madeira: '🪵 Wood',
-      alimento: '🌽 Food',
+        'of the screen to scroll the map. <strong>Spacebar</strong> pauses and resumes.',
+      barraTrabalhadores: 'Workers',
+      pausar: 'Pause',
+      continuar2: 'Resume',
       construirTorre: 'Build a 2nd watchtower<span class="tag">100 wood — another point of ' +
         'automatic defence</span>',
       consertarMuralha: 'Repair the palisade<span class="tag">40 wood — repairs or closes the ' +
         'worst-damaged stretch</span>',
-      plantarRoca: 'Plant a maize field<span class="tag">Select a worker and click where to ' +
-        'plant — the ears take a while to come in</span>',
+      plantarRoca: 'Plant a maize field<span class="tag">Click where to plant — the ears take ' +
+        'a while to come in</span>',
       outraBatalha: 'New battle',
       perspectiva: {
         colonial: 'holding the stockade',

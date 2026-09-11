@@ -315,6 +315,75 @@ encostado na borda leste, e sortear 360° punha a coluna fora do mundo — o
 `Clamp`, que só conhece as bordas, trazia todo mundo de volta para cima da
 paliçada, com vinte e três atacantes nascendo dentro do fortim.
 
+### A paliçada, em três regras
+
+1. **Quem atira, atira por cima dela.** Uma cerca de estacas na altura do
+   peito é parapeito, não venda. Quem *não* passa é quem precisa chegar
+   junto — espada, mãos, cavalo (`CORPO_A_CORPO`), e esses dependem do
+   portão ou de uma brecha.
+2. **Quem está atrás dela leva menos** (`COBERTURA_PALICADA`). É cobertura,
+   e é para isso que ela existe.
+3. **Derrubar um trecho é trabalho de quem chega junto** (`DANO_NA_MURALHA`).
+   Flecha cravada em esteio de araucária não derruba cerca.
+
+A regra anterior — "ninguém atira atravessando a cerca" — punha o trecho no
+chão sem ninguém poder reagir: os vinte e um mosquetões ficavam olhando. O
+fortim era invadido em toda partida, e não por estratégia do ataque, por
+desenho. A resistência de cada trecho também subiu de 320 para 1500: com
+320, os onze de corpo a corpo punham um trecho abaixo em dois segundos.
+
+**O valor de `COBERTURA_PALICADA` foi medido, não escolhido no olho.** Com o
+jogador parado, sem dar uma ordem: 0,45 fazia o fortim resistir em toda
+partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
+disputada e o que o jogador faz é o que decide. O desfecho **documentado**
+não depende disso e continua dito no texto de fecho.
+
+### Estratégia do assalto
+
+O ataque não chega como uma massa só pela frente do portão. Ele se divide em
+**isca** (um grupo pequeno que rodeia o fortim a distância, para puxar
+atenção e fogo) e **assalto** em duas ondas, com intervalo. O assalto vai ao
+trecho de muralha **mais longe das torres** (`escolherTrechoAlvo`): a torre
+alcança 240 e atira por cima da cerca, então bater no trecho que ela cobre é
+trabalhar debaixo de fogo de graça.
+
+A defesa tem resposta para as duas coisas: levantar a segunda torre cobrindo
+o trecho descoberto **muda para onde o assalto vai**, e consertar a muralha
+desfaz o trabalho de quem está batendo nela.
+
+### As unidades do jogador nunca avançam sozinhas
+
+`guarda` vale para o lado do JOGADOR nos dois papéis. Jogando de kaingang, a
+coluna ficava saindo em direção ao fortim sem ordem nenhuma — o jogador não
+mandou. A exceção de `foraDaGuarda` (alvo dentro do fortim) vale só para
+quem **também está dentro**: é a guarnição convergindo sobre a brecha, não
+uma coluna de ataque acampada no mato decidindo atacar.
+
+### Modo jogo: a batalha ocupa a janela
+
+Começada a batalha, a cena 06 marca `body[data-modo="jogo"]` e a folha vira
+tela de jogo. As cinco cenas narrativas não mudam — continuam folha de papel
+no meio da página.
+
+O palco continua **16:9** porque o canvas tem resolução fixa (1600×900) e é
+ela que define o alcance da câmera, a rolagem de borda e o retângulo do
+minimapa. Ele ocupa o maior 16:9 que cabe na janela; numa tela widescreen, a
+janela inteira.
+
+Consequência que custou um bug: com o canvas chegando à borda de cima, quem
+ia clicar em "Índice das cenas" passava pela faixa de rolagem e o mapa saía
+andando para longe do fortim. `updateCamera` ignora a faixa do HUD
+(`FAIXA_HUD`) e o ponteiro fora do canvas.
+
+**Placares e comandos.** Madeira e alimento são ícone + número na barra de
+cima. Consertar, construir torre e plantar roça vivem numa barra ao pé da
+tela que **só aparece com trabalhador selecionado** — são coisas que um
+trabalhador faz, e os três botões na frente do mapa o tempo todo
+atrapalhavam a batalha. O mapa fica livre.
+
+**Pausa:** botão no alto e barra de espaço. A simulação anda zero; câmera,
+seleção e ordens continuam — é para isso que se pausa.
+
 ### Planilha de personagens (origem dos números de combate)
 
 Os atributos das unidades da batalha vêm de uma planilha do autor, e a
