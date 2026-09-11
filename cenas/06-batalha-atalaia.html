@@ -16,6 +16,7 @@
 <script src="../src/shared/state.js"></script>
 <script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
+<script src="../src/shared/drawer.js"></script>
 <script>
 (function(){
   function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
@@ -152,6 +153,14 @@
 
   <div id="config-panel" class="config-panel">
     <div class="config-group">
+      <h3 id="t-grupo-dificuldade">Dificuldade</h3>
+      <div class="config-options" id="opts-difficulty">
+        <button class="opt-btn" data-difficulty="facil">Fácil<span class="tag">Seu lado entra com 20% mais combatentes, e a batalha corre mais devagar</span></button>
+        <button class="opt-btn active" data-difficulty="medio">Médio<span class="tag">Efetivos equilibrados — 35 combatentes de cada lado, em ritmo normal</span></button>
+        <button class="opt-btn" data-difficulty="dificil">Difícil<span class="tag">Seu lado entra com 20% menos combatentes, e a batalha corre mais rápido</span></button>
+      </div>
+    </div>
+    <div class="config-group">
       <h3>Terreno tático (Decisão 5)</h3>
       <div class="config-options" id="opts-terrain">
         <button class="opt-btn" data-terrain="campo_aberto">Campo aberto<span class="tag">Sem bônus defensivo — mais linhas de ataque</span></button>
@@ -162,19 +171,27 @@
     <div class="config-group">
       <h3>Seu lado (Decisão 6)</h3>
       <div class="config-options" id="opts-side">
-        <button class="opt-btn active" data-side="colonial">Defender o fortim<span class="tag">Você comanda soldados e aldeões dentro da paliçada</span></button>
+        <button class="opt-btn active" data-side="colonial">Defender o fortim<span class="tag">Você comanda soldados, milicianos e os trabalhadores dentro da paliçada</span></button>
         <button class="opt-btn" data-side="kaingang">Atacar o fortim<span class="tag">Você comanda o grupo escondido em algum ponto do mapa</span></button>
       </div>
     </div>
+    <div class="resumo-efetivo" id="resumo-efetivo"></div>
   </div>
   <button class="start-btn" id="start-btn">Iniciar a batalha</button>
 
   <div class="stage-wrap">
     <div id="game-container"></div><div id="game-error"></div>
+    <div class="minimapa hidden" id="minimapa" title="Minimapa — clique para mover a câmera">
+      <canvas id="minimapa-canvas" width="238" height="140"></canvas>
+    </div>
     <div class="hud-bar hidden" id="hud-battle">
       <div class="hud-chip">
-        <div class="hud-top"><span class="hud-icon">🛡️</span><span class="hud-label">Suas unidades</span></div>
+        <div class="hud-top"><span class="hud-icon">🛡️</span><span class="hud-label">Seus combatentes</span></div>
         <div class="hud-value" id="v-mine">—</div>
+      </div>
+      <div class="hud-chip" id="chip-trabalho">
+        <div class="hud-top"><span class="hud-icon">⛏️</span><span class="hud-label">Trabalhadores</span></div>
+        <div class="hud-value" id="v-workers">—</div>
       </div>
       <div class="hud-chip">
         <div class="hud-top"><span class="hud-icon">⚔️</span><span class="hud-label">Inimigos à vista</span></div>
@@ -188,13 +205,12 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover, num inimigo pra atacar, ou numa árvore/fonte de comida pra um aldeão coletar. Botão direito desmarca tudo. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. Os trabalhadores procuram serviço sozinhos — cortam madeira, colhem frutas, caçam e cuidam da roça — e você pode mandá-los para outra frente clicando nela. Clique no portão para abri-lo ou fechá-lo. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
   </div>
-  <button class="start-btn hidden" id="gate-btn" style="margin-top:0;">Abrir portão</button>
 
   <div class="config-panel hidden" id="resource-panel">
     <div class="config-group">
-      <h3>Recursos trazidos pelos aldeões ao fortim</h3>
+      <h3>Recursos trazidos pelos trabalhadores ao fortim</h3>
       <div class="config-options">
         <div class="opt-btn active" style="cursor:default;"><span id="t-madeira">🪵 Madeira</span><span class="tag" id="v-wood">0</span></div>
         <div class="opt-btn active" style="cursor:default;"><span id="t-alimento">🌽 Alimento</span><span class="tag" id="v-food">0</span></div>
@@ -217,8 +233,8 @@
 
 <script>
 (function(){
-  const VIEW_W = 900, VIEW_H = 506;      // tamanho da tela/canvas — não muda
-  const WORLD_W = 2600, WORLD_H = 1500;  // tamanho do mapa de verdade — bem maior que a tela
+  const VIEW_W = 1600, VIEW_H = 900;     // tamanho da tela/canvas — não muda
+  const WORLD_W = 3400, WORLD_H = 2000;  // tamanho do mapa de verdade — bem maior que a tela
 
   // ---------------------------------------------------------------------
   // Câmera isométrica (dimétrica ~2:1) com rolagem de borda, ao estilo
@@ -227,7 +243,12 @@
   // a projeção e a rolagem só entram na hora de desenhar e na hora de
   // traduzir onde a pessoa clicou de volta pra esse plano.
   // ---------------------------------------------------------------------
-  const ISO_KX = 0.5, ISO_KY = 0.25, ISO_OX = 350, ISO_OY = 90;
+  // Escala da projecao. Subiu junto com o palco e com o efetivo: com
+  // 0.5/0.25 o mundo de 3400x2000 caberia quase todo numa tela de 1600x900
+  // e o fortim virava um losango pequeno com 50 figuras empilhadas dentro.
+  // Em 0.9/0.45 a tela mostra cerca de um terco do mundo e o fortim tem
+  // presenca — que e o que um RTS precisa para a leitura das unidades.
+  const ISO_KX = 0.9, ISO_KY = 0.45, ISO_OX = 350, ISO_OY = 90;
   function baseProject(lx, ly){
     return { x: ISO_OX + (lx - ly) * ISO_KX, y: ISO_OY + (lx + ly) * ISO_KY };
   }
@@ -247,7 +268,73 @@
     return Guarapuava.i18n.t('terreno.' + chave, TERRAIN[chave].label);
   }
 
-  let config = { terrain: 'alto_defensavel', side: 'colonial' };
+  // ---------------------------------------------------------------------
+  // EFETIVOS
+  //
+  // Os numeros vieram do briefing do autor do projeto, e a ressalva esta
+  // registrada em docs/GUIA-DE-ESTILO.md: ainda faltam as fontes
+  // especificas para eles, como o guia exige de qualquer afirmacao
+  // historica.
+  //
+  // Na regiao havia cerca de 300 Kaingang. Do outro lado, ~200 soldados,
+  // ~30 pessoas escravizadas e empregadas abrindo estrada e ~70 lavradores
+  // pobres agregados — mas espalhados entre Linhares, na parte baixa, a
+  // serra e o fortim. Presentes no ataque de 29 de agosto de 1810,
+  // estima-se no maximo 60 pessoas.
+  //
+  // O detalhamento abaixo soma 50 (25 + 10 + 15). O briefing citava 60
+  // como teto de gente presente; ficou o detalhamento, que e o numero
+  // especifico e o que casa com "forca de ataque comparavel aos 35
+  // soldados + milicianos". Mudar e mexer numa constante.
+  //
+  // Trabalhadores NAO COMBATEM: coletam madeira e alimento para sustentar
+  // a tropa. Por isso atacar quem colhe e uma estrategia de verdade, dos
+  // dois lados.
+  // ---------------------------------------------------------------------
+  const EFETIVO = {
+    colonial: { soldado: 25, miliciano: 10, trabalhador: 15 },
+    kaingang: { kaingang: 23, 'kaingang-arqueiro': 12 }
+  };
+  const COMBATENTES = { colonial: ['soldado', 'miliciano'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
+  const NAO_COMBATE = ['trabalhador', 'aldeao'];
+
+  // Tipos de trabalho. `rende` e o recurso que entra no fortim; `porViagem`
+  // e quanto se carrega de cada vez; `tempo` e o tanto que se leva para
+  // encher os bracos. Cacar rende mais por viagem e demora mais.
+  const TRABALHO = {
+    madeira:  { rende: 'wood', porViagem: 22, tempo: 1100, alcance: 18, rotulo: 'cortando madeira' },
+    fruta:    { rende: 'food', porViagem: 16, tempo:  850, alcance: 16, rotulo: 'colhendo frutas' },
+    caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
+    plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' }
+  };
+
+  // Quanto a guarnicao pode se afastar do posto por conta propria, em
+  // unidades de mundo. O fortim tem 380 de lado, entao 110 deixa o
+  // defensor deslizar ao longo da muralha sem sair dela.
+  const GUARDA_FORTIM = 110;
+
+  // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador. Os 15
+  // trabalhadores nao escalam: sao a contagem historica de quem sustentava
+  // a tropa, nao forca de combate.
+  // `fator` mexe no efetivo combatente do lado do jogador; `ritmo`
+  // multiplica o passo de tempo da simulacao inteira. No facil tudo anda
+  // mais devagar — ha mais tempo para ler o mapa e dar ordens; no dificil
+  // a batalha acontece mais rapido do que se consegue reagir com calma.
+  const DIFICULDADE = {
+    facil:   { fator: 1.2, ritmo: 0.80 },
+    medio:   { fator: 1.0, ritmo: 1.00 },
+    dificil: { fator: 0.8, ritmo: 1.25 }
+  };
+
+  // Alturas em pixels de tela, ja na escala isometrica. A palicada de
+  // Atalaia foi descrita na epoca como "elevacao de 40 palmos sobre
+  // quatro esteios": e um muro de gente em pe, nao uma cerca de quintal.
+  const ALTURA_PALICADA = 34;
+  const ALTURA_PORTAO = 40;
+
+  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };
+  // Atribuida na montagem, mais abaixo (precisa do i18n pronto).
+  let gaveta = null;
   let currentGame = null;
   let activeScene = null;
 
@@ -263,8 +350,45 @@
       document.querySelectorAll('#opts-side .opt-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       config.side = btn.getAttribute('data-side');
+      atualizarResumoEfetivo();
     });
   });
+  document.querySelectorAll('#opts-difficulty .opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#opts-difficulty .opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      config.difficulty = btn.getAttribute('data-difficulty');
+      atualizarResumoEfetivo();
+    });
+  });
+
+  // Quantos entram em campo, com a dificuldade e o lado escolhidos. Mostrar
+  // isso antes de comecar evita que o jogador descubra o desequilibrio so
+  // quando a batalha ja esta perdida.
+  function efetivoPrevisto(lado, kind){
+    const base = EFETIVO[lado][kind] || 0;
+    const ehJogador = lado === config.side;
+    const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
+    if (!ehJogador || !ehCombatente) return base;
+    return Math.max(1, Math.round(base * DIFICULDADE[config.difficulty].fator));
+  }
+  function atualizarResumoEfetivo(){
+    const el = document.getElementById('resumo-efetivo');
+    if (!el) return;
+    const i18n = Guarapuava.i18n;
+    const sold = efetivoPrevisto('colonial', 'soldado');
+    const mil = efetivoPrevisto('colonial', 'miliciano');
+    const trab = efetivoPrevisto('colonial', 'trabalhador');
+    const corpo = efetivoPrevisto('kaingang', 'kaingang');
+    const arco = efetivoPrevisto('kaingang', 'kaingang-arqueiro');
+    el.innerHTML =
+      '<strong>' + i18n.t('s06.resumo.fortim', 'No fortim') + ':</strong> ' +
+      i18n.t('s06.resumo.colonial', '{s} soldados, {m} milicianos e {t} trabalhadores (que não combatem)',
+        { s: sold, m: mil, t: trab }) +
+      '<br><strong>' + i18n.t('s06.resumo.ataque', 'No ataque') + ':</strong> ' +
+      i18n.t('s06.resumo.kaingang', '{c} no corpo a corpo e {a} arqueiros',
+        { c: corpo, a: arco });
+  }
 
   // ---------------------------------------------------------------------
   // Estado herdado das cenas anteriores. A Decisao 5 (onde fixar o sitio)
@@ -308,15 +432,18 @@
     aviso.innerHTML = i18n.t('s06.herdado.prefixo',
       'Vindo da sua partida: {lista}. Você ainda pode mudar abaixo.',
       { lista: partes.join(i18n.t('s06.herdado.conector', ' e ')) });
+    // Entra como primeiro bloco DENTRO do painel de configuracao: o painel
+    // agora mora na gaveta, e um irmao anterior a ele ficaria orfao fora.
     const painel = document.getElementById('config-panel');
-    painel.parentNode.insertBefore(aviso, painel);
+    painel.insertBefore(aviso, painel.firstChild);
   }
 
   // ---------------------------------------------------------------------
   // Modelo de unidade — objeto simples, sem GameObjects do Phaser.
   // kind: 'soldado' (defensor, mosquete), 'kaingang' (atacante, corpo a
   // corpo), 'kaingang-arqueiro' (atacante, arco), 'torre' (estrutura
-  // parada), 'aldeao' (coleta, não combate).
+  // parada), 'miliciano' (defensor, morador armado), 'trabalhador'
+  // (lavrador pobre agregado ou pessoa escravizada: coleta, nao combate).
   // ---------------------------------------------------------------------
   function makeUnit(id, team, kind, x, y, stats){
     return {
@@ -325,16 +452,33 @@
       atk: stats.atk, range: stats.range, speed: stats.speed, cooldown: stats.cooldown,
       cd: 0, dest: null, targetId: null, alive: true, arrivalDelay: stats.arrivalDelay || 0,
       hidden: stats.hidden || false,
+      // POSTO E GUARDA. Sem ordem do jogador, a unidade guarda o posto em
+      // vez de atravessar o mapa atras do inimigo mais proximo.
+      //
+      // Com 4 defensores isso nao aparecia; com 35, a guarnicao inteira
+      // saia do fortim atras dos atacantes, deixava os trabalhadores
+      // sozinhos e fazia a palicada — e o bonus de terreno — nao valerem
+      // nada. Guarnicao guarda; atacante avanca. Uma ordem explicita do
+      // jogador passa por cima disso, e passa a valer como o novo posto.
+      posto: { x: x, y: y },
+      guarda: stats.guarda === undefined ? Infinity : stats.guarda,
+      ordenado: false,
       carrying: 0, carryType: null, gatherNodeId: null, gatherCd: 0
     };
   }
 
   const KIND_STATS = {
+    // Soldado de linha: mosquete, alcance e cadencia melhores.
     soldado:            { hp: 100, atk: 13, range: 78, speed: 0.055, cooldown: 760 },
+    // Miliciano: morador armado. Arma pior, recarga mais lenta, menos
+    // resistente — mas mais rapido a pe do que a tropa de linha.
+    miliciano:          { hp: 84,  atk: 10, range: 62, speed: 0.062, cooldown: 980 },
     kaingang:            { hp: 92,  atk: 11, range: 20, speed: 0.075, cooldown: 620 },
     'kaingang-arqueiro': { hp: 82,  atk: 10, range: 92, speed: 0.062, cooldown: 820 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
-    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 }
+    // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
+    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
+    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 }
   };
 
   class BattleScene extends Phaser.Scene {
@@ -364,6 +508,8 @@
       // abandonando o fortim antes de qualquer clique.
       this.pointerActive = false;
       this.exploredCells = new Set();
+      // Suja no inicio: a primeira pintura da nevoa tem de acontecer.
+      this.fogDirty = true;
     }
 
     // --- câmera: projeção + rolagem -------------------------------------
@@ -389,7 +535,14 @@
       this.uiGraphics = this.add.graphics();   // UI de tela, por cima de tudo
       // drawMap tambem inicializa fortBounds/fortGate/wallSegments, entao
       // precisa rodar antes de qualquer coisa que dependa deles.
+      // drawMap define fortBounds e pinta chao e palicada; spawnCenario
+      // depende de fortBounds para nao plantar arvore dentro do fortim; e a
+      // pintura do cenario depende de spawnCenario. Daí a ordem em tres
+      // passos, com o cenario pintado na mesma camada de fundo depois.
       this.drawMap();
+      this.spawnCenario();
+      this.indexarCenario();
+      this.pintarCenario();
       this.spawnResources();
       this.spawnUnits();
 
@@ -405,6 +558,25 @@
       const minX = Math.min(...corners.map(c => c.x)), maxX = Math.max(...corners.map(c => c.x));
       const minY = Math.min(...corners.map(c => c.y)), maxY = Math.max(...corners.map(c => c.y));
       this.camBounds = { minX: minX - 120, maxX: maxX - VIEW_W + 120, minY: minY - 120, maxY: maxY - VIEW_H + 120 };
+
+      // Faixa de celulas que a nevoa precisa cobrir. Nao e o mundo: e tudo
+      // o que a camera CONSEGUE mostrar, incluindo a folga alem da borda do
+      // mapa. O canvas e transparente e o gradiente do palco por acaso e
+      // verde, entao qualquer celula faltando ali parece campo aberto sem
+      // nevoa. Calculada uma vez — a nevoa e desenhada em coordenadas
+      // absolutas, entao isto nao muda quando a camera anda.
+      const cb = this.camBounds;
+      const alcance = [
+        baseUnproject(cb.minX, cb.minY), baseUnproject(cb.maxX + VIEW_W, cb.minY),
+        baseUnproject(cb.maxX + VIEW_W, cb.maxY + VIEW_H), baseUnproject(cb.minX, cb.maxY + VIEW_H)
+      ];
+      const cc = this.FOG_CELL;
+      this.fogRange = {
+        i0: Math.floor(Math.min(...alcance.map(p => p.x)) / cc) - 1,
+        i1: Math.ceil(Math.max(...alcance.map(p => p.x)) / cc) + 1,
+        j0: Math.floor(Math.min(...alcance.map(p => p.y)) / cc) - 1,
+        j1: Math.ceil(Math.max(...alcance.map(p => p.y)) / cc) + 1
+      };
 
       // registra a própria instância assim que está pronta — evita a corrida
       // em que o botão de portão pegava a cena antes de create() terminar.
@@ -432,6 +604,8 @@
       });
 
       this.input.on('pointermove', (pointer) => {
+        // realce do portao acompanha o cursor mesmo sem arrastar
+        this.gateHover = !this.result && this.sobreOPortao(pointer.x, pointer.y);
         if (this.result || !this.dragStart) return;
         this.dragCurrent = { x: pointer.x, y: pointer.y };
         if (!this.isDragging && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > DRAG_THRESHOLD){
@@ -457,6 +631,14 @@
         }
         this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
 
+        // Clique no portao abre e fecha — sem botao. Vem antes de
+        // qualquer outra leitura do clique, senao a ordem de movimento
+        // para o outro lado da muralha roubaria o clique.
+        if (this.sobreOPortao(px, py)){
+          this.gateOpen = !this.gateOpen;
+          return;
+        }
+
         const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
         const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
         const clickedResource = this.resourceAt(px, py);
@@ -470,12 +652,15 @@
 
         if (clickedEnemy){
           sel.forEach(u => {
-            if (u.kind === 'aldeao') return; // aldeões não recebem ordem de ataque
+            // Trabalhadores nao recebem ordem de ataque: nao combatem.
+            if (NAO_COMBATE.indexOf(u.kind) !== -1) return;
             u.targetId = clickedEnemy.id; u.dest = null; u.gatherNodeId = null;
+            // Ordem explicita: pode perseguir para fora do posto.
+            u.ordenado = true;
           });
-        } else if (clickedResource && sel.some(u => u.kind === 'aldeao')){
+        } else if (clickedResource && sel.some(u => NAO_COMBATE.indexOf(u.kind) !== -1)){
           sel.forEach(u => {
-            if (u.kind !== 'aldeao') return;
+            if (NAO_COMBATE.indexOf(u.kind) === -1) return;
             u.gatherNodeId = clickedResource.id; u.carrying = 0; u.dest = null; u.targetId = null;
           });
         } else {
@@ -486,9 +671,33 @@
             const offY = (row - (Math.ceil(sel.length / cols) - 1) / 2) * 22;
             u.dest = this.screenToWorld(px + offX, py + offY);
             u.targetId = null; u.gatherNodeId = null;
+            // Mover e reposicionar: o destino passa a ser o posto que esta
+            // unidade guarda a partir de agora.
+            u.ordenado = true;
+            u.posto = { x: u.dest.x, y: u.dest.y };
           });
         }
       });
+    }
+
+    /**
+     * O ponteiro esta sobre o portao? Mede em espaco de TELA contra o
+     * segmento das duas folhas, com uma folga generosa: o portao e a
+     * unica coisa clicavel do cenario e nao deve exigir mira.
+     */
+    sobreOPortao(px, py){
+      if (!this.gateWorld) return false;
+      const a = this.worldToScreen(this.gateWorld.a.x, this.gateWorld.a.y);
+      const b = this.worldToScreen(this.gateWorld.b.x, this.gateWorld.b.y);
+      // o portao tem altura: o alvo e a faixa entre o chao e o topo
+      const topo = ALTURA_PORTAO;
+      const vx = b.x - a.x, vy = b.y - a.y;
+      const comp2 = vx * vx + vy * vy;
+      let t = comp2 > 0 ? ((px - a.x) * vx + (py - a.y) * vy) / comp2 : 0;
+      t = Phaser.Math.Clamp(t, 0, 1);
+      const cx = a.x + vx * t, cy = a.y + vy * t;
+      // dentro da faixa vertical do portao, e perto da linha dele
+      return Math.abs(px - cx) < 24 && py < cy + 12 && py > cy - topo - 14;
     }
 
     unitAt(px, py, filter){
@@ -564,28 +773,39 @@
       }
 
       // paliçada do fortim — perto de uma borda do mapa (o "canto de casa")
-      const fw = 220, fh = 220, fx = WORLD_W - 340, fy = (WORLD_H - fh) / 2;
+      // O fortim cresceu junto com o efetivo: 50 pessoas nao caberiam
+      // dentro de um quadrado de 220 sem virar um amontoado.
+      const fw = 380, fh = 380, fx = WORLD_W - 560, fy = (WORLD_H - fh) / 2;
       fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
 
-      const gateW = 46;
-      const postSpacing = 13;
-      for (let wx = fx; wx <= fx + fw; wx += postSpacing){
-        const top = baseProject(wx, fy); this.drawPost(g, top.x, top.y, 22);
-        const bot = baseProject(wx, fy + fh); this.drawPost(g, bot.x, bot.y, 22);
-      }
-      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
-        if (Math.abs(wy - (fy + fh / 2)) < gateW / 2) continue;
-        const p = baseProject(fx, wy); this.drawPost(g, p.x, p.y, 28);
-      }
-      for (let wy = fy; wy <= fy + fh; wy += postSpacing){
-        const p = baseProject(fx + fw, wy); this.drawPost(g, p.x, p.y, 22);
-      }
-      g.lineStyle(3, 0x46321d, 0.7);
-      const beamA = baseProject(fx, fy + 10), beamB = baseProject(fx, fy + fh / 2 - gateW / 2);
-      g.beginPath(); g.moveTo(beamA.x, beamA.y); g.lineTo(beamB.x, beamB.y); g.strokePath();
-      const beamC = baseProject(fx, fy + fh / 2 + gateW / 2), beamD = baseProject(fx, fy + fh - 10);
-      g.beginPath(); g.moveTo(beamC.x, beamC.y); g.lineTo(beamD.x, beamD.y); g.strokePath();
+      const gateW = 64;
+      const A = Guarapuava.art;
 
+      // Palicada. As faces do fundo (norte e leste) primeiro, para as da
+      // frente cobrirem quem estiver atras delas — em projecao isometrica
+      // a ordem de desenho E a profundidade.
+      const P = (wx, wy) => baseProject(wx, wy);
+      const norte = [P(fx, fy), P(fx + fw, fy)];
+      const leste = [P(fx + fw, fy), P(fx + fw, fy + fh)];
+      const sul   = [P(fx, fy + fh), P(fx + fw, fy + fh)];
+      // a face oeste e a do portao: dois trechos, com o vao no meio
+      const oesteA = [P(fx, fy), P(fx, fy + fh / 2 - gateW / 2)];
+      const oesteB = [P(fx, fy + fh / 2 + gateW / 2), P(fx, fy + fh)];
+
+      [norte, leste].forEach(seg => {
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: 12 });
+      });
+      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: 12 });
+      [oesteA, oesteB].forEach(seg => {
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: 12 });
+      });
+
+      // Geometria do portao, guardada em coordenadas de MUNDO: o desenho
+      // e o clique partem dos mesmos dois pontos.
+      this.gateWorld = {
+        a: { x: fx, y: fy + fh / 2 - gateW / 2 },
+        b: { x: fx, y: fy + fh / 2 + gateW / 2 }
+      };
       this.fortGate = { x: fx, y: fy + fh / 2 };
       this.fortInner = { x: fx + fw / 2, y: fy + fh / 2 };
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
@@ -606,24 +826,203 @@
     // distâncias variadas do fortim, algumas perto, outras exigindo
     // explorar mais. Cada uma tem uma quantidade limitada.
     // ---------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // CENARIO. Cada item tem um raio de colisao: ninguem atravessa tronco,
+    // moita nem pedra. Fica fora de `resources` de proposito — isto e
+    // paisagem e obstaculo, nao fonte de trabalho.
+    // ---------------------------------------------------------------------
+    /**
+     * Pinta vegetacao e pedras no fundo estatico. Sao centenas de itens que
+     * nunca se movem, entao nao ha por que devolve-los ao buffer a cada
+     * quadro. Desenhados de tras para a frente: em projecao isometrica a
+     * ordem de desenho e a profundidade.
+     */
+    pintarCenario(){
+      const g = this.bgGraphics;
+      const A = Guarapuava.art;
+      this.cenario
+        .slice()
+        .sort((a, b) => (a.x + a.y) - (b.x + b.y))
+        .forEach(o => {
+          if (o.tipo === 'estrutura') return;
+          const sp = baseProject(o.x, o.y);
+          if (o.tipo === 'pedra') A.drawRock(g, sp.x, sp.y, o.h, o.variante);
+          else A.drawVegetacao(g, o.tipo, sp.x, sp.y, o.h, 1, o.variante);
+        });
+    }
+
+    spawnCenario(){
+      this.cenario = [];
+      const b = this.fortBounds;
+      const rng = (i) => { const v = Math.sin(i * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
+
+      const longeDoFortim = (x, y, folga) =>
+        x < b.x - folga || x > b.x + b.w + folga || y < b.y - folga || y > b.y + b.h + folga;
+
+      // mata mista: a araucaria e a assinatura da paisagem, mas nao pode
+      // ser a unica arvore dos campos de Guarapuava
+      const especies = [
+        { kind: 'araucaria', peso: 34, hMin: 30, hMax: 52, raio: 11 },
+        { kind: 'pinheiro',  peso: 26, hMin: 24, hMax: 40, raio: 9 },
+        { kind: 'arbusto',   peso: 28, hMin: 12, hMax: 20, raio: 6 }
+      ];
+      const total = especies.reduce((a, e) => a + e.peso, 0);
+
+      let id = 0;
+      for (let i = 0; i < 260; i++){
+        const x = rng(i * 2.3 + 1) * WORLD_W;
+        const y = rng(i * 3.7 + 2) * WORLD_H;
+        if (!longeDoFortim(x, y, 40)) continue;
+        let r = rng(i * 5.1 + 3) * total, esp = especies[0];
+        for (const e of especies){ if (r < e.peso){ esp = e; break; } r -= e.peso; }
+        const h = esp.hMin + rng(i * 7.9 + 4) * (esp.hMax - esp.hMin);
+        this.cenario.push({
+          id: id++, tipo: esp.kind, x, y, h,
+          raio: esp.raio * (h / esp.hMax), variante: Math.floor(rng(i * 11.3) * 6)
+        });
+      }
+
+      // pedras e afloramentos — os obstaculos que mais mudam o caminho
+      for (let i = 0; i < 46; i++){
+        const x = rng(i * 13.7 + 71) * WORLD_W;
+        const y = rng(i * 17.3 + 89) * WORLD_H;
+        if (!longeDoFortim(x, y, 60)) continue;
+        const r = 10 + rng(i * 19.1) * 16;
+        this.cenario.push({ id: id++, tipo: 'pedra', x, y, h: r, raio: r * 0.85,
+                            variante: Math.floor(rng(i * 23.7) * 6) });
+      }
+    }
+
+    /**
+     * Obstaculos do cenario que podem atrapalhar um ponto. Consulta uma
+     * grade grosseira em vez da lista inteira: sao ~300 itens e isto roda
+     * por unidade por quadro.
+     */
+    indexarCenario(){
+      this.CELULA_OBST = 140;
+      this.gradeObst = new Map();
+      this.cenario.forEach(o => {
+        const i = Math.floor(o.x / this.CELULA_OBST), j = Math.floor(o.y / this.CELULA_OBST);
+        const k = i + ',' + j;
+        if (!this.gradeObst.has(k)) this.gradeObst.set(k, []);
+        this.gradeObst.get(k).push(o);
+      });
+    }
+
+    obstaculosPerto(x, y){
+      const c = this.CELULA_OBST;
+      const i0 = Math.floor((x - c) / c), i1 = Math.floor((x + c) / c);
+      const j0 = Math.floor((y - c) / c), j1 = Math.floor((y + c) / c);
+      const out = [];
+      for (let i = i0; i <= i1; i++)
+        for (let j = j0; j <= j1; j++){
+          const lista = this.gradeObst.get(i + ',' + j);
+          if (lista) out.push(...lista);
+        }
+      return out;
+    }
+
+    /** true se o ponto esta dentro de algum obstaculo. */
+    bloqueado(x, y, folga){
+      folga = folga || 0;
+      const perto = this.obstaculosPerto(x, y);
+      for (let i = 0; i < perto.length; i++){
+        const o = perto[i];
+        if (Math.hypot(o.x - x, o.y - y) < o.raio + folga) return o;
+      }
+      return null;
+    }
+
+    /**
+     * Empurra a unidade para fora de qualquer obstaculo em que tenha
+     * entrado. E a rede de seguranca: mesmo que o passo do movimento
+     * escorregue para dentro de uma pedra, ela nao fica presa la.
+     */
+    resolverColisao(u){
+      const RAIO_UN = 5;
+      const perto = this.obstaculosPerto(u.x, u.y);
+      for (let i = 0; i < perto.length; i++){
+        const o = perto[i];
+        const dx = u.x - o.x, dy = u.y - o.y;
+        const d = Math.hypot(dx, dy);
+        const min = o.raio + RAIO_UN;
+        if (d < min && d > 0.0001){
+          u.x = o.x + (dx / d) * min;
+          u.y = o.y + (dy / d) * min;
+        } else if (d <= 0.0001){
+          u.x = o.x + min;
+        }
+      }
+      u.x = Phaser.Math.Clamp(u.x, 8, WORLD_W - 8);
+      u.y = Phaser.Math.Clamp(u.y, 8, WORLD_H - 8);
+    }
+
+    // ---------------------------------------------------------------------
+    // FRENTES DE TRABALHO. Quatro tipos: cortar madeira, colher frutas,
+    // cacar e a roca dentro do fortim. Ficam separadas do cenario porque
+    // sao consumiveis — quando acabam, o trabalhador procura outra.
+    // ---------------------------------------------------------------------
     spawnResources(){
       const b = this.fortBounds;
       const fcx = b.x + b.w / 2, fcy = b.y + b.h / 2;
-      const specs = [
-        { type: 'wood', dist: 260, angle: 200 }, { type: 'wood', dist: 420, angle: 160 },
-        { type: 'food', dist: 300, angle: 232 }, { type: 'wood', dist: 640, angle: 250 },
-        { type: 'food', dist: 520, angle: 190 }, { type: 'wood', dist: 900, angle: 214 },
-        { type: 'food', dist: 850, angle: 172 }, { type: 'wood', dist: 470, angle: 140 }
-      ];
+      const rng = (i) => { const v = Math.sin(i * 57.3 + 7.7) * 43758.5453; return v - Math.floor(v); };
       let rid = 0;
-      specs.forEach(s => {
-        const rad = s.angle * Math.PI / 180;
-        const x = Phaser.Math.Clamp(fcx + Math.cos(rad) * s.dist, 40, WORLD_W - 40);
-        const y = Phaser.Math.Clamp(fcy + Math.sin(rad) * s.dist, 40, WORLD_H - 40);
-        const amt = s.type === 'wood' ? 400 : 300;
-        this.resources.push({ id: rid++, type: s.type, x, y, amount: amt, maxAmount: amt });
-      });
+
+      const por = (tipo, ang, dist, quanto) => {
+        const rad = ang * Math.PI / 180;
+        let x = Phaser.Math.Clamp(fcx + Math.cos(rad) * dist, 60, WORLD_W - 60);
+        let y = Phaser.Math.Clamp(fcy + Math.sin(rad) * dist, 60, WORLD_H - 60);
+        // nao nasce dentro de uma pedra nem de um tronco
+        for (let t = 0; t < 12 && this.bloqueado(x, y, 14); t++){
+          x = Phaser.Math.Clamp(x + 26, 60, WORLD_W - 60);
+          y = Phaser.Math.Clamp(y + 18, 60, WORLD_H - 60);
+        }
+        this.resources.push({ id: rid++, tipo, x, y, amount: quanto, maxAmount: quanto,
+                              variante: Math.floor(rng(rid * 3.1) * 6) });
+      };
+
+      // corte de madeira — araucarias grandes, mais longe
+      [[200, 320], [158, 430], [250, 700], [214, 980], [140, 520],
+       [196, 1180], [132, 840], [118, 620]].forEach(([a, d2], i) => por('madeira', a, d2, 420));
+
+      // frutiferas — perto o bastante para a colheita ser rotina
+      [[232, 340], [188, 560], [170, 900], [205, 720], [262, 460],
+       [180, 1240]].forEach(([a, d2]) => por('fruta', a, d2, 260));
+
+      // caca — longe e exposta: rende mais, custa mais
+      [[236, 1080], [150, 1320], [222, 1420], [166, 1150]].forEach(([a, d2]) => por('caca', a, d2, 340));
+
+      // roca, dentro da palicada: pouco rendimento, mas segura
+      this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.72, y: b.y + b.h * 0.24,
+                            amount: 500, maxAmount: 500, variante: 0 });
+      this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.80, y: b.y + b.h * 0.40,
+                            amount: 500, maxAmount: 500, variante: 1 });
     }
+
+    /**
+     * A frente de trabalho mais proxima que ainda tem o que dar, sem
+     * excesso de gente. E o que faz os trabalhadores comecarem a trabalhar
+     * sozinhos assim que a batalha abre, em vez de esperarem ordem.
+     */
+    procurarTrabalho(u){
+      let melhor = null, melhorCusto = Infinity;
+      this.resources.forEach(r => {
+        if (r.amount <= 0) return;
+        // quantos ja estao nesta frente: espalha a mao de obra em vez de
+        // amontoar todo mundo na arvore mais perto
+        let ocupados = 0;
+        this.units.forEach(o => { if (o.alive && o.gatherNodeId === r.id) ocupados++; });
+        const custo = Math.hypot(r.x - u.x, r.y - u.y) + ocupados * 260;
+        if (custo < melhorCusto){ melhorCusto = custo; melhor = r; }
+      });
+      if (melhor){
+        u.gatherNodeId = melhor.id;
+        u.dest = null;
+        return true;
+      }
+      return false;
+    }
+
 
     // ---------------------------------------------------------------------
     // Névoa de guerra — grade grosseira sobre o mundo. Uma célula, uma vez
@@ -638,7 +1037,12 @@
       for (let i = i0; i <= i1; i++){
         for (let j = j0; j <= j1; j++){
           const cx = (i + 0.5) * c, cy = (j + 0.5) * c;
-          if (Math.hypot(cx - x, cy - y) <= radius) this.exploredCells.add(i + ',' + j);
+          if (Math.hypot(cx - x, cy - y) > radius) continue;
+          const chave = i + ',' + j;
+          if (this.exploredCells.has(chave)) continue;
+          this.exploredCells.add(chave);
+          // Celula nova: e a UNICA coisa que obriga a redesenhar a nevoa.
+          this.fogDirty = true;
         }
       }
     }
@@ -647,60 +1051,115 @@
       return this.exploredCells.has(Math.floor(x / c) + ',' + Math.floor(y / c));
     }
 
+    // ---------------------------------------------------------------------
+    // Distribui o efetivo. Ver a tabela EFETIVO no topo do arquivo para os
+    // numeros e a ressalva sobre as fontes.
+    // ---------------------------------------------------------------------
+    quantos(lado, kind){
+      const base = EFETIVO[lado][kind] || 0;
+      // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador.
+      const ehJogador = lado === config.side;
+      const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
+      if (!ehJogador || !ehCombatente) return base;
+      return Math.max(1, Math.round(base * DIFICULDADE[config.difficulty].fator));
+    }
+
+    // Posicoes em grade compacta ao redor de um ponto, para uma tropa de
+    // dezenas nao nascer empilhada num pixel.
+    formacao(cx, cy, n, passo){
+      const cols = Math.max(1, Math.ceil(Math.sqrt(n)));
+      const pontos = [];
+      for (let i = 0; i < n; i++){
+        const col = i % cols, row = Math.floor(i / cols);
+        const linhas = Math.ceil(n / cols);
+        pontos.push({
+          x: cx + (col - (cols - 1) / 2) * passo,
+          y: cy + (row - (linhas - 1) / 2) * passo
+        });
+      }
+      return pontos;
+    }
+
     spawnUnits(){
       const t = TERRAIN[config.terrain];
       let id = 0;
       const gx = this.fortGate.x, gy = this.fortGate.y;
       const b = this.fortBounds;
-      this.FOG_CELL = 70;
+      // Celula maior que antes: o mundo triplicou de area, e o custo da
+      // nevoa cresce com o numero de celulas.
+      this.FOG_CELL = 90;
 
       this.wood = 0;
       this.food = 0;
       this.secondTowerBuilt = false;
-      this.secondTowerSpot = { x: b.x + 22, y: b.y + b.h - 22 };
+      this.secondTowerSpot = { x: b.x + 30, y: b.y + b.h - 30 };
 
-      // aldeões refugiados — agora selecionáveis, coletam madeira/comida e
-      // só entregam o que carregam quando voltam de verdade ao fortim.
-      const villagerSpots = [
-        [b.x + b.w / 2 - 14, b.y + b.h / 2 + 30],
-        [b.x + b.w / 2 + 14, b.y + b.h / 2 + 30]
-      ];
-      villagerSpots.forEach(([x, y]) => {
-        this.units.push(makeUnit(id++, 'colonial', 'aldeao', x, y, KIND_STATS.aldeao));
+      const dentro = (p) => ({
+        x: Phaser.Math.Clamp(p.x, b.x + 16, b.x + b.w - 16),
+        y: Phaser.Math.Clamp(p.y, b.y + 16, b.y + b.h - 16)
       });
 
-      // torre de vigia — já existe desde o início, no canto oposto ao portão.
-      this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 22, b.y + 22, KIND_STATS.torre));
-
-      // defensores — dentro do fortim, junto ao portão
-      const defenderSpots = t.splitDefense
-        ? [ [gx + 50, gy - 40, 0], [gx + 90, gy + 10, 0], [gx + 130, gy - 10, 1800], [gx + 60, gy + 50, 1800] ]
-        : [ [gx + 50, gy - 40, 0], [gx + 90, gy + 10, 0], [gx + 60, gy + 50, 0], [gx + 110, gy - 15, 0] ];
-      defenderSpots.forEach(([x, y, delay]) => {
-        const stats = { ...KIND_STATS.soldado, arrivalDelay: delay };
-        this.units.push(makeUnit(id++, 'colonial', 'soldado', x, y, stats));
+      // --- trabalhadores: lavradores pobres agregados e pessoas
+      // escravizadas. Nao combatem; coletam madeira e alimento. Nascem no
+      // meio do fortim, atras da linha de defesa.
+      const nTrab = this.quantos('colonial', 'trabalhador');
+      this.formacao(b.x + b.w * 0.42, b.y + b.h * 0.62, nTrab, 26).forEach(p => {
+        const q = dentro(p);
+        this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y, KIND_STATS.trabalhador));
       });
 
-      // atacantes — surgem escondidos, num ponto aleatório do mapa, longe o
-      // bastante do fortim pra não serem vistos de saída. Ficam parados,
-      // sem lutar nem avançar, até a névoa ali ser revelada por alguém do
-      // seu lado — não existe cronômetro fixo pra batalha começar.
+      // --- torre de vigia, no canto oposto ao portao
+      this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 30, b.y + 30, KIND_STATS.torre));
+      // o obstaculo da torre entra no cenario: ninguem atravessa os esteios
+      this.cenario.push({ id: 90001, tipo: 'estrutura', x: b.x + 30, y: b.y + 30, h: 0, raio: 16, variante: 0 });
+      this.indexarCenario();
+
+      // --- soldados de linha: guarnecem a face do portao
+      const nSold = this.quantos('colonial', 'soldado');
+      // Em "dois postos" metade da guarnicao esta em Linhares e na serra, e
+      // chega com atraso — e o que o proprio briefing descreve: a gente
+      // estava espalhada, nao concentrada no fortim.
+      const atrasoDe = (i, n) => (t.splitDefense && i >= Math.floor(n / 2)) ? 1800 + (i - Math.floor(n / 2)) * 260 : 0;
+      this.formacao(gx + 78, gy, nSold, 30).forEach((p, i) => {
+        const q = dentro(p);
+        const stats = { ...KIND_STATS.soldado, arrivalDelay: atrasoDe(i, nSold), guarda: GUARDA_FORTIM };
+        this.units.push(makeUnit(id++, 'colonial', 'soldado', q.x, q.y, stats));
+      });
+
+      // --- milicianos: moradores armados, cobrindo os flancos
+      const nMil = this.quantos('colonial', 'miliciano');
+      const metade = Math.ceil(nMil / 2);
+      const flancos = this.formacao(gx + 54, gy - b.h * 0.30, metade, 28)
+        .concat(this.formacao(gx + 54, gy + b.h * 0.30, nMil - metade, 28));
+      flancos.forEach((p, i) => {
+        const q = dentro(p);
+        const stats = { ...KIND_STATS.miliciano, arrivalDelay: atrasoDe(i, nMil), guarda: GUARDA_FORTIM };
+        this.units.push(makeUnit(id++, 'colonial', 'miliciano', q.x, q.y, stats));
+      });
+
+      // --- atacantes: surgem escondidos, num ponto aleatorio do mapa,
+      // longe o bastante para nao serem vistos de saida. Ficam parados,
+      // sem lutar nem avancar, ate a nevoa ali ser revelada por alguem do
+      // seu lado — nao existe cronometro fixo para a batalha comecar.
       const angle = Math.random() * Math.PI * 2;
-      const dist = 700 + Math.random() * 500;
-      const rawX = b.x + b.w / 2 + Math.cos(angle) * dist;
-      const rawY = b.y + b.h / 2 + Math.sin(angle) * dist;
-      const baseX = Phaser.Math.Clamp(rawX, 80, WORLD_W - 80);
-      const baseY = Phaser.Math.Clamp(rawY, 80, WORLD_H - 80);
-      const attackerSpots = [
-        [baseX, baseY - 90 * t.attackerSpread, 'kaingang'],
-        [baseX + 20, baseY - 30 * t.attackerSpread, 'kaingang-arqueiro'],
-        [baseX, baseY + 30 * t.attackerSpread, 'kaingang'],
-        [baseX + 20, baseY + 90 * t.attackerSpread, 'kaingang-arqueiro'],
-        [baseX - 10, baseY, 'kaingang']
-      ];
-      attackerSpots.forEach(([x, y, kind]) => {
-        const stats = { ...KIND_STATS[kind], hidden: true };
-        this.units.push(makeUnit(id++, 'kaingang', kind, x, y, stats));
+      const dist = 900 + Math.random() * 700;
+      const baseX = Phaser.Math.Clamp(b.x + b.w / 2 + Math.cos(angle) * dist, 110, WORLD_W - 110);
+      const baseY = Phaser.Math.Clamp(b.y + b.h / 2 + Math.sin(angle) * dist, 110, WORLD_H - 110);
+      const espalha = 34 * t.attackerSpread;
+
+      const nCorpo = this.quantos('kaingang', 'kaingang');
+      const nArco = this.quantos('kaingang', 'kaingang-arqueiro');
+      // Corpo a corpo a frente, arqueiros atras: o alcance do arco e maior
+      // que o do bracadeiro, entao esta e a formacao que faz sentido.
+      const linhaFrente = this.formacao(baseX, baseY - espalha * 1.6, nCorpo, espalha);
+      const linhaArco = this.formacao(baseX, baseY + espalha * 1.8, nArco, espalha);
+      linhaFrente.forEach(p => {
+        const stats = { ...KIND_STATS.kaingang, hidden: true };
+        this.units.push(makeUnit(id++, 'kaingang', 'kaingang', p.x, p.y, stats));
+      });
+      linhaArco.forEach(p => {
+        const stats = { ...KIND_STATS['kaingang-arqueiro'], hidden: true };
+        this.units.push(makeUnit(id++, 'kaingang', 'kaingang-arqueiro', p.x, p.y, stats));
       });
 
       this.terrainDefBonus = t.defenseBonus;
@@ -776,14 +1235,46 @@
     }
 
     moveToward(u, target, dt){
+      // Sem ordem do jogador, a unidade nao se afasta do posto mais que o
+      // seu raio de guarda: um passo que cruzasse esse limite nao acontece,
+      // e ela fica onde esta — atirando, se o alvo estiver no alcance. Ver
+      // o comentario de `posto` em makeUnit.
+      if (!u.ordenado && u.guarda !== Infinity){
+        if (Math.hypot(target.x - u.posto.x, target.y - u.posto.y) > u.guarda) return false;
+      }
       const wp = this.planWaypoint(u, target.x, target.y);
       if (!wp) return false;
       const dw = Math.hypot(wp.x - u.x, wp.y - u.y);
       if (dw > 0.001){
         const step = u.speed * dt;
-        u.x += (wp.x - u.x) / dw * Math.min(step, dw);
-        u.y += (wp.y - u.y) / dw * Math.min(step, dw);
+        const avanco = Math.min(step, dw);
+        let dx = (wp.x - u.x) / dw, dy = (wp.y - u.y) / dw;
+
+        // Se o passo em frente entra num obstaculo, tenta contornar: gira o
+        // rumo em leque para os dois lados e fica com o primeiro que passa.
+        // E steering simples, nao pathfinding — resolve tronco e pedra
+        // soltos no campo, que e o caso aqui.
+        if (this.bloqueado(u.x + dx * (avanco + 6), u.y + dy * (avanco + 6), 5)){
+          let achou = false;
+          for (let g2 = 1; g2 <= 5 && !achou; g2++){
+            const ang = g2 * 0.38;
+            for (const lado of [1, -1]){
+              const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
+              const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
+              if (!this.bloqueado(u.x + cx * (avanco + 6), u.y + cy * (avanco + 6), 5)){
+                dx = cx; dy = cy; achou = true; break;
+              }
+            }
+          }
+          // cercado por todos os lados: nao avanca neste quadro
+          if (!achou) { this.resolverColisao(u); return true; }
+        }
+
+        u.x += dx * avanco;
+        u.y += dy * avanco;
       }
+      // rede de seguranca: se ainda assim entrou em algo, sai de dentro
+      this.resolverColisao(u);
       return true;
     }
 
@@ -793,41 +1284,58 @@
     // quando ele de fato chega ao fortim carregando.
     // ------------------------------------------------------------------
     stepVillager(u, dt){
+      // voltando carregado: entrega no fortim
       if (u.carrying > 0){
         const drop = this.fortInner;
         const d = Math.hypot(drop.x - u.x, drop.y - u.y);
-        if (d < 18){
+        if (d < 22){
           if (u.carryType === 'wood') this.wood += u.carrying; else this.food += u.carrying;
           u.carrying = 0; u.carryType = null;
           const node = this.resources.find(r => r.id === u.gatherNodeId);
-          if (!node || node.amount <= 0) u.gatherNodeId = null;
+          // a frente acabou enquanto ele levava a carga: procura outra
+          if (!node || node.amount <= 0){ u.gatherNodeId = null; this.procurarTrabalho(u); }
           return;
         }
         this.moveToward(u, drop, dt);
         return;
       }
+
+      // numa frente de trabalho
       if (u.gatherNodeId != null){
         const node = this.resources.find(r => r.id === u.gatherNodeId);
-        if (!node || node.amount <= 0){ u.gatherNodeId = null; return; }
+        if (!node || node.amount <= 0){ u.gatherNodeId = null; this.procurarTrabalho(u); return; }
+        const t = TRABALHO[node.tipo] || TRABALHO.madeira;
         const d = Math.hypot(node.x - u.x, node.y - u.y);
-        if (d < 16){
+        if (d < t.alcance){
           u.gatherCd -= dt;
           if (u.gatherCd <= 0){
-            const take = Math.min(20, node.amount);
+            const take = Math.min(t.porViagem, node.amount);
             node.amount -= take;
             u.carrying = take;
-            u.carryType = node.type;
-            u.gatherCd = 1000;
+            u.carryType = t.rende;
+            u.gatherCd = t.tempo;
           }
           return;
         }
         this.moveToward(u, node, dt);
         return;
       }
+
+      // ordem de deslocamento dada pelo jogador
       if (u.dest){
         const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
         if (dFinal < 3){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
+        return;
+      }
+
+      // ocioso: procura o que fazer por conta propria, sem esperar ordem.
+      // A verificacao e espacada para nao varrer as frentes a cada quadro
+      // com quinze trabalhadores parados.
+      u.buscaCd = (u.buscaCd || 0) - dt;
+      if (u.buscaCd <= 0){
+        u.buscaCd = 700;
+        this.procurarTrabalho(u);
       }
     }
 
@@ -835,7 +1343,7 @@
       if (!u.alive) return;
       if (u.hidden) return; // ainda não descoberto — não age, não se move, não luta
       if (u.arrivalDelay > 0){ u.arrivalDelay -= dt; return; }
-      if (u.kind === 'aldeao'){ this.stepVillager(u, dt); return; }
+      if (NAO_COMBATE.indexOf(u.kind) !== -1){ this.stepVillager(u, dt); return; }
       if (u.speed === 0){ this.stepStructure(u, dt); return; }
 
       if (u.targetId != null){
@@ -879,20 +1387,27 @@
 
       if (u.dest){
         const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
-        if (dFinal < 3){ u.dest = null; return; }
+        // Chegou: volta a postura de guarda, agora neste posto.
+        if (dFinal < 3){ u.dest = null; u.ordenado = false; return; }
         this.moveToward(u, u.dest, dt);
         return;
       }
 
-      // sem ordem: qualquer unidade de combate, de qualquer lado, detecta
-      // sozinha o inimigo vivo (e já descoberto) mais próximo e o engaja.
+      // Sem ordem: engaja sozinha o inimigo vivo e ja descoberto mais
+      // proximo — mas so os que ela alcanca sem abandonar o posto. Um
+      // atacante tem guarda infinita e portanto avanca sobre o mapa; a
+      // guarnicao do fortim para na muralha.
       let nearest = null, bestD = Infinity;
+      const limite = u.guarda === Infinity ? Infinity : u.guarda + u.range;
       this.units.forEach(o => {
         if (o.team === u.team || !o.alive || o.hidden) return;
         const d = Math.hypot(o.x - u.x, o.y - u.y);
-        if (d < bestD){ bestD = d; nearest = o; }
+        if (d >= bestD) return;
+        // distancia do POSTO, nao da unidade: e o posto que ela guarda
+        if (Math.hypot(o.x - u.posto.x, o.y - u.posto.y) > limite) return;
+        bestD = d; nearest = o;
       });
-      if (nearest) u.targetId = nearest.id;
+      if (nearest){ u.targetId = nearest.id; u.ordenado = false; }
     }
 
     // rolagem de câmera pela borda da tela, ao estilo Age of Empires
@@ -916,21 +1431,26 @@
 
     update(time, delta){
       if (this.result) return;
-      this.elapsed += delta;
+      // A dificuldade tambem muda o RITMO: o passo de tempo da simulacao e
+      // multiplicado antes de qualquer coisa. A camera fica de fora — quem
+      // rola o mapa nao deveria rolar mais devagar no facil.
+      const ritmo = DIFICULDADE[config.difficulty].ritmo;
+      const dtSim = delta * ritmo;
+      this.elapsed += dtSim;
       this.updateCamera(delta);
 
       // visão: cada unidade viva do seu lado revela a névoa ao redor dela.
       // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
       this.units.forEach(u => {
         if (u.team !== config.side || !u.alive) return;
-        const radius = u.kind === 'torre' ? 210 : u.kind === 'aldeao' ? 110 : 150;
+        const radius = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
         this.revealAround(u.x, u.y, radius);
       });
       this.units.forEach(u => {
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
 
-      this.units.forEach(u => this.stepUnit(u, delta));
+      this.units.forEach(u => this.stepUnit(u, dtSim));
 
       document.getElementById('v-wood').textContent = Math.floor(this.wood);
       document.getElementById('v-food').textContent = Math.floor(this.food);
@@ -938,10 +1458,20 @@
       document.getElementById('repair-wall-btn').disabled = this.wood < 40 ||
         this.wallSegments.every(s => !s.breached && s.hp >= s.maxHp);
 
-      const mine = this.units.filter(u => u.team === config.side && u.alive).length;
+      // Combatentes e trabalhadores contam separado: sao 15 pessoas que
+      // sustentam a tropa sem lutar, e somar tudo num numero so esconderia
+      // exatamente a informacao que decide a partida.
+      const meus = this.units.filter(u => u.team === config.side && u.alive);
+      const mine = meus.filter(u => NAO_COMBATE.indexOf(u.kind) === -1).length;
+      const trabalhadores = meus.filter(u => NAO_COMBATE.indexOf(u.kind) !== -1).length;
       const enemy = this.units.filter(u => u.team !== config.side && u.alive && !u.hidden).length;
       document.getElementById('v-mine').textContent = mine;
       document.getElementById('v-enemy').textContent = enemy;
+      const elTrab = document.getElementById('v-workers');
+      if (elTrab) elTrab.textContent = trabalhadores;
+      // O chip de trabalhadores so faz sentido para quem os comanda.
+      const chipTrab = document.getElementById('chip-trabalho');
+      if (chipTrab) chipTrab.classList.toggle('hidden', config.side !== 'colonial');
       const wallFill = document.getElementById('m-wall');
       const totalHp = this.wallSegments.reduce((s, seg) => s + (seg.breached ? 0 : seg.hp), 0);
       const totalMax = this.wallSegments.reduce((s, seg) => s + seg.maxHp, 0);
@@ -960,6 +1490,11 @@
       }
 
       this.draw();
+
+      // O minimapa nao precisa de 60 quadros por segundo: nada nele muda
+      // rapido o bastante. A cada 6 quadros ja acompanha a camera sem custo.
+      this.quadro = (this.quadro || 0) + 1;
+      if (this.quadro % 6 === 0) this.drawMinimapa();
     }
 
     buildSecondTower(){
@@ -968,6 +1503,9 @@
       this.secondTowerBuilt = true;
       const nextId = Math.max(0, ...this.units.map(u => u.id)) + 1;
       this.units.push(makeUnit(nextId, 'colonial', 'torre', this.secondTowerSpot.x, this.secondTowerSpot.y, KIND_STATS.torre));
+      // a torre nova tambem vira obstaculo: os esteios ocupam o chao
+      this.cenario.push({ id: 90002, tipo: 'estrutura', x: this.secondTowerSpot.x, y: this.secondTowerSpot.y, h: 0, raio: 16, variante: 0 });
+      this.indexarCenario();
     }
 
     repairWall(){
@@ -981,6 +1519,102 @@
       this.wood -= 40;
       worst.breached = false;
       worst.hp = Math.min(worst.maxHp, worst.hp + worst.maxHp * 0.5);
+    }
+
+    // ---------------------------------------------------------------------
+    // Minimapa. Canvas 2D proprio, fora do Phaser: e uma projecao ORTOGONAL
+    // do mundo (retangulo), nao a isometrica do palco — num mapa de 240px o
+    // losango isometrico desperdicaria metade da area e ficaria ilegivel.
+    // Redesenhado a cada poucos quadros, nao a cada um: nada nele muda
+    // rapido o bastante para justificar 60 vezes por segundo.
+    // ---------------------------------------------------------------------
+    drawMinimapa(){
+      const cv = document.getElementById('minimapa-canvas');
+      if (!cv) return;
+      const cx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const ex = W / WORLD_W, ey = H / WORLD_H;
+
+      cx.clearRect(0, 0, W, H);
+
+      // chao
+      cx.fillStyle = '#5c6b3c';
+      cx.fillRect(0, 0, W, H);
+
+      // celulas ainda nao exploradas, por cima do chao
+      const c = this.FOG_CELL;
+      cx.fillStyle = 'rgba(10,13,8,0.86)';
+      const nx = Math.ceil(WORLD_W / c), ny = Math.ceil(WORLD_H / c);
+      const cw = c * ex, ch = c * ey;
+      for (let i = 0; i < nx; i++){
+        for (let j = 0; j < ny; j++){
+          if (this.exploredCells.has(i + ',' + j)) continue;
+          cx.fillRect(i * cw, j * ch, Math.ceil(cw) + 0.5, Math.ceil(ch) + 0.5);
+        }
+      }
+
+      // recursos ainda de pe, so onde ja foi explorado
+      this.resources.forEach(r => {
+        if (r.amount <= 0 || !this.isExplored(r.x, r.y)) return;
+        cx.fillStyle = r.tipo === 'madeira' ? '#6b4f30'
+                     : r.tipo === 'fruta'    ? '#c4562c'
+                     : r.tipo === 'caca'     ? '#a88a52'
+                     :                         '#9ab84e';
+        cx.fillRect(r.x * ex - 1, r.y * ey - 1, 3, 3);
+      });
+
+      // fortim
+      const b = this.fortBounds;
+      cx.strokeStyle = '#c99f4a';
+      cx.lineWidth = 1.5;
+      cx.strokeRect(b.x * ex, b.y * ey, b.w * ex, b.h * ey);
+
+      // unidades: o lado do jogador em latao, o outro em vermelho, e o
+      // outro lado so aparece depois de descoberto — o minimapa nao pode
+      // furar a nevoa de guerra.
+      this.units.forEach(u => {
+        if (!u.alive) return;
+        const meu = u.team === config.side;
+        if (!meu && (u.hidden || !this.isExplored(u.x, u.y))) return;
+        if (u.kind === 'torre'){
+          cx.fillStyle = meu ? '#e0bb6f' : '#963826';
+          cx.fillRect(u.x * ex - 2, u.y * ey - 2, 4.5, 4.5);
+          return;
+        }
+        cx.fillStyle = meu
+          ? (NAO_COMBATE.indexOf(u.kind) !== -1 ? '#cfc4a0' : '#e0bb6f')
+          : '#d1503a';
+        cx.beginPath();
+        cx.arc(u.x * ex, u.y * ey, NAO_COMBATE.indexOf(u.kind) !== -1 ? 1.3 : 1.9, 0, Math.PI * 2);
+        cx.fill();
+      });
+
+      // retangulo do que a tela mostra agora: os quatro cantos da tela
+      // convertidos para o mundo, ligados na ordem — em projecao ortogonal
+      // a area visivel e um losango, nao um retangulo.
+      const cantos = [
+        this.screenToWorld(0, 0), this.screenToWorld(VIEW_W, 0),
+        this.screenToWorld(VIEW_W, VIEW_H), this.screenToWorld(0, VIEW_H)
+      ];
+      cx.strokeStyle = 'rgba(243,231,201,0.9)';
+      cx.lineWidth = 1;
+      cx.beginPath();
+      cantos.forEach((p, i) => {
+        const px = p.x * ex, py = p.y * ey;
+        if (i === 0) cx.moveTo(px, py); else cx.lineTo(px, py);
+      });
+      cx.closePath();
+      cx.stroke();
+    }
+
+    /** Clique no minimapa: centra a camera naquele ponto do mundo. */
+    irParaNoMinimapa(fracX, fracY){
+      const alvo = baseProject(fracX * WORLD_W, fracY * WORLD_H);
+      const b = this.camBounds;
+      this.camX = Phaser.Math.Clamp(alvo.x - VIEW_W / 2, b.minX, b.maxX);
+      this.camY = Phaser.Math.Clamp(alvo.y - VIEW_H / 2, b.minY, b.maxY);
+      this.camRX = Math.round(this.camX);
+      this.camRY = Math.round(this.camY);
     }
 
     draw(){
@@ -1007,21 +1641,13 @@
         p.y - this.camRY < -m || p.y - this.camRY > VIEW_H + m;
       const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-      // portão
-      const gx = this.fortGate.x, gy = this.fortGate.y, gh = this.gateHalfW;
-      const gTop = baseProject(gx, gy - gh), gBot = baseProject(gx, gy + gh);
-      if (this.gateOpen){
-        g.lineStyle(3.4, 0x4a3420, 0.9);
-        const hingeA = baseProject(gx - 10, gy - gh - 3);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(hingeA.x, hingeA.y); g.strokePath();
-        const hingeB = baseProject(gx - 10, gy + gh + 3);
-        g.beginPath(); g.moveTo(gBot.x, gBot.y); g.lineTo(hingeB.x, hingeB.y); g.strokePath();
-      } else {
-        g.lineStyle(7, 0x4a3420, 1);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
-        g.lineStyle(1.2, 0x2e2114, 0.8);
-        g.beginPath(); g.moveTo(gTop.x, gTop.y); g.lineTo(gBot.x, gBot.y); g.strokePath();
-      }
+      // Portao de duas folhas. Abre e fecha com clique nele mesmo; o
+      // realce acompanha o cursor. Ver drawGate em src/shared/art.js.
+      const ga = baseProject(this.gateWorld.a.x, this.gateWorld.a.y);
+      const gb = baseProject(this.gateWorld.b.x, this.gateWorld.b.y);
+      this.gateAbertura = Phaser.Math.Linear(this.gateAbertura || 0, this.gateOpen ? 1 : 0, 0.14);
+      Guarapuava.art.drawGate(g, ga.x, ga.y, gb.x, gb.y, ALTURA_PORTAO,
+        this.gateAbertura, { realce: this.gateHover });
 
       // segmentos de muralha
       this.wallSegments.forEach(seg => {
@@ -1049,25 +1675,42 @@
         }
       });
 
-      // recursos — árvores (madeira) e touceiras (comida)
+      // frentes de trabalho: cada tipo tem a sua forma, para o jogador
+      // saber de longe o que aquele grupo esta fazendo
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
-        const s = baseProject(r.x, r.y);
-        if (offScreen(s, 30)) return;
+        const s2 = baseProject(r.x, r.y);
+        if (offScreen(s2, 60)) return;
         const pct = r.amount / r.maxAmount;
-        if (r.type === 'wood'){
-          this.drawAraucariaTree(g, s.x, 26 * (0.6 + pct * 0.4), 0x3f5a38, 0.5 + pct * 0.5, r.id, s.y);
-        } else {
+        const A = Guarapuava.art;
+
+        if (r.tipo === 'madeira'){
+          A.drawVegetacao(g, 'araucaria', s2.x, s2.y, 46 * (0.55 + pct * 0.45), 0.55 + pct * 0.45, r.variante);
+        } else if (r.tipo === 'fruta'){
+          A.drawVegetacao(g, 'frutifera', s2.x, s2.y, 34, 0.95, r.variante, pct);
+        } else if (r.tipo === 'caca'){
+          // touceira alta com um vulto de caca ao lado
+          A.drawVegetacao(g, 'arbusto', s2.x, s2.y, 20, 0.9, r.variante);
           g.fillStyle(0x000000, 0.2);
-          g.fillEllipse(s.x, s.y + 3, 16, 5);
-          g.fillStyle(0x7a9c4e, 0.5 + pct * 0.5);
-          g.fillCircle(s.x - 4, s.y - 2, 6);
-          g.fillCircle(s.x + 4, s.y - 3, 6.5);
-          g.fillCircle(s.x, s.y - 6, 6);
-          g.fillStyle(0xb8862f, 0.9 * pct + 0.1);
-          g.fillCircle(s.x - 3, s.y - 3, 1.4);
-          g.fillCircle(s.x + 3, s.y - 4, 1.4);
-          g.fillCircle(s.x, s.y - 7, 1.4);
+          g.fillEllipse(s2.x + 13, s2.y + 2, 13, 4);
+          g.fillStyle(0x8a6b45, 0.55 + pct * 0.45);
+          g.fillEllipse(s2.x + 13, s2.y - 6, 11, 6.5);
+          g.fillCircle(s2.x + 19, s2.y - 10, 3.4);
+          g.lineStyle(1.2, 0x6b4f30, 0.9);
+          g.beginPath(); g.moveTo(s2.x + 9, s2.y - 2); g.lineTo(s2.x + 9, s2.y + 2); g.strokePath();
+          g.beginPath(); g.moveTo(s2.x + 17, s2.y - 2); g.lineTo(s2.x + 17, s2.y + 2); g.strokePath();
+        } else {
+          // roca: leiras de milho, mais ralas conforme se colhe
+          const leiras = Math.max(1, Math.round(4 * pct));
+          for (let li = 0; li < leiras; li++){
+            const ly = s2.y - li * 5;
+            g.lineStyle(2.2, 0x6f8c3a, 0.85);
+            g.beginPath(); g.moveTo(s2.x - 22 + li * 3, ly); g.lineTo(s2.x + 22 - li * 3, ly - 3); g.strokePath();
+            g.fillStyle(0xc9a34a, 0.9);
+            for (let k = -2; k <= 2; k++){
+              g.fillCircle(s2.x + k * 9 + li * 2, ly - 2 - Math.abs(k), 1.3);
+            }
+          }
         }
       });
 
@@ -1079,21 +1722,18 @@
         if (offScreen(s, 40)) return;
 
         if (u.kind === 'torre'){
-          g.fillStyle(0x000000, 0.22);
-          g.fillEllipse(s.x, s.y + 10, 18, 6);
-          g.fillStyle(0x5a4126, 1);
-          g.fillRect(s.x - 9, s.y - 9, 18, 18);
-          g.lineStyle(2, 0x2e2114, 0.9);
-          g.strokeRect(s.x - 9, s.y - 9, 18, 18);
-          g.fillStyle(0x8a6b45, 1);
-          g.fillRect(s.x - 6, s.y - 13, 12, 5);
+          // Torre de vigia com a estrutura da cena do Primeiro Encontro —
+          // esteios convergentes, escoras, escada, patamar, guarda-corpo e
+          // telhado — em projecao isometrica. Ver drawWatchtower em
+          // src/shared/art.js.
+          Guarapuava.art.drawWatchtower(g, s.x, s.y, 1);
 
-          const bw = 22;
+          const bw = 26;
           g.fillStyle(0x000000, 0.5);
-          g.fillRect(s.x - bw / 2, s.y - 22, bw, 3.6);
+          g.fillRect(s.x - bw / 2, s.y - 116, bw, 3.6);
           const pctT = Math.max(0, u.hp / u.maxHp);
           g.fillStyle(pctT > 0.5 ? 0x5c7a3d : pctT > 0.25 ? 0xb8862f : 0x963826, 1);
-          g.fillRect(s.x - bw / 2, s.y - 22, bw * pctT, 3.6);
+          g.fillRect(s.x - bw / 2, s.y - 116, bw * pctT, 3.6);
           return;
         }
 
@@ -1104,7 +1744,7 @@
 
         this.drawFigure(g, u.kind, s.x, s.y, FIG_SCALE, this.elapsed, u.id);
 
-        if (u.kind === 'aldeao' && u.carrying > 0){
+        if (NAO_COMBATE.indexOf(u.kind) !== -1 && u.carrying > 0){
           g.fillStyle(u.carryType === 'wood' ? 0x6b4f30 : 0x7a9c4e, 1);
           g.fillCircle(s.x + 7, s.y - 30, 3.2);
         }
@@ -1137,38 +1777,44 @@
         ui.fillRect(x0, y0, w, h);
       }
 
-      // névoa de guerra — desenhada por cima de tudo, só sobre as células
-      // do mundo visíveis na tela agora que ainda não foram exploradas.
-      const fg = this.fogGraphics;
-      fg.clear();
-      fg.fillStyle(0x0a0d08, 0.94);
-      const c = this.FOG_CELL;
-      const corners = [
-        this.screenToWorld(0, 0), this.screenToWorld(VIEW_W, 0),
-        this.screenToWorld(VIEW_W, VIEW_H), this.screenToWorld(0, VIEW_H)
-      ];
-      // Sem recorte nos limites do mundo, de proposito. O canvas e
-      // transparente, entao qualquer celula nao coberta mostra o gradiente
-      // do palco — que por acaso e verde e parecia campo aberto sem nevoa
-      // logo depois da borda do mapa. Celulas fora do mundo nunca entram em
-      // exploredCells, portanto sao sempre pintadas e a borda do mapa fica
-      // sendo escuridao, nao pasto.
-      const minWX = Math.min(...corners.map(p => p.x)) - c;
-      const maxWX = Math.max(...corners.map(p => p.x)) + c;
-      const minWY = Math.min(...corners.map(p => p.y)) - c;
-      const maxWY = Math.max(...corners.map(p => p.y)) + c;
-      const i0 = Math.floor(minWX / c), i1 = Math.floor(maxWX / c);
-      const j0 = Math.floor(minWY / c), j1 = Math.floor(maxWY / c);
-      for (let i = i0; i <= i1; i++){
-        for (let j = j0; j <= j1; j++){
-          if (this.exploredCells.has(i + ',' + j)) continue;
-          const p0 = baseProject(i * c, j * c);
-          const p1 = baseProject((i + 1) * c, j * c);
-          const p2 = baseProject((i + 1) * c, (j + 1) * c);
-          const p3 = baseProject(i * c, (j + 1) * c);
-          fg.beginPath();
-          fg.moveTo(p0.x, p0.y); fg.lineTo(p1.x, p1.y); fg.lineTo(p2.x, p2.y); fg.lineTo(p3.x, p3.y);
-          fg.closePath(); fg.fillPath();
+      // ---------------------------------------------------------------
+      // NEVOA DE GUERRA
+      //
+      // Desenhada em coordenadas absolutas do mundo, numa camada que a
+      // camera desloca uma vez por quadro — entao ROLAR O MAPA NAO EXIGE
+      // REDESENHAR NADA. A unica coisa que exige e explorar uma celula
+      // nova, e isso vira raro depois dos primeiros segundos.
+      //
+      // Antes este bloco redesenhava as celulas visiveis a cada quadro:
+      // eram ~2600 poligonos por quadro, e a batalha rodava a 37 fps com
+      // o efetivo historico. Medido: sem desenhar a nevoa, 59 fps. Agora
+      // o custo aparece so quando ha o que mudar.
+      // ---------------------------------------------------------------
+      // Alem de so redesenhar quando ha celula nova, no maximo 10 vezes por
+      // segundo. Enquanto as unidades andam, a nevoa fica suja quase todo
+      // quadro; a borda dela aparecer 100 ms depois nao se percebe, e a
+      // diferenca de quadros por segundo se percebe.
+      const podeRedesenharNevoa = this.elapsed - (this.fogUltimo || -999) >= 100;
+      if (this.fogDirty && podeRedesenharNevoa){
+        this.fogDirty = false;
+        this.fogUltimo = this.elapsed;
+        const fg = this.fogGraphics;
+        fg.clear();
+        fg.fillStyle(0x0a0d08, 0.94);
+        const c = this.FOG_CELL;
+        const r = this.fogRange;
+        const i0 = r.i0, i1 = r.i1, j0 = r.j0, j1 = r.j1;
+        for (let i = i0; i <= i1; i++){
+          for (let j = j0; j <= j1; j++){
+            if (this.exploredCells.has(i + ',' + j)) continue;
+            const p0 = baseProject(i * c, j * c);
+            const p1 = baseProject((i + 1) * c, j * c);
+            const p2 = baseProject((i + 1) * c, (j + 1) * c);
+            const p3 = baseProject(i * c, (j + 1) * c);
+            fg.beginPath();
+            fg.moveTo(p0.x, p0.y); fg.lineTo(p1.x, p1.y); fg.lineTo(p2.x, p2.y); fg.lineTo(p3.x, p3.y);
+            fg.closePath(); fg.fillPath();
+          }
         }
       }
     }
@@ -1181,10 +1827,11 @@
     document.getElementById('instructions').classList.remove('hidden');
     document.getElementById('resource-panel').classList.remove('hidden');
     document.getElementById('result-panel').classList.add('hidden');
+    document.getElementById('minimapa').classList.remove('hidden');
+    // A gaveta sai da frente: a partir daqui o mapa e o que importa, e os
+    // avisos e o resultado ficam a um clique na lingueta.
+    if (gaveta) { gaveta.titulo('s06.gavetaBatalha', 'A batalha'); gaveta.minimizar(); }
 
-    const gateBtn = document.getElementById('gate-btn');
-    gateBtn.textContent = Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
-    gateBtn.classList.remove('hidden');
 
     if (currentGame){
       currentGame.destroy(true);
@@ -1204,7 +1851,6 @@
 
   function onBattleEnd(result){
     document.getElementById('instructions').classList.add('hidden');
-    document.getElementById('gate-btn').classList.add('hidden');
     document.getElementById('resource-panel').classList.add('hidden');
     const panel = document.getElementById('result-panel');
     const headline = document.getElementById('result-headline');
@@ -1248,13 +1894,6 @@
   }
 
   document.getElementById('start-btn').addEventListener('click', startBattle);
-  document.getElementById('gate-btn').addEventListener('click', () => {
-    if (!activeScene) return;
-    activeScene.gateOpen = !activeScene.gateOpen;
-    document.getElementById('gate-btn').textContent = activeScene.gateOpen
-      ? Guarapuava.i18n.t('s06.fecharPortao', 'Fechar portão')
-      : Guarapuava.i18n.t('s06.abrirPortao', 'Abrir portão');
-  });
   document.getElementById('build-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildSecondTower();
   });
@@ -1266,6 +1905,22 @@
     document.getElementById('hud-battle').classList.add('hidden');
     document.getElementById('config-panel').classList.remove('hidden');
     document.getElementById('start-btn').classList.remove('hidden');
+    document.getElementById('minimapa').classList.add('hidden');
+    if (gaveta) { gaveta.titulo('s06.gavetaConfig', 'Antes da batalha'); gaveta.abrir(); }
+    atualizarResumoEfetivo();
+  });
+
+  // Clique no minimapa move a camera. As coordenadas vem em fracao do
+  // minimapa, e a cena converte para o mundo — o minimapa nao precisa
+  // saber nada da projecao isometrica.
+  const miniEl = document.getElementById('minimapa-canvas');
+  miniEl.addEventListener('pointerdown', (ev) => {
+    if (!activeScene) return;
+    const r = miniEl.getBoundingClientRect();
+    activeScene.irParaNoMinimapa(
+      Phaser.Math.Clamp((ev.clientX - r.left) / r.width, 0, 1),
+      Phaser.Math.Clamp((ev.clientY - r.top) / r.height, 0, 1)
+    );
   });
 
   Guarapuava.i18n.init({
@@ -1273,8 +1928,12 @@
     '.dateline .place': 's06.lugar',
     '.dateline .date': 's06.data',
     '#t-nav-hub': 'ui.voltarIndice',
-    '.config-group:nth-of-type(1) h3': 's06.grupoTerreno',
-    '.config-group:nth-of-type(2) h3': 's06.grupoLado',
+    '#t-grupo-dificuldade': 's06.grupoDificuldade',
+    '[data-difficulty="facil"]': 's06.opt.facil#html',
+    '[data-difficulty="medio"]': 's06.opt.medio#html',
+    '[data-difficulty="dificil"]': 's06.opt.dificil#html',
+    '.config-group:nth-of-type(2) h3': 's06.grupoTerreno',
+    '.config-group:nth-of-type(3) h3': 's06.grupoLado',
     '[data-terrain="campo_aberto"]': 's06.opt.campoAberto#html',
     '[data-terrain="alto_defensavel"]': 's06.opt.altoDefensavel#html',
     '[data-terrain="dois_postos"]': 's06.opt.doisPostos#html',
@@ -1282,8 +1941,9 @@
     '[data-side="kaingang"]': 's06.opt.atacar#html',
     '#start-btn': 's06.iniciar',
     '#hud-battle .hud-chip:nth-of-type(1) .hud-label': 's06.hud.minhas',
-    '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.inimigos',
-    '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.muralha',
+    '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.trabalhadores',
+    '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.inimigos',
+    '#hud-battle .hud-chip:nth-of-type(4) .hud-label': 's06.hud.muralha',
     '#instructions': 's06.instrucoes',
     '#resource-panel h3': 's06.recursosTitulo',
     '#t-madeira': 's06.madeira',
@@ -1294,8 +1954,33 @@
   });
   Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
 
+  // A gaveta recebe as DECISOES e os TEXTOS: painel de configuracao,
+  // aviso de estado herdado, instrucoes e o resultado com a fonte
+  // historica. Os controles de jogo — portao, recursos, construir torre,
+  // consertar muralha — ficam FORA dela, sobre o mapa: sao acionados
+  // durante a batalha, e nao caberia abrir uma gaveta a cada ordem.
+  gaveta = Guarapuava.drawer.montar({
+    titulo: { chave: 's06.gavetaConfig', pt: 'Antes da batalha' },
+    mover: ['#config-panel', '#start-btn', '#instructions', '#result-panel']
+  });
+
+  // Controles de jogo sobre o mapa, no canto inferior esquerdo — a barra de
+  // comandos de um RTS. Ficam fora da gaveta de proposito: sao acionados no
+  // meio da batalha, e abrir uma gaveta a cada ordem seria atrito puro. O
+  // canto inferior DIREITO e do minimapa.
+  const palco = document.querySelector('.palco');
+  const controles = document.createElement('div');
+  controles.className = 'controles-mapa';
+  controles.id = 'controles-mapa';
+  ['#resource-panel'].forEach(sel => {
+    const el = document.querySelector(sel);
+    if (el) controles.appendChild(el);
+  });
+  palco.appendChild(controles);
+
   // depois do i18n: a nota de estado herdado usa as traducoes
   aplicarEstadoHerdado();
+  atualizarResumoEfetivo();
 })();
 </script>
 </body>

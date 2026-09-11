@@ -16,6 +16,7 @@
 <script src="../src/shared/state.js"></script>
 <script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
+<script src="../src/shared/drawer.js"></script>
 <script>
 (function(){
   function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
@@ -151,6 +152,21 @@
 <script>
 (function(){
   const W = 900, H = 506;
+  // ---------------------------------------------------------------------
+  // O palco e desenhado numa resolucao maior que o espaco de projeto, para
+  // ficar nitido em tela cheia. W e H seguem sendo o espaco de PROJETO: a
+  // composicao da cena (arvores, morro, figuras) nao muda uma linha. O
+  // zoom da camera e o que amplia, e como o Phaser reexecuta os Graphics a
+  // cada quadro, o traco fino continua fino em vez de esticar um bitmap.
+  // ---------------------------------------------------------------------
+  // Atribuida mais abaixo, na montagem da gaveta (que precisa do i18n
+  // pronto). Declarada aqui para os tratadores de clique acima poderem
+  // referencia-la sem depender da ordem de execucao.
+  let gaveta = null;
+
+  const ESCALA_PALCO = 16 / 9;
+  const PALCO_W = Math.round(W * ESCALA_PALCO), PALCO_H = Math.round(H * ESCALA_PALCO);
+
 
   // ---------------------------------------------------------------------
   // Ao contrário das Decisões 3, 4 e 5, esta não tem alternador de leitura
@@ -259,6 +275,12 @@
     constructor(){ super('mirante'); }
 
     create(){
+
+      // enquadra o espaco de projeto W x H dentro do palco ampliado
+
+      this.cameras.main.setZoom(ESCALA_PALCO);
+
+      this.cameras.main.centerOn(W / 2, H / 2);
       this.cloudGraphics = this.add.graphics();
       this.clouds = [
         { x: 120, y: 55, scale: 1.10, alpha: 0.90, speed: 0.28 },
@@ -385,7 +407,7 @@
   new Phaser.Game({
     type: Phaser.CANVAS,
     parent: 'game-container',
-    width: W, height: H,
+    width: PALCO_W, height: PALCO_H,
     transparent: true,
     backgroundColor: 'rgba(0,0,0,0)',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -446,6 +468,9 @@
 
     promptBlock.classList.add('hidden');
     outcomeBlock.classList.remove('hidden');
+    // A gaveta sai da frente e o palco inteiro aparece; o resultado fica
+    // marcado na lingueta. Ver resultado() em src/shared/drawer.js.
+    if (gaveta) gaveta.resultado();
     // Decisao 6 define o LADO com que o jogador luta na batalha. E uma
     // escolha travada: diferente das Decisoes 4 e 5, nao se desfaz trocando
     // de leitura — so recomecando do zero, que e o que resetAll faz.
@@ -516,6 +541,14 @@
     '#reset-link': 's05.recomecarOutroLado'
   });
   Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // A gaveta reparenta os blocos de texto que ja existem — nenhuma
+  // marcacao e duplicada, e os ids seguem os mesmos, entao o resto do JS
+  // desta cena nao muda. Ver src/shared/drawer.js.
+  gaveta = Guarapuava.drawer.montar({
+    titulo: { chave: 's05.gavetaTitulo', pt: 'Decisão 6 — com quem se alinhar' },
+    mover: ['#side-banner', '#side-select', '#caption-text', '#letter-text', '#prompt-block', '#outcome-block']
+  });
 })();
 </script>
 </body>

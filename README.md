@@ -14,8 +14,10 @@ src/shared/art.js              sprites, araucária, nuvens, paleta
 src/shared/ui.css              estilo compartilhado
 src/shared/i18n.js             tradução pt-BR / en
 src/shared/state.js            estado da partida entre cenas
+src/shared/drawer.js           gaveta lateral das decisões e fontes
 src/i18n/en.js                 a camada de inglês (só inglês)
-tools/build-standalone.mjs     gera dist/ autocontido para publicar
+tools/build-standalone.mjs     gera uma cena isolada por arquivo, em dist/
+tools/build-artifact.mjs       gera o jogo todo numa pagina unica, em dist/
 vendor/phaser.min.js           Phaser 3.70.0, para funcionar offline
 docs/GUIA-DE-ESTILO.md         arte, técnica, conteúdo e fontes
 ```
@@ -30,6 +32,31 @@ docs/GUIA-DE-ESTILO.md         arte, técnica, conteúdo e fontes
 | 4 | Onde Ficar | Decisão 5 — **define o terreno tático da batalha** |
 | 5 | Com Quem se Alinhar | Decisão 6 — **define o lado com que você luta** |
 | 6 | A Batalha do Fortim Atalaia | RTS em tempo real; consome 5 e 6 |
+
+## Tela
+
+O palco ocupa a tela em widescreen. As decisões, os trechos de fonte, os
+avisos e o resultado ficam numa **gaveta que surge da direita**; depois da
+decisão ela se recolhe sozinha e o palco inteiro aparece — que é onde os
+medidores acabaram de mudar. O texto não se perde: a lingueta na borda
+direita fica marcada, e um clique reabre a gaveta. `Esc` também fecha.
+
+Na batalha, a gaveta guarda a configuração, os avisos e o resultado; os
+**controles de jogo** — portão, recursos, construir torre, consertar
+muralha — ficam sobre o mapa no canto inferior esquerdo, e o **minimapa** no
+canto inferior direito. Clicar no minimapa move a câmera.
+
+## A batalha
+
+Efetivos e dificuldade estão na seção 6 do `docs/GUIA-DE-ESTILO.md`, com a
+ressalva de que **as fontes específicas para esses números ainda faltam**.
+Em resumo: 25 soldados + 10 milicianos e 15 trabalhadores que não combatem,
+contra 23 no corpo a corpo + 12 arqueiros. Três dificuldades mexem no
+efetivo combatente do **seu** lado: fácil +20%, médio igual, difícil −20%.
+
+Os trabalhadores só colhem madeira e alimento — então atacar quem colhe é
+estratégia de verdade, dos dois lados. E sem ordem sua, a guarnição guarda
+o posto em vez de sair atrás do inimigo: é o que faz a paliçada valer.
 
 As Decisões 4 e 5 têm **alternador livre** entre leitura colonial e leitura
 Kaingang, trocável a qualquer momento. A Decisão 6 é uma **escolha travada**:
@@ -133,7 +160,7 @@ estilo.
 - **Rocha Loures como terceira perspectiva jogável.** O documento de design
   original tinha três papéis — Chagas Lima, Rocha Loures, Katui — e Loures
   nunca virou uma leitura própria.
-- **Duas citações entre aspas** no português das cenas 02, 04 e 05
+- **Quatro citações entre aspas** no português das cenas 02, 04 e 05
   ("elevação de 40 palmos sobre quatro esteios", "Vieram os índios reconhecer
   as armas", "ao sul de Atalaia, à distância de uma légua e meia",
   "semi-bárbaros"). O guia manda parafrasear citação não conferida palavra

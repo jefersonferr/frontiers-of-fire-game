@@ -217,8 +217,21 @@
   // Figura de unidade, desenhada a partir de um único fator de escala S.
   // Todas as juntas são preenchidas, nunca linhas soltas.
   //
-  // kind: 'soldado' | 'colono' | 'padre' | 'kaingang' | 'kaingang-arqueiro'
-  //     | 'aldeao'
+  // kind: 'soldado' | 'miliciano' | 'colono' | 'padre' | 'kaingang'
+  //     | 'kaingang-arqueiro' | 'aldeao' | 'trabalhador'
+  //
+  // 'miliciano' é o morador armado do Corpo de Milícias: mesma base do
+  //     colono (camisa de pano, sem farda), mas com talabarte de couro,
+  //     mosquete e chapéu redondo de feltro em vez do tricórnio. A
+  //     silhueta tem de se distinguir do soldado de linha à primeira
+  //     vista, porque a mecânica os trata de forma diferente.
+  // 'trabalhador' desenha a mesma figura de 'aldeao'. São os lavradores
+  //     pobres agregados e as pessoas escravizadas que sustentavam a
+  //     tropa. NÃO existe marcador visual separando quem era escravizado:
+  //     inventar um seria, na prática, tom de pele ou correntes, sem
+  //     lastro em fonte e degradante. A composição do grupo fica no
+  //     texto histórico, que é onde as fontes a colocam — a mesma lógica
+  //     que o guia de estilo já aplica ao episódio das mulheres.
   // opts.pose: 'musket' (soldado empunhando mosquete) | 'rest' (braço baixo)
   // opts.tool:  para o colono, 'enxada' | 'none'
   // opts.anchor: 'top' (padrão — `y` é o topo da figura, como nas cenas
@@ -250,7 +263,7 @@
       g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
     }
 
-    if (kind === 'aldeao') {
+    if (kind === 'aldeao' || kind === 'trabalhador') {
       // Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo.
       // Não combate — só coleta e carrega.
       g.fillStyle(0x6b6248, 1);
@@ -274,8 +287,10 @@
       return;
     }
 
-    if (kind === 'soldado' || kind === 'colono') {
-      var armed = kind === 'soldado';
+    if (kind === 'soldado' || kind === 'miliciano' || kind === 'colono') {
+      var soldado = kind === 'soldado';
+      var miliciano = kind === 'miliciano';
+      var armed = soldado || miliciano;
       var pose = opts.pose || (armed ? 'musket' : 'enxada');
 
       // botas
@@ -283,29 +298,43 @@
       g.fillRect(x - 5 * S, y + 39 * S, 4 * S, 7 * S);
       g.fillRect(x + 1 * S, y + 39 * S, 4 * S, 7 * S);
       // calça / coxa
-      g.fillStyle(armed ? PALETTE.trouser : 0x8a7048, 0.95);
+      g.fillStyle(soldado ? PALETTE.trouser : 0x8a7048, 0.95);
       g.fillRect(x - 5 * S, y + 31 * S, 4 * S, 9 * S);
       g.fillRect(x + 1 * S, y + 31 * S, 4 * S, 9 * S);
 
       if (armed) {
-        // casaco
-        g.fillStyle(coat, 0.98);
+        // Torso: farda azul de debrum vermelho e botões de latão só no
+        // soldado de linha. O miliciano é morador armado, de camisa de
+        // pano e talabarte de couro cruzado — sem farda, sem botões.
+        var torso = soldado ? coat : shirt;
+        g.fillStyle(torso, 0.98);
         g.fillRect(x - 7 * S, y + 13 * S, 14 * S, 19 * S);
-        // debrum central no peitoral
-        g.fillStyle(PALETTE.facing, 0.92);
-        g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 19 * S);
+        if (soldado) {
+          // debrum central no peitoral
+          g.fillStyle(PALETTE.facing, 0.92);
+          g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 19 * S);
+        } else {
+          // talabarte cruzado sobre o peito
+          g.lineStyle(2.2 * S, PALETTE.leather, 0.85);
+          g.beginPath();
+          g.moveTo(x - 6.5 * S, y + 14 * S);
+          g.lineTo(x + 5.5 * S, y + 27 * S);
+          g.strokePath();
+        }
         // cinturão
         g.fillStyle(PALETTE.leather, 0.9);
         g.fillRect(x - 7 * S, y + 25 * S, 14 * S, 2.5 * S);
-        // botões de latão — o guia lista "botões" na farda do soldado
-        g.fillStyle(PALETTE.brass, 0.95);
-        g.fillCircle(x - 2 * S, y + 17 * S, 1.1 * S);
-        g.fillCircle(x - 2 * S, y + 21 * S, 1.1 * S);
+        if (soldado) {
+          // botões de latão — o guia lista "botões" na farda do soldado
+          g.fillStyle(PALETTE.brass, 0.95);
+          g.fillCircle(x - 2 * S, y + 17 * S, 1.1 * S);
+          g.fillCircle(x - 2 * S, y + 21 * S, 1.1 * S);
+        }
         // braço traseiro, encolhido junto ao corpo
-        g.fillStyle(coat, 0.9);
+        g.fillStyle(torso, 0.9);
         g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 11 * S);
 
-        g.fillStyle(coat, 0.98);
+        g.fillStyle(torso, 0.98);
         if (pose === 'musket') {
           // braço da frente erguido, segurando o mosquete
           g.beginPath();
@@ -331,19 +360,27 @@
         g.fillCircle(x, y + 10 * S, 4.6 * S);
         g.fillStyle(0x000000, 0.16);
         g.fillCircle(x + 2 * S, y + 11 * S, 3.2 * S);
-        // tricórnio: aba dobrada em três pontas
-        g.fillStyle(PALETTE.tricorn, 1);
-        g.beginPath();
-        g.moveTo(x - 7 * S, y + 8 * S);
-        g.lineTo(x, y + 3 * S);
-        g.lineTo(x + 7 * S, y + 8 * S);
-        g.lineTo(x + 4 * S, y + 9.5 * S);
-        g.lineTo(x, y + 6.5 * S);
-        g.lineTo(x - 4 * S, y + 9.5 * S);
-        g.closePath(); g.fillPath();
-        // escarcela de latão no chapéu
-        g.fillStyle(PALETTE.brass, 0.95);
-        g.fillCircle(x, y + 5 * S, 1.1 * S);
+        if (soldado) {
+          // tricórnio: aba dobrada em três pontas
+          g.fillStyle(PALETTE.tricorn, 1);
+          g.beginPath();
+          g.moveTo(x - 7 * S, y + 8 * S);
+          g.lineTo(x, y + 3 * S);
+          g.lineTo(x + 7 * S, y + 8 * S);
+          g.lineTo(x + 4 * S, y + 9.5 * S);
+          g.lineTo(x, y + 6.5 * S);
+          g.lineTo(x - 4 * S, y + 9.5 * S);
+          g.closePath(); g.fillPath();
+          // escarcela de latão no chapéu
+          g.fillStyle(PALETTE.brass, 0.95);
+          g.fillCircle(x, y + 5 * S, 1.1 * S);
+        } else {
+          // chapéu redondo de feltro, aba curta e copa baixa
+          g.fillStyle(0x3a2f23, 1);
+          g.fillEllipse(x, y + 7.4 * S, 10 * S, 2.8 * S);
+          g.fillStyle(0x4a3c2c, 1);
+          g.fillEllipse(x, y + 5.2 * S, 5.8 * S, 3.4 * S);
+        }
 
         if (pose === 'musket') {
           // mosquete: coronha, cano e baioneta
@@ -585,6 +622,347 @@
     }
   }
 
+  // ===================================================================
+  // CENÁRIO — construções e vegetação em projeção isométrica
+  //
+  // Tudo aqui é desenhado a partir de um PONTO DE CHÃO (x, y) já
+  // projetado, subindo na tela. É a mesma convenção de drawFigure com
+  // anchor: 'ground', para construção e figura assentarem no mesmo solo.
+  // ===================================================================
+
+  /**
+   * Torre de vigia. Mantém a estrutura da torre desenhada na cena do
+   * Primeiro Encontro — quatro esteios que convergem para cima, escoras
+   * diagonais, travessas, escada de acesso, patamar de tábuas,
+   * guarda-corpo de balaústres e telhado de quatro águas — traduzida
+   * para a projeção isométrica, onde a base é um losango e não um
+   * retângulo.
+   */
+  function drawWatchtower(g, x, y, S, opts) {
+    opts = opts || {};
+    var fw = 26 * S;              // meia-largura do losango da base
+    var fh = fw * 0.5;            // meia-altura: proporção isométrica
+    var H = 78 * S;               // altura dos esteios
+    var estreita = 0.72;          // convergência para o topo
+    var madeira = 0x4b3219, escura = 0x2c2010, clara = 0x6e4a28;
+
+    // sombra no chão
+    g.fillStyle(0x000000, 0.26);
+    g.fillEllipse(x, y + 2 * S, fw * 1.7, fh * 1.7);
+
+    // os quatro cantos do losango, e o mesmo losango encolhido no topo
+    var base = [[0, -fh], [fw, 0], [0, fh], [-fw, 0]];
+    var topo = base.map(function (p) {
+      return [p[0] * estreita, p[1] * estreita - H];
+    });
+
+    // escoras diagonais entre esteios vizinhos, antes dos esteios para
+    // ficarem por trás deles
+    g.lineStyle(1.6 * S, escura, 0.7);
+    for (var i = 0; i < 4; i++) {
+      var j = (i + 1) % 4;
+      g.beginPath();
+      g.moveTo(x + base[i][0], y + base[i][1]);
+      g.lineTo(x + topo[j][0], y + topo[j][1] + H * 0.42);
+      g.strokePath();
+    }
+    // travessas horizontais, em dois níveis
+    [0.38, 0.68].forEach(function (f) {
+      g.lineStyle(1.5 * S, escura, 0.8);
+      g.beginPath();
+      for (var k = 0; k < 4; k++) {
+        var a = [base[k][0] + (topo[k][0] - base[k][0]) * f,
+                 base[k][1] + (topo[k][1] - base[k][1]) * f];
+        if (k === 0) g.moveTo(x + a[0], y + a[1]); else g.lineTo(x + a[0], y + a[1]);
+      }
+      g.closePath();
+      g.strokePath();
+    });
+
+    // esteios
+    g.lineStyle(3.4 * S, madeira, 1);
+    for (var m = 0; m < 4; m++) {
+      g.beginPath();
+      g.moveTo(x + base[m][0], y + base[m][1]);
+      g.lineTo(x + topo[m][0], y + topo[m][1]);
+      g.strokePath();
+    }
+
+    // escada encostada na face voltada para o observador
+    var pe = [x - fw * 0.55, y + fh * 0.5];
+    var alto = [x - fw * 0.30, y - H + fh * 0.2];
+    g.lineStyle(1.7 * S, madeira, 0.95);
+    [-2.6 * S, 2.6 * S].forEach(function (dx) {
+      g.beginPath();
+      g.moveTo(pe[0] + dx, pe[1]);
+      g.lineTo(alto[0] + dx, alto[1]);
+      g.strokePath();
+    });
+    g.lineStyle(1.1 * S, clara, 0.9);
+    for (var r = 1; r <= 7; r++) {
+      var f2 = r / 8;
+      var rx = pe[0] + (alto[0] - pe[0]) * f2, ry = pe[1] + (alto[1] - pe[1]) * f2;
+      g.beginPath();
+      g.moveTo(rx - 2.6 * S, ry);
+      g.lineTo(rx + 2.6 * S, ry);
+      g.strokePath();
+    }
+
+    // patamar: losango de tábuas, um pouco maior que a boca dos esteios
+    var pw = fw * 0.95, ph = fh * 0.95, py = y - H;
+    var plat = [[0, -ph], [pw, 0], [0, ph], [-pw, 0]];
+    g.fillStyle(0x4d341c, 1);
+    g.beginPath();
+    g.moveTo(x + plat[0][0], py + plat[0][1]);
+    plat.slice(1).forEach(function (p) { g.lineTo(x + p[0], py + p[1]); });
+    g.closePath(); g.fillPath();
+    // espessura do patamar
+    g.fillStyle(0x33220f, 1);
+    g.beginPath();
+    g.moveTo(x - pw, py);
+    g.lineTo(x, py + ph);
+    g.lineTo(x + pw, py);
+    g.lineTo(x + pw, py + 3.4 * S);
+    g.lineTo(x, py + ph + 3.4 * S);
+    g.lineTo(x - pw, py + 3.4 * S);
+    g.closePath(); g.fillPath();
+    // tábuas
+    g.lineStyle(0.8 * S, clara, 0.5);
+    for (var t = -3; t <= 3; t++) {
+      var fx2 = t / 4;
+      g.beginPath();
+      g.moveTo(x + pw * fx2, py - ph * (1 - Math.abs(fx2)));
+      g.lineTo(x + pw * fx2, py + ph * (1 - Math.abs(fx2)));
+      g.strokePath();
+    }
+
+    // guarda-corpo nas duas faces voltadas para o observador
+    var railH = 13 * S;
+    g.fillStyle(0x241a0e, 0.95);
+    [[-pw, 0, 0, ph], [pw, 0, 0, ph]].forEach(function (seg) {
+      for (var b = 0; b <= 4; b++) {
+        var f3 = b / 4;
+        var bx = x + seg[0] + (seg[2] - seg[0]) * f3;
+        var by = py + seg[1] + (seg[3] - seg[1]) * f3;
+        g.fillRect(bx - 0.9 * S, by - railH, 1.8 * S, railH);
+      }
+      g.lineStyle(1.5 * S, 0x241a0e, 0.95);
+      g.beginPath();
+      g.moveTo(x + seg[0], py + seg[1] - railH);
+      g.lineTo(x + seg[2], py + seg[3] - railH);
+      g.strokePath();
+    });
+
+    // telhado de quatro águas
+    if (opts.telhado !== false) {
+      var ry2 = py - railH - 2 * S;
+      var apice = ry2 - 20 * S;
+      var beiral = 1.25;
+      var cantos = [[0, -ph * beiral], [pw * beiral, 0], [0, ph * beiral], [-pw * beiral, 0]];
+      [[0, 1, 0x3a2a16], [1, 2, 0x2c1e10], [2, 3, 0x33240f], [3, 0, 0x452f18]].forEach(function (face) {
+        g.fillStyle(face[2], 1);
+        g.beginPath();
+        g.moveTo(x + cantos[face[0]][0], ry2 + cantos[face[0]][1]);
+        g.lineTo(x + cantos[face[1]][0], ry2 + cantos[face[1]][1]);
+        g.lineTo(x, apice);
+        g.closePath(); g.fillPath();
+      });
+    }
+  }
+
+  /**
+   * Trecho de paliçada entre dois pontos de chão, com estacas
+   * pontiagudas e duas travessas. `altura` em pixels de tela.
+   */
+  function drawPalisade(g, x1, y1, x2, y2, altura, opts) {
+    opts = opts || {};
+    var passo = opts.passo || 11;
+    var dano = opts.dano === undefined ? 0 : opts.dano;   // 0..1
+    var comp = Math.hypot(x2 - x1, y2 - y1);
+    var n = Math.max(2, Math.round(comp / passo));
+
+    // travessas por trás das estacas
+    g.lineStyle(Math.max(1.2, altura * 0.055), 0x3a2a16, 0.85);
+    [0.42, 0.74].forEach(function (f) {
+      g.beginPath();
+      g.moveTo(x1, y1 - altura * f);
+      g.lineTo(x2, y2 - altura * f);
+      g.strokePath();
+    });
+
+    for (var i = 0; i <= n; i++) {
+      var f4 = i / n;
+      var px = x1 + (x2 - x1) * f4;
+      var py = y1 + (y2 - y1) * f4;
+      // altura irregular: estacas cortadas a mão nao ficam no esquadro
+      var h = altura * (0.9 + 0.1 * Math.abs(Math.sin(px * 0.7 + py * 0.3)));
+      if (dano > 0) h *= (1 - dano * 0.45 * Math.abs(Math.cos(px * 0.5)));
+      var w = Math.max(1.6, altura * 0.075);
+
+      g.fillStyle(0x5a4126, 1);
+      g.fillRect(px - w / 2, py - h, w, h);
+      // face iluminada
+      g.fillStyle(0x6e5231, 1);
+      g.fillRect(px - w / 2, py - h, w * 0.42, h);
+      // ponta
+      g.fillStyle(0x46321d, 1);
+      g.fillTriangle(px - w / 2, py - h, px + w / 2, py - h, px, py - h - w * 1.5);
+      g.lineStyle(0.7, 0x2e2114, 0.55);
+      g.strokeRect(px - w / 2, py - h, w, h);
+    }
+  }
+
+  /**
+   * Portão de duas folhas. `abertura` de 0 (fechado) a 1 (escancarado).
+   */
+  function drawGate(g, x1, y1, x2, y2, altura, abertura, opts) {
+    opts = opts || {};
+    var realce = opts.realce ? 1 : 0;
+    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+
+    // batentes, mais grossos que as estacas comuns
+    [[x1, y1], [x2, y2]].forEach(function (p) {
+      var w = Math.max(2.6, altura * 0.12);
+      g.fillStyle(0x46321d, 1);
+      g.fillRect(p[0] - w / 2, p[1] - altura * 1.12, w, altura * 1.12);
+      g.fillStyle(0x5c4327, 1);
+      g.fillRect(p[0] - w / 2, p[1] - altura * 1.12, w * 0.4, altura * 1.12);
+    });
+
+    // as duas folhas giram para dentro a partir dos batentes
+    var ang = abertura * 0.85;
+    [[x1, y1, 1], [x2, y2, -1]].forEach(function (p) {
+      var hx = p[0], hy = p[1], dir = p[2];
+      var lx = (mx - hx), ly = (my - hy);
+      // rotação simplificada: a folha encolhe na direção do vão e avança
+      // para dentro conforme abre
+      var fx = hx + lx * Math.cos(ang) - ly * 0.20 * Math.sin(ang) * dir;
+      var fy = hy + ly * Math.cos(ang) + lx * 0.10 * Math.sin(ang) * dir;
+
+      g.fillStyle(realce ? 0x7a5a33 : 0x63482a, 1);
+      g.beginPath();
+      g.moveTo(hx, hy - altura);
+      g.lineTo(fx, fy - altura);
+      g.lineTo(fx, fy);
+      g.lineTo(hx, hy);
+      g.closePath(); g.fillPath();
+
+      // tábuas verticais
+      g.lineStyle(0.9, 0x3a2a16, 0.7);
+      for (var b2 = 1; b2 <= 4; b2++) {
+        var f5 = b2 / 5;
+        g.beginPath();
+        g.moveTo(hx + (fx - hx) * f5, hy + (fy - hy) * f5 - altura);
+        g.lineTo(hx + (fx - hx) * f5, hy + (fy - hy) * f5);
+        g.strokePath();
+      }
+      // ferragem em diagonal
+      g.lineStyle(1.6, 0x2e2114, 0.85);
+      g.beginPath();
+      g.moveTo(hx, hy - altura * 0.85);
+      g.lineTo(fx, fy - altura * 0.25);
+      g.strokePath();
+      // contorno
+      g.lineStyle(realce ? 1.8 : 1, realce ? PALETTE.gold : 0x2e2114, realce ? 0.95 : 0.6);
+      g.beginPath();
+      g.moveTo(hx, hy - altura);
+      g.lineTo(fx, fy - altura);
+      g.lineTo(fx, fy);
+      g.lineTo(hx, hy);
+      g.closePath();
+      g.strokePath();
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // Vegetação e pedras. `kind` decide a espécie; a araucária continua
+  // sendo a assinatura da paisagem, mas não pode ser a única árvore —
+  // os campos de Guarapuava têm mata mista.
+  // -------------------------------------------------------------------
+  function drawPinheiro(g, x, baseY, h, color, alpha, variant) {
+    var wood = 0x4a3626;
+    var lean = Math.sin((x + variant * 17) * 0.09) * h * 0.01;
+    g.lineStyle(Math.max(1, h * 0.035), wood, alpha);
+    g.beginPath(); g.moveTo(x, baseY); g.lineTo(x + lean, baseY - h * 0.55); g.strokePath();
+    // copa cônica em três saias
+    g.fillStyle(color, alpha);
+    [[0.34, 0.42], [0.58, 0.32], [0.80, 0.20]].forEach(function (nv) {
+      var cy = baseY - h * nv[0];
+      var half = h * nv[1];
+      g.fillTriangle(x + lean - half, cy, x + lean + half, cy, x + lean, cy - h * 0.30);
+    });
+  }
+
+  function drawArbusto(g, x, baseY, h, color, alpha, variant) {
+    g.fillStyle(0x000000, 0.16);
+    g.fillEllipse(x, baseY + 1, h * 0.85, h * 0.22);
+    g.fillStyle(color, alpha);
+    var n2 = 4;
+    for (var i2 = 0; i2 < n2; i2++) {
+      var a2 = (i2 / n2) * Math.PI * 2 + variant;
+      g.fillCircle(x + Math.cos(a2) * h * 0.3, baseY - h * 0.34 + Math.sin(a2) * h * 0.14, h * 0.30);
+    }
+    g.fillCircle(x, baseY - h * 0.5, h * 0.28);
+  }
+
+  /** Árvore frutífera: copa arredondada e frutos visíveis. */
+  function drawFrutifera(g, x, baseY, h, alpha, variant, madura) {
+    var wood = 0x5a4126;
+    g.lineStyle(Math.max(1.2, h * 0.05), wood, alpha);
+    g.beginPath(); g.moveTo(x, baseY); g.lineTo(x, baseY - h * 0.42); g.strokePath();
+    // dois galhos
+    g.lineStyle(Math.max(0.9, h * 0.03), wood, alpha * 0.9);
+    g.beginPath(); g.moveTo(x, baseY - h * 0.36); g.lineTo(x - h * 0.2, baseY - h * 0.52); g.strokePath();
+    g.beginPath(); g.moveTo(x, baseY - h * 0.36); g.lineTo(x + h * 0.2, baseY - h * 0.52); g.strokePath();
+    // copa
+    g.fillStyle(0x4a6b34, alpha);
+    g.fillCircle(x, baseY - h * 0.62, h * 0.30);
+    g.fillCircle(x - h * 0.22, baseY - h * 0.52, h * 0.23);
+    g.fillCircle(x + h * 0.22, baseY - h * 0.52, h * 0.23);
+    // frutos — só quando ainda há o que colher
+    if (madura > 0) {
+      g.fillStyle(0xc4562c, Math.min(1, alpha) * (0.45 + madura * 0.55));
+      var pos = [[-0.18, -0.55], [0.14, -0.60], [-0.04, -0.72], [0.22, -0.46], [-0.26, -0.44]];
+      pos.slice(0, Math.max(1, Math.round(pos.length * madura))).forEach(function (p) {
+        g.fillCircle(x + h * p[0], baseY + h * p[1], Math.max(0.9, h * 0.055));
+      });
+    }
+  }
+
+  /** Pedra ou afloramento rochoso. Obstáculo: ninguém atravessa. */
+  function drawRock(g, x, baseY, r, variant) {
+    var v = (variant || 0);
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + r * 0.12, r * 1.5, r * 0.5);
+    // massa principal
+    g.fillStyle(0x6b6660, 1);
+    g.beginPath();
+    var n3 = 7;
+    for (var i3 = 0; i3 < n3; i3++) {
+      var a3 = (i3 / n3) * Math.PI * 2;
+      var rr = r * (0.78 + 0.3 * Math.abs(Math.sin(a3 * 2 + v)));
+      var px2 = x + Math.cos(a3) * rr;
+      var py2 = baseY - r * 0.45 + Math.sin(a3) * rr * 0.55;
+      if (i3 === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
+    }
+    g.closePath(); g.fillPath();
+    // face iluminada e sombra
+    g.fillStyle(0x847e76, 1);
+    g.fillEllipse(x - r * 0.22, baseY - r * 0.62, r * 0.62, r * 0.34);
+    g.fillStyle(0x4c4842, 1);
+    g.fillEllipse(x + r * 0.3, baseY - r * 0.24, r * 0.5, r * 0.22);
+  }
+
+  /** Despacha por espécie — o chamador não precisa saber os nomes. */
+  function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
+    alpha = alpha === undefined ? 1 : alpha;
+    variant = variant || 0;
+    if (kind === 'pinheiro') return drawPinheiro(g, x, baseY, h, 0x35502f, alpha, variant);
+    if (kind === 'arbusto') return drawArbusto(g, x, baseY, h, 0x5c7a3d, alpha, variant);
+    if (kind === 'frutifera') return drawFrutifera(g, x, baseY, h, alpha, variant, extra === undefined ? 1 : extra);
+    return drawAraucaria(g, x, h, PALETTE.foliage, alpha, variant, baseY);
+  }
+
   NS.art = {
     PALETTE: PALETTE,
     CLOUD_DAY: CLOUD_DAY,
@@ -593,6 +971,11 @@
     drawPost: drawPost,
     drawClouds: drawClouds,
     drawFigure: drawFigure,
-    drawFigureRow: drawFigureRow
+    drawFigureRow: drawFigureRow,
+    drawWatchtower: drawWatchtower,
+    drawPalisade: drawPalisade,
+    drawGate: drawGate,
+    drawVegetacao: drawVegetacao,
+    drawRock: drawRock
   };
 })(typeof window !== 'undefined' ? window : globalThis);

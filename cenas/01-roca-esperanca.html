@@ -23,6 +23,7 @@
 <script src="../src/shared/state.js"></script>
 <script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
+<script src="../src/shared/drawer.js"></script>
 <script>
 (function(){
   function showError(msg){var el=document.getElementById('game-error'); if(el){el.style.display='block'; el.textContent='Falha ao iniciar o cenário: '+msg;}}
@@ -108,11 +109,32 @@
 <script>
 (function(){
   const W = 900, H = 506;
+  // ---------------------------------------------------------------------
+  // O palco e desenhado numa resolucao maior que o espaco de projeto, para
+  // ficar nitido em tela cheia. W e H seguem sendo o espaco de PROJETO: a
+  // composicao da cena (arvores, morro, figuras) nao muda uma linha. O
+  // zoom da camera e o que amplia, e como o Phaser reexecuta os Graphics a
+  // cada quadro, o traco fino continua fino em vez de esticar um bitmap.
+  // ---------------------------------------------------------------------
+  // Atribuida mais abaixo, na montagem da gaveta (que precisa do i18n
+  // pronto). Declarada aqui para os tratadores de clique acima poderem
+  // referencia-la sem depender da ordem de execucao.
+  let gaveta = null;
+
+  const ESCALA_PALCO = 16 / 9;
+  const PALCO_W = Math.round(W * ESCALA_PALCO), PALCO_H = Math.round(H * ESCALA_PALCO);
+
 
   class RocaScene extends Phaser.Scene {
     constructor(){ super('roca'); }
 
     create(){
+
+      // enquadra o espaco de projeto W x H dentro do palco ampliado
+
+      this.cameras.main.setZoom(ESCALA_PALCO);
+
+      this.cameras.main.centerOn(W / 2, H / 2);
       this.cloudGraphics = this.add.graphics();
       this.graphics = this.add.graphics();
       this.time.now0 = 0;
@@ -652,8 +674,7 @@
   new Phaser.Game({
     type: Phaser.CANVAS,
     parent: 'game-container',
-    width: W,
-    height: H,
+    width: PALCO_W, height: PALCO_H,
     transparent: true,
     backgroundColor: 'rgba(0,0,0,0)',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -700,7 +721,12 @@
       mDays.style.width = o.days + '%';
       promptBlock.classList.add('hidden');
       outcomeBlock.classList.remove('hidden');
-      outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
+      // A gaveta sai da frente e o palco inteiro aparece — e o palco e onde
+      // os medidores acabaram de mudar. O texto do resultado continua na
+      // gaveta, marcado na lingueta. Ver o comentario de resultado() em
+      // src/shared/drawer.js.
+      if (gaveta) gaveta.resultado();
+      else outcomeBlock.scrollIntoView({behavior: 'smooth', block: 'start'});
       // atravessa para as cenas seguintes e para o indice
       Guarapuava.state.registrarEscolha('01', key, {
         suprimento: o.supply, tensao: o.tension, dias: o.days
@@ -726,6 +752,14 @@
     '#again-btn': 'ui.tentarOutra'
   });
   Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // A gaveta reparenta os blocos de texto que ja existem — nenhuma
+  // marcacao e duplicada, e os ids seguem os mesmos, entao o resto do JS
+  // desta cena nao muda. Ver src/shared/drawer.js.
+  gaveta = Guarapuava.drawer.montar({
+    titulo: { chave: 's01.gavetaTitulo', pt: 'Decisão 1 — a colheita' },
+    mover: ['.caption', '.letter', '#prompt-block', '#outcome-block']
+  });
 
   document.getElementById('again-btn').addEventListener('click', () => {
     outcomeBlock.classList.add('hidden');

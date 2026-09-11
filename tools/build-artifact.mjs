@@ -130,7 +130,8 @@ const modulos = {
   i18n: await ler('src/shared/i18n.js'),
   state: await ler('src/shared/state.js'),
   en: await ler('src/i18n/en.js'),
-  art: await ler('src/shared/art.js')
+  art: await ler('src/shared/art.js'),
+  drawer: await ler('src/shared/drawer.js')
 };
 
 const arquivosCena = (await readdir(join(RAIZ, 'cenas'))).filter(f => f.endsWith('.html')).sort();
@@ -199,6 +200,20 @@ ${cssEscopado}
 
 /* A tela em transicao nao deve piscar meia montada. */
 #app[hidden] { display: none !important; }
+
+/* #app e o container das telas, e PRECISA de largura propria.
+ * Sem ela, sendo item flex de um body com align-items: center, recebe
+ * largura de conteudo minimo — e a folha, cujo max-width se resolve
+ * contra o pai, colapsava com o jogo todo sobreposto num quadrado de
+ * ~294px em qualquer janela. Foi exatamente esse o bug da versao 2 do
+ * artifact publicado, e ele existia SO neste alvo de build: nos arquivos
+ * separados a folha e filha direta do body. */
+#app {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 </style>
 </head>
 <body data-cena="hub">
@@ -221,6 +236,10 @@ ${modulos.en}
 <script>
 /* ===== src/shared/art.js ===== */
 ${modulos.art}
+</script>
+<script>
+/* ===== src/shared/drawer.js ===== */
+${modulos.drawer}
 </script>
 
 <script>
