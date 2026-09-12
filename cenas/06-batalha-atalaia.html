@@ -1597,29 +1597,37 @@
       return Math.hypot(x - (p0.x + dx * t), y - (p0.y + dy * t));
     }
 
+    /** Ponto onde os trechos a-b e c-d se cruzam, ou null. */
+    interSeg(ax, ay, bx, by, cx, cy, dx2, dy2){
+      const r1x = bx - ax, r1y = by - ay, r2x = dx2 - cx, r2y = dy2 - cy;
+      const den = r1x * r2y - r1y * r2x;
+      if (Math.abs(den) < 1e-9) return null;          // paralelos
+      const t = ((cx - ax) * r2y - (cy - ay) * r2x) / den;
+      const s2 = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
+      if (t < 0 || t > 1 || s2 < 0 || s2 > 1) return null;
+      return { x: ax + r1x * t, y: ay + r1y * t };
+    }
+
     /**
-     * Em que margem do rio esta um ponto: +1 ou -1. Zero quando a pergunta
-     * nao faz sentido — longe das duas pontas do rio, onde nao ha rio para
-     * atravessar e o desvio local resolve.
+     * true se o caminho reto a-b cruza o leito do rio fora de um vau.
      *
-     * O sinal vem do produto vetorial com o trecho MAIS PROXIMO. Num rio
-     * que serpenteia isso e uma aproximacao, mas e estavel: dois pontos em
-     * margens opostas do mesmo trecho dao sinais opostos, que e a unica
-     * coisa que a travessia precisa saber.
+     * Antes isto era uma pergunta de MARGEM — o sinal do produto vetorial
+     * com o trecho mais proximo. Num rio que serpenteia essa resposta erra
+     * justamente nas curvas: dois pontos podem estar em margens opostas de
+     * uma volta e dar o mesmo sinal, e aí ninguem planejava a travessia e a
+     * unidade ficava raspando a margem. O cruzamento do caminho com o leito
+     * e exato, custa vinte e duas contas, e nao tem caso de canto.
      */
-    ladoDoRio(x, y){
+    cruzaRio(ax, ay, bx, by){
       const r = this.rio || [];
-      if (r.length < 2) return 0;
-      let melhor = Infinity, idx = 0;
       for (let i = 0; i < r.length - 1; i++){
-        const d = this.distSeg(x, y, r[i], r[i + 1]);
-        if (d < melhor){ melhor = d; idx = i; }
+        const it = this.interSeg(ax, ay, bx, by, r[i].x, r[i].y, r[i + 1].x, r[i + 1].y);
+        if (!it) continue;
+        // cruzar EM CIMA de um vau e atravessar pela pedra: nao conta
+        if (this.vaus.some(v => Math.hypot(v.x - it.x, v.y - it.y) < VAU_VAO)) continue;
+        return true;
       }
-      // Passou da ponta do rio: nao ha o que atravessar.
-      if (melhor > 400) return 0;
-      const p0 = r[idx], p1 = r[idx + 1];
-      const cruz = (p1.x - p0.x) * (y - p0.y) - (p1.y - p0.y) * (x - p0.x);
-      return cruz >= 0 ? 1 : -1;
+      return false;
     }
 
     /**
@@ -1633,20 +1641,19 @@
      */
     vauNecessario(u, finalX, finalY){
       if (!this.vaus || !this.vaus.length) return null;
-      const meu = this.ladoDoRio(u.x, u.y);
-      if (meu === 0) return null;
-      const dele = this.ladoDoRio(finalX, finalY);
-      if (dele === 0 || dele === meu) return null;
+      if (!this.cruzaRio(u.x, u.y, finalX, finalY)) return null;
 
+      // o vau mais barato: ida ate ele mais o resto do caminho
       let best = null, bestD = Infinity;
       this.vaus.forEach(v => {
         const d = Math.hypot(v.x - u.x, v.y - u.y) + Math.hypot(finalX - v.x, finalY - v.y);
         if (d < bestD){ bestD = d; best = v; }
       });
-      // a cabeceira de cada margem, pelo lado em que ela esta
-      const ladoA = this.ladoDoRio(best.a.x, best.a.y);
-      const aqui = (ladoA === meu) ? best.a : best.b;
-      const la   = (ladoA === meu) ? best.b : best.a;
+      // as cabeceiras ficam uma em cada margem, entao a minha e a mais perto
+      const dA = Math.hypot(best.a.x - u.x, best.a.y - u.y);
+      const dB = Math.hypot(best.b.x - u.x, best.b.y - u.y);
+      const aqui = dA <= dB ? best.a : best.b;
+      const la   = dA <= dB ? best.b : best.a;
       if (Math.hypot(aqui.x - u.x, aqui.y - u.y) > 13) return { x: aqui.x, y: aqui.y, final: false };
       return { x: la.x, y: la.y, final: false };
     }

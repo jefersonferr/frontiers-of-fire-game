@@ -727,6 +727,14 @@ leito é obstáculo como pedra, e há três **vaus** — os pontos rasos, os
   quadro. Sem isso a unidade andava reto contra o leito e o desvio local a
   deixava raspando a margem para sempre: a água é uma barreira comprida, e
   leque de ângulos não acha a volta.
+- **O gatilho é o cruzamento, não a margem.** A primeira versão perguntava
+  em que margem estava cada ponto, pelo sinal do produto vetorial com o
+  trecho mais próximo. Num rio que serpenteia isso erra justamente nas
+  curvas: dois pontos em margens opostas de uma volta dão o mesmo sinal, e
+  aí ninguém planeja travessia nenhuma. `cruzaRio` testa o cruzamento do
+  caminho reto com o leito — vinte e duas contas, exato, sem caso de canto —
+  e ignora o cruzamento que cai **em cima de um vau**, que é atravessar pela
+  pedra.
 - `drawVau` marca o vau com água clara e **pedras no leito**. É a porta da
   barreira: sem essa marca o jogador veria a unidade andar para o lado sem
   motivo aparente.
