@@ -628,18 +628,30 @@ body {
  * (esquerda): o mapa fica livre. */
 .controles-mapa {
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    /* ANCORADA NO CANTO INFERIOR ESQUERDO, com o minimapa no direito — o
+     * arranjo classico de RTS, e o que este comentario sempre disse. A
+     * barra estava centrada, e centrada ela tinha de caber no que sobra
+     * DOS DOIS LADOS do minimapa: 800px numa folha de 1300, contra os 812
+     * que as duas barras pedem. Faltavam doze pixels, e a barra do capelao
+     * quebrava para uma segunda linha. Ancorada, sobram mais de mil. */
+    left: 10px;
     bottom: 10px;
     z-index: 4;
+    /* EM LINHA, nao empilhado: com o padre e um trabalhador selecionados
+     * juntos, duas faixas uma sobre a outra comiam um quinto da altura da
+     * tela, justamente sobre o pe do fortim. */
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: flex-end;
     gap: 6px;
-    max-width: min(1000px, calc(100% - 500px));
+    /* o que sobra antes do minimapa (238 + borda + 10 de folga), com mais
+     * 20 de respiro */
+    max-width: calc(100% - 272px);
   }
-@media (max-width: 900px) {
-  .controles-mapa { max-width: calc(100% - 20px); }
+@media (max-width: 620px) {
+  /* nesta largura o minimapa encolhe para 153px */
+  .controles-mapa { max-width: calc(100% - 185px); }
 }
 .controles-mapa > * { margin: 0 !important; }
 .controles-mapa .start-btn {

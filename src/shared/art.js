@@ -1546,6 +1546,229 @@
     traca(largura * 0.45, 0x7ba3bb, 0.5); // brilho no meio da corrente
   }
 
+  /**
+   * Lagoa: água parada, com margem de barro e capim e um brilho deslocado
+   * do centro. `rx`/`ry` já vêm no achatamento da projeção.
+   */
+  function drawLagoa(g, cx, cy, rx, ry) {
+    g.fillStyle(0x6f7a4a, 0.55);
+    g.fillEllipse(cx, cy, rx * 2.16, ry * 2.16);
+    g.fillStyle(0x3f6478, 0.95);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x4f7890, 0.6);
+    g.fillEllipse(cx - rx * 0.18, cy - ry * 0.22, rx * 1.3, ry * 1.2);
+    g.fillStyle(0x7ba3bb, 0.35);
+    g.fillEllipse(cx - rx * 0.3, cy - ry * 0.35, rx * 0.7, ry * 0.5);
+    // juncos na borda de baixo
+    g.lineStyle(1.2, 0x6f8c3a, 0.85);
+    for (var i = -5; i <= 5; i++) {
+      var jx = cx + i * rx * 0.16;
+      var jy = cy + ry * Math.sqrt(Math.max(0, 1 - (i / 6) * (i / 6))) * 0.96;
+      g.beginPath(); g.moveTo(jx, jy); g.lineTo(jx + (i % 2 ? 2 : -2), jy - 9); g.strokePath();
+    }
+  }
+
+  /**
+   * Capela do fortim: o lugar de onde o capelão trabalha. Taipa caiada
+   * sobre embasamento de pedra, telhado de duas águas em telha, cruz na
+   * cumeeira e uma porta em arco. É a construção mais cuidada de dentro da
+   * paliçada — e isso é próprio: era o que se erguia primeiro.
+   */
+  function drawCapela(g, x, baseY, S) {
+    S = S || 1;
+    var w = 40 * S, d = w * 0.5, h = 34 * S;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1, d * 2.1);
+
+    // embasamento de pedra
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d); g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d); g.lineTo(x - w, baseY);
+    g.closePath(); g.fillPath();
+
+    // paredes caiadas: face esquerda clara, direita na sombra
+    g.fillStyle(0xd8cfbc, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x - w, baseY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0xb3a891, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x + w, baseY - h);
+    g.closePath(); g.fillPath();
+
+    // porta em arco, na quina da frente
+    g.fillStyle(0x3a2a18, 1);
+    g.beginPath();
+    g.moveTo(x - w * 0.16, baseY + d * 0.84);
+    g.lineTo(x + w * 0.16, baseY + d * 0.84);
+    g.lineTo(x + w * 0.16, baseY + d * 0.84 - h * 0.5);
+    g.lineTo(x, baseY + d * 0.84 - h * 0.66);
+    g.lineTo(x - w * 0.16, baseY + d * 0.84 - h * 0.5);
+    g.closePath(); g.fillPath();
+
+    // telhado de telha, duas águas
+    var topo = baseY - h, cume = topo - 20 * S, beira = 6 * S;
+    g.fillStyle(0x9c5b34, 1);
+    g.beginPath();
+    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.6);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x7d4527, 1);
+    g.beginPath();
+    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.6);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    // fiadas de telha
+    g.lineStyle(0.8 * S, 0x5c3119, 0.35);
+    for (var k = 1; k < 4; k++) {
+      var f = k / 4;
+      g.beginPath();
+      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume) * f);
+      g.lineTo(x, cume + d * 0.2 + (topo + d - cume) * f);
+      g.strokePath();
+    }
+
+    // cruz na cumeeira
+    g.lineStyle(2 * S, 0x4a3320, 1);
+    g.beginPath(); g.moveTo(x, cume + d * 0.2); g.lineTo(x, cume - 14 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x - 4.5 * S, cume - 9 * S); g.lineTo(x + 4.5 * S, cume - 9 * S); g.strokePath();
+  }
+
+  /**
+   * Lobo-guará, de perfil. Veio da cena 02, onde era um método privado com
+   * a posição presa ao quadro daquela cena. Aqui a posição, a escala e a
+   * fase entram por parâmetro, e a cena 02 passou a chamá-lo — o campo da
+   * batalha tem o mesmo bicho, e duas cópias divergem.
+   *
+   * Marcha nas quatro patas, com balanço de corpo, cabeça e cauda e um
+   * tremor de orelha, tudo derivado de `time`. `fase` desencontra bichos
+   * diferentes para não andarem em sincronia.
+   */
+  function drawLoboGuara(g, X, BASE, S, time, fase) {
+    S = S || 1;
+    time = (time || 0) + (fase || 0) * 900;
+    var stepPhase = time * 0.0095;
+    var bodyBob = Math.sin(time * 0.006) * 0.55 * S;
+    var headBob = Math.sin(time * 0.0026 + 1.1) * 0.5 * S;
+    var tailSway = Math.sin(time * 0.0032) * 2.0 * S;
+    var earTwitch = Math.max(0, Math.sin(time * 0.0021 + 2.4)) * 0.9 * S;
+
+    g.fillStyle(0x000000, 0.20);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4 * S);
+
+    var wR = 0xc46b2d, wRDark = 0xa85822, wBlack = 0x171009, wCream = 0xe9dcc1, wWarm = 0xd6ad86;
+    var legLen = 16 * S, hipY = BASE - legLen + bodyBob, bodyCy = hipY - 5 * S;
+
+    g.fillStyle(0x000000, 0.20);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4 * S);
+
+    var drawWolfLeg = (lx, offset, rear, phase) => {
+      var lift = Math.max(0, Math.sin(stepPhase + phase)) * 2.3 * S;
+      var strideShift = Math.sin(stepPhase + phase) * 1.5 * S;
+      var shoulderY = hipY - offset * 0.2;
+      var kneeX = lx + (rear ? 1.8 : -0.8) * S + strideShift * 0.4;
+      var kneeY = shoulderY + 5.2 * S - lift * 0.3;
+      var ankleX = kneeX + (rear ? -0.4 : 0.2) * S + strideShift;
+      var ankleY = BASE - 3.2 * S - lift;
+      g.lineStyle(2.4 * S, wR, 1);
+      g.beginPath(); g.moveTo(lx, shoulderY); g.lineTo(kneeX, kneeY); g.strokePath();
+      g.lineStyle(2.5 * S, wBlack, 1);
+      g.beginPath(); g.moveTo(kneeX, kneeY - 0.4 * S); g.lineTo(ankleX, ankleY); g.strokePath();
+      g.fillStyle(wBlack, 1);
+      g.fillEllipse(ankleX, BASE - 0.8 * S - lift, 2.1 * S, 1.2 * S);
+    };
+
+    // pernas traseiras ao fundo e dianteiras em primeiro plano — pares diagonais em fase oposta
+    drawWolfLeg(X + 8.5 * S, 0.8, true, 0);
+    drawWolfLeg(X - 9.8 * S, 0.4, false, Math.PI);
+    drawWolfLeg(X + 11.2 * S, -0.3, true, Math.PI);
+    drawWolfLeg(X - 6.7 * S, -0.2, false, 0);
+
+    // corpo principal e peito
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 2 * S, bodyCy, 15.8 * S, 6.2 * S);
+    g.fillStyle(wRDark, 0.45);
+    g.fillEllipse(X + 9 * S, bodyCy + 1.2 * S, 6.2 * S, 4.0 * S);
+    g.fillStyle(wCream, 0.50);
+    g.fillEllipse(X - 1 * S, bodyCy + 3.5 * S, 11.2 * S, 2.4 * S);
+    g.fillStyle(wWarm, 0.45);
+    g.fillEllipse(X - 9 * S, bodyCy + 1 * S, 4.0 * S, 5.8 * S);
+
+    // quadris e ombros, para integração com as pernas
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 9 * S, hipY - 0.2 * S, 5.0 * S, 3.7 * S);
+    g.fillEllipse(X - 8.5 * S, hipY - 1.0 * S, 4.9 * S, 3.8 * S);
+
+    // crina preta serrilhada, mais alta e mais nítida
+    g.fillStyle(wBlack, 0.94);
+    var maneX0 = X - 14 * S, maneX1 = X + 2.5 * S, maneY = bodyCy - 5.7 * S;
+    for (var mx = maneX0; mx < maneX1; mx += 2.1 * S){
+      var peak = ((mx / S) % 4 > 2) ? 2.8 : 2.0;
+      g.fillTriangle(mx, maneY + 2.5 * S, mx + 2.2 * S, maneY + 2.5 * S, mx + 1.1 * S, maneY - peak * S);
+    }
+
+    // pescoço alongado
+    var headX = X - 17.6 * S, headY = bodyCy - 4.9 * S + headBob;
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X - 10 * S, bodyCy - 4.7 * S);
+    g.lineTo(X - 5 * S, bodyCy + 1.2 * S);
+    g.lineTo(headX + 4.5 * S, headY + 3.2 * S);
+    g.lineTo(headX + 1.2 * S, headY - 3.0 * S);
+    g.closePath(); g.fillPath();
+
+    // cabeça, focinho e garganta
+    g.fillStyle(wR, 1);
+    g.fillEllipse(headX + 1.8 * S, headY, 5.6 * S, 4.1 * S);
+    g.fillStyle(wBlack, 1);
+    g.beginPath();
+    g.moveTo(headX + 2.3 * S, headY - 2.1 * S);
+    g.lineTo(headX - 5.2 * S, headY - 0.7 * S);
+    g.lineTo(headX - 4.9 * S, headY + 1.8 * S);
+    g.lineTo(headX + 2.5 * S, headY + 2.4 * S);
+    g.closePath(); g.fillPath();
+    g.fillStyle(wCream, 0.95);
+    g.beginPath();
+    g.moveTo(headX + 3.8 * S, headY + 1.4 * S);
+    g.lineTo(headX + 7.4 * S, headY + 3.9 * S);
+    g.lineTo(headX + 3.2 * S, headY + 6.6 * S);
+    g.lineTo(headX + 0.2 * S, headY + 3.9 * S);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x000000, 0.16);
+    g.fillEllipse(headX - 1.1 * S, headY + 2.6 * S, 3.2 * S, 1.0 * S);
+    g.fillStyle(0x0c0804, 1);
+    g.fillCircle(headX + 0.2 * S, headY - 0.7 * S, 0.85 * S);
+    g.fillCircle(headX - 5.3 * S, headY + 0.2 * S, 0.92 * S);
+    g.lineStyle(0.7 * S, 0x000000, 0.55);
+    g.beginPath(); g.moveTo(headX - 3.9 * S, headY + 0.5 * S); g.lineTo(headX - 3.1 * S, headY + 1.2 * S); g.strokePath();
+
+    // orelhas grandes, com interior claro — uma delas com leve tremor
+    [-1, 1].forEach(side => {
+      var ex = headX + 1.9 * S + side * 1.5 * S;
+      var twitch = side === 1 ? earTwitch : 0;
+      g.fillStyle(wR, 1);
+      g.fillTriangle(ex - 2.8 * S, headY - 0.8 * S, ex + 2.8 * S, headY - 0.8 * S, ex + twitch * 0.4, headY - 9.4 * S - twitch);
+      g.fillStyle(0xd7ab7e, 0.80);
+      g.fillTriangle(ex - 1.25 * S, headY - 1.8 * S, ex + 1.25 * S, headY - 1.8 * S, ex + twitch * 0.3, headY - 7.0 * S - twitch * 0.7);
+    });
+
+    // cauda com ponta clara, balançando devagar
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X + 10 * S, bodyCy - 1.4 * S);
+    g.lineTo(X + 16.5 * S, bodyCy + 2.2 * S + tailSway * 0.3);
+    g.lineTo(X + 22 * S, bodyCy + 8.5 * S + tailSway);
+    g.lineTo(X + 18 * S, bodyCy + 9.5 * S + tailSway);
+    g.lineTo(X + 12 * S, bodyCy + 3.0 * S + tailSway * 0.3);
+    g.closePath(); g.fillPath();
+    g.fillEllipse(X + 21.4 * S, bodyCy + 8.8 * S + tailSway, 4.8 * S, 3.2 * S);
+    g.fillStyle(wCream, 0.96);
+    g.fillEllipse(X + 23.8 * S, bodyCy + 9.4 * S + tailSway, 2.5 * S, 2.1 * S);
+  }
+
   function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
     alpha = alpha === undefined ? 1 : alpha;
     variant = variant || 0;
@@ -1577,6 +1800,9 @@
     drawBarraca: drawBarraca,
     drawOca: drawOca,
     drawPesca: drawPesca,
-    drawRiacho: drawRiacho
+    drawRiacho: drawRiacho,
+    drawLagoa: drawLagoa,
+    drawCapela: drawCapela,
+    drawLoboGuara: drawLoboGuara
   };
 })(typeof window !== 'undefined' ? window : globalThis);

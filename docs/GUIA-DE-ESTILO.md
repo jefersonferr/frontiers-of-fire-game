@@ -64,8 +64,8 @@ que o resto do projeto, em `src/shared/art.js`.
 
 - `drawPalisade(g, x1,y1, x2,y2, altura, opts)` — estacas apontadas de altura
   irregular com duas travessas. `altura` é `ALTURA_PALICADA` (34), o
-  bastante para que a paliçada chegue ao peito de quem está do lado de
-  dentro. `opts.dano` (0..1) escurece e quebra o trecho conforme ele apanha;
+  bastante para que a paliçada passe do peito de quem está do lado de
+  dentro (era 34, e dava para ver o campo por entre as frestas). `opts.dano` (0..1) escurece e quebra o trecho conforme ele apanha;
   `opts.passo` controla o espaçamento das estacas — abaixo de ~20 unidades
   de mundo elas viram um borrão na projeção isométrica.
 - `drawGate(g, x1,y1, x2,y2, altura, abertura, opts)` — duas folhas que
@@ -94,11 +94,11 @@ em `moveToward`, que testa um leque de ângulos antes de bater. A torre é a
 única unidade que fica legitimamente dentro do próprio obstáculo — ela não
 anda.
 
-**Trabalhadores trabalham sozinhos.** As frentes de serviço estão em
-`TRABALHO` (madeira, fruta, caça, plantio); `procurarTrabalho(u)` escolhe a
-mais barata por distância, penalizando frente já cheia de gente, e é chamada
-assim que a batalha começa. O jogador pode redirecionar clicando numa
-frente, mas não precisa: ninguém fica parado.
+**Trabalhadores esperam ordem.** As frentes de serviço estão em `TRABALHO`
+(madeira, fruta, caça, plantio, pesca); `procurarTrabalho(u)` escolhe a mais
+barata por distância, penalizando frente já cheia de gente. Ela **não** é
+mais chamada para o trabalhador do fortim — ver "Quem espera ordem, e quem
+não" na seção 6.
 
 **A dificuldade mexe no ritmo, não só no efetivo.** `DIFICULDADE` tem
 `fator` (quantas pessoas entram) e `ritmo` (multiplicador do `delta` da
@@ -671,6 +671,113 @@ costuma fazer. Aqui é de propósito: o mapa tem 3400×2000 e o trabalho está
 espalhado por ele; querer "os trabalhadores" é querer os quinze, inclusive
 os que estão fora de vista.
 
+### Quem espera ordem, e quem não
+
+O trabalhador do fortim **espera ordem do jogador**. Ele procurava serviço
+sozinho, e a batalha começava com os quinze já espalhados pelo mato sem que
+o jogador tivesse decidido nada — inclusive com gente fora da paliçada por
+conta própria. Mandar quem colhe o quê, e quando, é uma das decisões da
+partida. Sem ordem ele se junta **junto ao portão**, o que também diz, sem
+texto, de onde a turma sai quando o portão abrir.
+
+Quem vive na **aldeia** continua procurando serviço sozinho: aquilo é a
+rotina de um lugar onde se mora, não a mão de obra do jogador. O índio
+comum acumula os dois papéis da planilha — coleta enquanto não há inimigo ao
+alcance do posto, e a lógica de combate assume quando há.
+
+O passo do trabalhador caiu para `0.034` (era `0.055`, o mesmo de um
+soldado). Trabalhador correndo como tropa fazia a coleta parecer instantânea
+e tirava do jogador a escolha de quando abrir o portão.
+
+### Rio, lagoa e pesca
+
+`this.rio` é uma polilinha de 22 pontos que desce serpenteando da aldeia até
+a **lagoa** ao norte do fortim (`this.lagoa`, uma elipse). Não é decoração:
+`TRABALHO.pesca` abre frente de pesca nos pontos d'água, e a lagoa nasce com
+três deles.
+
+Arte em `drawRiacho` e `drawLagoa` (`art.js`). Dois bugs valem registro,
+porque os dois eram de **ordem**, não de desenho:
+
+1. O rio era criado em `spawnResources`, que rodava **depois** de
+   `pintarCenario()` — a primeira pintura não tinha rio nenhum, e ele só
+   aparecia no primeiro repinte. `spawnResources()` passou a vir antes.
+2. Depois disso, o rio era desenhado **antes** do `g.clear()` do quadro, e
+   era apagado no mesmo quadro em que era pintado. A água é pintada logo
+   **depois** do clear, embaixo de tudo.
+
+Ponto de pesca usa `drawPesca`, não a arte da roça: caindo no `else` do
+despacho, os pontos d'água apareciam desenhados como milharal.
+
+### O lobo-guará
+
+`drawLoboGuara` saiu da cena 02 e foi para `art.js` — a cena 02 passou a
+chamar a função compartilhada em vez de guardar a própria cópia, que é a
+regra da seção 2 deste guia. Três lobos passeiam pelo campo (`this.lobos`,
+com `dir`, `vel` e `fase` de andadura). Não são unidade: não entram em
+`units`, não são alvo, não têm vida. São bicho passando, e o mapa fica menos
+tabuleiro por causa deles.
+
+### A capela e o capelão
+
+O fortim cresceu de 400 para **470×470** para caber a capela dentro sem ela
+encostar na paliçada nem no abarracamento. `this.capela` fica no quadrante
+noroeste do pátio, desenhada por `drawCapela`.
+
+O **capelão** é uma unidade só (`kind: 'padre'`) — é uma pessoa, o Chagas
+Lima das cenas 03 e 04, não uma classe de tropa. Não combate (`atk: 0`,
+`NAO_COMBATE`) e anda devagar (`0.040`).
+
+**Catequese.** Com o padre selecionado, o botão **Catequizar** arma a ordem
+e o clique seguinte diz em quem — `CATEQUESE` define alcance, tempo e
+descanso. A chance vem da **autoridade da Decisão 4**: é o único lugar do
+jogo onde aquele medidor muda uma mecânica diretamente.
+
+Três decisões de conteúdo aqui, que são minhas e merecem revisão do autor:
+
+- Quem se converte vira **trabalhador**, nunca tropa. Converter para
+  encher a guarnição de soldados seria uma leitura do episódio que o
+  projeto não tem lastro para fazer.
+- **Civil não é alvo de catequese** — como não é alvo de ataque. `CIVIS`
+  está fora de `podeSerCatequizado`.
+- A catequese não é apresentada como resultado bom nem ruim. O botão diz o
+  que faz; o julgamento fica com quem joga.
+
+Um bug que só aparece medindo: o padre anda a `0.040` e quem coleta na
+aldeia anda a `0.077`. Ele **nunca** alcançava ninguém — a distância só
+crescia, e a tentativa reiniciava a cada quadro. `padreVemFalar()` faz o
+alvo parar quando o padre chega a 120, e é o que torna a catequese possível.
+
+### Cenário podado para a câmera
+
+O Phaser **reexecuta a lista de comandos de um `Graphics` a cada quadro**,
+então camada "estática" não é de graça: enriquecer o terreno (480 itens, e
+araucária até 84 de altura) derrubou o desempenho de 40 para **31 fps**.
+
+`pintarCenario()` passou a desprojetar os quatro cantos da câmera
+(`baseUnproject`) e pintar só o que cai dentro, com folga de 420; guarda
+onde pintou em `this.cenarioPintadoEm`, e `repintarSePreciso()` repinta
+quando a câmera passa de 260 pixels. Volta para 36–40 fps com o terreno
+rico.
+
+A medida é a parte que importa: a suspeita natural era o número de estacas
+da paliçada, e esconder a camada de fundo inteira rendia ~2 fps. Era o
+cenário.
+
+### Barra de comandos: uma linha, não duas
+
+Os botões da barra ao pé da tela levam **só o custo** no corpo
+(`100 madeira`), e a explicação vai no atributo `title`. Com o texto inteiro
+dentro do botão e o padre e um trabalhador selecionados juntos, as duas
+barras empilhadas comiam um quinto da altura da tela — justamente sobre o pé
+do fortim. `.controles-mapa` é `flex-flow: row wrap`: as barras ficam lado a
+lado e só quebram em tela estreita.
+
+Para isso o `bindDom` do i18n ganhou o sufixo **`#title`** (escreve o
+atributo em vez do conteúdo) e aceita um **array de chaves** para o mesmo
+seletor — duas entradas com o mesmo seletor não dão, porque num objeto a
+segunda apaga a primeira.
+
 ## 7. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
@@ -689,7 +796,8 @@ os que estão fora de vista.
   original em português entre aspas, com a versão inglesa ao lado — que é a
   prática correta de citação e não inventa uma versão inglesa como se fosse
   a fonte.
-- Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
-  batalha ainda só consome terreno (Decisão 5) e lado (Decisão 6).
-  Suprimento, tensão, autoridade do capelão e confiança ainda não alteram a
-  mecânica do confronto.
+- Forma exata da oca — desenhada a partir da descrição geral de habitação
+  Kaingang, sem fonte que confirme a construção em Guarapuava em 1810.
+- O texto histórico em inglês das seis cenas merece a revisão do autor: é
+  tradução minha de conteúdo pesquisado em português.
+- Os efetivos da seção 6 precisam de citação de fonte, número por número.

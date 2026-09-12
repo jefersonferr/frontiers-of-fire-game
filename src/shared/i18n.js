@@ -20,6 +20,9 @@
  *
  *   1. Texto solto no HTML — mapa de seletor para chave:
  *        Guarapuava.i18n.bindDom({ '.caption': 's01.caption' });
+ *      Sufixos da chave: '#html' escreve marcação (innerHTML) e '#title'
+ *      escreve o atributo title, para a dica de um botão. O valor pode ser
+ *      um array de chaves, quando o mesmo elemento leva corpo e dica.
  *
  *   2. String no JS — a chave e o português juntos:
  *        i18n.t('s01.outcome.agora', 'Os doze entram na roça de uma vez.')
@@ -197,19 +200,32 @@
       if (!API.traduzindo || !global.document) return;
       raiz = raiz || global.document;
       Object.keys(mapa).forEach(function (sel) {
-        var chave = mapa[sel];
-        var comoHtml = false;
-        if (chave.slice(-5) === '#html') {
-          comoHtml = true;
-          chave = chave.slice(0, -5);
-        }
-        var v = busca(overlays[API.locale], chave);
-        if (v === undefined || typeof v !== 'string') return;
-        var nos;
-        try { nos = raiz.querySelectorAll(sel); } catch (e) { return; }
-        nos.forEach(function (el) {
-          if (comoHtml) el.innerHTML = v;
-          else el.textContent = v;
+        // Uma entrada pode trazer VARIAS chaves para o mesmo seletor — o
+        // corpo do botao e a sua dica (title), por exemplo. Duas entradas
+        // com o mesmo seletor nao dao: em um objeto, a segunda apaga a
+        // primeira.
+        var chaves = mapa[sel];
+        if (!Array.isArray(chaves)) chaves = [chaves];
+        chaves.forEach(function (chave) {
+          var comoHtml = false, atributo = null;
+          if (chave.slice(-5) === '#html') {
+            comoHtml = true;
+            chave = chave.slice(0, -5);
+          } else if (chave.slice(-6) === '#title') {
+            // Rotulo de dica (title=): a explicacao longa de um botao de
+            // barra de comandos mora na dica, nao no corpo do botao.
+            atributo = 'title';
+            chave = chave.slice(0, -6);
+          }
+          var v = busca(overlays[API.locale], chave);
+          if (v === undefined || typeof v !== 'string') return;
+          var nos;
+          try { nos = raiz.querySelectorAll(sel); } catch (e) { return; }
+          nos.forEach(function (el) {
+            if (atributo) el.setAttribute(atributo, v);
+            else if (comoHtml) el.innerHTML = v;
+            else el.textContent = v;
+          });
         });
       });
     },

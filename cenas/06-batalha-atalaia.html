@@ -225,7 +225,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, ou use <strong>Plantar roça de milho</strong> e clique onde plantar. Sem ordem, os trabalhadores procuram serviço sozinhos. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
   </div>
 
   <!-- Barra de comandos do trabalhador: aparece SO quando ha trabalhador
@@ -233,10 +233,18 @@
        destes botoes na frente do mapa o tempo todo. -->
   <div class="barra-comandos hidden" id="barra-comandos">
     <span class="barra-titulo" id="t-barra-titulo">Trabalhadores</span>
-    <button class="opt-btn" id="build-tower-btn">Construir 2ª torre de vigia<span class="tag">100 madeira — outro ponto de defesa automática</span></button>
-    <button class="opt-btn" id="repair-wall-btn">Consertar muralha<span class="tag">40 madeira — repara ou fecha o trecho mais danificado</span></button>
-    <button class="opt-btn" id="repair-tower-btn">Consertar torre<span class="tag">60 madeira — apaga o fogo e refaz os esteios batidos</span></button>
-    <button class="opt-btn" id="plant-btn">Plantar roça de milho<span class="tag">Clique onde plantar — a espiga leva um tempo para dar</span></button>
+    <button class="opt-btn" id="build-tower-btn" title="Outro ponto de defesa automática, no lado oposto da torre que já existe.">Construir 2ª torre<span class="tag">100 madeira</span></button>
+    <button class="opt-btn" id="repair-wall-btn" title="Repara ou fecha o trecho de paliçada mais danificado.">Consertar muralha<span class="tag">40 madeira</span></button>
+    <button class="opt-btn" id="repair-tower-btn" title="Apaga o fogo da torre e refaz os esteios batidos.">Consertar torre<span class="tag">60 madeira</span></button>
+    <button class="opt-btn" id="plant-btn" title="Clique onde plantar — a espiga leva um tempo para dar.">Plantar roça<span class="tag">clique onde</span></button>
+  </div>
+
+  <!-- Barra do capelao: aparece so com o padre selecionado. Fica ao LADO da
+       barra do trabalhador, nao embaixo: com o padre e um trabalhador
+       selecionados juntos, duas faixas empilhadas comiam o pe da tela. -->
+  <div class="barra-comandos hidden" id="barra-padre">
+    <span class="barra-titulo" id="t-barra-padre">Capelão</span>
+    <button class="opt-btn" id="convert-btn" title="Clique em quem vive na aldeia — o padre vai até lá, e a chance vem da autoridade da Decisão 4.">Catequizar<span class="tag">clique em quem</span></button>
   </div>
 
   <!-- FIM DA BATALHA: modal no meio da tela. O desfecho ficava na gaveta,
@@ -334,7 +342,7 @@
   // dificuldade: e populacao, nao efetivo.
   const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 4 };
   const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
-  const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca'];
+  const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre'];
   // Populacao civil da aldeia. Nao combate, nao carrega carga e NAO E ALVO:
   // a cena recusa ordem de ataque contra estas figuras, e a busca automatica
   // de alvo as ignora. Um jogo sobre esta fronteira nao precisa oferecer
@@ -390,6 +398,19 @@
   const CUSTO_TORRE = 100;
   const CUSTO_MURALHA = 40;
   const CUSTO_CONSERTO_TORRE = 60;
+
+  // CATEQUESE. O capelao Chagas Lima tenta trazer para o lado do fortim
+  // quem vive na aldeia — e o que a fonte descreve que ele fazia, e o que
+  // punha gente a trabalhar para a expedicao.
+  //
+  // Nao e um botao magico: o padre tem de ir ATE a pessoa, a tentativa
+  // demora, e a chance vem da AUTORIDADE que ele juntou na Decisao 4. Falha
+  // e possivel, e custa o tempo da caminhada.
+  //
+  // Duas regras que nao se negociam: so a gente da aldeia que ja trabalha
+  // pode ser abordada — nunca a populacao civil —, e quem e convertido vira
+  // TRABALHADOR, nao soldado. Nao se faz tropa disso.
+  const CATEQUESE = { alcance: 34, tempo: 5200, descanso: 9000 };
 
   // A PALICADA, EM TRES REGRAS
   //
@@ -688,6 +709,7 @@
       hidden: stats.hidden || false,
       avanco: stats.avanco || 0, avancarPara: null,
       plantarEm: null, plantarCd: 0,
+      converterId: null, tentativa: 0, descanso: 0,
       // POSTO E GUARDA. Sem ordem do jogador, a unidade guarda o posto em
       // vez de atravessar o mapa atras do inimigo mais proximo.
       //
@@ -733,10 +755,16 @@
     'kaingang-arqueiro': { hp: 60,  atk: 7,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
-    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
-    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
+    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
+    // Mais devagar que a tropa: quem carrega tora e cesto nao atravessa o
+    // campo no passo de um soldado. Era 0,062 — o mesmo do miliciano — e o
+    // vaivem das entregas parecia acelerado.
+    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
     'aldeia-mulher':    { hp: 40,  atk: 0,  range: 0, speed: 0.060, cooldown: 99999 },
-    'aldeia-crianca':   { hp: 30,  atk: 0,  range: 0, speed: 0.070, cooldown: 99999 }
+    'aldeia-crianca':   { hp: 30,  atk: 0,  range: 0, speed: 0.070, cooldown: 99999 },
+    // O capelao: nao combate, anda devagar e sai da paliçada por conta e
+    // risco de quem o manda.
+    padre:              { hp: 55,  atk: 0,  range: 0, speed: 0.040, cooldown: 99999 }
   };
 
   class BattleScene extends Phaser.Scene {
@@ -858,7 +886,9 @@
       // olhar o mapa com calma e distribuir tarefa sem a batalha andando.
       this.input.keyboard.on('keydown-SPACE', () => this.alternarPausa());
       // ESC cancela o plantio armado
-      this.input.keyboard.on('keydown-ESC', () => { this.plantando = false; this.atualizarBotoes(); });
+      this.input.keyboard.on('keydown-ESC', () => {
+        this.plantando = false; this.catequizando = false; this.atualizarBotoes();
+      });
 
       // rolagem de borda: liga no primeiro movimento real do ponteiro sobre a
       // tela, desliga quando ele sai dela (senao o mapa seguiria rolando com
@@ -872,6 +902,7 @@
         if (pointer.rightButtonDown()){
           this.selectedIds = [];
           this.plantando = false;
+          this.catequizando = false;
           this.atualizarBotoes();
           return;
         }
@@ -925,6 +956,23 @@
         // isso que faz o assalto ter de arrombar em vez de entrar andando.
         if (this.sobreOPortao(px, py)){
           if (config.side === 'colonial') this.gateOpen = !this.gateOpen;
+          return;
+        }
+
+        // Catequese armada: o proximo clique escolhe quem o padre vai
+        // abordar. So gente da aldeia que trabalha — civil, nunca.
+        if (this.catequizando){
+          const alvo = this.unitAt(px, py, o => this.podeSerCatequizado(o));
+          this.catequizando = false;
+          const padre = this.units.find(u => u.kind === 'padre' && u.alive
+                                          && this.selectedIds.indexOf(u.id) !== -1);
+          if (alvo && padre && padre.descanso <= 0){
+            padre.converterId = alvo.id;
+            padre.tentativa = 0;
+            padre.dest = null;
+            padre.ordenado = true;
+          }
+          this.atualizarBotoes();
           return;
         }
 
@@ -1180,6 +1228,18 @@
      * tres botoes na frente do mapa o tempo todo atrapalhava a batalha.
      */
     atualizarBotoes(){
+      // Barra do capelao, com a sua propria condicao: o padre selecionado.
+      const barraPadre = document.getElementById('barra-padre');
+      const padre = this.units.find(u => u.kind === 'padre' && u.alive
+                                      && this.selectedIds.indexOf(u.id) !== -1);
+      if (barraPadre) barraPadre.classList.toggle('hidden', !padre || !!this.result);
+      const btConv = document.getElementById('convert-btn');
+      if (btConv){
+        btConv.disabled = !padre || padre.descanso > 0;
+        btConv.classList.toggle('armado', !!this.catequizando);
+      }
+      if (!padre && this.catequizando) this.catequizando = false;
+
       const barra = document.getElementById('barra-comandos');
       const btTorre = document.getElementById('build-tower-btn');
       const btMuro = document.getElementById('repair-wall-btn');
@@ -1298,7 +1358,9 @@
       // paliçada do fortim — perto de uma borda do mapa (o "canto de casa")
       // O fortim cresceu junto com o efetivo: 50 pessoas nao caberiam
       // dentro de um quadrado de 220 sem virar um amontoado.
-      const fw = 380, fh = 380, fx = WORLD_W - 560, fy = (WORLD_H - fh) / 2;
+      // Fortim maior: 380 nao dava espaco para a capela sem espremer o
+      // abarracamento e a formacao de tropa contra a paliçada.
+      const fw = 470, fh = 470, fx = WORLD_W - 660, fy = (WORLD_H - fh) / 2;
       fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
 
       const gateW = 64;
@@ -1346,6 +1408,9 @@
       // As fogueiras ficam no MEIO do acampamento, longe da linha da cerca:
       // encostadas nela, a labareda lia como se a paliçada estivesse
       // pegando fogo antes de qualquer ataque.
+      // A capela, dentro da paliçada. E a construcao mais cuidada de dentro
+      // do fortim, e isso e proprio: era o que se erguia primeiro.
+      this.capela = { x: fx + fw * 0.30, y: fy + fh * 0.30 };
       this.fogueiras = [
         { x: fx + fw * 0.62, y: fy + fh * 0.40 },
         { x: fx + fw * 0.50, y: fy + fh * 0.56 }
@@ -1398,17 +1463,43 @@
       const g = this.cenarioGraphics;
       g.clear();
       const A = Guarapuava.art;
+      // SO O QUE ESTA PERTO DA CAMERA.
+      //
+      // O Phaser reproduz a lista de comandos de um Graphics a CADA QUADRO,
+      // mesmo que ela nunca mude. Com quatrocentos itens de cenario — e as
+      // araucarias grandes custam varias dezenas de comandos cada — isso
+      // virou o maior gasto fixo do desenho, para pintar mata que esta a
+      // dois mil pixels de distancia.
+      //
+      // Agora a camada e repintada com o que cabe na tela mais uma folga, e
+      // so quando a camera anda o bastante para mudar o conjunto.
+      const folga = 420;
+      const cantos = [
+        baseUnproject(this.camRX - folga, this.camRY - folga),
+        baseUnproject(this.camRX + VIEW_W + folga, this.camRY - folga),
+        baseUnproject(this.camRX + VIEW_W + folga, this.camRY + VIEW_H + folga),
+        baseUnproject(this.camRX - folga, this.camRY + VIEW_H + folga)
+      ];
+      const vx0 = Math.min(...cantos.map(c => c.x)), vx1 = Math.max(...cantos.map(c => c.x));
+      const vy0 = Math.min(...cantos.map(c => c.y)), vy1 = Math.max(...cantos.map(c => c.y));
+      this.cenarioPintadoEm = { x: this.camRX, y: this.camRY };
       // O riacho vem LOGO DEPOIS do clear e antes da mata: e chao, e tem de
       // ficar por baixo de tudo. Desenhado antes do clear, ele era apagado
       // no mesmo quadro em que nascia — e o mapa saia sem agua nenhuma.
       if (this.riacho && this.riacho.length){
-        A.drawRiacho(g, this.riacho.map(pt => baseProject(pt.x, pt.y)), 20);
+        A.drawRiacho(g, this.riacho.map(pt => baseProject(pt.x, pt.y)), 22);
+      }
+      if (this.lagoa){
+        const sl = baseProject(this.lagoa.x, this.lagoa.y);
+        // a lagoa herda o achatamento da projecao, como tudo o que e chao
+        A.drawLagoa(g, sl.x, sl.y, this.lagoa.rx * ISO_KX, this.lagoa.ry * ISO_KY * 1.6);
       }
       this.cenario
         .slice()
         .sort((a, b) => (a.x + a.y) - (b.x + b.y))
         .forEach(o => {
           if (o.tipo === 'estrutura') return;
+          if (o.x < vx0 || o.x > vx1 || o.y < vy0 || o.y > vy1) return;
           const sp = baseProject(o.x, o.y);
           if (o.tipo === 'pedra') A.drawRock(g, sp.x, sp.y, o.h, o.variante);
           else A.drawVegetacao(g, o.tipo, sp.x, sp.y, o.h, 1, o.variante);
@@ -1425,15 +1516,18 @@
 
       // mata mista: a araucaria e a assinatura da paisagem, mas nao pode
       // ser a unica arvore dos campos de Guarapuava
+      // Araucarias MAIORES: elas sao a assinatura da paisagem dos campos de
+      // Guarapuava, e um pinheiro de 52 pixels ao lado de uma torre de 100
+      // nao passa a escala de uma arvore adulta.
       const especies = [
-        { kind: 'araucaria', peso: 34, hMin: 30, hMax: 52, raio: 11 },
-        { kind: 'pinheiro',  peso: 26, hMin: 24, hMax: 40, raio: 9 },
-        { kind: 'arbusto',   peso: 28, hMin: 12, hMax: 20, raio: 6 }
+        { kind: 'araucaria', peso: 38, hMin: 46, hMax: 84, raio: 13 },
+        { kind: 'pinheiro',  peso: 24, hMin: 30, hMax: 54, raio: 10 },
+        { kind: 'arbusto',   peso: 26, hMin: 12, hMax: 22, raio: 6 }
       ];
       const total = especies.reduce((a, e) => a + e.peso, 0);
 
       let id = 0;
-      for (let i = 0; i < 260; i++){
+      for (let i = 0; i < 340; i++){
         const x = rng(i * 2.3 + 1) * WORLD_W;
         const y = rng(i * 3.7 + 2) * WORLD_H;
         if (!longeDoFortim(x, y, 40)) continue;
@@ -1447,7 +1541,7 @@
       }
 
       // pedras e afloramentos — os obstaculos que mais mudam o caminho
-      for (let i = 0; i < 46; i++){
+      for (let i = 0; i < 62; i++){
         const x = rng(i * 13.7 + 71) * WORLD_W;
         const y = rng(i * 17.3 + 89) * WORLD_H;
         if (!longeDoFortim(x, y, 60)) continue;
@@ -1579,16 +1673,37 @@
       }
       this.fogueiraAldeia = { x: ax, y: ay };
       // o riacho da pesca, a leste da aldeia
-      // Riacho com curva, nao uma barra reta. Os pontos sao de MUNDO; a
-      // pintura acontece na camada estatica do cenario, por baixo de tudo.
-      this.riacho = [];
-      for (let i = 0; i <= 10; i++){
-        const t2 = i / 10;
-        this.riacho.push({
-          x: ax + 210 + Math.sin(t2 * Math.PI * 1.6) * 46,
-          y: ay - 300 + t2 * 600
+      // RIO SINUOSO, de ponta a ponta do mapa, com uma LAGOA ao norte do
+      // fortim. Era um riacho reto de 600 unidades ao lado da aldeia; agora
+      // atravessa o campo, faz a volta por cima do fortim e abre na lagoa —
+      // que e onde o fortim pesca, sem ter de ir ate a aldeia.
+      const fb = this.fortBounds;
+      this.lagoa = { x: fb.x + fb.w * 0.35, y: fb.y - 420, rx: 200, ry: 120 };
+      this.rio = [];
+      const de = { x: ax + 190, y: WORLD_H + 80 };      // nasce ao sul, junto da aldeia
+      const ate = { x: this.lagoa.x, y: this.lagoa.y };  // desagua na lagoa
+      for (let i = 0; i <= 22; i++){
+        const t2 = i / 22;
+        // curva base entre os dois pontos, com serpenteio por cima
+        const bx = de.x + (ate.x - de.x) * t2;
+        const by = de.y + (ate.y - de.y) * t2;
+        const serpente = Math.sin(t2 * Math.PI * 3.1) * 150 * (1 - t2 * 0.35);
+        this.rio.push({
+          x: Phaser.Math.Clamp(bx + serpente, 60, WORLD_W - 60),
+          y: Phaser.Math.Clamp(by + Math.cos(t2 * Math.PI * 2.2) * 90, 40, WORLD_H - 40)
         });
       }
+      // compatibilidade: quem lia `riacho` passa a ler o rio inteiro
+      this.riacho = this.rio;
+
+      // LOBOS-GUARA passeando pelo campo. Nao sao unidades: nao lutam, nao
+      // sao alvo e ninguem colide com eles. Sao bicho passando, como o da
+      // cena 02 — e usam a mesma funcao de arte.
+      this.lobos = [
+        { x: WORLD_W * 0.34, y: WORLD_H * 0.22, dir: 1, vel: 0.021, fase: 0 },
+        { x: WORLD_W * 0.58, y: WORLD_H * 0.78, dir: -1, vel: 0.017, fase: 1.4 },
+        { x: WORLD_W * 0.20, y: WORLD_H * 0.62, dir: 1, vel: 0.024, fase: 2.7 }
+      ];
 
       const porAldeia = (tipo, dx, dy, quanto) => {
         const x = Phaser.Math.Clamp(ax + dx, 60, WORLD_W - 60);
@@ -1598,7 +1713,19 @@
       };
       [[-190, -150], [-230, 90], [-120, 220]].forEach(([dx, dy]) => porAldeia('fruta', dx, dy, 260));
       [[-330, -60], [-280, 250], [-150, -290]].forEach(([dx, dy]) => porAldeia('caca', dx, dy, 340));
-      [[210, -120], [212, 40], [208, 175]].forEach(([dx, dy]) => porAldeia('pesca', dx, dy, 320));
+      // pesca da aldeia: nos meandros do rio, ao lado dela
+      [[190, -120], [230, 40], [200, 175]].forEach(([dx, dy]) => porAldeia('pesca', dx, dy, 320));
+
+      // PESCA DA LAGOA, ao norte do fortim — e do lado colonial. Fica fora
+      // da paliçada: pescar ali custa abrir o portao, como tudo o que se
+      // colhe do lado de fora.
+      const lg = this.lagoa;
+      [[-120, 40], [40, 70], [150, 10]].forEach(([dx, dy], i) => {
+        this.resources.push({ id: rid++, tipo: 'pesca',
+          x: Phaser.Math.Clamp(lg.x + dx, 60, WORLD_W - 60),
+          y: Phaser.Math.Clamp(lg.y + dy, 60, WORLD_H - 60),
+          amount: 340, maxAmount: 340, variante: i });
+      });
 
       this.proxRecursoId = rid;
     }
@@ -1768,6 +1895,7 @@
       this.cenario.push({ id: 90001, tipo: 'estrutura', x: b.x + 30, y: b.y + 30, h: 0, raio: 16, variante: 0 });
       // o paiol tambem ocupa chao — ninguem atravessa o predio
       this.cenario.push({ id: 90003, tipo: 'estrutura', x: this.paiol.x, y: this.paiol.y, h: 0, raio: RAIO_PAIOL, variante: 0 });
+      this.cenario.push({ id: 90004, tipo: 'estrutura', x: this.capela.x, y: this.capela.y, h: 0, raio: 26, variante: 0 });
       // as barracas ocupam chao; as fogueiras tambem, ninguem passa por cima
       this.barracas.forEach((b2, i) => this.cenario.push({ id: 91000 + i, tipo: 'estrutura',
         x: b2.x, y: b2.y, h: 0, raio: 17, variante: 0 }));
@@ -1812,6 +1940,11 @@
         const stats = { ...KIND_STATS.dragao, arrivalDelay: atrasoDe(i, nDrag), guarda: this.h.guarda };
         this.units.push(makeUnit(id++, 'colonial', 'dragao', q.x, q.y, stats));
       });
+
+      // --- o capelao, junto da capela. Um so: e uma pessoa, nao uma classe
+      // de unidade que se multiplica.
+      this.units.push(makeUnit(id++, 'colonial', 'padre',
+        this.capela.x + 36, this.capela.y + 30, KIND_STATS.padre));
 
       // --- atacantes: surgem escondidos, num ponto aleatorio do mapa,
       // longe o bastante para nao serem vistos de saida. Escondidos eles
@@ -2157,7 +2290,82 @@
       }
     }
 
+    /**
+     * O capelao. Nao combate e nao coleta: anda, e tenta a catequese de
+     * quem ele alcanca. Ver CATEQUESE para as regras.
+     */
+    stepPadre(u, dt){
+      if (u.descanso > 0) u.descanso -= dt;
+      const alvo = u.converterId != null
+        ? this.units.find(o => o.id === u.converterId && o.alive) : null;
+      if (alvo){
+        const d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
+        if (d > CATEQUESE.alcance){
+          u.tentativa = 0;
+          if (!this.moveToward(u, alvo, dt)) u.converterId = null;   // sem caminho
+          return;
+        }
+        u.tentativa = (u.tentativa || 0) + dt;
+        if (u.tentativa >= CATEQUESE.tempo){
+          u.tentativa = 0;
+          u.converterId = null;
+          u.descanso = CATEQUESE.descanso;
+          // A chance vem da autoridade que o capelao juntou na Decisao 4.
+          const chance = 0.2 + (this.h.medidores.autoridade / 100) * 0.55;
+          if (Math.random() < chance) this.converter(alvo);
+          else this.avisoCatequese = { texto: 'recusa', em: this.elapsed, x: alvo.x, y: alvo.y };
+        }
+        return;
+      }
+      if (u.dest){
+        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 5){ u.dest = null; return; }
+        this.moveToward(u, u.dest, dt);
+      }
+    }
+
+    /**
+     * Quem aceita passa a trabalhar para o fortim — como TRABALHADOR, nunca
+     * como tropa. E o que a fonte descreve: a catequese punha gente a
+     * trabalhar para a expedicao, nao a pegar em armas por ela.
+     */
+    converter(alvo){
+      alvo.team = 'colonial';
+      alvo.kind = 'trabalhador';
+      Object.assign(alvo, KIND_STATS.trabalhador);
+      alvo.maxHp = KIND_STATS.trabalhador.hp;
+      alvo.hp = KIND_STATS.trabalhador.hp;
+      alvo.daAldeia = false;
+      alvo.gatherNodeId = null;
+      alvo.carrying = 0;
+      alvo.targetId = null;
+      alvo.dest = null;
+      alvo.ordenado = false;
+      alvo.guarda = Infinity;
+      alvo.posto = { x: alvo.x, y: alvo.y };
+      this.convertidos = (this.convertidos || 0) + 1;
+      this.avisoCatequese = { texto: 'aceitou', em: this.elapsed, x: alvo.x, y: alvo.y };
+    }
+
+    /** true se o capelao esta a caminho desta pessoa e ja perto. */
+    padreVemFalar(u){
+      const p2 = this.units.find(o => o.kind === 'padre' && o.alive && o.converterId === u.id);
+      return !!p2 && Math.hypot(p2.x - u.x, p2.y - u.y) < 120;
+    }
+
+    /** Quem pode ser abordado: gente da aldeia que trabalha, nunca civil. */
+    podeSerCatequizado(u){
+      return u && u.alive && u.team === 'kaingang' && u.daAldeia
+          && CIVIS.indexOf(u.kind) === -1;
+    }
+
     stepVillager(u, dt){
+      // ABORDADO PELO CAPELAO: para de andar. Sem isto o padre nunca
+      // alcancava ninguem — ele anda a 0,040 e quem trabalha na aldeia, a
+      // 0,077, entao a distancia so crescia e a tentativa reiniciava a cada
+      // quadro. Uma pessoa abordada para para ouvir; e tambem o que torna a
+      // catequese visivel no tabuleiro.
+      if (this.padreVemFalar(u)) return;
+
       // Plantar tem prioridade sobre tudo o que o trabalhador faria sozinho:
       // e uma ordem explicita do jogador.
       if (u.plantarEm){
@@ -2250,9 +2458,20 @@
         return;
       }
 
-      // ocioso: procura o que fazer por conta propria, sem esperar ordem.
+      // O TRABALHADOR DO FORTIM ESPERA ORDEM. Ele procurava servico sozinho,
+      // e o jogador chegava a batalha com os quinze ja espalhados pelo mato
+      // sem ter decidido nada. Mandar quem colhe o que, e quando, e uma das
+      // decisoes da partida — inclusive porque tira gente de dentro da
+      // paliçada. Quem vive na ALDEIA continua procurando sozinho: aquilo e
+      // a rotina de um lugar onde se mora, nao a mao de obra do jogador.
+      if (u.team === 'colonial'){
+        // sem ordem, junta-se perto do portao em vez de ficar espalhado
+        const espera = { x: this.fortGate.x + 70, y: this.fortGate.y };
+        if (Math.hypot(espera.x - u.x, espera.y - u.y) > 60) this.moveToward(u, espera, dt);
+        return;
+      }
       // A verificacao e espacada para nao varrer as frentes a cada quadro
-      // com quinze trabalhadores parados.
+      // com a aldeia inteira ociosa.
       u.buscaCd = (u.buscaCd || 0) - dt;
       if (u.buscaCd <= 0){
         u.buscaCd = 700;
@@ -2303,6 +2522,7 @@
         return;
       }
       if (u.arrivalDelay > 0){ u.arrivalDelay -= dt; return; }
+      if (u.kind === 'padre'){ this.stepPadre(u, dt); return; }
       if (CIVIS.indexOf(u.kind) !== -1){ this.stepCivil(u, dt); return; }
       if (NAO_COMBATE.indexOf(u.kind) !== -1){ this.stepVillager(u, dt); return; }
       // Indio de maos com servico a fazer trabalha — e por isso que manda-lo
@@ -2427,6 +2647,18 @@
       // sem ponteiro ativo desenharia com um deslocamento defasado.
       this.camRX = Math.round(this.camX);
       this.camRY = Math.round(this.camY);
+      this.repintarSePreciso();
+    }
+
+    /**
+     * A camada de cenario cobre a tela mais uma folga de 420px; repintar a
+     * cada 260px de deslocamento mantem a folga sempre a frente sem
+     * repintar toda hora.
+     */
+    repintarSePreciso(){
+      const ult = this.cenarioPintadoEm;
+      if (!ult) return;
+      if (Math.hypot(this.camRX - ult.x, this.camRY - ult.y) > 260) this.pintarCenario();
     }
 
     update(time, delta){
@@ -2479,6 +2711,13 @@
       if (this.fogueiras && this.wood > 0){
         this.wood = Math.max(0, this.wood - FOGUEIRA_CONSUMO * dtSim * this.fogueiras.length);
       }
+
+      // Os lobos atravessam o campo e voltam pela outra ponta.
+      (this.lobos || []).forEach(l => {
+        l.x += l.dir * l.vel * dtSim;
+        if (l.x > WORLD_W - 40){ l.x = 40; }
+        if (l.x < 40){ l.x = WORLD_W - 40; }
+      });
 
       this.units.forEach(u => this.stepUnit(u, dtSim));
 
@@ -2681,6 +2920,7 @@
       this.camY = Phaser.Math.Clamp(alvo.y - VIEW_H / 2, b.minY, b.maxY);
       this.camRX = Math.round(this.camX);
       this.camRY = Math.round(this.camY);
+      this.repintarSePreciso();
     }
 
     draw(){
@@ -2815,6 +3055,10 @@
           // a pilha de toras encostada nele cresce com o estoque guardado
           A4.drawPaiol(g, sp.x, sp.y, 0.62, Math.min(1, this.wood / 260));
         }
+        if (this.capela){
+          const sc2 = baseProject(this.capela.x, this.capela.y);
+          if (!offScreen(sc2, 90)) A4.drawCapela(g, sc2.x, sc2.y, 0.72);
+        }
         (this.barracas || []).forEach((b2, i) => {
           const s3 = baseProject(b2.x, b2.y);
           if (!offScreen(s3, 60)) A4.drawBarraca(g, s3.x, s3.y, 0.78);
@@ -2824,6 +3068,12 @@
           if (!offScreen(s3, 60)) A4.drawFogueira(g, s3.x, s3.y, 0.58, this.wood > 0 ? 0.7 : 0, this.elapsed, i * 5);
         });
       }
+
+      (this.lobos || []).forEach((l, i) => {
+        const sl2 = baseProject(l.x, l.y);
+        if (offScreen(sl2, 60)) return;
+        Guarapuava.art.drawLoboGuara(g, sl2.x, sl2.y, 0.62, this.elapsed, l.fase);
+      });
 
       const FIG_SCALE = 0.5;
       this.units.forEach(u => {
@@ -3081,6 +3331,11 @@
   });
   // Plantar e uma ordem em dois tempos: o botao arma, o clique no mapa diz
   // onde. Botao direito ou ESC desarma.
+  document.getElementById('convert-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    activeScene.catequizando = !activeScene.catequizando;
+    activeScene.atualizarBotoes();
+  });
   document.getElementById('plant-btn').addEventListener('click', () => {
     if (!activeScene) return;
     activeScene.plantando = !activeScene.plantando;
@@ -3138,10 +3393,13 @@
     '#instructions': 's06.instrucoes#html',
     '#t-barra-titulo': 's06.barraTrabalhadores',
     '#pause-label': 's06.pausar',
-    '#build-tower-btn': 's06.construirTorre#html',
-    '#repair-wall-btn': 's06.consertarMuralha#html',
-    '#repair-tower-btn': 's06.consertarTorre#html',
-    '#plant-btn': 's06.plantarRoca#html',
+    // corpo do botao e dica (title) na mesma entrada — ver bindDom
+    '#build-tower-btn': ['s06.construirTorre#html', 's06.dica.construirTorre#title'],
+    '#repair-wall-btn': ['s06.consertarMuralha#html', 's06.dica.consertarMuralha#title'],
+    '#repair-tower-btn': ['s06.consertarTorre#html', 's06.dica.consertarTorre#title'],
+    '#plant-btn': ['s06.plantarRoca#html', 's06.dica.plantarRoca#title'],
+    '#t-barra-padre': 's06.barraCapelao',
+    '#convert-btn': ['s06.catequizar#html', 's06.dica.catequizar#title'],
     '#again-btn': 's06.outraBatalha',
     '#fim-indice': 's06.fimIndice'
   });
@@ -3184,7 +3442,7 @@
   const controles = document.createElement('div');
   controles.className = 'controles-mapa';
   controles.id = 'controles-mapa';
-  ['#barra-comandos'].forEach(sel => {
+  ['#barra-comandos', '#barra-padre'].forEach(sel => {
     const el = document.querySelector(sel);
     if (el) controles.appendChild(el);
   });

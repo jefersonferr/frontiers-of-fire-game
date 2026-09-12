@@ -781,22 +781,35 @@
         'move, or an enemy to attack. <strong>Ctrl+click</strong> adds units to the group; ' +
         '<strong>Alt+click, double click or the T key</strong> selects everyone of the same type, ' +
         'across the whole map. With a worker selected, click a ' +
-        'tree to cut wood, a fruit tree to gather, or use <strong>Plant a maize field</strong> and ' +
-        'click where to plant. Left to themselves, the workers find their own jobs. Click the gate ' +
+        'tree to cut wood, a fruit tree to gather, game to hunt, the river or the lagoon to fish, ' +
+        'or use <strong>Plant a maize field</strong> and click where to plant. ' +
+        '<strong>The workers wait for orders</strong> — without one they wait by the gate. With ' +
+        'the priest selected, <strong>Catechise</strong> and a click on someone who lives in the ' +
+        'village. Click the gate ' +
         'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
         'clears the selection. Trees and rocks block the way: go around them. Move near the edge ' +
         'of the screen to scroll the map. <strong>Spacebar</strong> pauses and resumes.',
       barraTrabalhadores: 'Workers',
+      barraCapelao: 'Chaplain',
+      // Barra de comandos ao pe da tela: o corpo do botao leva so o custo,
+      // e a explicacao vai na dica (dica.*). Com o texto inteiro no botao,
+      // as duas barras empilhadas comiam um quinto da tela.
+      catequizar: 'Catechise<span class="tag">click on whom</span>',
       pausar: 'Pause',
       continuar2: 'Resume',
-      construirTorre: 'Build a 2nd watchtower<span class="tag">100 wood — another point of ' +
-        'automatic defence</span>',
-      consertarMuralha: 'Repair the palisade<span class="tag">40 wood — repairs or closes the ' +
-        'worst-damaged stretch</span>',
-      consertarTorre: 'Repair the tower<span class="tag">60 wood — puts out the fire and ' +
-        'rebuilds the battered posts</span>',
-      plantarRoca: 'Plant a maize field<span class="tag">Click where to plant — the ears take ' +
-        'a while to come in</span>',
+      construirTorre: 'Build a 2nd tower<span class="tag">100 wood</span>',
+      consertarMuralha: 'Repair the palisade<span class="tag">40 wood</span>',
+      consertarTorre: 'Repair the tower<span class="tag">60 wood</span>',
+      plantarRoca: 'Plant a maize field<span class="tag">click where</span>',
+      dica: {
+        construirTorre: 'Another point of automatic defence, on the side opposite the tower ' +
+          'that already stands.',
+        consertarMuralha: 'Repairs or closes the worst-damaged stretch of palisade.',
+        consertarTorre: 'Puts out the fire on the tower and rebuilds the battered posts.',
+        plantarRoca: 'Click where to plant — the ears take a while to come in.',
+        catequizar: 'Click someone who lives in the village — the priest walks there, and the ' +
+          'odds come from the authority in Decision 4.'
+      },
       outraBatalha: 'New battle',
       fimIndice: 'Scene index ›',   // caractere literal: o bind usa textContent
       perspectiva: {
