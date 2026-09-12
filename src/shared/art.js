@@ -1547,6 +1547,43 @@
   }
 
   /**
+   * Vau: o trecho raso onde se atravessa o rio, marcado por pedras no
+   * leito. `a` e `b` são as duas cabeceiras já projetadas — o vau é a
+   * travessia entre elas, e as pedras vão em fila de uma margem à outra.
+   *
+   * É o único lugar por onde se cruza a água, então tem de LER como
+   * travessia: água clara no lugar da funda, e pedra à vista.
+   */
+  function drawVau(g, a, b, seed) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var comp = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / comp, uy = dy / comp;      // ao longo da travessia
+    var px = -uy, py = ux;                   // atravessado a ela
+
+    // água rasa, mais clara que o leito: a faixa por onde se passa
+    g.fillStyle(0x7e9b86, 0.85);
+    for (var t = 0; t <= 1; t += 0.06) {
+      g.fillCircle(a.x + dx * t, a.y + dy * t, 9);
+    }
+
+    // pedras de passagem, em fila, com desencontro lateral
+    var n = 7;
+    for (var i = 0; i < n; i++) {
+      var f = (i + 0.5) / n;
+      var lado = Math.sin((i + (seed || 0)) * 2.4) * 4.5;
+      var cx = a.x + dx * f + px * lado;
+      var cy = a.y + dy * f + py * lado;
+      var r = 3.4 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 2.2;
+      g.fillStyle(0x000000, 0.18);
+      g.fillEllipse(cx + 0.8, cy + 1.2, r * 2.1, r * 1.2);
+      g.fillStyle(0x8d8779, 1);
+      g.fillEllipse(cx, cy, r * 2, r * 1.25);
+      g.fillStyle(0xa9a293, 0.9);
+      g.fillEllipse(cx - r * 0.25, cy - r * 0.22, r * 1.1, r * 0.6);
+    }
+  }
+
+  /**
    * Lagoa: água parada, com margem de barro e capim e um brilho deslocado
    * do centro. `rx`/`ry` já vêm no achatamento da projeção.
    */
@@ -1646,8 +1683,29 @@
    * Marcha nas quatro patas, com balanço de corpo, cabeça e cauda e um
    * tremor de orelha, tudo derivado de `time`. `fase` desencontra bichos
    * diferentes para não andarem em sincronia.
+   *
+   * `dir` é o rumo em x: positivo anda para a DIREITA. O corpo é desenhado
+   * virado para a esquerda — que é o único rumo da cena 02, onde o bicho
+   * atravessa o quadro sempre no mesmo sentido — então andar para a direita
+   * é o desenho espelhado. Sem isto o lobo andava de ré no campo da
+   * batalha, que é onde ele vai e volta.
    */
-  function drawLoboGuara(g, X, BASE, S, time, fase) {
+  function drawLoboGuara(g, X, BASE, S, time, fase, dir) {
+    if (dir > 0 && g.save && g.scaleCanvas && g.translateCanvas) {
+      // espelha em torno do próprio X: translada para lá, inverte o eixo, e
+      // desenha na origem. Restaura logo depois, senão o espelho valeria
+      // para o resto do quadro.
+      g.save();
+      g.translateCanvas(X, 0);
+      g.scaleCanvas(-1, 1);
+      loboCorpo(g, 0, BASE, S, time, fase);
+      g.restore();
+      return;
+    }
+    loboCorpo(g, X, BASE, S, time, fase);
+  }
+
+  function loboCorpo(g, X, BASE, S, time, fase) {
     S = S || 1;
     time = (time || 0) + (fase || 0) * 900;
     var stepPhase = time * 0.0095;
@@ -1802,6 +1860,7 @@
     drawPesca: drawPesca,
     drawRiacho: drawRiacho,
     drawLagoa: drawLagoa,
+    drawVau: drawVau,
     drawCapela: drawCapela,
     drawLoboGuara: drawLoboGuara
   };

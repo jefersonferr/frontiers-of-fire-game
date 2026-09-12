@@ -225,7 +225,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
   </div>
 
   <!-- Barra de comandos do trabalhador: aparece SO quando ha trabalhador
@@ -382,6 +382,13 @@
   // Paiol: o predio ocupa RAIO_PAIOL de chao e a carga e entregue na porta,
   // a RAIO_ENTREGA do centro. O segundo TEM de ser maior que o primeiro,
   // senao a colisao empurra o trabalhador para longe demais para entregar.
+  // MEIA-LARGURA DO RIO, em unidades de mundo. A agua e obstaculo: ninguem
+  // atravessa o rio nem a lagoa a nado, so pelos vaus. O traco na tela sai
+  // com 22 de largura, que e mais ou menos o dobro disto depois do
+  // achatamento da projecao — o que se ve e o que barra.
+  const RIO_MEIA = 18;
+  const VAU_VAO = 34;   // meia-largura do vao livre de cada vau
+
   const RAIO_PAIOL = 24;
   const RAIO_ENTREGA = 44;
 
@@ -1494,11 +1501,19 @@
         // a lagoa herda o achatamento da projecao, como tudo o que e chao
         A.drawLagoa(g, sl.x, sl.y, this.lagoa.rx * ISO_KX, this.lagoa.ry * ISO_KY * 1.6);
       }
+      // OS VAUS, por cima da agua: e a pedra do leito que diz onde se
+      // atravessa. Sem essa marca o rio seria uma barreira sem porta
+      // visivel, e o jogador veria a unidade andar para o lado sem motivo.
+      (this.vaus || []).forEach(v => {
+        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y), v.variante);
+      });
       this.cenario
         .slice()
         .sort((a, b) => (a.x + a.y) - (b.x + b.y))
         .forEach(o => {
           if (o.tipo === 'estrutura') return;
+          // a agua e obstaculo, mas quem a desenha e o rio/a lagoa acima
+          if (o.tipo === 'agua') return;
           if (o.x < vx0 || o.x > vx1 || o.y < vy0 || o.y > vy1) return;
           const sp = baseProject(o.x, o.y);
           if (o.tipo === 'pedra') A.drawRock(g, sp.x, sp.y, o.h, o.variante);
@@ -1549,6 +1564,91 @@
         this.cenario.push({ id: id++, tipo: 'pedra', x, y, h: r, raio: r * 0.85,
                             variante: Math.floor(rng(i * 23.7) * 6) });
       }
+    }
+
+    /**
+     * true se o ponto cai na agua — no leito do rio ou na lagoa. Usada
+     * ANTES de a agua entrar na grade de obstaculos (para tirar do cenario
+     * a arvore que caiu no leito) e pelo lobo, que volta na beira.
+     *
+     * Os vaus nao contam como agua: sao justamente onde se passa.
+     */
+    naAgua(x, y, folga){
+      folga = folga || 0;
+      if (this.vaus && this.vaus.some(v => Math.hypot(v.x - x, v.y - y) < VAU_VAO)) return false;
+      const L = this.lagoa;
+      if (L){
+        const dx = (x - L.x) / (L.rx + folga), dy = (y - L.y) / (L.ry + folga);
+        if (dx * dx + dy * dy < 1) return true;
+      }
+      const r = this.rio || [];
+      for (let i = 0; i < r.length - 1; i++){
+        if (this.distSeg(x, y, r[i], r[i + 1]) < RIO_MEIA + folga) return true;
+      }
+      return false;
+    }
+
+    /** Distancia de um ponto ao trecho p0-p1. */
+    distSeg(x, y, p0, p1){
+      const dx = p1.x - p0.x, dy = p1.y - p0.y;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - p0.x) * dx + (y - p0.y) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(x - (p0.x + dx * t), y - (p0.y + dy * t));
+    }
+
+    /**
+     * Em que margem do rio esta um ponto: +1 ou -1. Zero quando a pergunta
+     * nao faz sentido — longe das duas pontas do rio, onde nao ha rio para
+     * atravessar e o desvio local resolve.
+     *
+     * O sinal vem do produto vetorial com o trecho MAIS PROXIMO. Num rio
+     * que serpenteia isso e uma aproximacao, mas e estavel: dois pontos em
+     * margens opostas do mesmo trecho dao sinais opostos, que e a unica
+     * coisa que a travessia precisa saber.
+     */
+    ladoDoRio(x, y){
+      const r = this.rio || [];
+      if (r.length < 2) return 0;
+      let melhor = Infinity, idx = 0;
+      for (let i = 0; i < r.length - 1; i++){
+        const d = this.distSeg(x, y, r[i], r[i + 1]);
+        if (d < melhor){ melhor = d; idx = i; }
+      }
+      // Passou da ponta do rio: nao ha o que atravessar.
+      if (melhor > 400) return 0;
+      const p0 = r[idx], p1 = r[idx + 1];
+      const cruz = (p1.x - p0.x) * (y - p0.y) - (p1.y - p0.y) * (x - p0.x);
+      return cruz >= 0 ? 1 : -1;
+    }
+
+    /**
+     * Waypoint de travessia do rio: null quando nao ha rio no caminho, e o
+     * vau mais barato quando o destino esta na outra margem.
+     *
+     * Mesma ideia da travessia da paliçada: primeiro a cabeceira da minha
+     * margem, depois a da outra. Sem isto a unidade andava reto contra o
+     * leito e o desvio local a deixava raspando a margem para sempre — a
+     * agua e uma barreira comprida, e leque de angulos nao acha a volta.
+     */
+    vauNecessario(u, finalX, finalY){
+      if (!this.vaus || !this.vaus.length) return null;
+      const meu = this.ladoDoRio(u.x, u.y);
+      if (meu === 0) return null;
+      const dele = this.ladoDoRio(finalX, finalY);
+      if (dele === 0 || dele === meu) return null;
+
+      let best = null, bestD = Infinity;
+      this.vaus.forEach(v => {
+        const d = Math.hypot(v.x - u.x, v.y - u.y) + Math.hypot(finalX - v.x, finalY - v.y);
+        if (d < bestD){ bestD = d; best = v; }
+      });
+      // a cabeceira de cada margem, pelo lado em que ela esta
+      const ladoA = this.ladoDoRio(best.a.x, best.a.y);
+      const aqui = (ladoA === meu) ? best.a : best.b;
+      const la   = (ladoA === meu) ? best.b : best.a;
+      if (Math.hypot(aqui.x - u.x, aqui.y - u.y) > 13) return { x: aqui.x, y: aqui.y, final: false };
+      return { x: la.x, y: la.y, final: false };
     }
 
     /**
@@ -1696,6 +1796,81 @@
       // compatibilidade: quem lia `riacho` passa a ler o rio inteiro
       this.riacho = this.rio;
 
+      // ---------------------------------------------------------------
+      // A AGUA BARRA A PASSAGEM, e so se atravessa pelos VAUS.
+      //
+      // O rio corta o campo entre a aldeia e o fortim, e andar por cima
+      // dele fazia a agua ser desenho, nao terreno. Agora o leito e
+      // obstaculo como pedra, com tres vaus — os pontos rasos, marcados
+      // por pedras no leito. Quem precisa da outra margem vai ate um vau
+      // (ver `vauNecessario`).
+      // ---------------------------------------------------------------
+      // Cada vau guarda as duas CABECEIRAS: um ponto em cada margem, na
+      // perpendicular ao rio. E entre essas duas que se atravessa.
+      this.vaus = [];
+      [0.26, 0.52, 0.78].forEach((t3, iv) => {
+        const idx = Math.min(this.rio.length - 2, Math.max(0, Math.round(t3 * (this.rio.length - 1))));
+        const p0 = this.rio[idx], p1 = this.rio[idx + 1];
+        const dx = p1.x - p0.x, dy = p1.y - p0.y;
+        const comp = Math.hypot(dx, dy) || 1;
+        const nx = -dy / comp, ny = dx / comp;    // normal ao rio
+        const cx = (p0.x + p1.x) / 2, cy = (p0.y + p1.y) / 2;
+        const fora = RIO_MEIA + 16;               // cabeceira em terra firme
+        this.vaus.push({
+          x: cx, y: cy, nx, ny, variante: iv,
+          a: { x: cx + nx * fora, y: cy + ny * fora },
+          b: { x: cx - nx * fora, y: cy - ny * fora }
+        });
+      });
+
+      // Arvore e pedra que cairam dentro da agua saem do cenario: o terreno
+      // foi sorteado antes de o rio existir, e um pinheiro no meio do leito
+      // e obstaculo em cima de obstaculo.
+      this.cenario = this.cenario.filter(o => !this.naAgua(o.x, o.y, 4));
+
+      // O leito entra na mesma lista de obstaculos do cenario: assim ele
+      // usa a grade espacial que ja existe, e nao custa nada a mais por
+      // quadro. Circulos ao longo do rio, pulando o vao dos vaus.
+      const agua = [];
+      let idAgua = 900000;
+      for (let i = 0; i < this.rio.length - 1; i++){
+        const p0 = this.rio[i], p1 = this.rio[i + 1];
+        const comp = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const passos = Math.max(1, Math.ceil(comp / 13));
+        for (let k = 0; k < passos; k++){
+          const f = k / passos;
+          const x = p0.x + (p1.x - p0.x) * f, y = p0.y + (p1.y - p0.y) * f;
+          if (this.vaus.some(v => Math.hypot(v.x - x, v.y - y) < VAU_VAO)) continue;
+          agua.push({ id: idAgua++, tipo: 'agua', x, y, h: 0, raio: RIO_MEIA });
+        }
+      }
+      // e a lagoa, coberta por uma malha de circulos dentro da elipse
+      const L = this.lagoa, rag = 30;
+      for (let gx = -L.rx; gx <= L.rx; gx += rag * 1.25){
+        for (let gy = -L.ry; gy <= L.ry; gy += rag * 1.25){
+          const dxn = gx / L.rx, dyn = gy / L.ry;
+          if (dxn * dxn + dyn * dyn > 1) continue;
+          agua.push({ id: idAgua++, tipo: 'agua', x: L.x + gx, y: L.y + gy, h: 0, raio: rag });
+        }
+      }
+      this.agua = agua;
+      agua.forEach(o => this.cenario.push(o));
+      this.indexarCenario();
+
+      // Frente de servico sorteada ANTES de o rio existir pode ter caido no
+      // leito — e frente dentro da agua e frente que ninguem alcanca.
+      // Empurra para a margem, como `resolverColisao` faz com gente.
+      this.resources.forEach(r2 => {
+        for (let t4 = 0; t4 < 14; t4++){
+          const o = this.bloqueado(r2.x, r2.y, 8);
+          if (!o || o.tipo !== 'agua') break;
+          const d = Math.hypot(r2.x - o.x, r2.y - o.y) || 0.001;
+          const empurra = (o.raio + 12 - d) / d;
+          r2.x = Phaser.Math.Clamp(r2.x + (r2.x - o.x) * empurra, 60, WORLD_W - 60);
+          r2.y = Phaser.Math.Clamp(r2.y + (r2.y - o.y) * empurra, 60, WORLD_H - 60);
+        }
+      });
+
       // LOBOS-GUARA passeando pelo campo. Nao sao unidades: nao lutam, nao
       // sao alvo e ninguem colide com eles. Sao bicho passando, como o da
       // cena 02 — e usam a mesma funcao de arte.
@@ -1713,17 +1888,44 @@
       };
       [[-190, -150], [-230, 90], [-120, 220]].forEach(([dx, dy]) => porAldeia('fruta', dx, dy, 260));
       [[-330, -60], [-280, 250], [-150, -290]].forEach(([dx, dy]) => porAldeia('caca', dx, dy, 340));
-      // pesca da aldeia: nos meandros do rio, ao lado dela
-      [[190, -120], [230, 40], [200, 175]].forEach(([dx, dy]) => porAldeia('pesca', dx, dy, 320));
+      // PESCA — na MARGEM, nunca dentro da agua.
+      //
+      // Os pontos eram postos por deslocamento fixo, de quando o riacho era
+      // um traco reto ao lado da aldeia. Com o rio sinuoso, os tres da
+      // aldeia caiam em terra seca (o rio tinha ido embora dali) e os tres
+      // da lagoa caiam DENTRO da lagoa — e agora que a agua barra, pescar
+      // ali seria pedir ao trabalhador para entrar no lago. Cada ponto
+      // nasce na beira: a um passo do leito, do lado de quem pesca.
+      const naMargem = (px, py, nx, ny) => ({
+        x: Phaser.Math.Clamp(px + nx * (RIO_MEIA + 7), 60, WORLD_W - 60),
+        y: Phaser.Math.Clamp(py + ny * (RIO_MEIA + 7), 60, WORLD_H - 60)
+      });
+      // aldeia: nos tres trechos do rio mais proximos dela, na margem oeste
+      [0.10, 0.18, 0.34].forEach((t3, i) => {
+        const idx = Math.min(this.rio.length - 2, Math.round(t3 * (this.rio.length - 1)));
+        const p0 = this.rio[idx], p1 = this.rio[idx + 1];
+        const comp = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+        // normal virada para o lado da aldeia
+        let nx = -(p1.y - p0.y) / comp, ny = (p1.x - p0.x) / comp;
+        if ((ax - p0.x) * nx + (ay - p0.y) * ny < 0){ nx = -nx; ny = -ny; }
+        const m = naMargem((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, nx, ny);
+        this.resources.push({ id: rid++, tipo: 'pesca', x: m.x, y: m.y,
+                              amount: 320, maxAmount: 320, variante: i, daAldeia: true });
+      });
 
-      // PESCA DA LAGOA, ao norte do fortim — e do lado colonial. Fica fora
-      // da paliçada: pescar ali custa abrir o portao, como tudo o que se
-      // colhe do lado de fora.
+      // LAGOA, ao norte do fortim — e do lado colonial. Fica fora da
+      // paliçada: pescar ali custa abrir o portao, como tudo o que se colhe
+      // do lado de fora. Os tres pontos ficam na borda sul da lagoa, que e
+      // a que olha para o fortim.
       const lg = this.lagoa;
-      [[-120, 40], [40, 70], [150, 10]].forEach(([dx, dy], i) => {
+      [-0.62, 0.0, 0.62].forEach((f, i) => {
+        const ang = Math.PI / 2 + f;              // arco de baixo da elipse
+        const bx = lg.x + Math.cos(ang) * lg.rx, by = lg.y + Math.sin(ang) * lg.ry;
+        const comp = Math.hypot(Math.cos(ang) / lg.rx, Math.sin(ang) / lg.ry) || 1;
+        const nx = (Math.cos(ang) / lg.rx) / comp, ny = (Math.sin(ang) / lg.ry) / comp;
         this.resources.push({ id: rid++, tipo: 'pesca',
-          x: Phaser.Math.Clamp(lg.x + dx, 60, WORLD_W - 60),
-          y: Phaser.Math.Clamp(lg.y + dy, 60, WORLD_H - 60),
+          x: Phaser.Math.Clamp(bx + nx * 12, 60, WORLD_W - 60),
+          y: Phaser.Math.Clamp(by + ny * 12, 60, WORLD_H - 60),
           amount: 340, maxAmount: 340, variante: i });
       });
 
@@ -2162,7 +2364,80 @@
 
     // Travessia da muralha em três fases (alinhar, atravessar reto, seguir
     // livre) — ver notas de versões anteriores. Continua igual.
+    /** true se o trecho a-b corta o retangulo r. */
+    segCortaRet(ax, ay, bx, by, r){
+      // fora dos dois lados de qualquer eixo: nao ha como cortar
+      if (Math.max(ax, bx) < r.x0 || Math.min(ax, bx) > r.x1) return false;
+      if (Math.max(ay, by) < r.y0 || Math.min(ay, by) > r.y1) return false;
+      // ponta dentro ja e corte
+      const dentro = (x, y) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
+      if (dentro(ax, ay) || dentro(bx, by)) return true;
+      // e o classico: o trecho corta se os quatro cantos nao ficam todos do
+      // mesmo lado da reta a-b
+      const dx = bx - ax, dy = by - ay;
+      let pos = 0, neg = 0;
+      [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].forEach(([cx, cy]) => {
+        const cruz = dx * (cy - ay) - dy * (cx - ax);
+        if (cruz > 0) pos++; else if (cruz < 0) neg++;
+      });
+      return pos > 0 && neg > 0;
+    }
+
+    /**
+     * Desvio em volta do FORTIM, para quem esta fora e vai a outro ponto
+     * fora, mas em linha reta atravessaria o patio.
+     *
+     * Era um defeito que ninguem tinha visto porque nada, antes, ficava ao
+     * norte do fortim: a pesca da lagoa ficou, e o trabalhador entrou em
+     * gangorra na linha da muralha oeste — de fora, a reta para a lagoa
+     * atravessava o fortim e o empurrava para dentro; de dentro, a travessia
+     * da paliçada o mandava de volta ao portao. Ia e voltava no mesmo pixel,
+     * para sempre, e nunca pescava.
+     *
+     * A volta e pelo canto mais barato de um retangulo um pouco maior que a
+     * paliçada — andar por fora dela, que e o que uma pessoa faria.
+     */
+    contornarFortim(u, finalX, finalY){
+      const b = this.fortBounds;
+      // quem esta DENTRO sai pelo portao: e a travessia da paliçada
+      if (this.isInsideFort(u.x, u.y)) return null;
+      const tight = { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
+      if (this.isInsideFort(finalX, finalY)) return null;
+      if (!this.segCortaRet(u.x, u.y, finalX, finalY, tight)) return null;
+
+      const folga = 30;
+      const cantos = [
+        { x: b.x - folga,       y: b.y - folga },
+        { x: b.x + b.w + folga, y: b.y - folga },
+        { x: b.x + b.w + folga, y: b.y + b.h + folga },
+        { x: b.x - folga,       y: b.y + b.h + folga }
+      ];
+      let best = null, bestD = Infinity;
+      cantos.forEach(c => {
+        // o primeiro trecho nao pode, ele mesmo, atravessar o fortim
+        if (this.segCortaRet(u.x, u.y, c.x, c.y, tight)) return;
+        const d = Math.hypot(c.x - u.x, c.y - u.y) + Math.hypot(finalX - c.x, finalY - c.y);
+        if (d < bestD){ bestD = d; best = c; }
+      });
+      if (!best) return null;
+      // ja chegou neste canto: segue para o proximo trecho no quadro que vem
+      if (Math.hypot(best.x - u.x, best.y - u.y) < 12) return null;
+      return { x: best.x, y: best.y, final: false };
+    }
+
     planWaypoint(u, finalX, finalY){
+      // O RIO VEM PRIMEIRO: se o destino esta na outra margem, o caminho
+      // passa por um vau, e so depois de atravessar a travessia da paliçada
+      // volta a valer. As duas se encadeiam por quadro, porque isto e
+      // chamado a cada passo.
+      const vau = this.vauNecessario(u, finalX, finalY);
+      if (vau) return vau;
+
+      // Depois o fortim como MASSA: quem esta fora nao atravessa o patio em
+      // linha reta — contorna a paliçada.
+      const volta = this.contornarFortim(u, finalX, finalY);
+      if (volta) return volta;
+
       const insideNow = this.isInsideFort(u.x, u.y);
       const insideFinal = this.isInsideFort(finalX, finalY);
       if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
@@ -2712,9 +2987,13 @@
         this.wood = Math.max(0, this.wood - FOGUEIRA_CONSUMO * dtSim * this.fogueiras.length);
       }
 
-      // Os lobos atravessam o campo e voltam pela outra ponta.
+      // Os lobos atravessam o campo e voltam pela outra ponta. Na beira do
+      // rio eles VOLTAM em vez de entrar na agua — e aí o desenho espelha
+      // sozinho, porque a arte segue `dir`.
       (this.lobos || []).forEach(l => {
-        l.x += l.dir * l.vel * dtSim;
+        const nx = l.x + l.dir * l.vel * dtSim;
+        if (this.naAgua(nx, l.y, 6)){ l.dir = -l.dir; return; }
+        l.x = nx;
         if (l.x > WORLD_W - 40){ l.x = 40; }
         if (l.x < 40){ l.x = WORLD_W - 40; }
       });
@@ -3072,7 +3351,7 @@
       (this.lobos || []).forEach((l, i) => {
         const sl2 = baseProject(l.x, l.y);
         if (offScreen(sl2, 60)) return;
-        Guarapuava.art.drawLoboGuara(g, sl2.x, sl2.y, 0.62, this.elapsed, l.fase);
+        Guarapuava.art.drawLoboGuara(g, sl2.x, sl2.y, 0.62, this.elapsed, l.fase, l.dir);
       });
 
       const FIG_SCALE = 0.5;

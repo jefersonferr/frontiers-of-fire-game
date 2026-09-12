@@ -709,6 +709,47 @@ porque os dois eram de **ordem**, não de desenho:
 Ponto de pesca usa `drawPesca`, não a arte da roça: caindo no `else` do
 despacho, os pontos d'água apareciam desenhados como milharal.
 
+### A água barra a passagem, e só se atravessa pelo vau
+
+O rio e a lagoa eram **desenho**: todo mundo andava por cima deles. Agora o
+leito é obstáculo como pedra, e há três **vaus** — os pontos rasos, os
+únicos por onde se passa.
+
+- O leito entra na **mesma lista de obstáculos do cenário** (`tipo: 'agua'`),
+  em círculos de raio `RIO_MEIA` a cada 13 unidades ao longo do rio, mais
+  uma malha dentro da elipse da lagoa. Assim a água usa a grade espacial que
+  já existia e não custa nada a mais por quadro. `pintarCenario` pula esses
+  itens: quem desenha a água é `drawRiacho` e `drawLagoa`.
+- Cada vau guarda as duas **cabeceiras**, uma em cada margem, na
+  perpendicular ao rio. `vauNecessario` faz a travessia em duas fases —
+  primeiro a cabeceira da minha margem, depois a da outra — e é chamada
+  ANTES da travessia da paliçada em `planWaypoint`, encadeando as duas por
+  quadro. Sem isso a unidade andava reto contra o leito e o desvio local a
+  deixava raspando a margem para sempre: a água é uma barreira comprida, e
+  leque de ângulos não acha a volta.
+- `drawVau` marca o vau com água clara e **pedras no leito**. É a porta da
+  barreira: sem essa marca o jogador veria a unidade andar para o lado sem
+  motivo aparente.
+- Árvore ou frente de serviço sorteada antes de o rio existir sai da água —
+  a árvore é removida do cenário, a frente é empurrada para a margem. Os
+  pontos de pesca nascem **na beira**, nunca dentro: três nas margens do rio
+  junto da aldeia, três na borda sul da lagoa.
+
+### O fortim é massa, não só uma linha de paliçada
+
+Quem está **fora** do fortim e vai a outro ponto **fora** não atravessa o
+pátio em linha reta: `contornarFortim` manda pelo canto mais barato de um
+retângulo um pouco maior que a paliçada.
+
+O defeito estava ali desde sempre e ninguém tinha visto, porque nada ficava
+ao norte do fortim. A pesca da lagoa ficou, e o trabalhador entrou em
+**gangorra na linha da muralha oeste**: de fora, a reta até a lagoa
+atravessava o fortim e o empurrava para dentro; de dentro, a travessia da
+paliçada o mandava de volta ao portão. Ia e voltava no mesmo pixel, para
+sempre — medido: 592 unidades de distância do ponto de pesca aos 10s e aos
+60s, sem se mover, e zero alimento entregue. Com o contorno: comida
+entregue em 40s.
+
 ### O lobo-guará
 
 `drawLoboGuara` saiu da cena 02 e foi para `art.js` — a cena 02 passou a
@@ -717,6 +758,14 @@ regra da seção 2 deste guia. Três lobos passeiam pelo campo (`this.lobos`,
 com `dir`, `vel` e `fase` de andadura). Não são unidade: não entram em
 `units`, não são alvo, não têm vida. São bicho passando, e o mapa fica menos
 tabuleiro por causa deles.
+
+**O desenho segue o rumo.** O corpo é desenhado virado para a esquerda —
+único sentido da cena 02, onde o bicho sempre atravessa o quadro no mesmo
+rumo. No campo da batalha ele vai e volta, e andando para a direita andava
+**de ré**. `drawLoboGuara` recebe `dir` e espelha o desenho
+(`save`/`translateCanvas`/`scaleCanvas(-1, 1)`/`restore`) quando o rumo é
+para a direita. Na beira da água o lobo **volta** em vez de entrar, e o
+espelho acontece sozinho por causa disso.
 
 ### A capela e o capelão
 

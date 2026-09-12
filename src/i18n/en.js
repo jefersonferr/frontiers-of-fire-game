@@ -787,7 +787,9 @@
         'the priest selected, <strong>Catechise</strong> and a click on someone who lives in the ' +
         'village. Click the gate ' +
         'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
-        'clears the selection. Trees and rocks block the way: go around them. Move near the edge ' +
+        'clears the selection. Trees and rocks block the way: go around them. <strong>The river ' +
+        'and the lagoon cannot be swum</strong> — only forded, where the stones show in the ' +
+        'bed. Move near the edge ' +
         'of the screen to scroll the map. <strong>Spacebar</strong> pauses and resumes.',
       barraTrabalhadores: 'Workers',
       barraCapelao: 'Chaplain',
