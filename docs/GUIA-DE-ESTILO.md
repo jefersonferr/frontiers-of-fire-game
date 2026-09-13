@@ -788,6 +788,41 @@ obstáculo que contém o ponto de destino.
 Medido, com 51 unidades atravessando o mapa inteiro: **9 travadas contra 0**,
 e 5 ainda andando contra 51.
 
+### A paliçada é invariante do PASSO, não só do plano de caminho
+
+`respeitarPalicada` desfaz qualquer passo que troque de lado da cerca fora
+do portão aberto ou de uma brecha.
+
+A paliçada era respeitada só em `planWaypoint` — e isso bastava enquanto o
+passo seguia o plano. Deixou de bastar quando o desvio de obstáculo ganhou
+leque de 180° e escorregada pela tangente: os dois empurram a unidade numa
+direção que o plano não escolheu, e por cima da linha da muralha. Foi um
+defeito que **eu** introduzi ao consertar o enrosco, e o jogador viu como
+"os indígenas atravessaram as cercas".
+
+Medido, mandando a guarnição de um canto do pátio ao outro: **35 das 51
+pessoas saíam do fortim de lado**, sem portão e sem brecha, e 19 acabavam
+paradas do lado de fora contra a cerca fechada. Com a invariante: 0 e 0.
+
+A lição para a próxima vez: uma barreira que só existe no planejador de
+caminho não é uma barreira. Qualquer coisa que mexa no rumo depois do plano
+— steering, colisão, empurrão — passa por cima dela.
+
+### Ordem de desenho é profundidade: a cerca e as pessoas na mesma lista
+
+A paliçada era pintada na camada de fundo, e a camada das unidades fica
+inteira por cima. Quem estava **atrás** da cerca — a oeste ou ao norte dela,
+que é o fundo nesta projeção — aparecia **por cima** das estacas. Lia
+exatamente como gente atravessando a cerca, mesmo com o caminho barrado
+corretamente. Era desenho, não movimento, e foi relatado junto com o defeito
+de movimento acima: dois problemas diferentes com o mesmo sintoma na tela.
+
+Agora as faces da paliçada, o portão e as pessoas entram numa lista só,
+ordenada por `x + y` — que é a profundidade nesta projeção. Cada face vai em
+**seis pedaços**, porque a profundidade varia ao longo dela: uma parede
+inteira só poderia estar toda na frente ou toda atrás de alguém parado no
+meio dela. Custo medido: nenhum (43 fps, dentro da faixa de sempre).
+
 ### O fortim é massa, não só uma linha de paliçada
 
 Quem está **fora** do fortim e vai a outro ponto **fora** não atravessa o

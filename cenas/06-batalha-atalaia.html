@@ -1380,26 +1380,37 @@
       fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
 
       const gateW = 64;
-      const A = Guarapuava.art;
 
-      // Palicada. As faces do fundo (norte e leste) primeiro, para as da
-      // frente cobrirem quem estiver atras delas — em projecao isometrica
-      // a ordem de desenho E a profundidade.
-      const P = (wx, wy) => baseProject(wx, wy);
-      const norte = [P(fx, fy), P(fx + fw, fy)];
-      const leste = [P(fx + fw, fy), P(fx + fw, fy + fh)];
-      const sul   = [P(fx, fy + fh), P(fx + fw, fy + fh)];
-      // a face oeste e a do portao: dois trechos, com o vao no meio
-      const oesteA = [P(fx, fy), P(fx, fy + fh / 2 - gateW / 2)];
-      const oesteB = [P(fx, fy + fh / 2 + gateW / 2), P(fx, fy + fh)];
-
-      [norte, leste].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: PASSO_ESTACA });
-      });
-      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
-      [oesteA, oesteB].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
-      });
+      // A PALIÇADA NAO E PINTADA NO FUNDO.
+      //
+      // Ela vivia aqui, na camada de fundo, e a camada das unidades fica
+      // inteira por cima. Resultado: quem estava ATRAS da cerca — a oeste
+      // ou ao norte dela, que e o fundo nesta projecao — era pintado por
+      // cima das estacas. Lia exatamente como gente atravessando a cerca, e
+      // foi esse o relato de quem jogou. Nao era o movimento: era a ordem
+      // de desenho.
+      //
+      // Agora as faces entram numa lista ORDENADA POR PROFUNDIDADE junto
+      // com as unidades (ver drawWorld). Em projecao isometrica a
+      // profundidade e x + y, e a ordem de desenho E a profundidade.
+      this.palicadaPecas = [];
+      const faceEmPedacos = (a, bpt, altura) => {
+        // Em pedacos porque a profundidade VARIA ao longo da face: uma
+        // parede inteira so poderia estar toda na frente ou toda atras de
+        // uma pessoa parada no meio dela.
+        const n = 6;
+        for (let i = 0; i < n; i++){
+          const t0 = i / n, t1 = (i + 1) / n;
+          const p0 = { x: a.x + (bpt.x - a.x) * t0, y: a.y + (bpt.y - a.y) * t0 };
+          const p1 = { x: a.x + (bpt.x - a.x) * t1, y: a.y + (bpt.y - a.y) * t1 };
+          this.palicadaPecas.push({ p0, p1, altura, d: (p0.x + p0.y + p1.x + p1.y) / 2 });
+        }
+      };
+      faceEmPedacos({ x: fx, y: fy }, { x: fx + fw, y: fy }, ALTURA_PALICADA * 0.92);
+      faceEmPedacos({ x: fx + fw, y: fy }, { x: fx + fw, y: fy + fh }, ALTURA_PALICADA * 0.92);
+      faceEmPedacos({ x: fx, y: fy + fh }, { x: fx + fw, y: fy + fh }, ALTURA_PALICADA);
+      faceEmPedacos({ x: fx, y: fy }, { x: fx, y: fy + fh / 2 - gateW / 2 }, ALTURA_PALICADA);
+      faceEmPedacos({ x: fx, y: fy + fh / 2 + gateW / 2 }, { x: fx, y: fy + fh }, ALTURA_PALICADA);
 
       // Geometria do portao, guardada em coordenadas de MUNDO: o desenho
       // e o clique partem dos mesmos dois pontos.
@@ -2596,6 +2607,53 @@
       return Math.hypot(x - u.posto.x, y - u.posto.y) > u.guarda + (folga || 0);
     }
 
+    /**
+     * Um ponto da linha da muralha por onde SE PODE passar: o vao do
+     * portao aberto, ou um trecho derrubado.
+     */
+    passagemAberta(x, y){
+      if (this.gateOpen && Math.abs(x - this.fortGate.x) <= 30
+          && Math.abs(y - this.fortGate.y) <= this.gateHalfW + 8) return true;
+      return this.wallSegments.some(seg => seg.breached
+          && Math.abs(x - seg.x) <= 30 && y >= seg.y0 - 8 && y <= seg.y1 + 8);
+    }
+
+    /**
+     * INVARIANTE DO PASSO: ninguem troca de lado da paliçada a nao ser
+     * pelo portao aberto ou por uma brecha.
+     *
+     * A paliçada so era respeitada no PLANO DE CAMINHO (planWaypoint), e
+     * isso bastava enquanto o passo seguia o plano. Deixou de bastar quando
+     * o desvio de obstaculo ganhou leque de 180 graus e escorregada pela
+     * tangente: qualquer um dos dois empurra a unidade numa direcao que o
+     * plano nao escolheu, e por cima da linha da muralha. Medido: mandando
+     * a guarnicao de um canto do patio ao outro, 35 das 51 pessoas saiam do
+     * fortim de lado — sem portao e sem brecha — e 19 acabavam paradas do
+     * lado de fora, contra a cerca fechada.
+     *
+     * Aqui o passo e DESFEITO quando pula a cerca. E a rede de seguranca
+     * geometrica; o plano de caminho continua sendo quem escolhe a porta.
+     */
+    respeitarPalicada(u, eraDentro){
+      const agora = this.isInsideFort(u.x, u.y);
+      if (agora === eraDentro) return;
+      if (this.passagemAberta(u.x, u.y)) return;
+      const b = this.fortBounds, m = 7;
+      if (eraDentro){
+        u.x = Phaser.Math.Clamp(u.x, b.x + m, b.x + b.w - m);
+        u.y = Phaser.Math.Clamp(u.y, b.y + m, b.y + b.h - m);
+      } else {
+        // volta para fora pela face mais proxima
+        const dEsq = Math.abs(u.x - b.x), dDir = Math.abs(u.x - (b.x + b.w));
+        const dCim = Math.abs(u.y - b.y), dBai = Math.abs(u.y - (b.y + b.h));
+        const menor = Math.min(dEsq, dDir, dCim, dBai);
+        if (menor === dEsq) u.x = b.x - m;
+        else if (menor === dDir) u.x = b.x + b.w + m;
+        else if (menor === dCim) u.y = b.y - m;
+        else u.y = b.y + b.h + m;
+      }
+    }
+
     moveToward(u, target, dt){
       // Sem ordem do jogador, a unidade nao se afasta do posto mais que o
       // seu raio de guarda: um passo que cruzasse esse limite nao acontece,
@@ -2604,6 +2662,7 @@
       if (this.foraDaGuarda(u, target.x, target.y, 0)) return false;
       const wp = this.planWaypoint(u, target.x, target.y);
       if (!wp) return false;
+      const eraDentro = this.isInsideFort(u.x, u.y);
       const dw = Math.hypot(wp.x - u.x, wp.y - u.y);
       if (dw > 0.001){
         const step = u.speed * dt;
@@ -2621,6 +2680,8 @@
       }
       // rede de seguranca: se ainda assim entrou em algo, sai de dentro
       this.resolverColisao(u);
+      // e a segunda: o passo nao pula a paliçada
+      this.respeitarPalicada(u, eraDentro);
       return true;
     }
 
@@ -3347,11 +3408,9 @@
 
       // Portao de duas folhas. Abre e fecha com clique nele mesmo; o
       // realce acompanha o cursor. Ver drawGate em src/shared/art.js.
-      const ga = baseProject(this.gateWorld.a.x, this.gateWorld.a.y);
-      const gb = baseProject(this.gateWorld.b.x, this.gateWorld.b.y);
+      // E desenhado junto com a paliçada, na lista ordenada por
+      // profundidade la embaixo — aqui so anda a animacao de abrir.
       this.gateAbertura = Phaser.Math.Linear(this.gateAbertura || 0, this.gateOpen ? 1 : 0, 0.14);
-      Guarapuava.art.drawGate(g, ga.x, ga.y, gb.x, gb.y, ALTURA_PORTAO,
-        this.gateAbertura, { realce: this.gateHover });
 
       // segmentos de muralha
       this.wallSegments.forEach(seg => {
@@ -3473,8 +3532,18 @@
       });
 
       const FIG_SCALE = 0.5;
-      this.units.forEach(u => {
-        if (!u.alive || u.hidden) return;
+
+      // ---------------------------------------------------------------
+      // ORDEM DE DESENHO = PROFUNDIDADE.
+      //
+      // A paliçada, o portao e as pessoas entram numa lista so, ordenada
+      // por x + y, que e a profundidade nesta projecao. Enquanto a cerca
+      // era pintada na camada de fundo e as pessoas numa camada acima,
+      // quem estava ATRAS dela aparecia POR CIMA das estacas — e o jogo
+      // mostrava indigena andando por cima da cerca, mesmo com o caminho
+      // barrado corretamente. Era desenho, nao movimento.
+      // ---------------------------------------------------------------
+      const desenharUnidade = (u) => {
         const isMine = u.team === config.side;
         const s = baseProject(u.x, u.y);
         if (offScreen(s, 40)) return;
@@ -3525,6 +3594,37 @@
           g.lineStyle(1, 0xe0bb6f, 0.55);
           g.strokeEllipse(s.x, s.y + 2, 17, 7);
         }
+      };
+
+      const desenharParede = (peca) => {
+        const pa = baseProject(peca.p0.x, peca.p0.y);
+        const pb = baseProject(peca.p1.x, peca.p1.y);
+        if (offScreen(pa, 90) && offScreen(pb, 90)) return;
+        Guarapuava.art.drawPalisade(g, pa.x, pa.y, pb.x, pb.y, peca.altura,
+                                    { passo: PASSO_ESTACA });
+      };
+
+      const desenharPortao = () => {
+        const ga = baseProject(this.gateWorld.a.x, this.gateWorld.a.y);
+        const gb = baseProject(this.gateWorld.b.x, this.gateWorld.b.y);
+        Guarapuava.art.drawGate(g, ga.x, ga.y, gb.x, gb.y, ALTURA_PORTAO,
+          this.gateAbertura, { realce: this.gateHover });
+      };
+
+      const pecas = [];
+      this.units.forEach(u => {
+        if (!u.alive || u.hidden) return;
+        if (offScreen(baseProject(u.x, u.y), 40)) return;
+        pecas.push({ d: u.x + u.y, u });
+      });
+      (this.palicadaPecas || []).forEach(pe => pecas.push({ d: pe.d, parede: pe }));
+      pecas.push({ d: this.gateWorld.a.x + (this.gateWorld.a.y + this.gateWorld.b.y) / 2,
+                   portao: true });
+      pecas.sort((a, b) => a.d - b.d);
+      pecas.forEach(pe => {
+        if (pe.parede) desenharParede(pe.parede);
+        else if (pe.portao) desenharPortao();
+        else desenharUnidade(pe.u);
       });
 
       // caixa de selecao por arrasto — segue o cursor, nao o mundo, entao
