@@ -430,6 +430,24 @@ body {
  * eles tem de ter a altura do proprio conteudo. */
 .gaveta-corpo .config-options .opt-btn { flex: 0 0 auto; }
 
+/* Janela baixa: o painel de configuracao da batalha tem tres grupos de
+ * opcoes com uma linha de explicacao em cada uma, mais o resumo de efetivo
+ * e o botao de iniciar. A 768px de altura o resumo caia abaixo da dobra e o
+ * jogador tinha de rolar para ver com quantos entrava — justamente o numero
+ * que a tela existe para mostrar. Menos corpo de texto resolve sem tirar
+ * nenhuma informacao. */
+@media (max-height: 860px) {
+  .gaveta-corpo .config-group { margin-bottom: 9px; }
+  .gaveta-corpo .config-group h3 { font-size: 0.86rem; margin-bottom: 5px; }
+  .gaveta-corpo .opt-btn { font-size: 0.86rem; padding: 6px 9px; }
+  .gaveta-corpo .opt-btn .tag { font-size: 0.78em; margin-top: 1px; }
+  .gaveta-corpo .config-options { gap: 4px; }
+  .gaveta-corpo .resumo-efetivo { font-size: 0.84rem; padding: 7px 10px; margin-top: 7px; }
+  .gaveta-corpo .estado-herdado { font-size: 0.83rem; padding: 6px 10px; }
+  .gaveta-corpo .start-btn { font-size: 0.94rem; padding: 9px 12px; margin-bottom: 12px; }
+  .gaveta-corpo .cursor-marcas span { font-size: 0.8rem; }
+}
+
 /* A acao principal da gaveta fica presa ao rodape dela: com dificuldade,
  * terreno, lado e resumo de efetivo empilhados, "Iniciar a batalha"
  * caia abaixo da dobra. */
@@ -507,11 +525,16 @@ body {
     right: calc(min(430px, 42%) + 8px);
   }
 @media (max-width: 620px) {
-  /* Nesta largura a gaveta cobre o palco inteiro, entao nao existe espaco
-   * "ao lado dela" para o HUD: os chips ficariam integralmente atras. Com
-   * a gaveta aberta o HUD sai; ao minimizar, volta. Nada se perde — os
-   * medidores sao justamente o que se olha DEPOIS de decidir. */
-  .palco[data-gaveta="aberta"] .hud-bar { display: none; }
+  /* Nesta largura a gaveta cobre o palco inteiro. Antes o HUD saia de cena
+   * enquanto ela estava aberta — o argumento era que os medidores sao o que
+   * se olha DEPOIS de decidir. Deixou de valer quando madeira, alimento e o
+   * botao de pausa foram para essa mesma barra: sumir com ela e sumir com o
+   * placar e com a pausa. Agora o HUD encolhe para icone e numero, e e a
+   * GAVETA que comeca abaixo dele. */
+  .hud-chip .hud-label { display: none; }
+  .hud-chip { min-width: 0; padding: 4px 7px; }
+  .hud-bar { gap: 4px; }
+  .palco[data-gaveta="aberta"] .gaveta { top: var(--faixa-hud, 64px); }
 }
 
 /* Lingueta com decisao ou resultado esperando: chama mais atencao, mas sem
@@ -539,6 +562,26 @@ body {
     color: var(--cream-dim);
   }
 .resumo-efetivo strong { color: var(--cream); font-weight: 600; }
+
+/* Lista do que a partida trouxe para a batalha: um item por efeito, para a
+ * pessoa ver que as decisoes anteriores mexem em alguma coisa. */
+.herdado-lista {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    list-style: none;
+  }
+.herdado-lista li {
+    position: relative;
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+.herdado-lista li::before {
+    content: '·';
+    position: absolute;
+    left: -12px;
+    color: var(--brass);
+  }
+.herdado-lista strong { color: var(--brass-light); }
 
 /* ---------------------------------------------------------------------
  * Minimapa da batalha, no canto inferior direito. Fica ACIMA da lingueta
@@ -579,16 +622,37 @@ body {
  * construcoes sao acionados no meio da batalha, e abrir uma gaveta a
  * cada ordem seria atrito puro. O canto inferior direito e do minimapa.
  * ------------------------------------------------------------------- */
+/* Barra de comandos ao pe da tela, centrada — o lugar onde um RTS poe as
+ * acoes da unidade selecionada. Ficava no canto inferior esquerdo, em cima
+ * do tabuleiro. Os cantos continuam sendo do minimapa (direita) e de nada
+ * (esquerda): o mapa fica livre. */
 .controles-mapa {
     position: absolute;
+    /* ANCORADA NO CANTO INFERIOR ESQUERDO, com o minimapa no direito — o
+     * arranjo classico de RTS, e o que este comentario sempre disse. A
+     * barra estava centrada, e centrada ela tinha de caber no que sobra
+     * DOS DOIS LADOS do minimapa: 800px numa folha de 1300, contra os 812
+     * que as duas barras pedem. Faltavam doze pixels, e a barra do capelao
+     * quebrava para uma segunda linha. Ancorada, sobram mais de mil. */
     left: 10px;
     bottom: 10px;
     z-index: 4;
+    /* EM LINHA, nao empilhado: com o padre e um trabalhador selecionados
+     * juntos, duas faixas uma sobre a outra comiam um quinto da altura da
+     * tela, justamente sobre o pe do fortim. */
     display: flex;
-    flex-direction: column;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: flex-end;
     gap: 6px;
-    max-width: min(420px, 46%);
+    /* o que sobra antes do minimapa (238 + borda + 10 de folga), com mais
+     * 20 de respiro */
+    max-width: calc(100% - 272px);
   }
+@media (max-width: 620px) {
+  /* nesta largura o minimapa encolhe para 153px */
+  .controles-mapa { max-width: calc(100% - 185px); }
+}
 .controles-mapa > * { margin: 0 !important; }
 .controles-mapa .start-btn {
     margin: 0 !important;
@@ -605,6 +669,371 @@ body {
 .controles-mapa .config-options { gap: 5px; }
 .controles-mapa .opt-btn { padding: 5px 8px; font-size: 0.86rem; }
 .controles-mapa .opt-btn .tag { font-size: 0.74rem; }
+/* Botao de ordem em dois tempos (plantar): armado, fica aceso ate o clique
+ * no mapa dizer onde. Sem isto nao ha como saber que o jogo esta esperando
+ * um ponto em vez de uma ordem comum. */
+.controles-mapa .opt-btn.armado,
+.opt-btn.armado {
+    background: var(--brass);
+    color: var(--ink);
+    border-color: var(--brass-light);
+    box-shadow: 0 0 0 2px rgba(224, 187, 111, 0.4);
+  }
+.controles-mapa .opt-btn.armado .tag { color: var(--ink); opacity: 0.8; }
+
+/* =====================================================================
+ * PAINEL DOCADO — as cenas narrativas
+ * ---------------------------------------------------------------------
+ * O texto, as escolhas e o resultado sao o CONTEUDO da cena, nao um
+ * aparte. Escondidos atras de uma lingueta, obrigavam a abrir e fechar a
+ * gaveta para jogar. Docado, o palco fica a esquerda e o painel a direita,
+ * os dois visiveis; numa tela estreita o painel desce para baixo do palco.
+ *
+ * A tipografia aqui e MENOR que a da folha de leitura. Numa coluna de 420
+ * pixels, o corpo de 1,16rem centrado do desenho antigo gastava a altura
+ * toda em tres paragrafos e empurrava as escolhas para fora da tela.
+ * ================================================================== */
+.tela-docada {
+    display: grid;
+    /* O painel nunca fica mais largo que o palco: numa folha de 800px um
+     * painel fixo de 440 deixava o palco em 356 — o texto ocupando mais
+     * tela que a cena. Proporcional, com piso e teto. */
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 40%, 440px);
+    align-items: start;
+  }
+/* a tarja de data e a navegacao atravessam as duas colunas */
+.tela-docada > .cena-nav,
+.tela-docada > .dateline { grid-column: 1 / -1; }
+
+.painel-cena {
+    display: flex;
+    flex-direction: column;
+    /* Toda a altura util da janela, nao uma fracao dela: 72dvh deixava as
+     * tres escolhas abaixo da dobra do painel numa janela de 900px. */
+    max-height: calc(100dvh - 116px);
+    background: linear-gradient(180deg, rgba(32, 21, 9, 0.55) 0%, rgba(26, 17, 7, 0.35) 100%);
+    border-left: 1px solid rgba(176, 134, 62, 0.45);
+    border-bottom: 2px solid var(--wood-dark);
+  }
+.painel-cena .gaveta-cabeca { flex: 0 0 auto; }
+.painel-cena .gaveta-corpo {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 10px;
+  }
+/* Corpo de texto mais contido, alinhado a esquerda. Centralizado, cada
+ * paragrafo virava um bloco de linhas curtas e desencontradas. */
+.painel-cena .caption,
+.painel-cena .letter,
+.painel-cena .prompt,
+.painel-cena .outcome,
+.painel-cena .reveal,
+.painel-cena .lens-note {
+    text-align: left;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+.painel-cena .caption { padding-top: 8px; }
+.painel-cena .letter,
+.painel-cena .reveal { padding: 8px 10px; margin-top: 8px; }
+.painel-cena .prompt { padding-top: 9px; padding-bottom: 6px; }
+.painel-cena .choices { gap: 6px; padding-bottom: 12px; }
+.painel-cena .choice-btn { font-size: 0.9rem; padding: 7px 10px; gap: 8px; }
+.painel-cena .choice-btn .tag { font-size: 0.86em; }
+.painel-cena .choice-btn .icon { font-size: 1.1rem; }
+.painel-cena .side-banner { font-size: 0.9rem; }
+.painel-cena .lens-switch { padding-top: 8px; gap: 4px; }
+.painel-cena .lens-btn { font-size: 0.8rem; padding: 5px 7px; }
+.painel-cena .lens-note { padding-top: 5px; }
+
+/* Janela baixa: as cenas com troca de leitura (03 e 04) tem um seletor e
+ * uma nota a mais no painel, e a 720px de altura a terceira escolha caia
+ * abaixo da dobra. Menos corpo de texto resolve sem esconder nada. */
+@media (max-height: 780px) {
+  .painel-cena .caption,
+  .painel-cena .letter,
+  .painel-cena .prompt,
+  .painel-cena .outcome,
+  .painel-cena .reveal,
+  .painel-cena .lens-note { font-size: 0.83rem; line-height: 1.34; }
+  .painel-cena .letter,
+  .painel-cena .reveal { padding: 7px 9px; margin-top: 6px; }
+  .painel-cena .choice-btn { font-size: 0.85rem; padding: 6px 9px; }
+  .painel-cena .choices { gap: 5px; }
+}
+.painel-cena .again-btn,
+.painel-cena .reset-link { font-size: 0.9rem; }
+.painel-cena .outcome .delta { font-size: 0.82em; }
+
+/* Linha de acoes depois do desfecho: "Próximo" ao lado de "tentar outra". */
+.acoes-desfecho {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 10px 12px 16px;
+  }
+.acoes-desfecho .again-btn,
+.acoes-desfecho .botao-proximo { margin: 0; }
+.botao-proximo {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.03em;
+    padding: 8px 15px;
+    background: var(--brass);
+    border: 1px solid var(--brass-light);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+.botao-proximo:hover { background: var(--brass-light); }
+.botao-proximo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Abaixo disto nao ha largura para duas colunas: o palco ficaria menor que
+ * o painel. Empilha — palco em cima, painel embaixo, os dois inteiros. */
+@media (max-width: 1060px) {
+  .tela-docada { grid-template-columns: minmax(0, 1fr); }
+  .painel-cena {
+    max-height: none;
+    border-left: none;
+    border-top: 1px solid rgba(176, 134, 62, 0.45);
+  }
+  .painel-cena .gaveta-corpo { overflow-y: visible; }
+}
+
+/* ---------------------------------------------------------------------
+ * Cursor de dificuldade: tres posicoes, sem explicacao em cada uma. Eram
+ * tres botoes com um paragrafo dentro, e os tres paragrafos empurravam o
+ * resto do painel de configuracao para fora da tela.
+ * ------------------------------------------------------------------- */
+.cursor-dificuldade { padding: 2px 2px 0; }
+.cursor-dificuldade input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--brass);
+    cursor: pointer;
+  }
+.cursor-dificuldade input[type="range"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.cursor-marcas {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+.cursor-marcas span {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.84rem;
+    letter-spacing: 0.03em;
+    color: var(--cream-dim);
+  }
+/* a posicao escolhida e a unica acesa — o cursor sozinho nao diz qual e */
+.cursor-marcas span.ativa { color: var(--brass-light); }
+.cursor-marcas span:first-child { text-align: left; }
+.cursor-marcas span:last-child { text-align: right; }
+
+/* ---------------------------------------------------------------------
+ * FIM DA BATALHA: modal no meio da tela.
+ * O desfecho ficava na gaveta — que no fim da batalha esta minimizada. O
+ * jogo acabava e o mapa so parava de se mexer, sem dizer o que aconteceu.
+ * ------------------------------------------------------------------- */
+.fim-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(10, 7, 3, 0.72);
+    backdrop-filter: blur(2px);
+  }
+.modal-fim {
+    width: min(640px, 100%);
+    max-height: min(82dvh, 720px);
+    overflow-y: auto;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 8%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    padding: 16px 18px 6px !important;
+    animation: fim-entra 0.22s ease-out;
+  }
+@keyframes fim-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-fim { animation: none; }
+}
+.modal-fim .headline { font-size: clamp(1.1rem, 2.4vw, 1.3rem); }
+.modal-fim .reveal { margin: 10px 0 14px; }
+.fim-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding-bottom: 12px;
+  }
+.fim-acoes .again-btn { margin: 0 !important; }
+
+/* Botao de confirmacao armado (recomecar a partida, em dois cliques). */
+.botao.armado, .botao.secundario.armado {
+    background: var(--hp-red);
+    border-color: var(--brass-light);
+    color: var(--cream);
+  }
+
+/* =====================================================================
+ * MODO JOGO — a batalha ocupa a janela inteira
+ * ---------------------------------------------------------------------
+ * Fora da batalha o projeto e uma folha de papel no meio da pagina, e e
+ * assim que as cinco cenas narrativas continuam. Comecada a batalha, a
+ * cena 06 marca `body[data-modo="jogo"]` e a folha vira tela de jogo:
+ * presa na janela, sem borda, sem margem e sem a tarja de data.
+ *
+ * O palco continua 16:9 porque o canvas do Phaser tem resolucao fixa
+ * (1600x900) e e ele que define o alcance da camera, a rolagem de borda e
+ * o retangulo do minimapa. Esticar o canvas para uma janela de outra
+ * proporcao distorceria o desenho. Entao ele ocupa o maior 16:9 que cabe
+ * na janela e fica centrado — numa tela widescreen, a janela inteira.
+ * ================================================================== */
+body[data-modo="jogo"] {
+    padding: 0;
+    overflow: hidden;
+  }
+body[data-modo="jogo"] .tela,
+body[data-modo="jogo"] #app {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+    background: #100c06;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+/* A navegacao tem FAIXA PROPRIA, nao sobreposicao.
+ *
+ * Ela era `position: fixed` por cima de tudo, com o argumento de nao roubar
+ * altura do tabuleiro. O que ela roubava era pior: passava por cima do
+ * primeiro chip do HUD, a esquerda, e por cima do cabecalho da gaveta com o
+ * botao de minimizar, a direita — o placar e o botao simplesmente nao
+ * apareciam. Trinta pixels de faixa custam menos do que isso.
+ *
+ * O palco desconta essa faixa da altura disponivel, para continuar 16:9
+ * inteiro dentro da janela. */
+body[data-modo="jogo"] .cena-nav {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 3px 12px;
+    background: rgba(16, 12, 6, 0.96);
+    border-bottom: 1px solid rgba(176, 134, 62, 0.35);
+  }
+body[data-modo="jogo"] .dateline { display: none; }
+body[data-modo="jogo"] .palco {
+    flex: 0 0 auto;
+    width: min(100vw, calc((100dvh - var(--faixa-nav, 44px)) * 16 / 9));
+    border-bottom: none;
+  }
+body[data-modo="jogo"] .hud-bar { top: 8px; }
+
+/* MINIMAPA E BARRA DE COMANDOS PRESOS A JANELA.
+ *
+ * Os dois viviam no rodape do PALCO. Se o palco passasse um fio da altura
+ * da janela — e passava, porque a altura da faixa de navegacao so fica
+ * certa depois que a fonte carrega, e ate la a conta do 16:9 usa um valor
+ * velho — os dois caiam abaixo da dobra e simplesmente sumiam. Era isso o
+ * "o minimapa sumiu" e o "a opcao de construir torre nao apareceu": nao
+ * eram dois problemas, era o rodape do palco fora da tela.
+ *
+ * Presos a janela, nao dependem mais de o palco caber com precisao. */
+body[data-modo="jogo"] .minimapa,
+body[data-modo="jogo"] .controles-mapa {
+    position: fixed;
+  }
+body[data-modo="jogo"] .minimapa { right: 10px; bottom: 10px; }
+body[data-modo="jogo"] .controles-mapa { bottom: 10px; }
+/* e o palco nunca passa da altura util, mesmo com a medida atrasada */
+body[data-modo="jogo"] .palco { max-height: calc(100dvh - var(--faixa-nav, 44px)); }
+
+/* ---------------------------------------------------------------------
+ * Placares discretos no alto: so icone e numero. Madeira e alimento
+ * viviam num quadro sobre o canto inferior esquerdo do mapa — em cima do
+ * tabuleiro, e justamente do lado por onde o ataque chega.
+ * ------------------------------------------------------------------- */
+.hud-chip.hud-mini {
+    flex: 0 0 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+.hud-chip.hud-mini .hud-icon { font-size: 0.98rem; }
+.hud-chip.hud-mini .hud-value {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.8rem, 1.7vw, 0.92rem);
+    color: var(--brass-light);
+  }
+button.hud-chip.hud-acao {
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+  }
+button.hud-chip.hud-acao:hover { border-color: var(--brass-light); }
+button.hud-chip.hud-acao:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button.hud-chip.hud-acao.armado {
+    background: var(--brass);
+    border-color: var(--brass-light);
+  }
+button.hud-chip.hud-acao.armado .hud-value,
+button.hud-chip.hud-acao.armado .hud-icon { color: var(--ink); }
+
+/* ---------------------------------------------------------------------
+ * Barra de comandos do trabalhador, rente ao pe da tela. So aparece com
+ * trabalhador selecionado: consertar, construir e plantar sao coisas que
+ * um trabalhador faz, e os tres botoes na frente do mapa o tempo todo
+ * atrapalhavam a batalha.
+ * ------------------------------------------------------------------- */
+.controles-mapa .barra-comandos { margin: 0 !important; }
+.barra-comandos {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    flex-wrap: wrap;
+    /* a barra tem a largura do que ela contem, nao a do container: centrada
+     * e justa, em vez de uma faixa larga com os botoes amontoados num canto */
+    width: max-content;
+    max-width: 100%;
+    padding: 7px 9px;
+    background: rgba(10, 13, 8, 0.9);
+    border: 1px solid var(--brass);
+    border-radius: 3px;
+  }
+.barra-comandos .barra-titulo {
+    align-self: center;
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    padding-right: 4px;
+  }
+.barra-comandos .opt-btn {
+    flex: 0 1 auto;
+    max-width: 230px;
+    padding: 6px 10px;
+    font-size: 0.88rem;
+  }
+.barra-comandos .opt-btn .tag { font-size: 0.74rem; }
 @media (max-width: 620px) {
-  .controles-mapa { max-width: calc(100% - 20px); }
+  .barra-comandos .opt-btn .tag { display: none; }
+  .barra-comandos .barra-titulo { display: none; }
+}
+@media (max-width: 620px) {
+  .controles-mapa { max-width: calc(100% - 20px); bottom: 6px; }
 }

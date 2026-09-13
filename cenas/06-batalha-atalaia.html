@@ -154,10 +154,17 @@
   <div id="config-panel" class="config-panel">
     <div class="config-group">
       <h3 id="t-grupo-dificuldade">Dificuldade</h3>
-      <div class="config-options" id="opts-difficulty">
-        <button class="opt-btn" data-difficulty="facil">Fácil<span class="tag">Seu lado entra com 20% mais combatentes, e a batalha corre mais devagar</span></button>
-        <button class="opt-btn active" data-difficulty="medio">Médio<span class="tag">Efetivos equilibrados — 35 combatentes de cada lado, em ritmo normal</span></button>
-        <button class="opt-btn" data-difficulty="dificil">Difícil<span class="tag">Seu lado entra com 20% menos combatentes, e a batalha corre mais rápido</span></button>
+      <!-- Um controle de tres posicoes, sem explicacao em cada uma. As
+           consequencias (efetivo e ritmo) aparecem de outra forma: o resumo
+           de efetivo logo abaixo ja diz quantos entram de cada lado. -->
+      <div class="cursor-dificuldade">
+        <input type="range" id="slider-dificuldade" min="0" max="2" step="1" value="1"
+               aria-label="Dificuldade" list="marcas-dificuldade">
+        <div class="cursor-marcas" aria-hidden="true">
+          <span data-em="0">Fácil</span>
+          <span data-em="1">Médio</span>
+          <span data-em="2">Difícil</span>
+        </div>
       </div>
     </div>
     <div class="config-group">
@@ -201,33 +208,58 @@
         <div class="hud-top"><span class="hud-icon">🧱</span><span class="hud-label">Muralha</span></div>
         <div class="hud-track"><div class="hud-fill" id="m-wall" style="width:100%"></div></div>
       </div>
+      <!-- Madeira e alimento: numeros discretos, so icone e valor. Estavam
+           num quadro no canto inferior esquerdo, em cima do mapa, e
+           atrapalhavam o jogo justamente na parte do tabuleiro onde o
+           ataque chega. -->
+      <div class="hud-chip hud-mini" id="chip-madeira" title="Madeira no fortim">
+        <span class="hud-icon">🪵</span><span class="hud-value" id="v-wood">0</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-alimento" title="Alimento no fortim">
+        <span class="hud-icon">🌽</span><span class="hud-value" id="v-food">0</span>
+      </div>
+      <button class="hud-chip hud-mini hud-acao" id="pause-btn" title="Pausar (barra de espaço)">
+        <span class="hud-icon" id="pause-icon">⏸</span><span class="hud-value" id="pause-label">Pausar</span>
+      </button>
     </div>
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. Os trabalhadores procuram serviço sozinhos — cortam madeira, colhem frutas, caçam e cuidam da roça — e você pode mandá-los para outra frente clicando nela. Clique no portão para abri-lo ou fechá-lo. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. Chegue perto da borda da tela pra rolar o mapa. O mapa é bem maior que a tela — comece explorando.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
   </div>
 
-  <div class="config-panel hidden" id="resource-panel">
-    <div class="config-group">
-      <h3>Recursos trazidos pelos trabalhadores ao fortim</h3>
-      <div class="config-options">
-        <div class="opt-btn active" style="cursor:default;"><span id="t-madeira">🪵 Madeira</span><span class="tag" id="v-wood">0</span></div>
-        <div class="opt-btn active" style="cursor:default;"><span id="t-alimento">🌽 Alimento</span><span class="tag" id="v-food">0</span></div>
-      </div>
-    </div>
-    <div class="config-group">
-      <div class="config-options">
-        <button class="opt-btn" id="build-tower-btn">Construir 2ª torre de vigia<span class="tag">100 madeira — outro ponto de defesa automática</span></button>
-        <button class="opt-btn" id="repair-wall-btn">Consertar muralha<span class="tag">40 madeira — repara ou fecha o trecho mais danificado</span></button>
-      </div>
-    </div>
+  <!-- Barra de comandos do trabalhador: aparece SO quando ha trabalhador
+       selecionado, rente ao pe da tela. Quem comanda tropa nao precisa
+       destes botoes na frente do mapa o tempo todo. -->
+  <div class="barra-comandos hidden" id="barra-comandos">
+    <span class="barra-titulo" id="t-barra-titulo">Trabalhadores</span>
+    <button class="opt-btn" id="build-tower-btn" title="Outro ponto de defesa automática, no lado oposto da torre que já existe.">Construir 2ª torre<span class="tag">100 madeira</span></button>
+    <button class="opt-btn" id="repair-wall-btn" title="Repara ou fecha o trecho de paliçada mais danificado.">Consertar muralha<span class="tag">40 madeira</span></button>
+    <button class="opt-btn" id="repair-tower-btn" title="Apaga o fogo da torre e refaz os esteios batidos.">Consertar torre<span class="tag">60 madeira</span></button>
+    <button class="opt-btn" id="plant-btn" title="Clique onde plantar — a espiga leva um tempo para dar.">Plantar roça<span class="tag">clique onde</span></button>
   </div>
 
-  <div id="result-panel" class="result-panel hidden">
-    <div class="headline" id="result-headline"></div>
-    <div class="reveal" id="result-reveal"></div>
-    <button class="again-btn" id="again-btn">Nova batalha</button>
+  <!-- Barra do capelao: aparece so com o padre selecionado. Fica ao LADO da
+       barra do trabalhador, nao embaixo: com o padre e um trabalhador
+       selecionados juntos, duas faixas empilhadas comiam o pe da tela. -->
+  <div class="barra-comandos hidden" id="barra-padre">
+    <span class="barra-titulo" id="t-barra-padre">Capelão</span>
+    <button class="opt-btn" id="convert-btn" title="Clique em quem vive na aldeia — o padre vai até lá, e a chance vem da autoridade da Decisão 4.">Catequizar<span class="tag">clique em quem</span></button>
+  </div>
+
+  <!-- FIM DA BATALHA: modal no meio da tela. O desfecho ficava na gaveta,
+       que no fim da batalha esta minimizada — o jogo acabava e o mapa so
+       parava de se mexer, sem dizer o que tinha acontecido. -->
+  <div id="fim-fundo" class="fim-fundo hidden">
+    <div id="result-panel" class="result-panel modal-fim" role="dialog" aria-modal="true"
+         aria-labelledby="result-headline">
+      <div class="headline" id="result-headline"></div>
+      <div class="reveal" id="result-reveal"></div>
+      <div class="fim-acoes">
+        <button class="again-btn" id="again-btn">Nova batalha</button>
+        <a class="botao-proximo" id="fim-indice" hidden>Índice das cenas ›</a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -291,12 +323,37 @@
   // a tropa. Por isso atacar quem colhe e uma estrategia de verdade, dos
   // dois lados.
   // ---------------------------------------------------------------------
+  //
+  // A DISTRIBUICAO veio da planilha de personagens:
+  //
+  //   Portugueses   60% a pe com mosquetao    40% dragao (a cavalo)
+  //   Indigenas     35% indio (maos)          65% guerreiro (arco e flecha)
+  //
+  // Sao 35 combatentes de cada lado no nivel medio. Dos 21 portugueses a pe,
+  // a proporcao entre tropa de linha e moradores armados e a de antes
+  // (25:10), o que da 15 soldados e 6 milicianos — o miliciano tem o MESMO
+  // perfil do soldado (mosquetao, a pe, tudo igual), e o que muda e quem ele
+  // e: morador da povoacao, nao tropa paga.
   const EFETIVO = {
-    colonial: { soldado: 25, miliciano: 10, trabalhador: 15 },
-    kaingang: { kaingang: 23, 'kaingang-arqueiro': 12 }
+    colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 },
+    kaingang: { kaingang: 12, 'kaingang-arqueiro': 23 }
   };
-  const COMBATENTES = { colonial: ['soldado', 'miliciano'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
-  const NAO_COMBATE = ['trabalhador', 'aldeao'];
+  // Gente da aldeia que nao entra na conta de combatentes e nao escala com a
+  // dificuldade: e populacao, nao efetivo.
+  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 4 };
+  const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
+  const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre'];
+  // Populacao civil da aldeia. Nao combate, nao carrega carga e NAO E ALVO:
+  // a cena recusa ordem de ataque contra estas figuras, e a busca automatica
+  // de alvo as ignora. Um jogo sobre esta fronteira nao precisa oferecer
+  // isso. Elas existem para a aldeia ser um lugar onde se vive, e nao um
+  // acampamento de assalto.
+  const CIVIS = ['aldeia-mulher', 'aldeia-crianca'];
+  // Quem sabe coletar. O trabalhador do fortim e o indio de maos — que na
+  // planilha e o combatente mais fraco e, na aldeia, quem traz a comida.
+  // Ter as duas funcoes e o ponto: mandar um para o servico e tira-lo da
+  // linha de frente.
+  const COLETAM = ['trabalhador', 'aldeao', 'kaingang'];
 
   // Tipos de trabalho. `rende` e o recurso que entra no fortim; `porViagem`
   // e quanto se carrega de cada vez; `tempo` e o tanto que se leva para
@@ -305,8 +362,97 @@
     madeira:  { rende: 'wood', porViagem: 22, tempo: 1100, alcance: 18, rotulo: 'cortando madeira' },
     fruta:    { rende: 'food', porViagem: 16, tempo:  850, alcance: 16, rotulo: 'colhendo frutas' },
     caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
-    plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' }
+    plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' },
+    pesca:    { rende: 'food', porViagem: 24, tempo: 1500, alcance: 22, rotulo: 'pescando' }
   };
+
+  // O que cada especie do cenario rende quando um trabalhador e mandado
+  // nela. Arbusto e pedra nao rendem nada: continuam obstaculo e paisagem.
+  const COLHEITA = {
+    araucaria: { frente: 'madeira', quanto: 260 },
+    pinheiro:  { frente: 'madeira', quanto: 200 },
+    frutifera: { frente: 'fruta',   quanto: 150 }
+  };
+
+  // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
+  // simulacao ate a espiga dar; antes disso o pe esta no chao e nao se
+  // colhe. `rende` e o que a roca tem para dar depois de madura.
+  const ROCA = { plantar: 2600, cresce: 22000, rende: 420, raio: 52 };
+
+  // Paiol: o predio ocupa RAIO_PAIOL de chao e a carga e entregue na porta,
+  // a RAIO_ENTREGA do centro. O segundo TEM de ser maior que o primeiro,
+  // senao a colisao empurra o trabalhador para longe demais para entregar.
+  // MEIA-LARGURA DO RIO, em unidades de mundo. A agua e obstaculo: ninguem
+  // atravessa o rio nem a lagoa a nado, so pelos vaus. O traco na tela sai
+  // com 22 de largura, que e mais ou menos o dobro disto depois do
+  // achatamento da projecao — o que se ve e o que barra.
+  const RIO_MEIA = 30;
+  // Meia-largura do vao livre de cada vau. Tem de ser bem MAIOR que a
+  // largura do rio: o corredor livre e o dobro disto ao longo do leito, e um
+  // vao apertado vira gargalo — a fila para com um encostando no outro.
+  const VAU_VAO = 62;
+
+  // Desvio de obstaculo: o quanto a unidade enxerga a frente, e por quanto
+  // tempo ela mantem o lado escolhido para contornar. Ver `rumoLivre`.
+  const SONDA_DESVIO = 34;
+  const TEMPO_DESVIO = 1400;
+  const RAIO_UNIDADE = 5;
+
+  const RAIO_PAIOL = 24;
+  const RAIO_ENTREGA = 44;
+
+  // ABARRACAMENTO. "Fortim" nomeia a fortificacao; "abarracamento", o
+  // acampamento de barracas dentro dela — sao o mesmo lugar, e ate agora so
+  // a fortificacao aparecia. As fogueiras do acampamento CONSOMEM a lenha
+  // guardada: manter a tropa aquecida e cozinhando custa madeira, e e mais
+  // uma coisa disputando o mesmo monte de que sai a torre e o conserto.
+  // Medido: a 0,0016 por milissegundo as duas fogueiras comiam 3,2 de madeira
+  // por segundo — as 100 da segunda torre viravam fumaca em meio minuto, e
+  // nao sobrava nada para construir. A 0,0004 sao 0,8 por segundo: pesa no
+  // orcamento sem inviabiliza-lo.
+  const FOGUEIRA_CONSUMO = 0.0004;   // madeira por milissegundo de simulacao
+  const CUSTO_TORRE = 100;
+  const CUSTO_MURALHA = 40;
+  const CUSTO_CONSERTO_TORRE = 60;
+
+  // CATEQUESE. O capelao Chagas Lima tenta trazer para o lado do fortim
+  // quem vive na aldeia — e o que a fonte descreve que ele fazia, e o que
+  // punha gente a trabalhar para a expedicao.
+  //
+  // Nao e um botao magico: o padre tem de ir ATE a pessoa, a tentativa
+  // demora, e a chance vem da AUTORIDADE que ele juntou na Decisao 4. Falha
+  // e possivel, e custa o tempo da caminhada.
+  //
+  // Duas regras que nao se negociam: so a gente da aldeia que ja trabalha
+  // pode ser abordada — nunca a populacao civil —, e quem e convertido vira
+  // TRABALHADOR, nao soldado. Nao se faz tropa disso.
+  const CATEQUESE = { alcance: 34, tempo: 5200, descanso: 9000 };
+
+  // A PALICADA, EM TRES REGRAS
+  //
+  // 1. Quem atira, atira POR CIMA dela. Uma cerca de estacas na altura do
+  //    peito e parapeito, nao venda: bala de mosquetao e flecha passam por
+  //    cima. Quem NAO passa e quem precisa chegar junto — espada, maos,
+  //    cavalo. Esses dependem do portao ou de uma brecha.
+  // 2. Quem esta atras dela leva menos: e cobertura, e e para isso que ela
+  //    existe. COBERTURA_PALICADA e o tanto que o tiro de fora perde.
+  // 3. Derrubar um trecho e trabalho de quem chega junto, com as maos e o
+  //    bracadeiro. Flecha cravada em esteio de araucaria nao derruba cerca;
+  //    por isso o arqueiro quase nao machuca a madeira.
+  //
+  // Antes disto a regra era "ninguem atira atravessando a cerca", e o
+  // resultado era que o trecho ia ao chao sem ninguem poder reagir: os
+  // vinte e um mosquetoes ficavam olhando. O fortim era invadido em toda
+  // partida, e nao por estrategia do ataque — por desenho.
+  // 0,42 foi medido, nao escolhido no olho: com o jogador parado, sem dar
+  // uma ordem, 0,45 fazia o fortim resistir em toda partida e 0,32 fazia
+  // cair em toda partida. Em 0,42 a partida fica disputada — e o que o
+  // jogador faz (consertar o trecho, levar gente a brecha, abrir o portao
+  // e soltar os dragoes) e o que decide. O desfecho DOCUMENTADO nao depende
+  // disso e continua dito no texto de fecho.
+  const COBERTURA_PALICADA = 0.42;
+  const CORPO_A_CORPO = 30;           // alcance ate o qual a arma e de mao
+  const DANO_NA_MURALHA = { arco: 0.15, mao: 1 };
 
   // Quanto a guarnicao pode se afastar do posto por conta propria, em
   // unidades de mundo. O fortim tem 380 de lado, entao 110 deixa o
@@ -329,8 +475,15 @@
   // Alturas em pixels de tela, ja na escala isometrica. A palicada de
   // Atalaia foi descrita na epoca como "elevacao de 40 palmos sobre
   // quatro esteios": e um muro de gente em pe, nao uma cerca de quintal.
-  const ALTURA_PALICADA = 34;
-  const ALTURA_PORTAO = 40;
+  // Paliçada mais alta e mais fechada. Estava em 34 com estaca a cada 12
+  // pixels: dava para ver o campo por entre as frestas, e a cerca parecia
+  // um cercado de quintal. A fonte descreve uma obra de vulto — estacas
+  // encostadas umas nas outras, altura de gente em pe e mais um tanto.
+  const ALTURA_PALICADA = 46;
+  const ALTURA_PORTAO = 54;
+  // Espacamento das estacas. Com a estaca em ~4px de largura, 5 deixa uma
+  // fresta de cerca de um pixel — cerrada, sem virar um bloco macico.
+  const PASSO_ESTACA = 5;
 
   let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };
   // Atribuida na montagem, mais abaixo (precisa do i18n pronto).
@@ -353,23 +506,32 @@
       atualizarResumoEfetivo();
     });
   });
-  document.querySelectorAll('#opts-difficulty .opt-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#opts-difficulty .opt-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      config.difficulty = btn.getAttribute('data-difficulty');
-      atualizarResumoEfetivo();
+  // Dificuldade num cursor de tres posicoes. O rotulo ativo fica marcado;
+  // o resumo de efetivo abaixo e que diz o que cada posicao significa.
+  const NIVEIS = ['facil', 'medio', 'dificil'];
+  const slider = document.getElementById('slider-dificuldade');
+  function aplicarDificuldade(){
+    config.difficulty = NIVEIS[+slider.value] || 'medio';
+    document.querySelectorAll('.cursor-marcas span').forEach(m => {
+      m.classList.toggle('ativa', +m.getAttribute('data-em') === +slider.value);
     });
-  });
+    atualizarResumoEfetivo();
+  }
+  slider.addEventListener('input', aplicarDificuldade);
+  slider.value = String(Math.max(0, NIVEIS.indexOf(config.difficulty)));
+  aplicarDificuldade();
 
   // Quantos entram em campo, com a dificuldade e o lado escolhidos. Mostrar
   // isso antes de comecar evita que o jogador descubra o desequilibrio so
   // quando a batalha ja esta perdida.
   function efetivoPrevisto(lado, kind){
-    const base = EFETIVO[lado][kind] || 0;
-    const ehJogador = lado === config.side;
+    let base = EFETIVO[lado][kind] || 0;
     const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
-    if (!ehJogador || !ehCombatente) return base;
+    // A mesma conta da batalha, para o resumo nao prometer um numero e o
+    // jogo entregar outro: a coluna de assalto muda com atrito e unidade.
+    if (lado === 'kaingang' && ehCombatente) base = base * heranca().forcaAtaque;
+    const ehJogador = lado === config.side;
+    if (!ehJogador || !ehCombatente) return Math.round(base);
     return Math.max(1, Math.round(base * DIFICULDADE[config.difficulty].fator));
   }
   function atualizarResumoEfetivo(){
@@ -378,15 +540,16 @@
     const i18n = Guarapuava.i18n;
     const sold = efetivoPrevisto('colonial', 'soldado');
     const mil = efetivoPrevisto('colonial', 'miliciano');
+    const drag = efetivoPrevisto('colonial', 'dragao');
     const trab = efetivoPrevisto('colonial', 'trabalhador');
     const corpo = efetivoPrevisto('kaingang', 'kaingang');
     const arco = efetivoPrevisto('kaingang', 'kaingang-arqueiro');
     el.innerHTML =
       '<strong>' + i18n.t('s06.resumo.fortim', 'No fortim') + ':</strong> ' +
-      i18n.t('s06.resumo.colonial', '{s} soldados, {m} milicianos e {t} trabalhadores (que não combatem)',
-        { s: sold, m: mil, t: trab }) +
+      i18n.t('s06.resumo.colonial', '{s} soldados, {m} milicianos, {d} dragões a cavalo e {t} trabalhadores (que não combatem)',
+        { s: sold, m: mil, d: drag, t: trab }) +
       '<br><strong>' + i18n.t('s06.resumo.ataque', 'No ataque') + ':</strong> ' +
-      i18n.t('s06.resumo.kaingang', '{c} no corpo a corpo e {a} arqueiros',
+      i18n.t('s06.resumo.kaingang', '{c} no corpo a corpo e {a} com arco e flecha',
         { c: corpo, a: arco });
   }
 
@@ -407,12 +570,115 @@
     return true;
   }
 
+  // =====================================================================
+  // O QUE AS DECISOES DE 1 A 5 FAZEM NA BATALHA
+  // ---------------------------------------------------------------------
+  // Ate agora a batalha consumia so o terreno (Decisao 5) e o lado (Decisao
+  // 6). Os medidores das outras decisoes eram gravados no estado e nao
+  // mexiam em nada — o jogador decidia e nada acontecia.
+  //
+  // Todos os medidores das cenas sao numeros de 0 a 100, e 50 e o meio.
+  // Cada efeito abaixo e um desvio em torno desse meio, para que uma
+  // partida "media" caia no comportamento que ja existia.
+  //
+  // A regra que nao muda: nada disto altera o DESFECHO DOCUMENTADO. O
+  // fortim resistiu ao ataque de 29 de agosto de 1810, e o texto de fecho
+  // continua dizendo isso independentemente de como esta partida correu.
+  // =====================================================================
+  function heranca(){
+    const e = Guarapuava.state.get().escolhas || {};
+    const n = (v, padrao) => (typeof v === 'number' ? v : padrao);
+    const d1 = e['01'] || {}, d2 = e['02'] || {}, d3 = e['03'] || {},
+          d4 = e['04'] || {}, d5 = e['05'] || {};
+    const jogou = ['01','02','03','04','05'].some(k => e[k]);
+
+    const suprimento = n(d1.suprimento, 50);
+    const tensao = Math.max(n(d1.tensao, 50), n(d3.tensao, 50));
+    const confianca = n(d2.confianca, 50);
+    const informacao = n(d2.informacao, 50);
+    const autoridade = n(d3.autoridade, 50);
+    const atrito = n(d3.atrito, 50);
+    const corte = n(d4.corteSuprimento, 50);
+    const unidade = n(d5.confiancaParcialidades, 50);
+
+    return {
+      jogou,
+      medidores: { suprimento, tensao, confianca, informacao, autoridade, atrito, corte, unidade },
+      // Decisao 1 — o milho salvo na roca da Esperanca esta no paiol quando
+      // a batalha comeca.
+      alimentoInicial: Math.round(suprimento * 4),
+      // Decisao 4 — suprimento cortado e lenha que nao chegou.
+      madeiraInicial: Math.round((100 - corte) * 1.1),
+      // Decisao 1 e 3 — tropa tensa guarda pior o posto: sai atras do
+      // inimigo em vez de segurar a linha.
+      guarda: Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100 * 0.7)),
+      // Decisao 2 — quem soube ler a primeira visita enxerga mais longe da
+      // torre e avista a coluna antes.
+      visao: 1 + (informacao - 50) / 100 * 0.5,
+      // Decisao 2 — desconfianca encurta o tempo ate o assalto.
+      atraso: 0.7 + confianca / 100 * 0.6,
+      // Decisao 3 — a autoridade do capelao segura miliciano e trabalhador.
+      firmeza: 0.85 + autoridade / 100 * 0.3,
+      // Decisao 3 e 5 — atrito de um lado e unidade entre parcialidades do
+      // outro engrossam o assalto.
+      forcaAtaque: 1 + ((atrito - 50) + (unidade - 50)) / 400
+    };
+  }
+
+  /** Lista, em texto, o que a partida trouxe — para o jogador ver antes. */
+  function textoDaHeranca(h){
+    const i18n = Guarapuava.i18n;
+    const linhas = [];
+    const cmp = (v, alto, baixo, neutro) => v > 58 ? alto : v < 42 ? baixo : neutro;
+    const m = h.medidores;
+    linhas.push(i18n.t('s06.efeito.alimento',
+      '<strong>{v}</strong> de alimento já no paiol, do milho salvo na Decisão 1',
+      { v: h.alimentoInicial }));
+    linhas.push(i18n.t('s06.efeito.madeira',
+      '<strong>{v}</strong> de madeira em estoque, pelo suprimento da Decisão 5',
+      { v: h.madeiraInicial }));
+    linhas.push(cmp(m.tensao,
+      i18n.t('s06.efeito.tensaoAlta', 'Tropa tensa: a guarnição persegue mais longe do posto'),
+      i18n.t('s06.efeito.tensaoBaixa', 'Tropa calma: a guarnição segura a linha da muralha'),
+      i18n.t('s06.efeito.tensaoMedia', 'Tropa em tensão comum')));
+    linhas.push(cmp(m.informacao,
+      i18n.t('s06.efeito.infoAlta', 'A vigia sabe de onde vem: enxerga mais longe da torre'),
+      i18n.t('s06.efeito.infoBaixa', 'Pouca informação: a coluna só é avistada de perto'),
+      i18n.t('s06.efeito.infoMedia', 'Informação comum sobre o que vem pelo mato')));
+    linhas.push(cmp(m.confianca,
+      i18n.t('s06.efeito.confiancaAlta', 'O assalto demora mais a vir'),
+      i18n.t('s06.efeito.confiancaBaixa', 'O assalto vem mais cedo'),
+      i18n.t('s06.efeito.confiancaMedia', 'O assalto vem no tempo esperado')));
+    linhas.push(cmp(m.autoridade,
+      i18n.t('s06.efeito.autoridadeAlta', 'Milicianos e trabalhadores aguentam mais'),
+      i18n.t('s06.efeito.autoridadeBaixa', 'Milicianos e trabalhadores cedem antes'),
+      i18n.t('s06.efeito.autoridadeMedia', 'Milicianos e trabalhadores no normal')));
+    const fa = Math.round((h.forcaAtaque - 1) * 100);
+    if (fa !== 0){
+      linhas.push(fa > 0
+        ? i18n.t('s06.efeito.ataqueMaior', 'O assalto vem <strong>{v}% maior</strong>', { v: fa })
+        : i18n.t('s06.efeito.ataqueMenor', 'O assalto vem <strong>{v}% menor</strong>', { v: -fa }));
+    }
+    return linhas;
+  }
+
   function aplicarEstadoHerdado(){
     const cfg = Guarapuava.state.configBatalha();
     const herdouTerreno = marcarOpcao('#opts-terrain', 'terrain', cfg.terreno);
     const herdouLado = marcarOpcao('#opts-side', 'side', cfg.lado);
     if (herdouTerreno) config.terrain = cfg.terreno;
     if (herdouLado) config.side = cfg.lado;
+
+    // O QUE JA FOI DECIDIDO NAO SE PERGUNTA DE NOVO. O terreno vem da
+    // Decisao 5 e o lado da Decisao 6; perguntar outra vez aqui e desfazer a
+    // decisao que a pessoa acabou de tomar, e ainda ocupa metade do painel.
+    // Fica so o que a partida trouxe, em texto.
+    const escondeGrupo = (sel) => {
+      const opts = document.querySelector(sel);
+      if (opts && opts.parentNode) opts.parentNode.classList.add('hidden');
+    };
+    if (herdouTerreno) escondeGrupo('#opts-terrain');
+    if (herdouLado) escondeGrupo('#opts-side');
     if (!herdouTerreno && !herdouLado) return;
 
     const i18n = Guarapuava.i18n;
@@ -429,9 +695,14 @@
     const aviso = document.createElement('div');
     aviso.className = 'estado-herdado';
     aviso.id = 'estado-herdado';
-    aviso.innerHTML = i18n.t('s06.herdado.prefixo',
-      'Vindo da sua partida: {lista}. Você ainda pode mudar abaixo.',
+    const h = heranca();
+    let html = i18n.t('s06.herdado.prefixo',
+      'Da sua partida: {lista}.',
       { lista: partes.join(i18n.t('s06.herdado.conector', ' e ')) });
+    if (h.jogou){
+      html += '<ul class="herdado-lista"><li>' + textoDaHeranca(h).join('</li><li>') + '</li></ul>';
+    }
+    aviso.innerHTML = html;
     // Entra como primeiro bloco DENTRO do painel de configuracao: o painel
     // agora mora na gaveta, e um irmao anterior a ele ficaria orfao fora.
     const painel = document.getElementById('config-panel');
@@ -452,6 +723,9 @@
       atk: stats.atk, range: stats.range, speed: stats.speed, cooldown: stats.cooldown,
       cd: 0, dest: null, targetId: null, alive: true, arrivalDelay: stats.arrivalDelay || 0,
       hidden: stats.hidden || false,
+      avanco: stats.avanco || 0, avancarPara: null,
+      plantarEm: null, plantarCd: 0,
+      converterId: null, tentativa: 0, descanso: 0,
       // POSTO E GUARDA. Sem ordem do jogador, a unidade guarda o posto em
       // vez de atravessar o mapa atras do inimigo mais proximo.
       //
@@ -467,18 +741,46 @@
     };
   }
 
+  // Os numeros da planilha de personagens, convertidos uma vez so. Deixar a
+  // conversao explicita e o que permite reabrir a planilha e conferir linha
+  // por linha, em vez de ter de adivinhar de onde saiu cada constante:
+  //
+  //   letalidade da arma   -> atk              (direto)
+  //   tempo entre ataques  -> cooldown = 300ms x o numero entre parenteses
+  //   resistencia          -> hp  = valor x 10
+  //   velocidade           -> speed = valor x 0.011
+  //   alcance              -> NAO esta na planilha; vem da arma
+  //
+  // O mosquetao alcanca longe e recarrega devagar; a espada e as maos so
+  // alcancam corpo a corpo; o arco fica entre os dois. Reparar que o
+  // soldado, apesar da arma mais letal da tabela, e quem menos machuca por
+  // segundo — e o preco dos quatro tempos de recarga.
   const KIND_STATS = {
-    // Soldado de linha: mosquete, alcance e cadencia melhores.
-    soldado:            { hp: 100, atk: 13, range: 78, speed: 0.055, cooldown: 760 },
-    // Miliciano: morador armado. Arma pior, recarga mais lenta, menos
-    // resistente — mas mais rapido a pe do que a tropa de linha.
-    miliciano:          { hp: 84,  atk: 10, range: 62, speed: 0.062, cooldown: 980 },
-    kaingang:            { hp: 92,  atk: 11, range: 20, speed: 0.075, cooldown: 620 },
-    'kaingang-arqueiro': { hp: 82,  atk: 10, range: 92, speed: 0.062, cooldown: 820 },
+    // 10 de letalidade, lento (4), resistencia 6, velocidade 5.
+    // Na planilha soldado e miliciano sao UMA coluna so: mesma arma, mesmo
+    // tudo. O que os separa e quem sao — tropa paga e morador da povoacao.
+    soldado:            { hp: 60,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    miliciano:          { hp: 60,  atk: 10, range: 78, speed: 0.055, cooldown: 1200 },
+    // 8 de letalidade, rapido (2), resistencia 10, velocidade 10. A espada
+    // so alcanca corpo a corpo: o dragao precisa SAIR do fortim para servir,
+    // e e por isso que o portao tem uso tatico.
+    dragao:             { hp: 100, atk: 8,  range: 24, speed: 0.110, cooldown: 600 },
+    // 4 de letalidade (maos), rapido (1), resistencia 4, velocidade 7
+    kaingang:            { hp: 40,  atk: 4,  range: 18, speed: 0.077, cooldown: 300 },
+    // 7 de letalidade (arco e flecha), rapido (2), resistencia 6, velocidade 7
+    'kaingang-arqueiro': { hp: 60,  atk: 7,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
-    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 },
-    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.062, cooldown: 99999 }
+    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
+    // Mais devagar que a tropa: quem carrega tora e cesto nao atravessa o
+    // campo no passo de um soldado. Era 0,062 — o mesmo do miliciano — e o
+    // vaivem das entregas parecia acelerado.
+    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
+    'aldeia-mulher':    { hp: 40,  atk: 0,  range: 0, speed: 0.060, cooldown: 99999 },
+    'aldeia-crianca':   { hp: 30,  atk: 0,  range: 0, speed: 0.070, cooldown: 99999 },
+    // O capelao: nao combate, anda devagar e sai da paliçada por conta e
+    // risco de quem o manda.
+    padre:              { hp: 55,  atk: 0,  range: 0, speed: 0.040, cooldown: 99999 }
   };
 
   class BattleScene extends Phaser.Scene {
@@ -529,7 +831,8 @@
       // camadas sao do MUNDO: desenhadas em coordenadas absolutas e
       // deslocadas juntas pela camera. A quarta e de TELA: a caixa de
       // selecao segue o cursor, nao o mundo, e nunca recebe deslocamento.
-      this.bgGraphics = this.add.graphics();   // fundo estatico
+      this.bgGraphics = this.add.graphics();   // chao e palicada, pintados uma vez
+      this.cenarioGraphics = this.add.graphics(); // mata e pedras, repintaveis
       this.graphics = this.add.graphics();     // mundo dinamico
       this.fogGraphics = this.add.graphics();  // nevoa, por cima do mundo
       this.uiGraphics = this.add.graphics();   // UI de tela, por cima de tudo
@@ -542,8 +845,12 @@
       this.drawMap();
       this.spawnCenario();
       this.indexarCenario();
-      this.pintarCenario();
       this.spawnResources();
+      // A pintura do cenario vem DEPOIS de spawnResources: o riacho da
+      // aldeia nasce ali, e e pintado na mesma camada estatica. Enquanto a
+      // pintura vinha antes, o riacho simplesmente nao existia na hora de
+      // desenhar e o mapa saia sem agua nenhuma.
+      this.pintarCenario();
       this.spawnUnits();
 
       // câmera começa centrada no fortim, como a visão inicial de um RTS
@@ -585,6 +892,20 @@
       const DRAG_THRESHOLD = 6;
       this.input.mouse.disableContextMenu();
 
+      // TECLA DE ATALHO: T expande a selecao para todos do mesmo tipo. O
+      // mesmo vale para Ctrl+clique e duplo clique numa unidade — sao as
+      // tres formas que um jogador de RTS tenta primeiro. Com 50 unidades
+      // do seu lado, distribuir tarefa uma a uma era o atrito principal.
+      this.input.keyboard.on('keydown-T', () => this.selecionarPorTipo());
+      // Barra de espaco pausa e continua. A camera, a selecao e as ordens
+      // seguem funcionando com o jogo pausado — e para isso que serve:
+      // olhar o mapa com calma e distribuir tarefa sem a batalha andando.
+      this.input.keyboard.on('keydown-SPACE', () => this.alternarPausa());
+      // ESC cancela o plantio armado
+      this.input.keyboard.on('keydown-ESC', () => {
+        this.plantando = false; this.catequizando = false; this.atualizarBotoes();
+      });
+
       // rolagem de borda: liga no primeiro movimento real do ponteiro sobre a
       // tela, desliga quando ele sai dela (senao o mapa seguiria rolando com
       // o cursor parado fora do canvas).
@@ -596,6 +917,9 @@
         if (this.result) return;
         if (pointer.rightButtonDown()){
           this.selectedIds = [];
+          this.plantando = false;
+          this.catequizando = false;
+          this.atualizarBotoes();
           return;
         }
         this.dragStart = { x: pointer.x, y: pointer.y };
@@ -605,7 +929,8 @@
 
       this.input.on('pointermove', (pointer) => {
         // realce do portao acompanha o cursor mesmo sem arrastar
-        this.gateHover = !this.result && this.sobreOPortao(pointer.x, pointer.y);
+        this.gateHover = !this.result && config.side === 'colonial'
+                      && this.sobreOPortao(pointer.x, pointer.y);
         if (this.result || !this.dragStart) return;
         this.dragCurrent = { x: pointer.x, y: pointer.y };
         if (!this.isDragging && Math.hypot(pointer.x - this.dragStart.x, pointer.y - this.dragStart.y) > DRAG_THRESHOLD){
@@ -625,8 +950,16 @@
             const s = this.worldToScreen(u.x, u.y);
             return s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
           });
-          if (inside.length > 0) this.selectedIds = inside.map(u => u.id);
+          if (inside.length > 0){
+            const somaArrasto = pointer.event && (pointer.event.ctrlKey || pointer.event.metaKey);
+            if (somaArrasto){
+              inside.forEach(u => { if (this.selectedIds.indexOf(u.id) === -1) this.selectedIds.push(u.id); });
+            } else {
+              this.selectedIds = inside.map(u => u.id);
+            }
+          }
           this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
+          this.atualizarBotoes();
           return;
         }
         this.dragStart = null; this.dragCurrent = null; this.isDragging = false;
@@ -634,22 +967,77 @@
         // Clique no portao abre e fecha — sem botao. Vem antes de
         // qualquer outra leitura do clique, senao a ordem de movimento
         // para o outro lado da muralha roubaria o clique.
+        // O portao e do fortim. Jogando de kaingang, abrir e fechar nao e
+        // decisao sua: quem guarda a paliçada e que decide quando abre, e e
+        // isso que faz o assalto ter de arrombar em vez de entrar andando.
         if (this.sobreOPortao(px, py)){
-          this.gateOpen = !this.gateOpen;
+          if (config.side === 'colonial') this.gateOpen = !this.gateOpen;
+          return;
+        }
+
+        // Catequese armada: o proximo clique escolhe quem o padre vai
+        // abordar. So gente da aldeia que trabalha — civil, nunca.
+        if (this.catequizando){
+          const alvo = this.unitAt(px, py, o => this.podeSerCatequizado(o));
+          this.catequizando = false;
+          const padre = this.units.find(u => u.kind === 'padre' && u.alive
+                                          && this.selectedIds.indexOf(u.id) !== -1);
+          if (alvo && padre && padre.descanso <= 0){
+            padre.converterId = alvo.id;
+            padre.tentativa = 0;
+            padre.dest = null;
+            padre.ordenado = true;
+          }
+          this.atualizarBotoes();
+          return;
+        }
+
+        // Plantio armado pelo botao: o proximo clique em chao livre e onde a
+        // roca vai. Vem antes de tudo, senao o clique viraria ordem de andar.
+        if (this.plantando){
+          this.mandarPlantar(this.screenToWorld(px, py));
           return;
         }
 
         const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
         const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
         const clickedResource = this.resourceAt(px, py);
+        const clickedCenario = clickedResource ? null : this.cenarioAt(px, py);
 
         if (clickedMine){
-          this.selectedIds = [clickedMine.id];
+          // CTRL SOMA, ALT E EM LOTE.
+          //   clique simples   — so esta unidade
+          //   Ctrl+clique      — junta (ou tira) esta unidade da selecao, que
+          //                      e como se monta um grupo escolhido a dedo
+          //   Alt+clique       — todos do mesmo tipo, no mapa inteiro
+          //   duplo clique / T — idem, pelos caminhos de sempre
+          const ev = pointer.event || {};
+          const agora = this.time.now;
+          const duplo = this.ultimoCliqueId === clickedMine.id && (agora - (this.ultimoCliqueEm || 0)) < 380;
+          const soma = ev.ctrlKey || ev.metaKey;
+          const lote = ev.altKey || duplo;
+
+          if (soma){
+            const i = this.selectedIds.indexOf(clickedMine.id);
+            if (i === -1) this.selectedIds.push(clickedMine.id);
+            else this.selectedIds.splice(i, 1);
+          } else {
+            this.selectedIds = [clickedMine.id];
+            if (lote) this.selecionarPorTipo();
+          }
+          this.ultimoCliqueId = clickedMine.id;
+          this.ultimoCliqueEm = agora;
+          this.atualizarBotoes();
           return;
         }
         const sel = this.units.filter(u => this.selectedIds.includes(u.id) && u.alive);
         if (sel.length === 0) return;
 
+        // Civil da aldeia nunca e alvo: a ordem de ataque contra eles nao
+        // existe. Ver o comentario de CIVIS.
+        if (clickedEnemy && CIVIS.indexOf(clickedEnemy.kind) !== -1){
+          return;
+        }
         if (clickedEnemy){
           sel.forEach(u => {
             // Trabalhadores nao recebem ordem de ataque: nao combatem.
@@ -658,11 +1046,17 @@
             // Ordem explicita: pode perseguir para fora do posto.
             u.ordenado = true;
           });
-        } else if (clickedResource && sel.some(u => NAO_COMBATE.indexOf(u.kind) !== -1)){
-          sel.forEach(u => {
-            if (NAO_COMBATE.indexOf(u.kind) === -1) return;
-            u.gatherNodeId = clickedResource.id; u.carrying = 0; u.dest = null; u.targetId = null;
-          });
+        } else if ((clickedResource || clickedCenario) && sel.some(u => COLETAM.indexOf(u.kind) !== -1)){
+          // Arvore do cenario vira frente de trabalho no clique: araucaria e
+          // pinheiro dao madeira, frutifera da comida.
+          const alvo = clickedResource || this.promoverCenario(clickedCenario);
+          if (alvo){
+            sel.forEach(u => {
+              if (COLETAM.indexOf(u.kind) === -1) return;
+              u.gatherNodeId = alvo.id; u.carrying = 0; u.dest = null; u.targetId = null;
+              u.ordenado = true;
+            });
+          }
         } else {
           const cols = Math.ceil(Math.sqrt(sel.length));
           sel.forEach((u, i) => {
@@ -722,6 +1116,211 @@
       return found;
     }
 
+    /**
+     * O tanto que um golpe perde por causa do terreno e da paliçada.
+     *
+     * Duas reducoes somadas: o bonus do terreno tatico, que vale para quem
+     * defende, e a cobertura da propria cerca, que vale para quem esta
+     * atras dela levando tiro de fora — nao importa de que lado esteja, e o
+     * que faz a paliçada ser paliçada.
+     */
+    reducaoDeDano(atacante, alvo){
+      let r = (alvo.team === 'colonial') ? this.terrainDefBonus : 0;
+      const alvoDentro = this.isInsideFort(alvo.x, alvo.y);
+      const atacanteDentro = this.isInsideFort(atacante.x, atacante.y);
+      if (alvoDentro && !atacanteDentro) r += COBERTURA_PALICADA;
+      return Math.min(0.8, r);
+    }
+
+    /**
+     * O trecho de muralha que a unidade vai derrubar.
+     *
+     * O ataque escolhe UM trecho — o mais longe das torres — e concentra
+     * nele. E a leitura tatica obvia do tabuleiro: a torre alcanca 240 e
+     * atira por cima da cerca, entao bater no trecho que ela cobre e
+     * trabalhar debaixo de fogo de graca. Quem esta longe do trecho
+     * escolhido bate no que tiver a mao.
+     */
+    trechoParaDerrubar(u){
+      const alvo = this.trechoAlvo;
+      if (alvo && !alvo.breached && Math.abs(u.y - alvo.yMid) < 150) return alvo;
+      let seg = null, bestD = Infinity;
+      this.wallSegments.forEach(s2 => {
+        if (s2.breached) return;
+        const d2 = Math.abs(u.y - s2.yMid);
+        if (d2 < bestD){ bestD = d2; seg = s2; }
+      });
+      return seg;
+    }
+
+    /**
+     * Escolhe o trecho a arrombar: o mais longe de toda torre de vigia.
+     * Recalculado quando um trecho cai ou quando o fortim levanta a segunda
+     * torre — construir a torre certa muda para onde o assalto vai.
+     */
+    escolherTrechoAlvo(){
+      const torres = this.units.filter(t2 => t2.kind === 'torre' && t2.alive);
+      let melhor = null, melhorD = -1;
+      this.wallSegments.forEach(seg => {
+        if (seg.breached) return;
+        let perto = Infinity;
+        torres.forEach(t2 => {
+          perto = Math.min(perto, Math.hypot(seg.x - t2.x, seg.yMid - t2.y));
+        });
+        if (perto > melhorD){ melhorD = perto; melhor = seg; }
+      });
+      this.trechoAlvo = melhor;
+      return melhor;
+    }
+
+    /**
+     * Expande a selecao para todos do mesmo tipo, no mapa inteiro — nao so
+     * no que esta na tela. E o contrario do que um RTS moderno costuma
+     * fazer, e aqui e de proposito: o mapa tem 3400x2000 e o trabalho esta
+     * espalhado por ele. Selecionar "os trabalhadores" e justamente querer
+     * os quinze, inclusive os que estao fora de vista.
+     */
+    selecionarPorTipo(){
+      const base = this.units.filter(u => this.selectedIds.indexOf(u.id) !== -1 && u.alive);
+      if (base.length === 0) return;
+      const tipos = {};
+      base.forEach(u => { tipos[u.kind] = true; });
+      this.selectedIds = this.units
+        .filter(u => u.alive && u.team === config.side && !u.hidden && u.speed !== 0 && tipos[u.kind])
+        .map(u => u.id);
+      this.atualizarBotoes();
+    }
+
+    /** Trabalhadores vivos na selecao — quem pode plantar. */
+    trabalhadoresSelecionados(){
+      return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
+                                 && NAO_COMBATE.indexOf(u.kind) !== -1);
+    }
+
+    /**
+     * Manda plantar uma roca de milho no ponto escolhido. O trabalhador mais
+     * proximo vai ate la, gasta o tempo de plantar e deixa a roca no chao;
+     * ela leva mais um tanto para dar espiga, e so entao rende comida.
+     */
+    mandarPlantar(pt){
+      this.plantando = false;
+      const livres = this.trabalhadoresSelecionados();
+      this.atualizarBotoes();
+      if (livres.length === 0) return;
+      // nao planta em cima de pedra, de arvore nem fora do mundo
+      const x = Phaser.Math.Clamp(pt.x, 40, WORLD_W - 40);
+      const y = Phaser.Math.Clamp(pt.y, 40, WORLD_H - 40);
+      if (this.bloqueado(x, y, ROCA.raio * 0.5)) return;
+      let quem = livres[0], melhor = Infinity;
+      livres.forEach(u => {
+        const d = Math.hypot(u.x - x, u.y - y);
+        if (d < melhor){ melhor = d; quem = u; }
+      });
+      quem.plantarEm = { x, y };
+      quem.plantarCd = ROCA.plantar;
+      quem.gatherNodeId = null;
+      quem.carrying = 0;
+      quem.dest = null;
+      quem.targetId = null;
+    }
+
+    alternarPausa(){
+      if (this.result) return;
+      this.pausado = !this.pausado;
+      const ic = document.getElementById('pause-icon');
+      const lb = document.getElementById('pause-label');
+      const bt = document.getElementById('pause-btn');
+      if (ic) ic.textContent = this.pausado ? '▶' : '⏸';
+      if (lb) lb.textContent = this.pausado
+        ? Guarapuava.i18n.t('s06.continuar2', 'Continuar')
+        : Guarapuava.i18n.t('s06.pausar', 'Pausar');
+      if (bt) bt.classList.toggle('armado', this.pausado);
+    }
+
+    /**
+     * Liga e desliga os botoes conforme a selecao e os recursos, e mostra a
+     * barra de comandos SO quando ha trabalhador selecionado: consertar,
+     * construir e plantar sao coisas que um trabalhador faz, e deixar os
+     * tres botoes na frente do mapa o tempo todo atrapalhava a batalha.
+     */
+    atualizarBotoes(){
+      // Barra do capelao, com a sua propria condicao: o padre selecionado.
+      const barraPadre = document.getElementById('barra-padre');
+      const padre = this.units.find(u => u.kind === 'padre' && u.alive
+                                      && this.selectedIds.indexOf(u.id) !== -1);
+      if (barraPadre) barraPadre.classList.toggle('hidden', !padre || !!this.result);
+      const btConv = document.getElementById('convert-btn');
+      if (btConv){
+        btConv.disabled = !padre || padre.descanso > 0;
+        btConv.classList.toggle('armado', !!this.catequizando);
+      }
+      if (!padre && this.catequizando) this.catequizando = false;
+
+      const barra = document.getElementById('barra-comandos');
+      const btTorre = document.getElementById('build-tower-btn');
+      const btMuro = document.getElementById('repair-wall-btn');
+      const btRoca = document.getElementById('plant-btn');
+      const comTrabalhador = this.trabalhadoresSelecionados().length > 0;
+      if (barra) barra.classList.toggle('hidden', !comTrabalhador || !!this.result);
+      if (!comTrabalhador){
+        // sem trabalhador selecionado nao ha como plantar: desarma
+        if (this.plantando){ this.plantando = false; }
+        return;
+      }
+      const btTorreConserto = document.getElementById('repair-tower-btn');
+      if (btTorre) btTorre.disabled = this.secondTowerBuilt || this.wood < CUSTO_TORRE;
+      if (btMuro) btMuro.disabled = this.wood < CUSTO_MURALHA ||
+        this.wallSegments.every(s2 => !s2.breached && s2.hp >= s2.maxHp);
+      if (btTorreConserto) btTorreConserto.disabled = this.wood < CUSTO_CONSERTO_TORRE
+        || !this.torreMaisBatida();
+      if (btRoca) btRoca.classList.toggle('armado', !!this.plantando);
+    }
+
+    /**
+     * O item de cenario sob o ponteiro, se houver. So responde por
+     * arvore: pedra e arbusto continuam sendo obstaculo e paisagem.
+     */
+    cenarioAt(px, py){
+      let achado = null, melhor = 26;
+      for (let i = 0; i < this.cenario.length; i++){
+        const o = this.cenario[i];
+        if (!COLHEITA[o.tipo]) continue;
+        const s = this.worldToScreen(o.x, o.y);
+        // o clique mira a copa, nao o pe do tronco
+        const d = Math.hypot(s.x - px, (s.y - o.h * 0.45) - py);
+        if (d < melhor){ melhor = d; achado = o; }
+      }
+      return achado;
+    }
+
+    /**
+     * Transforma uma arvore do cenario numa frente de trabalho.
+     *
+     * As 305 arvores do mapa eram decoracao: so as 20 frentes sorteadas no
+     * inicio aceitavam trabalhador, e clicar em qualquer outra arvore nao
+     * fazia nada — dava a impressao de que o trabalhador ignorava a ordem.
+     * Agora qualquer araucaria ou pinheiro vira corte de madeira, e qualquer
+     * frutifera vira colheita, no clique.
+     *
+     * A arvore sai do cenario (deixa de ser obstaculo e de ser pintada no
+     * fundo) e entra em `resources`, onde ja existe todo o ciclo de
+     * consumir, encolher e acabar.
+     */
+    promoverCenario(o){
+      const regra = COLHEITA[o.tipo];
+      if (!regra) return null;
+      const i = this.cenario.indexOf(o);
+      if (i === -1) return null;
+      this.cenario.splice(i, 1);
+      this.indexarCenario();
+      this.pintarCenario();
+      const r = { id: this.proxRecursoId++, tipo: regra.frente, x: o.x, y: o.y,
+                  amount: regra.quanto, maxAmount: regra.quanto, variante: o.variante,
+                  alturaOriginal: o.h };
+      this.resources.push(r);
+      return r;
+    }
+
     drawAraucariaTree(g, x, h, color, alpha, variant = 0, baseY = 200){
       // delega para src/shared/art.js — ver o cabecalho daquele arquivo
       Guarapuava.art.drawAraucaria(g, x, h, color, alpha, variant, baseY);
@@ -775,7 +1374,9 @@
       // paliçada do fortim — perto de uma borda do mapa (o "canto de casa")
       // O fortim cresceu junto com o efetivo: 50 pessoas nao caberiam
       // dentro de um quadrado de 220 sem virar um amontoado.
-      const fw = 380, fh = 380, fx = WORLD_W - 560, fy = (WORLD_H - fh) / 2;
+      // Fortim maior: 380 nao dava espaco para a capela sem espremer o
+      // abarracamento e a formacao de tropa contra a paliçada.
+      const fw = 470, fh = 470, fx = WORLD_W - 660, fy = (WORLD_H - fh) / 2;
       fillPoly([baseProject(fx, fy), baseProject(fx + fw, fy), baseProject(fx + fw, fy + fh), baseProject(fx, fy + fh)], 0x93a468, 1);
 
       const gateW = 64;
@@ -793,11 +1394,11 @@
       const oesteB = [P(fx, fy + fh / 2 + gateW / 2), P(fx, fy + fh)];
 
       [norte, leste].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: 12 });
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA * 0.92, { passo: PASSO_ESTACA });
       });
-      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: 12 });
+      A.drawPalisade(g, sul[0].x, sul[0].y, sul[1].x, sul[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
       [oesteA, oesteB].forEach(seg => {
-        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: 12 });
+        A.drawPalisade(g, seg[0].x, seg[0].y, seg[1].x, seg[1].y, ALTURA_PALICADA, { passo: PASSO_ESTACA });
       });
 
       // Geometria do portao, guardada em coordenadas de MUNDO: o desenho
@@ -808,12 +1409,45 @@
       };
       this.fortGate = { x: fx, y: fy + fh / 2 };
       this.fortInner = { x: fx + fw / 2, y: fy + fh / 2 };
+      // PAIOL: o deposito do fortim. A carga era entregue num ponto abstrato
+      // no meio da palicada — agora ha predio, e e ate ele que o trabalhador
+      // leva a madeira e o alimento. Fica na metade de tras, longe da face
+      // do portao, que e onde a briga acontece.
+      this.paiol = { x: fx + fw * 0.70, y: fy + fh * 0.66 };
+      // Barracas e fogueiras do abarracamento, na metade de tras do fortim.
+      this.barracas = [
+        { x: fx + fw * 0.52, y: fy + fh * 0.22 },
+        { x: fx + fw * 0.70, y: fy + fh * 0.32 },
+        { x: fx + fw * 0.44, y: fy + fh * 0.40 },
+        { x: fx + fw * 0.82, y: fy + fh * 0.50 }
+      ];
+      // As fogueiras ficam no MEIO do acampamento, longe da linha da cerca:
+      // encostadas nela, a labareda lia como se a paliçada estivesse
+      // pegando fogo antes de qualquer ataque.
+      // A capela, dentro da paliçada. E a construcao mais cuidada de dentro
+      // do fortim, e isso e proprio: era o que se erguia primeiro.
+      this.capela = { x: fx + fw * 0.30, y: fy + fh * 0.30 };
+      this.fogueiras = [
+        { x: fx + fw * 0.62, y: fy + fh * 0.40 },
+        { x: fx + fw * 0.50, y: fy + fh * 0.56 }
+      ];
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
       this.fortBounds = { x: fx, y: fy, w: fw, h: fh };
       this.gateHalfW = gateW / 2;
+      // Comeca FECHADO. Chegou a ser aberto aqui, com o argumento de ser
+      // dia de trabalho, mas o portao aberto e caminho livre para o assalto
+      // entrar sem derrubar nada — quem nao soubesse disso perderia o fortim
+      // sem entender por que. A economia nao depende disso: o trabalhador
+      // tem o postigo (ver planWaypoint). Abrir e a jogada de quem vai
+      // soltar os dragoes.
       this.gateOpen = false;
 
-      const segCount = 4, segH = fh / segCount, segHp = 320;
+      // 4 trechos. A resistencia foi de 320 para 1500: com 320, os onze de
+      // corpo a corpo punham um trecho abaixo em pouco mais de dois
+      // segundos, e nenhuma defesa dava conta disso. Agora leva perto de
+      // dez segundos de esforco concentrado — tempo de a guarnicao atirar,
+      // de a torre alcancar e de o jogador mandar consertar.
+      const segCount = 4, segH = fh / segCount, segHp = 1500;
       this.wallSegments = [];
       for (let i = 0; i < segCount; i++){
         const y0 = fy + segH * i, y1 = fy + segH * (i + 1);
@@ -838,13 +1472,63 @@
      * ordem de desenho e a profundidade.
      */
     pintarCenario(){
-      const g = this.bgGraphics;
+      // Camada propria, e limpa antes de repintar: uma arvore derrubada sai
+      // do cenario estatico e passa a ser desenhada como frente de trabalho,
+      // encolhendo conforme e cortada. Enquanto tudo isto era pintado junto
+      // com o chao, remover uma arvore exigiria repintar o mapa inteiro.
+      const g = this.cenarioGraphics;
+      g.clear();
       const A = Guarapuava.art;
+      // SO O QUE ESTA PERTO DA CAMERA.
+      //
+      // O Phaser reproduz a lista de comandos de um Graphics a CADA QUADRO,
+      // mesmo que ela nunca mude. Com quatrocentos itens de cenario — e as
+      // araucarias grandes custam varias dezenas de comandos cada — isso
+      // virou o maior gasto fixo do desenho, para pintar mata que esta a
+      // dois mil pixels de distancia.
+      //
+      // Agora a camada e repintada com o que cabe na tela mais uma folga, e
+      // so quando a camera anda o bastante para mudar o conjunto.
+      const folga = 420;
+      const cantos = [
+        baseUnproject(this.camRX - folga, this.camRY - folga),
+        baseUnproject(this.camRX + VIEW_W + folga, this.camRY - folga),
+        baseUnproject(this.camRX + VIEW_W + folga, this.camRY + VIEW_H + folga),
+        baseUnproject(this.camRX - folga, this.camRY + VIEW_H + folga)
+      ];
+      const vx0 = Math.min(...cantos.map(c => c.x)), vx1 = Math.max(...cantos.map(c => c.x));
+      const vy0 = Math.min(...cantos.map(c => c.y)), vy1 = Math.max(...cantos.map(c => c.y));
+      this.cenarioPintadoEm = { x: this.camRX, y: this.camRY };
+      // O riacho vem LOGO DEPOIS do clear e antes da mata: e chao, e tem de
+      // ficar por baixo de tudo. Desenhado antes do clear, ele era apagado
+      // no mesmo quadro em que nascia — e o mapa saia sem agua nenhuma.
+      if (this.riacho && this.riacho.length){
+        // A largura do traco vem da largura de MUNDO: o achatamento da
+        // projecao fica entre 0,45 e 0,9, e 1,24 e o dobro da media. O que
+        // se ve tem de ser o que barra, senao o jogador nao entende por que
+        // a unidade parou.
+        A.drawRiacho(g, this.riacho.map(pt => baseProject(pt.x, pt.y)), RIO_MEIA * 1.24);
+      }
+      if (this.lagoa){
+        const sl = baseProject(this.lagoa.x, this.lagoa.y);
+        // a lagoa herda o achatamento da projecao, como tudo o que e chao
+        A.drawLagoa(g, sl.x, sl.y, this.lagoa.rx * ISO_KX, this.lagoa.ry * ISO_KY * 1.6);
+      }
+      // OS VAUS, por cima da agua: e a pedra do leito que diz onde se
+      // atravessa. Sem essa marca o rio seria uma barreira sem porta
+      // visivel, e o jogador veria a unidade andar para o lado sem motivo.
+      (this.vaus || []).forEach(v => {
+        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y),
+                  VAU_VAO * 1.24, v.variante);
+      });
       this.cenario
         .slice()
         .sort((a, b) => (a.x + a.y) - (b.x + b.y))
         .forEach(o => {
           if (o.tipo === 'estrutura') return;
+          // a agua e obstaculo, mas quem a desenha e o rio/a lagoa acima
+          if (o.tipo === 'agua') return;
+          if (o.x < vx0 || o.x > vx1 || o.y < vy0 || o.y > vy1) return;
           const sp = baseProject(o.x, o.y);
           if (o.tipo === 'pedra') A.drawRock(g, sp.x, sp.y, o.h, o.variante);
           else A.drawVegetacao(g, o.tipo, sp.x, sp.y, o.h, 1, o.variante);
@@ -861,15 +1545,18 @@
 
       // mata mista: a araucaria e a assinatura da paisagem, mas nao pode
       // ser a unica arvore dos campos de Guarapuava
+      // Araucarias MAIORES: elas sao a assinatura da paisagem dos campos de
+      // Guarapuava, e um pinheiro de 52 pixels ao lado de uma torre de 100
+      // nao passa a escala de uma arvore adulta.
       const especies = [
-        { kind: 'araucaria', peso: 34, hMin: 30, hMax: 52, raio: 11 },
-        { kind: 'pinheiro',  peso: 26, hMin: 24, hMax: 40, raio: 9 },
-        { kind: 'arbusto',   peso: 28, hMin: 12, hMax: 20, raio: 6 }
+        { kind: 'araucaria', peso: 38, hMin: 46, hMax: 84, raio: 13 },
+        { kind: 'pinheiro',  peso: 24, hMin: 30, hMax: 54, raio: 10 },
+        { kind: 'arbusto',   peso: 26, hMin: 12, hMax: 22, raio: 6 }
       ];
       const total = especies.reduce((a, e) => a + e.peso, 0);
 
       let id = 0;
-      for (let i = 0; i < 260; i++){
+      for (let i = 0; i < 340; i++){
         const x = rng(i * 2.3 + 1) * WORLD_W;
         const y = rng(i * 3.7 + 2) * WORLD_H;
         if (!longeDoFortim(x, y, 40)) continue;
@@ -883,7 +1570,7 @@
       }
 
       // pedras e afloramentos — os obstaculos que mais mudam o caminho
-      for (let i = 0; i < 46; i++){
+      for (let i = 0; i < 62; i++){
         const x = rng(i * 13.7 + 71) * WORLD_W;
         const y = rng(i * 17.3 + 89) * WORLD_H;
         if (!longeDoFortim(x, y, 60)) continue;
@@ -891,6 +1578,98 @@
         this.cenario.push({ id: id++, tipo: 'pedra', x, y, h: r, raio: r * 0.85,
                             variante: Math.floor(rng(i * 23.7) * 6) });
       }
+    }
+
+    /**
+     * true se o ponto cai na agua — no leito do rio ou na lagoa. Usada
+     * ANTES de a agua entrar na grade de obstaculos (para tirar do cenario
+     * a arvore que caiu no leito) e pelo lobo, que volta na beira.
+     *
+     * Os vaus nao contam como agua: sao justamente onde se passa.
+     */
+    naAgua(x, y, folga){
+      folga = folga || 0;
+      if (this.vaus && this.vaus.some(v => Math.hypot(v.x - x, v.y - y) < VAU_VAO)) return false;
+      const L = this.lagoa;
+      if (L){
+        const dx = (x - L.x) / (L.rx + folga), dy = (y - L.y) / (L.ry + folga);
+        if (dx * dx + dy * dy < 1) return true;
+      }
+      const r = this.rio || [];
+      for (let i = 0; i < r.length - 1; i++){
+        if (this.distSeg(x, y, r[i], r[i + 1]) < RIO_MEIA + folga) return true;
+      }
+      return false;
+    }
+
+    /** Distancia de um ponto ao trecho p0-p1. */
+    distSeg(x, y, p0, p1){
+      const dx = p1.x - p0.x, dy = p1.y - p0.y;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - p0.x) * dx + (y - p0.y) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(x - (p0.x + dx * t), y - (p0.y + dy * t));
+    }
+
+    /** Ponto onde os trechos a-b e c-d se cruzam, ou null. */
+    interSeg(ax, ay, bx, by, cx, cy, dx2, dy2){
+      const r1x = bx - ax, r1y = by - ay, r2x = dx2 - cx, r2y = dy2 - cy;
+      const den = r1x * r2y - r1y * r2x;
+      if (Math.abs(den) < 1e-9) return null;          // paralelos
+      const t = ((cx - ax) * r2y - (cy - ay) * r2x) / den;
+      const s2 = ((cx - ax) * r1y - (cy - ay) * r1x) / den;
+      if (t < 0 || t > 1 || s2 < 0 || s2 > 1) return null;
+      return { x: ax + r1x * t, y: ay + r1y * t };
+    }
+
+    /**
+     * true se o caminho reto a-b cruza o leito do rio fora de um vau.
+     *
+     * Antes isto era uma pergunta de MARGEM — o sinal do produto vetorial
+     * com o trecho mais proximo. Num rio que serpenteia essa resposta erra
+     * justamente nas curvas: dois pontos podem estar em margens opostas de
+     * uma volta e dar o mesmo sinal, e aí ninguem planejava a travessia e a
+     * unidade ficava raspando a margem. O cruzamento do caminho com o leito
+     * e exato, custa vinte e duas contas, e nao tem caso de canto.
+     */
+    cruzaRio(ax, ay, bx, by){
+      const r = this.rio || [];
+      for (let i = 0; i < r.length - 1; i++){
+        const it = this.interSeg(ax, ay, bx, by, r[i].x, r[i].y, r[i + 1].x, r[i + 1].y);
+        if (!it) continue;
+        // cruzar EM CIMA de um vau e atravessar pela pedra: nao conta
+        if (this.vaus.some(v => Math.hypot(v.x - it.x, v.y - it.y) < VAU_VAO)) continue;
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * Waypoint de travessia do rio: null quando nao ha rio no caminho, e o
+     * vau mais barato quando o destino esta na outra margem.
+     *
+     * Mesma ideia da travessia da paliçada: primeiro a cabeceira da minha
+     * margem, depois a da outra. Sem isto a unidade andava reto contra o
+     * leito e o desvio local a deixava raspando a margem para sempre — a
+     * agua e uma barreira comprida, e leque de angulos nao acha a volta.
+     */
+    vauNecessario(u, finalX, finalY){
+      if (!this.vaus || !this.vaus.length) return null;
+      if (!this.cruzaRio(u.x, u.y, finalX, finalY)) return null;
+
+      // o vau mais barato: ida ate ele mais o resto do caminho
+      let best = null, bestD = Infinity;
+      this.vaus.forEach(v => {
+        const d = Math.hypot(v.x - u.x, v.y - u.y) + Math.hypot(finalX - v.x, finalY - v.y);
+        if (d < bestD){ bestD = d; best = v; }
+      });
+      // as cabeceiras ficam uma em cada margem, entao a minha e a mais perto
+      const dA = Math.hypot(best.a.x - u.x, best.a.y - u.y);
+      const dB = Math.hypot(best.b.x - u.x, best.b.y - u.y);
+      const aqui = dA <= dB ? best.a : best.b;
+      const la   = dA <= dB ? best.b : best.a;
+      if (Math.hypot(aqui.x - u.x, aqui.y - u.y) > 13) return { x: aqui.x, y: aqui.y, final: false };
+      return { x: la.x, y: la.y, final: false };
     }
 
     /**
@@ -924,13 +1703,92 @@
 
     /** true se o ponto esta dentro de algum obstaculo. */
     bloqueado(x, y, folga){
+      return this.bloqueadoSalvo(x, y, folga, null);
+    }
+
+    /**
+     * Como `bloqueado`, mas ignorando UM obstaculo.
+     *
+     * Serve para o caso de quem vai justamente ate ele: o paiol tem raio 24
+     * no indice e a entrega acontece a 44, entao sondar o caminho a frente
+     * sem essa excecao faria a unidade desviar do proprio destino e rodear o
+     * predio para sempre. Quem mira uma coisa nao desvia dela.
+     */
+    bloqueadoSalvo(x, y, folga, salvo){
       folga = folga || 0;
       const perto = this.obstaculosPerto(x, y);
       for (let i = 0; i < perto.length; i++){
         const o = perto[i];
+        if (o === salvo) continue;
         if (Math.hypot(o.x - x, o.y - y) < o.raio + folga) return o;
       }
       return null;
+    }
+
+    /**
+     * Rumo livre a partir de (dx,dy), contornando o que estiver na frente.
+     *
+     * Tres coisas que a versao anterior nao fazia, e que eram a causa de
+     * unidade enroscada em pedra e em tronco:
+     *
+     *   1. SONDA LONGA. Ela olhava so o proprio passo mais seis pixels — uns
+     *      sete no total. Uma pedra de raio 22 so era vista quando a unidade
+     *      ja estava encostada nela, e aí nao havia mais espaco para
+     *      contornar. Agora a sonda e fixa (SONDA_DESVIO) e olha tambem o
+     *      meio do caminho, para nao passar por dentro de um obstaculo
+     *      estreito entre duas sondagens.
+     *   2. LADO COM MEMORIA. Ela testava os dois lados na mesma ordem a cada
+     *      quadro, e perto de um obstaculo simetrico o lado escolhido
+     *      alternava: a unidade tremia no lugar em vez de contornar. Agora o
+     *      lado e escolhido uma vez — pelo lado para o qual ela ja esta
+     *      deslocada — e MANTIDO por TEMPO_DESVIO, que e o que faz o
+     *      contorno ser um arco e nao uma gagueira.
+     *   3. MEIA-VOLTA. O leque ia ate 109 graus. Contra uma barreira
+     *      comprida (a agua, uma fileira de arvores) nao ha saida dentro
+     *      desse arco. Agora vai a 180 graus para cada lado.
+     */
+    rumoLivre(u, dx, dy, avanco, salvo){
+      const sonda = Math.max(avanco + 6, SONDA_DESVIO);
+      const livre = (cx, cy) =>
+        !this.bloqueadoSalvo(u.x + cx * sonda, u.y + cy * sonda, RAIO_UNIDADE, salvo) &&
+        !this.bloqueadoSalvo(u.x + cx * sonda * 0.5, u.y + cy * sonda * 0.5, RAIO_UNIDADE, salvo);
+
+      if (livre(dx, dy)){
+        u.desvioAte = 0;            // caminho limpo: esquece o lado
+        return { dx, dy, ok: true };
+      }
+
+      if (!u.desvioAte || this.elapsed > u.desvioAte){
+        const o = this.bloqueadoSalvo(u.x + dx * sonda, u.y + dy * sonda, RAIO_UNIDADE, salvo)
+               || this.bloqueadoSalvo(u.x + dx * sonda * 0.5, u.y + dy * sonda * 0.5, RAIO_UNIDADE, salvo);
+        // contorna pelo lado para o qual a unidade JA esta deslocada: e o
+        // lado mais curto, e e o que uma pessoa faria
+        const cruz = o ? (dx * (o.y - u.y) - dy * (o.x - u.x)) : 0;
+        u.desvioLado = cruz > 0 ? -1 : 1;
+      }
+      u.desvioAte = this.elapsed + TEMPO_DESVIO;
+
+      for (let k = 1; k <= 12; k++){
+        const ang = k * 0.26;       // 12 passos ate 180 graus
+        for (const lado of [u.desvioLado, -u.desvioLado]){
+          const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
+          const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
+          if (livre(cx, cy)) return { dx: cx, dy: cy, ok: true };
+        }
+      }
+
+      // Nenhum rumo livre: ESCORREGA pela tangente do obstaculo mais
+      // proximo em vez de congelar. Parada, a unidade fica presa para
+      // sempre; escorregando, ela sai da bolsa no quadro seguinte.
+      const o = this.bloqueadoSalvo(u.x, u.y, RAIO_UNIDADE + sonda * 0.5, salvo);
+      if (o){
+        const rx = u.x - o.x, ry = u.y - o.y;
+        const n = Math.hypot(rx, ry) || 1;
+        const tx = -ry / n, ty = rx / n;          // tangente
+        const sinal = (tx * dx + ty * dy) >= 0 ? 1 : -1;   // a que vai na direcao do alvo
+        return { dx: tx * sinal, dy: ty * sinal, ok: true };
+      }
+      return { dx, dy, ok: false };
     }
 
     /**
@@ -939,13 +1797,12 @@
      * escorregue para dentro de uma pedra, ela nao fica presa la.
      */
     resolverColisao(u){
-      const RAIO_UN = 5;
       const perto = this.obstaculosPerto(u.x, u.y);
       for (let i = 0; i < perto.length; i++){
         const o = perto[i];
         const dx = u.x - o.x, dy = u.y - o.y;
         const d = Math.hypot(dx, dy);
-        const min = o.raio + RAIO_UN;
+        const min = o.raio + RAIO_UNIDADE;
         if (d < min && d > 0.0001){
           u.x = o.x + (dx / d) * min;
           u.y = o.y + (dy / d) * min;
@@ -994,9 +1851,184 @@
 
       // roca, dentro da palicada: pouco rendimento, mas segura
       this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.72, y: b.y + b.h * 0.24,
-                            amount: 500, maxAmount: 500, variante: 0 });
+                            amount: 500, maxAmount: 500, variante: 0, maduro: 1 });
       this.resources.push({ id: rid++, tipo: 'plantio', x: b.x + b.w * 0.80, y: b.y + b.h * 0.40,
-                            amount: 500, maxAmount: 500, variante: 1 });
+                            amount: 500, maxAmount: 500, variante: 1, maduro: 1 });
+
+      // Daqui para a frente os ids saem deste contador: arvore promovida do
+      // cenario e roca plantada em partida tambem entram em `resources`.
+      // ---------------------------------------------------------------
+      // ALDEIA KAINGANG, no lado OPOSTO ao fortim. Ate agora os Kaingang
+      // existiam so como coluna de assalto, e o oeste do mapa era mato
+      // vazio. A aldeia tem ocas, fogueira, e as suas proprias frentes de
+      // servico: frutifera, caca e PESCA, no riacho ao lado.
+      // ---------------------------------------------------------------
+      this.aldeia = { x: 420, y: WORLD_H * 0.5 };
+      const ax = this.aldeia.x, ay = this.aldeia.y;
+      this.ocas = [];
+      for (let i = 0; i < ALDEIA.ocas; i++){
+        const ang = (i / ALDEIA.ocas) * Math.PI * 2 + 0.4;
+        this.ocas.push({ x: ax + Math.cos(ang) * 105, y: ay + Math.sin(ang) * 58, variante: i });
+      }
+      this.fogueiraAldeia = { x: ax, y: ay };
+      // o riacho da pesca, a leste da aldeia
+      // RIO SINUOSO, de ponta a ponta do mapa, com uma LAGOA ao norte do
+      // fortim. Era um riacho reto de 600 unidades ao lado da aldeia; agora
+      // atravessa o campo, faz a volta por cima do fortim e abre na lagoa —
+      // que e onde o fortim pesca, sem ter de ir ate a aldeia.
+      const fb = this.fortBounds;
+      this.lagoa = { x: fb.x + fb.w * 0.35, y: fb.y - 420, rx: 200, ry: 120 };
+      this.rio = [];
+      const de = { x: ax + 190, y: WORLD_H + 80 };      // nasce ao sul, junto da aldeia
+      const ate = { x: this.lagoa.x, y: this.lagoa.y };  // desagua na lagoa
+      for (let i = 0; i <= 22; i++){
+        const t2 = i / 22;
+        // curva base entre os dois pontos, com serpenteio por cima
+        const bx = de.x + (ate.x - de.x) * t2;
+        const by = de.y + (ate.y - de.y) * t2;
+        const serpente = Math.sin(t2 * Math.PI * 3.1) * 150 * (1 - t2 * 0.35);
+        this.rio.push({
+          x: Phaser.Math.Clamp(bx + serpente, 60, WORLD_W - 60),
+          y: Phaser.Math.Clamp(by + Math.cos(t2 * Math.PI * 2.2) * 90, 40, WORLD_H - 40)
+        });
+      }
+      // compatibilidade: quem lia `riacho` passa a ler o rio inteiro
+      this.riacho = this.rio;
+
+      // ---------------------------------------------------------------
+      // A AGUA BARRA A PASSAGEM, e so se atravessa pelos VAUS.
+      //
+      // O rio corta o campo entre a aldeia e o fortim, e andar por cima
+      // dele fazia a agua ser desenho, nao terreno. Agora o leito e
+      // obstaculo como pedra, com tres vaus — os pontos rasos, marcados
+      // por pedras no leito. Quem precisa da outra margem vai ate um vau
+      // (ver `vauNecessario`).
+      // ---------------------------------------------------------------
+      // Cada vau guarda as duas CABECEIRAS: um ponto em cada margem, na
+      // perpendicular ao rio. E entre essas duas que se atravessa.
+      this.vaus = [];
+      [0.26, 0.52, 0.78].forEach((t3, iv) => {
+        const idx = Math.min(this.rio.length - 2, Math.max(0, Math.round(t3 * (this.rio.length - 1))));
+        const p0 = this.rio[idx], p1 = this.rio[idx + 1];
+        const dx = p1.x - p0.x, dy = p1.y - p0.y;
+        const comp = Math.hypot(dx, dy) || 1;
+        const nx = -dy / comp, ny = dx / comp;    // normal ao rio
+        const cx = (p0.x + p1.x) / 2, cy = (p0.y + p1.y) / 2;
+        const fora = RIO_MEIA + 16;               // cabeceira em terra firme
+        this.vaus.push({
+          x: cx, y: cy, nx, ny, variante: iv,
+          a: { x: cx + nx * fora, y: cy + ny * fora },
+          b: { x: cx - nx * fora, y: cy - ny * fora }
+        });
+      });
+
+      // Arvore e pedra que cairam dentro da agua saem do cenario: o terreno
+      // foi sorteado antes de o rio existir, e um pinheiro no meio do leito
+      // e obstaculo em cima de obstaculo.
+      this.cenario = this.cenario.filter(o => !this.naAgua(o.x, o.y, 4));
+
+      // O leito entra na mesma lista de obstaculos do cenario: assim ele
+      // usa a grade espacial que ja existe, e nao custa nada a mais por
+      // quadro. Circulos ao longo do rio, pulando o vao dos vaus.
+      const agua = [];
+      let idAgua = 900000;
+      for (let i = 0; i < this.rio.length - 1; i++){
+        const p0 = this.rio[i], p1 = this.rio[i + 1];
+        const comp = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const passos = Math.max(1, Math.ceil(comp / 20));
+        for (let k = 0; k < passos; k++){
+          const f = k / passos;
+          const x = p0.x + (p1.x - p0.x) * f, y = p0.y + (p1.y - p0.y) * f;
+          if (this.vaus.some(v => Math.hypot(v.x - x, v.y - y) < VAU_VAO)) continue;
+          agua.push({ id: idAgua++, tipo: 'agua', x, y, h: 0, raio: RIO_MEIA });
+        }
+      }
+      // e a lagoa, coberta por uma malha de circulos dentro da elipse
+      const L = this.lagoa, rag = 30;
+      for (let gx = -L.rx; gx <= L.rx; gx += rag * 1.25){
+        for (let gy = -L.ry; gy <= L.ry; gy += rag * 1.25){
+          const dxn = gx / L.rx, dyn = gy / L.ry;
+          if (dxn * dxn + dyn * dyn > 1) continue;
+          agua.push({ id: idAgua++, tipo: 'agua', x: L.x + gx, y: L.y + gy, h: 0, raio: rag });
+        }
+      }
+      this.agua = agua;
+      agua.forEach(o => this.cenario.push(o));
+      this.indexarCenario();
+
+      // Frente de servico sorteada ANTES de o rio existir pode ter caido no
+      // leito — e frente dentro da agua e frente que ninguem alcanca.
+      // Empurra para a margem, como `resolverColisao` faz com gente.
+      this.resources.forEach(r2 => {
+        for (let t4 = 0; t4 < 14; t4++){
+          const o = this.bloqueado(r2.x, r2.y, 8);
+          if (!o || o.tipo !== 'agua') break;
+          const d = Math.hypot(r2.x - o.x, r2.y - o.y) || 0.001;
+          const empurra = (o.raio + 12 - d) / d;
+          r2.x = Phaser.Math.Clamp(r2.x + (r2.x - o.x) * empurra, 60, WORLD_W - 60);
+          r2.y = Phaser.Math.Clamp(r2.y + (r2.y - o.y) * empurra, 60, WORLD_H - 60);
+        }
+      });
+
+      // LOBOS-GUARA passeando pelo campo. Nao sao unidades: nao lutam, nao
+      // sao alvo e ninguem colide com eles. Sao bicho passando, como o da
+      // cena 02 — e usam a mesma funcao de arte.
+      this.lobos = [
+        { x: WORLD_W * 0.34, y: WORLD_H * 0.22, dir: 1, vel: 0.021, fase: 0 },
+        { x: WORLD_W * 0.58, y: WORLD_H * 0.78, dir: -1, vel: 0.017, fase: 1.4 },
+        { x: WORLD_W * 0.20, y: WORLD_H * 0.62, dir: 1, vel: 0.024, fase: 2.7 }
+      ];
+
+      const porAldeia = (tipo, dx, dy, quanto) => {
+        const x = Phaser.Math.Clamp(ax + dx, 60, WORLD_W - 60);
+        const y = Phaser.Math.Clamp(ay + dy, 60, WORLD_H - 60);
+        this.resources.push({ id: rid++, tipo, x, y, amount: quanto, maxAmount: quanto,
+                              variante: Math.floor(rng(rid * 5.7) * 6), daAldeia: true });
+      };
+      [[-190, -150], [-230, 90], [-120, 220]].forEach(([dx, dy]) => porAldeia('fruta', dx, dy, 260));
+      [[-330, -60], [-280, 250], [-150, -290]].forEach(([dx, dy]) => porAldeia('caca', dx, dy, 340));
+      // PESCA — na MARGEM, nunca dentro da agua.
+      //
+      // Os pontos eram postos por deslocamento fixo, de quando o riacho era
+      // um traco reto ao lado da aldeia. Com o rio sinuoso, os tres da
+      // aldeia caiam em terra seca (o rio tinha ido embora dali) e os tres
+      // da lagoa caiam DENTRO da lagoa — e agora que a agua barra, pescar
+      // ali seria pedir ao trabalhador para entrar no lago. Cada ponto
+      // nasce na beira: a um passo do leito, do lado de quem pesca.
+      const naMargem = (px, py, nx, ny) => ({
+        x: Phaser.Math.Clamp(px + nx * (RIO_MEIA + 7), 60, WORLD_W - 60),
+        y: Phaser.Math.Clamp(py + ny * (RIO_MEIA + 7), 60, WORLD_H - 60)
+      });
+      // aldeia: nos tres trechos do rio mais proximos dela, na margem oeste
+      [0.10, 0.18, 0.34].forEach((t3, i) => {
+        const idx = Math.min(this.rio.length - 2, Math.round(t3 * (this.rio.length - 1)));
+        const p0 = this.rio[idx], p1 = this.rio[idx + 1];
+        const comp = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+        // normal virada para o lado da aldeia
+        let nx = -(p1.y - p0.y) / comp, ny = (p1.x - p0.x) / comp;
+        if ((ax - p0.x) * nx + (ay - p0.y) * ny < 0){ nx = -nx; ny = -ny; }
+        const m = naMargem((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, nx, ny);
+        this.resources.push({ id: rid++, tipo: 'pesca', x: m.x, y: m.y,
+                              amount: 320, maxAmount: 320, variante: i, daAldeia: true });
+      });
+
+      // LAGOA, ao norte do fortim — e do lado colonial. Fica fora da
+      // paliçada: pescar ali custa abrir o portao, como tudo o que se colhe
+      // do lado de fora. Os tres pontos ficam na borda sul da lagoa, que e
+      // a que olha para o fortim.
+      const lg = this.lagoa;
+      [-0.62, 0.0, 0.62].forEach((f, i) => {
+        const ang = Math.PI / 2 + f;              // arco de baixo da elipse
+        const bx = lg.x + Math.cos(ang) * lg.rx, by = lg.y + Math.sin(ang) * lg.ry;
+        const comp = Math.hypot(Math.cos(ang) / lg.rx, Math.sin(ang) / lg.ry) || 1;
+        const nx = (Math.cos(ang) / lg.rx) / comp, ny = (Math.sin(ang) / lg.ry) / comp;
+        this.resources.push({ id: rid++, tipo: 'pesca',
+          x: Phaser.Math.Clamp(bx + nx * 12, 60, WORLD_W - 60),
+          y: Phaser.Math.Clamp(by + ny * 12, 60, WORLD_H - 60),
+          amount: 340, maxAmount: 340, variante: i });
+      });
+
+      this.proxRecursoId = rid;
     }
 
     /**
@@ -1004,10 +2036,52 @@
      * excesso de gente. E o que faz os trabalhadores comecarem a trabalhar
      * sozinhos assim que a batalha abre, em vez de esperarem ordem.
      */
+    /**
+     * true se a unidade tem caminho ate o ponto — o portao aberto ou uma
+     * brecha, quando o ponto esta do outro lado da paliçada.
+     *
+     * Com o portao fechado, mandar o trabalhador para uma frente de fora e
+     * mandar ele encostar na cerca e ficar la. Quem procura servico sozinho
+     * passa a so considerar o que alcanca; quem ja esta com a carga e nao
+     * consegue voltar espera junto ao portao, em vez de travar no mato.
+     */
+    alcancavel(u, x, y){
+      if (this.isInsideFort(u.x, u.y) === this.isInsideFort(x, y)) return true;
+      if (this.gateOpen) return true;
+      return this.wallSegments.some(seg => seg.breached);
+    }
+
+    /**
+     * Esta unidade conta para o desfecho da batalha?
+     *
+     * Nao contam: quem nao combate (trabalhadores do fortim), a populacao
+     * civil da aldeia e quem vive na aldeia colhendo. Sem esta distincao a
+     * batalha nunca acabava para quem defende — os civis sao do time
+     * kaingang, estao vivos e a vista, e "inimigos vivos" nunca chegava a
+     * zero. Pior: chegaria, se o jogo mandasse o jogador ir mata-los, que e
+     * exatamente o que este jogo nao vai pedir.
+     */
+    entraNaBatalha(u){
+      return NAO_COMBATE.indexOf(u.kind) === -1 && !u.daAldeia;
+    }
+
+    /** Onde este lado guarda o que colhe: o paiol do fortim, ou a aldeia. */
+    pontoDeEntrega(u){
+      return u.team === 'kaingang' && this.aldeia ? this.aldeia : this.paiol;
+    }
+
     procurarTrabalho(u){
       let melhor = null, melhorCusto = Infinity;
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
+        if (r.maduro !== undefined && r.maduro < 0.6) return;   // roca ainda verde
+        // Cada lado colhe no seu: as frentes da aldeia sao dela, as do
+        // fortim sao do fortim. Ninguem atravessa o mapa para pescar no
+        // riacho do outro.
+        const daAldeia = !!r.daAldeia;
+        if (daAldeia !== (u.team === 'kaingang')) return;
+        // frente do outro lado da paliçada fechada: nao da para ir nem voltar
+        if (!this.alcancavel(u, r.x, r.y)) return;
         // quantos ja estao nesta frente: espalha a mao de obra em vez de
         // amontoar todo mundo na arvore mais perto
         let ocupados = 0;
@@ -1056,7 +2130,10 @@
     // numeros e a ressalva sobre as fontes.
     // ---------------------------------------------------------------------
     quantos(lado, kind){
-      const base = EFETIVO[lado][kind] || 0;
+      let base = EFETIVO[lado][kind] || 0;
+      // Decisao 3 (atrito) e Decisao 6 (confianca entre parcialidades)
+      // engrossam ou afinam a coluna de assalto.
+      if (lado === 'kaingang' && this.h) base = base * this.h.forcaAtaque;
       // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador.
       const ehJogador = lado === config.side;
       const ehCombatente = COMBATENTES[lado].indexOf(kind) !== -1;
@@ -1089,8 +2166,12 @@
       // nevoa cresce com o numero de celulas.
       this.FOG_CELL = 90;
 
-      this.wood = 0;
-      this.food = 0;
+      // O que as decisoes de 1 a 5 trouxeram. Lido uma vez, aqui, e usado
+      // no resto desta funcao e no passo da simulacao. Ver heranca().
+      this.h = heranca();
+      this.wood = this.h.madeiraInicial;
+      this.food = this.h.alimentoInicial;
+      this.foodKaingang = 0;
       this.secondTowerBuilt = false;
       this.secondTowerSpot = { x: b.x + 30, y: b.y + b.h - 30 };
 
@@ -1105,13 +2186,24 @@
       const nTrab = this.quantos('colonial', 'trabalhador');
       this.formacao(b.x + b.w * 0.42, b.y + b.h * 0.62, nTrab, 26).forEach(p => {
         const q = dentro(p);
-        this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y, KIND_STATS.trabalhador));
+        this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y,
+          { ...KIND_STATS.trabalhador, hp: Math.round(KIND_STATS.trabalhador.hp * this.h.firmeza) }));
       });
 
       // --- torre de vigia, no canto oposto ao portao
       this.units.push(makeUnit(id++, 'colonial', 'torre', b.x + 30, b.y + 30, KIND_STATS.torre));
       // o obstaculo da torre entra no cenario: ninguem atravessa os esteios
       this.cenario.push({ id: 90001, tipo: 'estrutura', x: b.x + 30, y: b.y + 30, h: 0, raio: 16, variante: 0 });
+      // o paiol tambem ocupa chao — ninguem atravessa o predio
+      this.cenario.push({ id: 90003, tipo: 'estrutura', x: this.paiol.x, y: this.paiol.y, h: 0, raio: RAIO_PAIOL, variante: 0 });
+      this.cenario.push({ id: 90004, tipo: 'estrutura', x: this.capela.x, y: this.capela.y, h: 0, raio: 26, variante: 0 });
+      // as barracas ocupam chao; as fogueiras tambem, ninguem passa por cima
+      this.barracas.forEach((b2, i) => this.cenario.push({ id: 91000 + i, tipo: 'estrutura',
+        x: b2.x, y: b2.y, h: 0, raio: 17, variante: 0 }));
+      this.fogueiras.forEach((f2, i) => this.cenario.push({ id: 92000 + i, tipo: 'estrutura',
+        x: f2.x, y: f2.y, h: 0, raio: 11, variante: 0 }));
+      (this.ocas || []).forEach((o, i) => this.cenario.push({ id: 93000 + i, tipo: 'estrutura',
+        x: o.x, y: o.y, h: 0, raio: 24, variante: 0 }));
       this.indexarCenario();
 
       // --- soldados de linha: guarnecem a face do portao
@@ -1122,7 +2214,7 @@
       const atrasoDe = (i, n) => (t.splitDefense && i >= Math.floor(n / 2)) ? 1800 + (i - Math.floor(n / 2)) * 260 : 0;
       this.formacao(gx + 78, gy, nSold, 30).forEach((p, i) => {
         const q = dentro(p);
-        const stats = { ...KIND_STATS.soldado, arrivalDelay: atrasoDe(i, nSold), guarda: GUARDA_FORTIM };
+        const stats = { ...KIND_STATS.soldado, arrivalDelay: atrasoDe(i, nSold), guarda: this.h.guarda };
         this.units.push(makeUnit(id++, 'colonial', 'soldado', q.x, q.y, stats));
       });
 
@@ -1133,18 +2225,48 @@
         .concat(this.formacao(gx + 54, gy + b.h * 0.30, nMil - metade, 28));
       flancos.forEach((p, i) => {
         const q = dentro(p);
-        const stats = { ...KIND_STATS.miliciano, arrivalDelay: atrasoDe(i, nMil), guarda: GUARDA_FORTIM };
+        const stats = { ...KIND_STATS.miliciano, arrivalDelay: atrasoDe(i, nMil), guarda: this.h.guarda,
+                        hp: Math.round(KIND_STATS.miliciano.hp * this.h.firmeza) };
         this.units.push(makeUnit(id++, 'colonial', 'miliciano', q.x, q.y, stats));
       });
 
+      // --- dragoes: a cavalo, formados atras do portao. A espada so alcanca
+      // corpo a corpo, entao a cavalaria nao serve para nada parada atras da
+      // palicada — ela existe para SAIR. Abrir o portao e mandar os dragoes
+      // sobre os arqueiros e a jogada que a planilha desenha: dez de
+      // resistencia e o dobro da velocidade de um homem a pe.
+      const nDrag = this.quantos('colonial', 'dragao');
+      this.formacao(gx + 132, gy, nDrag, 40).forEach((p, i) => {
+        const q = dentro(p);
+        const stats = { ...KIND_STATS.dragao, arrivalDelay: atrasoDe(i, nDrag), guarda: this.h.guarda };
+        this.units.push(makeUnit(id++, 'colonial', 'dragao', q.x, q.y, stats));
+      });
+
+      // --- o capelao, junto da capela. Um so: e uma pessoa, nao uma classe
+      // de unidade que se multiplica.
+      this.units.push(makeUnit(id++, 'colonial', 'padre',
+        this.capela.x + 36, this.capela.y + 30, KIND_STATS.padre));
+
       // --- atacantes: surgem escondidos, num ponto aleatorio do mapa,
-      // longe o bastante para nao serem vistos de saida. Ficam parados,
-      // sem lutar nem avancar, ate a nevoa ali ser revelada por alguem do
-      // seu lado — nao existe cronometro fixo para a batalha comecar.
-      const angle = Math.random() * Math.PI * 2;
+      // longe o bastante para nao serem vistos de saida. Escondidos eles
+      // nao lutam — mas ANDAM: o ataque de 29 de agosto de 1810 aconteceu,
+      // e quem ataca vem ao fortim. Quem defende nao precisa sair a procura
+      // deles pelo mapa inteiro (e com a guarnicao guardando o posto, nao
+      // sairia), e o momento em que a coluna e avistada e a batalha
+      // comecando. Ver avancarEscondido().
+      //
+      // O angulo fica no arco que aponta para DENTRO do mapa. O fortim
+      // esta encostado na borda leste, e sorteando 360 graus a coluna caia
+      // a leste dele, fora do mundo — e o Clamp, que so conhece as bordas,
+      // trazia todo mundo de volta para cima da paliçada: vinte e tres
+      // atacantes ja nasciam dentro do fortim, sem brecha nem portao
+      // aberto. O x tambem nao pode ser so grampeado a borda: e grampeado a
+      // uma legua de distancia da paliçada.
+      const fcx = b.x + b.w / 2, fcy = b.y + b.h / 2;
+      const angle = Math.PI * 0.5 + Math.random() * Math.PI;   // 90 a 270 graus: campo a oeste
       const dist = 900 + Math.random() * 700;
-      const baseX = Phaser.Math.Clamp(b.x + b.w / 2 + Math.cos(angle) * dist, 110, WORLD_W - 110);
-      const baseY = Phaser.Math.Clamp(b.y + b.h / 2 + Math.sin(angle) * dist, 110, WORLD_H - 110);
+      const baseX = Math.min(Phaser.Math.Clamp(fcx + Math.cos(angle) * dist, 150, WORLD_W - 150), fcx - 700);
+      const baseY = Phaser.Math.Clamp(fcy + Math.sin(angle) * dist, 150, WORLD_H - 150);
       const espalha = 34 * t.attackerSpread;
 
       const nCorpo = this.quantos('kaingang', 'kaingang');
@@ -1153,14 +2275,150 @@
       // que o do bracadeiro, entao esta e a formacao que faz sentido.
       const linhaFrente = this.formacao(baseX, baseY - espalha * 1.6, nCorpo, espalha);
       const linhaArco = this.formacao(baseX, baseY + espalha * 1.8, nArco, espalha);
-      linhaFrente.forEach(p => {
-        const stats = { ...KIND_STATS.kaingang, hidden: true };
-        this.units.push(makeUnit(id++, 'kaingang', 'kaingang', p.x, p.y, stats));
-      });
-      linhaArco.forEach(p => {
-        const stats = { ...KIND_STATS['kaingang-arqueiro'], hidden: true };
-        this.units.push(makeUnit(id++, 'kaingang', 'kaingang-arqueiro', p.x, p.y, stats));
-      });
+      // Ponto de arregimentacao: em campo aberto diante do portao, FORA da
+      // paliçada. Tem de ser fora — planWaypoint so atravessa a muralha
+      // pelo portao aberto ou por uma brecha, e no comeco nao ha nem um nem
+      // outro. Chegando ali a coluna ja foi avistada, e a logica normal de
+      // combate assume: engajar quem alcanca, ou bater na muralha.
+      //
+      // ESTRATEGIA DO ASSALTO. O ataque nao chega mais como uma massa so,
+      // toda de uma vez pela frente do portao. Ele se divide:
+      //
+      //   ISCA      um grupo pequeno rodeia o fortim por fora, a distancia,
+      //             passando pela face do portao e pelas laterais. Serve
+      //             para puxar a atencao e o fogo da guarnicao — e para
+      //             ninguem saber, de saida, por onde vem o ataque de
+      //             verdade.
+      //   ASSALTO   o grosso vai ao trecho de muralha MAIS LONGE DAS
+      //             TORRES, em duas ondas com intervalo entre elas. Uma
+      //             torre alcanca 240 e atira por cima da cerca: bater no
+      //             trecho que ela cobre e trabalhar debaixo de fogo de
+      //             graca.
+      //
+      // Quem defende tem resposta para as duas coisas: levantar a segunda
+      // torre cobrindo o trecho descoberto muda para onde o assalto vai
+      // (escolherTrechoAlvo roda de novo), e consertar a muralha desfaz o
+      // trabalho de quem esta batendo nela.
+      const trecho = this.escolherTrechoAlvo() || { x: this.fortGate.x, yMid: this.fortGate.y };
+      // TRES ONDAS, POR FACES DIFERENTES. Antes eram duas e as duas
+      // convergiam no mesmo ponto: bastava cobrir um trecho e o assalto
+      // inteiro passava por ali. Agora cada onda tem o seu ponto de
+      // chegada, e quem defende nao pode concentrar tudo num lugar so.
+      //
+      //   onda 0  o trecho mais longe das torres (a leitura tatica obvia)
+      //   onda 1  o flanco norte, pela quina de cima
+      //   onda 2  o flanco sul, pela quina de baixo
+      //
+      // A isca continua rodando por fora, a distancia, puxando fogo.
+      const pontosDeOnda = [
+        { x: trecho.x - 130, y: trecho.yMid },
+        { x: b.x - 90,  y: b.y - 120 },
+        { x: b.x - 90,  y: b.y + b.h + 120 }
+      ];
+      const voltaIsca = { x: b.x - 300, y: b.y + b.h + 220 };
+      // Ninguem nasce dentro de uma arvore nem de uma pedra: com vinte e
+      // quatro arqueiros em formacao, alguns caiam em cima do mato. Eles
+      // sairiam dali no primeiro passo (resolverColisao), mas ate a marcha
+      // comecar ficavam encravados no tronco.
+      const foraDeObstaculo = (pt) => {
+        let x2 = pt.x, y2 = pt.y;
+        for (let tent = 0; tent < 10; tent++){
+          const o = this.bloqueado(x2, y2, 6);
+          if (!o) break;
+          const dx = x2 - o.x, dy = y2 - o.y;
+          const d = Math.hypot(dx, dy) || 1;
+          x2 = o.x + (dx / d) * (o.raio + 9);
+          y2 = o.y + (dy / d) * (o.raio + 9);
+        }
+        return { x: Phaser.Math.Clamp(x2, 40, WORLD_W - 40), y: Phaser.Math.Clamp(y2, 40, WORLD_H - 40) };
+      };
+
+      // Se e o JOGADOR quem ataca, nada disto vale: a coluna fica onde
+      // nasceu, sem marcha e sem engajar por conta propria, esperando ordem.
+      // Sair sozinha em direcao ao fortim era justamente o que nao podia
+      // acontecer — o jogador nao mandou.
+      const souEuAtacando = config.side === 'kaingang';
+      let n = 0;
+      const comAvanco = (p0, kind, arco) => {
+        const p = foraDeObstaculo(p0);
+        const i = n++;
+        // um em cada cinco vai de isca; o resto se divide em tres ondas
+        const isca = !arco && (i % 5 === 4);
+        const onda = isca ? 0 : (i % 3);
+        const stats = { ...KIND_STATS[kind], hidden: true,
+                        // Atraso de aproximacao: o respiro antes do assalto.
+                        // Era 5,2s a 8,2s e chegava rapido demais para quem
+                        // defende — nao dava tempo de ler o mapa, mandar os
+                        // trabalhadores ao servico nem posicionar ninguem.
+                        // A isca sai na frente; a segunda onda vem depois.
+                        // A isca sai perto dos 30s; as tres ondas caem por
+                        // volta dos 48s, 72s e 96s. Medido: com o portao
+                        // fechado e ninguem mandando nada, o fortim junta as
+                        // 100 madeiras da segunda torre por volta dos 19s.
+                        // O espacamento entre ondas e o que faz a defesa ter
+                        // de se recompor entre uma e outra, em vez de
+                        // resolver tudo num choque so.
+                        avanco: souEuAtacando ? 0
+                              : ((isca ? 30000 : 48000 + onda * 24000) + Math.random() * 6000)
+                                * this.h.atraso,
+                        // Quem ataca sob comando do jogo avanca sobre o mapa;
+                        // a coluna do jogador guarda o lugar onde esta.
+                        guarda: souEuAtacando ? GUARDA_FORTIM : Infinity };
+        const u = makeUnit(id++, 'kaingang', kind, p.x, p.y, stats);
+        u.grupo = isca ? 'isca' : ('onda' + onda);
+        if (!souEuAtacando){
+          // mantem a formacao durante a marcha: cada um caminha para o mesmo
+          // deslocamento que tinha em relacao ao ponto de origem
+          const destino = isca ? voltaIsca : pontosDeOnda[onda];
+          // Espalhados: cada um chega num ponto proprio em torno do destino
+          // da sua onda, em vez de todos empilhados no mesmo lugar. Uma
+          // coluna espalhada obriga a defesa a cobrir uma frente larga.
+          const espalhaAng = (i * 2.39996);            // angulo de ouro: distribui sem alinhar
+          const espalhaR = 40 + (i % 5) * 26;
+          u.avancarPara = { x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
+                            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
+                                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) };
+        }
+        this.units.push(u);
+      };
+      linhaFrente.forEach(p => comAvanco(p, 'kaingang', false));
+      linhaArco.forEach(p => comAvanco(p, 'kaingang-arqueiro', true));
+
+      // --- populacao da aldeia: mulheres e criancas, nao combatentes e nao
+      // alvo. Andam entre as ocas e a fogueira; nao carregam carga nem
+      // entram na conta de efetivo.
+      if (this.aldeia){
+        const av = this.aldeia;
+        const povoar = (kind, quantos, raio) => {
+          for (let i = 0; i < quantos; i++){
+            const ang = (i / quantos) * Math.PI * 2 + (kind === 'aldeia-crianca' ? 0.7 : 0);
+            const x = av.x + Math.cos(ang) * raio * (0.5 + Math.random() * 0.6);
+            const y = av.y + Math.sin(ang) * raio * 0.55 * (0.5 + Math.random() * 0.6);
+            const u = makeUnit(id++, 'kaingang', kind, x, y, KIND_STATS[kind]);
+            u.perambula = { x, y };
+            this.units.push(u);
+          }
+        };
+        povoar('aldeia-mulher', ALDEIA.mulher, 120);
+        povoar('aldeia-crianca', ALDEIA.crianca, 88);
+
+        // Indios de maos que VIVEM na aldeia — nao entram na coluna de
+        // assalto. Sao eles que trazem a fruta, a caca e o peixe. Os doze do
+        // efetivo de combate estao escondidos no mato, esperando a hora; se
+        // a comida da aldeia dependesse deles, nao entraria nada.
+        for (let i = 0; i < ALDEIA.coletores; i++){
+          const ang = (i / ALDEIA.coletores) * Math.PI * 2 + 1.2;
+          const x = av.x + Math.cos(ang) * 150;
+          const y = av.y + Math.sin(ang) * 86;
+          const u = makeUnit(id++, 'kaingang', 'kaingang',
+                             Phaser.Math.Clamp(x, 60, WORLD_W - 60),
+                             Phaser.Math.Clamp(y, 60, WORLD_H - 60),
+                             { ...KIND_STATS.kaingang, guarda: 420 });
+          u.posto = { x: av.x, y: av.y };
+          u.daAldeia = true;
+          this.units.push(u);
+        }
+      }
 
       this.terrainDefBonus = t.defenseBonus;
     }
@@ -1169,13 +2427,14 @@
       let tgt = null, bestD = Infinity;
       this.units.forEach(o => {
         if (o.team === u.team || !o.alive || o.hidden) return;
+        if (CIVIS.indexOf(o.kind) !== -1) return;   // civil nao e alvo
         const d = Math.hypot(o.x - u.x, o.y - u.y);
         if (d <= u.range && d < bestD){ bestD = d; tgt = o; }
       });
       if (!tgt) return;
       u.cd -= dt;
       if (u.cd <= 0){
-        const bonus = (tgt.team === 'colonial') ? this.terrainDefBonus : 0;
+        const bonus = this.reducaoDeDano(u, tgt);
         tgt.hp -= u.atk * (1 - bonus);
         u.cd = u.cooldown;
         if (tgt.alive && tgt.targetId == null){ tgt.targetId = u.id; tgt.dest = null; }
@@ -1204,13 +2463,94 @@
 
     // Travessia da muralha em três fases (alinhar, atravessar reto, seguir
     // livre) — ver notas de versões anteriores. Continua igual.
+    /** true se o trecho a-b corta o retangulo r. */
+    segCortaRet(ax, ay, bx, by, r){
+      // fora dos dois lados de qualquer eixo: nao ha como cortar
+      if (Math.max(ax, bx) < r.x0 || Math.min(ax, bx) > r.x1) return false;
+      if (Math.max(ay, by) < r.y0 || Math.min(ay, by) > r.y1) return false;
+      // ponta dentro ja e corte
+      const dentro = (x, y) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
+      if (dentro(ax, ay) || dentro(bx, by)) return true;
+      // e o classico: o trecho corta se os quatro cantos nao ficam todos do
+      // mesmo lado da reta a-b
+      const dx = bx - ax, dy = by - ay;
+      let pos = 0, neg = 0;
+      [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].forEach(([cx, cy]) => {
+        const cruz = dx * (cy - ay) - dy * (cx - ax);
+        if (cruz > 0) pos++; else if (cruz < 0) neg++;
+      });
+      return pos > 0 && neg > 0;
+    }
+
+    /**
+     * Desvio em volta do FORTIM, para quem esta fora e vai a outro ponto
+     * fora, mas em linha reta atravessaria o patio.
+     *
+     * Era um defeito que ninguem tinha visto porque nada, antes, ficava ao
+     * norte do fortim: a pesca da lagoa ficou, e o trabalhador entrou em
+     * gangorra na linha da muralha oeste — de fora, a reta para a lagoa
+     * atravessava o fortim e o empurrava para dentro; de dentro, a travessia
+     * da paliçada o mandava de volta ao portao. Ia e voltava no mesmo pixel,
+     * para sempre, e nunca pescava.
+     *
+     * A volta e pelo canto mais barato de um retangulo um pouco maior que a
+     * paliçada — andar por fora dela, que e o que uma pessoa faria.
+     */
+    contornarFortim(u, finalX, finalY){
+      const b = this.fortBounds;
+      // quem esta DENTRO sai pelo portao: e a travessia da paliçada
+      if (this.isInsideFort(u.x, u.y)) return null;
+      const tight = { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
+      if (this.isInsideFort(finalX, finalY)) return null;
+      if (!this.segCortaRet(u.x, u.y, finalX, finalY, tight)) return null;
+
+      const folga = 30;
+      const cantos = [
+        { x: b.x - folga,       y: b.y - folga },
+        { x: b.x + b.w + folga, y: b.y - folga },
+        { x: b.x + b.w + folga, y: b.y + b.h + folga },
+        { x: b.x - folga,       y: b.y + b.h + folga }
+      ];
+      let best = null, bestD = Infinity;
+      cantos.forEach(c => {
+        // o primeiro trecho nao pode, ele mesmo, atravessar o fortim
+        if (this.segCortaRet(u.x, u.y, c.x, c.y, tight)) return;
+        const d = Math.hypot(c.x - u.x, c.y - u.y) + Math.hypot(finalX - c.x, finalY - c.y);
+        if (d < bestD){ bestD = d; best = c; }
+      });
+      if (!best) return null;
+      // ja chegou neste canto: segue para o proximo trecho no quadro que vem
+      if (Math.hypot(best.x - u.x, best.y - u.y) < 12) return null;
+      return { x: best.x, y: best.y, final: false };
+    }
+
     planWaypoint(u, finalX, finalY){
+      // O RIO VEM PRIMEIRO: se o destino esta na outra margem, o caminho
+      // passa por um vau, e so depois de atravessar a travessia da paliçada
+      // volta a valer. As duas se encadeiam por quadro, porque isto e
+      // chamado a cada passo.
+      const vau = this.vauNecessario(u, finalX, finalY);
+      if (vau) return vau;
+
+      // Depois o fortim como MASSA: quem esta fora nao atravessa o patio em
+      // linha reta — contorna a paliçada.
+      const volta = this.contornarFortim(u, finalX, finalY);
+      if (volta) return volta;
+
       const insideNow = this.isInsideFort(u.x, u.y);
       const insideFinal = this.isInsideFort(finalX, finalY);
       if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
 
       const crossings = [];
-      if (this.gateOpen) crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
+      // NINGUEM atravessa a paliçada fechada — nem quem trabalha. Houve um
+      // "postigo" aqui, que deixava o trabalhador passar com o portao
+      // fechado, para resolver a economia travada em zero. A resposta certa
+      // nao era essa: e o jogador quem decide se deixa o portao aberto para
+      // a turma colher do lado de fora, e esse e o custo de abrir. Quem
+      // procura servico ja leva isso em conta (ver alcancavel()).
+      if (this.gateOpen){
+        crossings.push({ x: this.fortGate.x, y: this.fortGate.y, halfW: this.gateHalfW });
+      }
       this.wallSegments.forEach(seg => {
         if (seg.breached) crossings.push({ x: seg.x, y: seg.yMid, halfW: (seg.y1 - seg.y0) / 2 });
       });
@@ -1234,44 +2574,50 @@
       return { x: wallX + dir * throughMargin, y: best.y, final: false };
     }
 
+    /**
+     * true se o ponto esta fora do que esta unidade guarda — e portanto ela
+     * nao vai ate la nem engaja o que estiver ali. `folga` soma ao raio de
+     * guarda (o alcance da arma, quando a pergunta e "da para atirar dali").
+     *
+     * Com uma excecao que decide a batalha: alvo DENTRO do fortim nunca
+     * esta fora da guarda. Guardar um trecho de muralha enquanto trinta
+     * pessoas entram pela brecha ao lado e perder o fortim de pe — foi
+     * exatamente o que acontecia, e o assalto vencia mesmo sendo repelido
+     * no numero. Rompido o perimetro, a guarnicao inteira converge.
+     */
+    foraDaGuarda(u, x, y, folga){
+      if (u.ordenado || u.guarda === Infinity) return false;
+      // A excecao vale para quem esta DENTRO do fortim: e a guarnicao
+      // convergindo sobre quem entrou pela brecha. Para uma coluna de
+      // ataque acampada no mato, um alvo dentro do fortim continua longe
+      // demais — senao ela sairia sozinha para cima da paliçada, que foi
+      // exatamente o que aconteceu quando o jogador comandava os kaingang.
+      if (this.isInsideFort(x, y) && this.isInsideFort(u.x, u.y)) return false;
+      return Math.hypot(x - u.posto.x, y - u.posto.y) > u.guarda + (folga || 0);
+    }
+
     moveToward(u, target, dt){
       // Sem ordem do jogador, a unidade nao se afasta do posto mais que o
       // seu raio de guarda: um passo que cruzasse esse limite nao acontece,
       // e ela fica onde esta — atirando, se o alvo estiver no alcance. Ver
       // o comentario de `posto` em makeUnit.
-      if (!u.ordenado && u.guarda !== Infinity){
-        if (Math.hypot(target.x - u.posto.x, target.y - u.posto.y) > u.guarda) return false;
-      }
+      if (this.foraDaGuarda(u, target.x, target.y, 0)) return false;
       const wp = this.planWaypoint(u, target.x, target.y);
       if (!wp) return false;
       const dw = Math.hypot(wp.x - u.x, wp.y - u.y);
       if (dw > 0.001){
         const step = u.speed * dt;
         const avanco = Math.min(step, dw);
-        let dx = (wp.x - u.x) / dw, dy = (wp.y - u.y) / dw;
+        const dx0 = (wp.x - u.x) / dw, dy0 = (wp.y - u.y) / dw;
 
-        // Se o passo em frente entra num obstaculo, tenta contornar: gira o
-        // rumo em leque para os dois lados e fica com o primeiro que passa.
-        // E steering simples, nao pathfinding — resolve tronco e pedra
-        // soltos no campo, que e o caso aqui.
-        if (this.bloqueado(u.x + dx * (avanco + 6), u.y + dy * (avanco + 6), 5)){
-          let achou = false;
-          for (let g2 = 1; g2 <= 5 && !achou; g2++){
-            const ang = g2 * 0.38;
-            for (const lado of [1, -1]){
-              const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
-              const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
-              if (!this.bloqueado(u.x + cx * (avanco + 6), u.y + cy * (avanco + 6), 5)){
-                dx = cx; dy = cy; achou = true; break;
-              }
-            }
-          }
-          // cercado por todos os lados: nao avanca neste quadro
-          if (!achou) { this.resolverColisao(u); return true; }
-        }
+        // O obstaculo que CONTEM o destino nao conta como obstaculo: quem
+        // vai ao paiol nao desvia do paiol. Ver `bloqueadoSalvo`.
+        const alvoEm = this.bloqueado(wp.x, wp.y, 0);
+        const rumo = this.rumoLivre(u, dx0, dy0, avanco, alvoEm);
+        if (!rumo.ok){ this.resolverColisao(u); return true; }
 
-        u.x += dx * avanco;
-        u.y += dy * avanco;
+        u.x += rumo.dx * avanco;
+        u.y += rumo.dy * avanco;
       }
       // rede de seguranca: se ainda assim entrou em algo, sai de dentro
       this.resolverColisao(u);
@@ -1283,13 +2629,153 @@
     // andando por ordem direta. A pontuação de madeira/comida só sobe
     // quando ele de fato chega ao fortim carregando.
     // ------------------------------------------------------------------
+    /**
+     * Vida da aldeia: os civis andam devagar em torno do ponto onde estao,
+     * sem tarefa. Nao coletam, nao carregam e nao lutam — a aldeia so
+     * precisa parecer um lugar onde se vive, nao um tabuleiro de pecas
+     * paradas.
+     */
+    stepCivil(u, dt){
+      u.vagarCd = (u.vagarCd || 0) - dt;
+      if (u.vagarCd <= 0){
+        u.vagarCd = 2600 + Math.random() * 3400;
+        const base = u.perambula || { x: u.x, y: u.y };
+        const ang = Math.random() * Math.PI * 2;
+        const r = 18 + Math.random() * 46;
+        u.dest = { x: base.x + Math.cos(ang) * r, y: base.y + Math.sin(ang) * r * 0.6 };
+      }
+      if (u.dest){
+        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 4){ u.dest = null; return; }
+        this.moveToward(u, u.dest, dt);
+      }
+    }
+
+    /**
+     * O capelao. Nao combate e nao coleta: anda, e tenta a catequese de
+     * quem ele alcanca. Ver CATEQUESE para as regras.
+     */
+    stepPadre(u, dt){
+      if (u.descanso > 0) u.descanso -= dt;
+      const alvo = u.converterId != null
+        ? this.units.find(o => o.id === u.converterId && o.alive) : null;
+      if (alvo){
+        const d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
+        if (d > CATEQUESE.alcance){
+          u.tentativa = 0;
+          if (!this.moveToward(u, alvo, dt)) u.converterId = null;   // sem caminho
+          return;
+        }
+        u.tentativa = (u.tentativa || 0) + dt;
+        if (u.tentativa >= CATEQUESE.tempo){
+          u.tentativa = 0;
+          u.converterId = null;
+          u.descanso = CATEQUESE.descanso;
+          // A chance vem da autoridade que o capelao juntou na Decisao 4.
+          const chance = 0.2 + (this.h.medidores.autoridade / 100) * 0.55;
+          if (Math.random() < chance) this.converter(alvo);
+          else this.avisoCatequese = { texto: 'recusa', em: this.elapsed, x: alvo.x, y: alvo.y };
+        }
+        return;
+      }
+      if (u.dest){
+        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 5){ u.dest = null; return; }
+        this.moveToward(u, u.dest, dt);
+      }
+    }
+
+    /**
+     * Quem aceita passa a trabalhar para o fortim — como TRABALHADOR, nunca
+     * como tropa. E o que a fonte descreve: a catequese punha gente a
+     * trabalhar para a expedicao, nao a pegar em armas por ela.
+     */
+    converter(alvo){
+      alvo.team = 'colonial';
+      alvo.kind = 'trabalhador';
+      Object.assign(alvo, KIND_STATS.trabalhador);
+      alvo.maxHp = KIND_STATS.trabalhador.hp;
+      alvo.hp = KIND_STATS.trabalhador.hp;
+      alvo.daAldeia = false;
+      alvo.gatherNodeId = null;
+      alvo.carrying = 0;
+      alvo.targetId = null;
+      alvo.dest = null;
+      alvo.ordenado = false;
+      alvo.guarda = Infinity;
+      alvo.posto = { x: alvo.x, y: alvo.y };
+      this.convertidos = (this.convertidos || 0) + 1;
+      this.avisoCatequese = { texto: 'aceitou', em: this.elapsed, x: alvo.x, y: alvo.y };
+    }
+
+    /** true se o capelao esta a caminho desta pessoa e ja perto. */
+    padreVemFalar(u){
+      const p2 = this.units.find(o => o.kind === 'padre' && o.alive && o.converterId === u.id);
+      return !!p2 && Math.hypot(p2.x - u.x, p2.y - u.y) < 120;
+    }
+
+    /** Quem pode ser abordado: gente da aldeia que trabalha, nunca civil. */
+    podeSerCatequizado(u){
+      return u && u.alive && u.team === 'kaingang' && u.daAldeia
+          && CIVIS.indexOf(u.kind) === -1;
+    }
+
     stepVillager(u, dt){
+      // ABORDADO PELO CAPELAO: para de andar. Sem isto o padre nunca
+      // alcancava ninguem — ele anda a 0,040 e quem trabalha na aldeia, a
+      // 0,077, entao a distancia so crescia e a tentativa reiniciava a cada
+      // quadro. Uma pessoa abordada para para ouvir; e tambem o que torna a
+      // catequese visivel no tabuleiro.
+      if (this.padreVemFalar(u)) return;
+
+      // Plantar tem prioridade sobre tudo o que o trabalhador faria sozinho:
+      // e uma ordem explicita do jogador.
+      if (u.plantarEm){
+        const d = Math.hypot(u.plantarEm.x - u.x, u.plantarEm.y - u.y);
+        if (d > 16){
+          // Sem caminho ate la — tipico de mandar plantar do lado de fora com
+          // o portao fechado. Desiste em vez de ficar parado para sempre
+          // esperando um caminho que nao existe.
+          if (!this.moveToward(u, u.plantarEm, dt)){
+            u.plantarEm = null;
+            this.procurarTrabalho(u);
+          }
+          return;
+        }
+        u.plantarCd -= dt;
+        if (u.plantarCd <= 0){
+          this.resources.push({ id: this.proxRecursoId++, tipo: 'plantio',
+                                x: u.plantarEm.x, y: u.plantarEm.y,
+                                amount: ROCA.rende, maxAmount: ROCA.rende,
+                                variante: 0, maduro: 0, crescer: ROCA.cresce });
+          u.plantarEm = null;
+          // fica cuidando da propria roca ate ela dar
+          this.procurarTrabalho(u);
+        }
+        return;
+      }
+
       // voltando carregado: entrega no fortim
       if (u.carrying > 0){
-        const drop = this.fortInner;
+        const drop = this.pontoDeEntrega(u);
+        // Sem caminho de volta (portao fechado enquanto ele estava fora):
+        // vai esperar junto ao portao em vez de bater na cerca eternamente.
+        // A carga nao se perde — ele entrega quando o portao abrir.
+        if (!this.alcancavel(u, drop.x, drop.y)){
+          const fora = { x: this.fortGate.x - 46, y: this.fortGate.y };
+          if (Math.hypot(fora.x - u.x, fora.y - u.y) > 24) this.moveToward(u, fora, dt);
+          return;
+        }
         const d = Math.hypot(drop.x - u.x, drop.y - u.y);
-        if (d < 22){
-          if (u.carryType === 'wood') this.wood += u.carrying; else this.food += u.carrying;
+        // A ENTREGA ACONTECE NA PORTA, nao no meio do predio. O paiol ocupa
+        // chao (raio 24 no indice de obstaculos) e a colisao empurra quem
+        // encosta para fora dele: se o raio de entrega fosse menor que o do
+        // predio, ninguem jamais entregaria nada — e foi o que aconteceu na
+        // primeira versao, com madeira e alimento travados em zero.
+        if (d < RAIO_ENTREGA){
+          // Cada lado guarda no seu: o paiol do fortim e a aldeia sao
+          // despensas separadas, e o HUD mostra a do lado do jogador.
+          if (u.carryType === 'wood') this.wood += u.carrying;
+          else if (u.team === 'kaingang') this.foodKaingang += u.carrying;
+          else this.food += u.carrying;
           u.carrying = 0; u.carryType = null;
           const node = this.resources.find(r => r.id === u.gatherNodeId);
           // a frente acabou enquanto ele levava a carga: procura outra
@@ -1307,6 +2793,9 @@
         const t = TRABALHO[node.tipo] || TRABALHO.madeira;
         const d = Math.hypot(node.x - u.x, node.y - u.y);
         if (d < t.alcance){
+          // roca recem-plantada: o trabalhador fica junto dela, mas nao ha o
+          // que colher antes da espiga dar
+          if (node.maduro !== undefined && node.maduro < 0.6) return;
           u.gatherCd -= dt;
           if (u.gatherCd <= 0){
             const take = Math.min(t.porViagem, node.amount);
@@ -1329,21 +2818,92 @@
         return;
       }
 
-      // ocioso: procura o que fazer por conta propria, sem esperar ordem.
+      // O TRABALHADOR DO FORTIM ESPERA ORDEM. Ele procurava servico sozinho,
+      // e o jogador chegava a batalha com os quinze ja espalhados pelo mato
+      // sem ter decidido nada. Mandar quem colhe o que, e quando, e uma das
+      // decisoes da partida — inclusive porque tira gente de dentro da
+      // paliçada. Quem vive na ALDEIA continua procurando sozinho: aquilo e
+      // a rotina de um lugar onde se mora, nao a mao de obra do jogador.
+      if (u.team === 'colonial'){
+        // sem ordem, junta-se perto do portao em vez de ficar espalhado
+        const espera = { x: this.fortGate.x + 70, y: this.fortGate.y };
+        if (Math.hypot(espera.x - u.x, espera.y - u.y) > 60) this.moveToward(u, espera, dt);
+        return;
+      }
       // A verificacao e espacada para nao varrer as frentes a cada quadro
-      // com quinze trabalhadores parados.
+      // com a aldeia inteira ociosa.
       u.buscaCd = (u.buscaCd || 0) - dt;
       if (u.buscaCd <= 0){
         u.buscaCd = 700;
-        this.procurarTrabalho(u);
+        if (!this.procurarTrabalho(u) && this.isInsideFort(u.x, u.y)){
+          // Nao ha servico ALCANCAVEL: com o portao fechado, so as rocas de
+          // dentro rendem, e quando elas acabam nao sobra nada. A turma se
+          // junta junto ao portao em vez de ficar espalhada parada — e a
+          // forma de o fortim dizer, sem texto, que precisa do portao aberto
+          // para ir buscar madeira la fora.
+          const espera = { x: this.fortGate.x + 60, y: this.fortGate.y };
+          if (Math.hypot(espera.x - u.x, espera.y - u.y) > 46) this.moveToward(u, espera, dt);
+        }
       }
+    }
+
+    /**
+     * Marcha de aproximacao de quem ainda nao foi avistado.
+     *
+     * Antes disto os atacantes nasciam escondidos a 900-1600 unidades do
+     * fortim e ficavam parados ate alguem do lado do jogador revelar a
+     * nevoa exatamente ali. Defendendo, com a guarnicao guardando o posto,
+     * ninguem ia — e o ataque simplesmente nunca acontecia: os indios nao
+     * estavam em lugar nenhum do mapa.
+     *
+     * Eles nao lutam nem podem ser atacados enquanto escondidos; so andam.
+     * Quem os avista e a vigia do fortim, quando a coluna entra no alcance
+     * de visao (a torre enxerga 240) — e ai `hidden` cai no proprio laco de
+     * revelacao do update, sem nenhum tratamento especial aqui.
+     */
+    avancarEscondido(u, dt){
+      if (u.speed === 0 || !u.avancarPara) return;
+      if (u.avanco > 0){ u.avanco -= dt; return; }
+      const d = Math.hypot(u.avancarPara.x - u.x, u.avancarPara.y - u.y);
+      // Chegou diante do portao: quem esta ali nao passa despercebido, com
+      // ou sem nevoa. Sem isto a coluna podia ficar parada a poucos passos
+      // da paliçada, esperando uma revelacao que talvez nunca viesse — o
+      // mesmo impasse de antes, so que mais perto.
+      if (d < 6){ u.avancarPara = null; u.hidden = false; return; }
+      this.moveToward(u, u.avancarPara, dt);
     }
 
     stepUnit(u, dt){
       if (!u.alive) return;
-      if (u.hidden) return; // ainda não descoberto — não age, não se move, não luta
+      // Escondido nao luta e nao e alvo — mas marcha para o fortim, se for
+      // um atacante sob comando do jogo. Ver avancarEscondido().
+      if (u.hidden){
+        if (u.team !== config.side) this.avancarEscondido(u, dt);
+        return;
+      }
       if (u.arrivalDelay > 0){ u.arrivalDelay -= dt; return; }
+      if (u.kind === 'padre'){ this.stepPadre(u, dt); return; }
+      if (CIVIS.indexOf(u.kind) !== -1){ this.stepCivil(u, dt); return; }
       if (NAO_COMBATE.indexOf(u.kind) !== -1){ this.stepVillager(u, dt); return; }
+      // Indio de maos com servico a fazer trabalha — e por isso que manda-lo
+      // ao servico e uma decisao: sai da linha de frente enquanto isso.
+      if (u.kind === 'kaingang' && (u.gatherNodeId != null || u.carrying > 0)){
+        this.stepVillager(u, dt);
+        return;
+      }
+      // Quem vive na aldeia e esta sem ordem procura servico, como os
+      // trabalhadores do fortim. Se aparecer inimigo ao alcance do posto, a
+      // logica de combate abaixo assume — e nisso sao os dois papeis da
+      // planilha no mesmo personagem.
+      if (u.kind === 'kaingang' && u.daAldeia && !u.ordenado && u.targetId == null && !u.dest){
+        const perto = this.units.some(o => o.team !== u.team && o.alive && !o.hidden
+                                        && Math.hypot(o.x - u.x, o.y - u.y) < u.range + 60);
+        if (!perto){
+          u.buscaCd = (u.buscaCd || 0) - dt;
+          if (u.buscaCd <= 0){ u.buscaCd = 900; this.procurarTrabalho(u); }
+          if (u.gatherNodeId != null){ this.stepVillager(u, dt); return; }
+        }
+      }
       if (u.speed === 0){ this.stepStructure(u, dt); return; }
 
       if (u.targetId != null){
@@ -1351,31 +2911,42 @@
         if (!tgt || !tgt.alive){ u.targetId = null; return; }
         const d = Math.hypot(tgt.x - u.x, tgt.y - u.y);
         const sameSide = this.isInsideFort(u.x, u.y) === this.isInsideFort(tgt.x, tgt.y);
-        const blockedByWall = (u.kind === 'soldado') && !sameSide;
+        // A paliçada corta a linha de tiro dos DOIS lados. Antes valia so
+        // para o soldado: os 25 soldados da guarnicao ficavam sem poder
+        // atirar de dentro, enquanto os 12 arqueiros os alvejavam de fora
+        // sem nenhum estorvo. Com 4 defensores isso mal aparecia; com 35, o
+        // fortim caia toda vez, e uma paliçada que so atrapalha quem esta
+        // atras dela nao e uma paliçada.
+        //
+        // A torre e a excecao, e e a razao de ela existir: dela se enxerga e
+        // se atira POR CIMA da cerca — a fonte fala de elevacao de 40 palmos
+        // sobre quatro esteios. Quem esta no chao precisa do portao ou de
+        // uma brecha para alcancar o outro lado.
+        // So a arma de mao e barrada pela cerca. Ver COBERTURA_PALICADA.
+        const deMao = u.range <= CORPO_A_CORPO;
+        const blockedByWall = !sameSide && deMao;
         const canFireNow = (d <= u.range) && !blockedByWall;
 
         if (!canFireNow){
           const moved = this.moveToward(u, tgt, dt);
-          if (!moved && !this.isInsideFort(u.x, u.y) && u.range > 30){
-            let seg = null, bestD = Infinity;
-            this.wallSegments.forEach(s => {
-              if (s.breached) return;
-              const d2 = Math.abs(u.y - s.yMid);
-              if (d2 < bestD){ bestD = d2; seg = s; }
-            });
+          // Sem caminho ate o alvo e do lado de fora: derruba o trecho. E
+          // servico de quem chega junto — a flecha quase nao machuca esteio.
+          if (!moved && !this.isInsideFort(u.x, u.y)){
+            const seg = this.trechoParaDerrubar(u);
             if (seg){
               u.cd -= dt;
               if (u.cd <= 0){
-                seg.hp = Math.max(0, seg.hp - u.atk);
+                const fator = deMao ? DANO_NA_MURALHA.mao : DANO_NA_MURALHA.arco;
+                seg.hp = Math.max(0, seg.hp - u.atk * fator);
                 u.cd = u.cooldown;
-                if (seg.hp <= 0) seg.breached = true;
+                if (seg.hp <= 0){ seg.breached = true; this.escolherTrechoAlvo(); }
               }
             }
           }
         } else {
           u.cd -= dt;
           if (u.cd <= 0){
-            const bonus = (tgt.team === 'colonial') ? this.terrainDefBonus : 0;
+            const bonus = this.reducaoDeDano(u, tgt);
             tgt.hp -= u.atk * (1 - bonus);
             u.cd = u.cooldown;
             if (tgt.alive && tgt.targetId == null){ tgt.targetId = u.id; tgt.dest = null; }
@@ -1398,13 +2969,14 @@
       // atacante tem guarda infinita e portanto avanca sobre o mapa; a
       // guarnicao do fortim para na muralha.
       let nearest = null, bestD = Infinity;
-      const limite = u.guarda === Infinity ? Infinity : u.guarda + u.range;
       this.units.forEach(o => {
         if (o.team === u.team || !o.alive || o.hidden) return;
+        if (CIVIS.indexOf(o.kind) !== -1) return;   // civil nao e alvo
         const d = Math.hypot(o.x - u.x, o.y - u.y);
         if (d >= bestD) return;
-        // distancia do POSTO, nao da unidade: e o posto que ela guarda
-        if (Math.hypot(o.x - u.posto.x, o.y - u.posto.y) > limite) return;
+        // a distancia que conta e a do POSTO, nao a da unidade: e o posto
+        // que ela guarda. O alcance da arma entra como folga
+        if (this.foraDaGuarda(u, o.x, o.y, u.range)) return;
         bestD = d; nearest = o;
       });
       if (nearest){ u.targetId = nearest.id; u.ordenado = false; }
@@ -1413,11 +2985,19 @@
     // rolagem de câmera pela borda da tela, ao estilo Age of Empires
     updateCamera(dt){
       const EDGE = 26, SPEED = 0.65;
+      // A faixa de cima e do HUD e da navegacao. Com o jogo ocupando a
+      // janela inteira, o canvas passou a chegar ate a borda de cima: quem
+      // ia clicar em "Indice das cenas" ou trocar de idioma passava pela
+      // faixa de rolagem e o mapa saia andando sozinho para longe do
+      // fortim. Enquanto o palco vivia dentro da folha, essa area nao era
+      // canvas e o problema nao existia.
+      const FAIXA_HUD = 96;
       const p = this.input.activePointer;
-      if (p && this.pointerActive){
+      const dentroDoJogo = p && p.x >= 0 && p.x <= VIEW_W && p.y >= 0 && p.y <= VIEW_H;
+      if (dentroDoJogo && this.pointerActive && p.y > FAIXA_HUD){
         if (p.x < EDGE) this.camX -= SPEED * dt;
         else if (p.x > VIEW_W - EDGE) this.camX += SPEED * dt;
-        if (p.y < EDGE) this.camY -= SPEED * dt;
+        if (p.y < EDGE + FAIXA_HUD) this.camY -= SPEED * dt;
         else if (p.y > VIEW_H - EDGE) this.camY += SPEED * dt;
       }
       const b = this.camBounds;
@@ -1427,6 +3007,18 @@
       // sem ponteiro ativo desenharia com um deslocamento defasado.
       this.camRX = Math.round(this.camX);
       this.camRY = Math.round(this.camY);
+      this.repintarSePreciso();
+    }
+
+    /**
+     * A camada de cenario cobre a tela mais uma folga de 420px; repintar a
+     * cada 260px de deslocamento mantem a folga sempre a frente sem
+     * repintar toda hora.
+     */
+    repintarSePreciso(){
+      const ult = this.cenarioPintadoEm;
+      if (!ult) return;
+      if (Math.hypot(this.camRX - ult.x, this.camRY - ult.y) > 260) this.pintarCenario();
     }
 
     update(time, delta){
@@ -1435,7 +3027,9 @@
       // multiplicado antes de qualquer coisa. A camera fica de fora — quem
       // rola o mapa nao deveria rolar mais devagar no facil.
       const ritmo = DIFICULDADE[config.difficulty].ritmo;
-      const dtSim = delta * ritmo;
+      // Pausado: a simulacao anda ZERO. O desenho, a camera e a selecao
+      // continuam, porque e exatamente para isso que se pausa.
+      const dtSim = this.pausado ? 0 : delta * ritmo;
       this.elapsed += dtSim;
       this.updateCamera(delta);
 
@@ -1443,28 +3037,67 @@
       // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
       this.units.forEach(u => {
         if (u.team !== config.side || !u.alive) return;
-        const radius = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        const base = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        // Decisao 2: quem soube ler a primeira visita enxerga mais longe.
+        const radius = base * (u.team === 'colonial' ? this.h.visao : 1);
         this.revealAround(u.x, u.y, radius);
       });
       this.units.forEach(u => {
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
 
+      // a roca plantada cresce com o tempo de SIMULACAO, entao a dificuldade
+      // tambem muda o tanto que se espera pela colheita
+      this.resources.forEach(r => {
+        if (r.crescer && r.maduro < 1){
+          r.maduro = Math.min(1, r.maduro + dtSim / r.crescer);
+        }
+      });
+
+      // PORTAO SOB COMANDO DO FORTIM quando o jogador esta do outro lado.
+      // A guarnicao abre para a turma trabalhar e fecha quando ve gente
+      // chegando — e a mesma leitura que um jogador faria no lugar dela.
+      if (config.side !== 'colonial' && !this.pausado){
+        const b = this.fortBounds;
+        const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        const ameaca = this.units.some(u => u.team === 'kaingang' && u.alive && !u.hidden
+                                         && Math.hypot(u.x - cx, u.y - cy) < 520);
+        this.gateOpen = !ameaca;
+      }
+
+      // As fogueiras do abarracamento queimam a lenha guardada. Sem madeira
+      // elas apagam — nao ha penalidade de combate, mas o acampamento
+      // apagado e o aviso visual de que o paiol secou.
+      if (this.fogueiras && this.wood > 0){
+        this.wood = Math.max(0, this.wood - FOGUEIRA_CONSUMO * dtSim * this.fogueiras.length);
+      }
+
+      // Os lobos atravessam o campo e voltam pela outra ponta. Na beira do
+      // rio eles VOLTAM em vez de entrar na agua — e aí o desenho espelha
+      // sozinho, porque a arte segue `dir`.
+      (this.lobos || []).forEach(l => {
+        const nx = l.x + l.dir * l.vel * dtSim;
+        if (this.naAgua(nx, l.y, 6)){ l.dir = -l.dir; return; }
+        l.x = nx;
+        if (l.x > WORLD_W - 40){ l.x = 40; }
+        if (l.x < 40){ l.x = WORLD_W - 40; }
+      });
+
       this.units.forEach(u => this.stepUnit(u, dtSim));
 
       document.getElementById('v-wood').textContent = Math.floor(this.wood);
-      document.getElementById('v-food').textContent = Math.floor(this.food);
-      document.getElementById('build-tower-btn').disabled = this.secondTowerBuilt || this.wood < 100;
-      document.getElementById('repair-wall-btn').disabled = this.wood < 40 ||
-        this.wallSegments.every(s => !s.breached && s.hp >= s.maxHp);
+      document.getElementById('v-food').textContent = Math.floor(
+        config.side === 'kaingang' ? this.foodKaingang : this.food);
+      this.atualizarBotoes();
 
       // Combatentes e trabalhadores contam separado: sao 15 pessoas que
       // sustentam a tropa sem lutar, e somar tudo num numero so esconderia
       // exatamente a informacao que decide a partida.
       const meus = this.units.filter(u => u.team === config.side && u.alive);
-      const mine = meus.filter(u => NAO_COMBATE.indexOf(u.kind) === -1).length;
+      const mine = meus.filter(u => this.entraNaBatalha(u)).length;
       const trabalhadores = meus.filter(u => NAO_COMBATE.indexOf(u.kind) !== -1).length;
-      const enemy = this.units.filter(u => u.team !== config.side && u.alive && !u.hidden).length;
+      const enemy = this.units.filter(u => u.team !== config.side && u.alive && !u.hidden
+                                        && this.entraNaBatalha(u)).length;
       document.getElementById('v-mine').textContent = mine;
       document.getElementById('v-enemy').textContent = enemy;
       const elTrab = document.getElementById('v-workers');
@@ -1479,12 +3112,20 @@
       wallFill.style.width = wallPct + '%';
       wallFill.className = 'hud-fill ' + (wallPct < 30 ? 'danger' : wallPct < 65 ? 'warn' : '');
 
-      // condição de vitória/derrota só é avaliada depois que os atacantes
-      // já foram descobertos pelo menos uma vez — antes disso não há "inimigo
-      // vivo" contável, e o jogo não pode terminar por uma batalha que
-      // ainda nem começou.
-      const anyDiscovered = this.units.some(u => u.team === 'kaingang' && !u.hidden);
-      if (anyDiscovered && (mine === 0 || enemy === 0) && this.elapsed > 400){
+      // DESFECHO: conta quem ESTA VIVO, nao quem esta a vista.
+      //
+      // Isto usava o mesmo numero do HUD, que conta so o que ja saiu da
+      // nevoa. O resultado era que a batalha acabava no primeiro contato: a
+      // isca aparecia, era abatida, e como o resto da coluna ainda estava
+      // escondido no mato o jogo declarava vitoria com trinta e tantos
+      // atacantes inteiros a caminho. O HUD continua mostrando os avistados
+      // — e a informacao certa para quem joga —, mas quem decide o fim e a
+      // contagem de vivos.
+      const inimigosVivos = this.units.filter(u => u.team !== config.side && u.alive
+                                                 && this.entraNaBatalha(u)).length;
+      const jaApareceu = this.units.some(u => u.team === 'kaingang' && !u.hidden
+                                            && this.entraNaBatalha(u));
+      if (jaApareceu && (mine === 0 || inimigosVivos === 0) && this.elapsed > 400){
         this.result = mine > 0 ? 'vitoria' : 'derrota';
         onBattleEnd(this.result);
       }
@@ -1506,6 +3147,34 @@
       // a torre nova tambem vira obstaculo: os esteios ocupam o chao
       this.cenario.push({ id: 90002, tipo: 'estrutura', x: this.secondTowerSpot.x, y: this.secondTowerSpot.y, h: 0, raio: 16, variante: 0 });
       this.indexarCenario();
+      // a torre nova cobre um trecho que estava descoberto: o assalto muda
+      // de alvo, e levantar a torre certa e uma jogada de defesa de verdade
+      this.escolherTrechoAlvo();
+    }
+
+    /** A torre mais batida que ainda esta de pe, se houver alguma ferida. */
+    torreMaisBatida(){
+      let pior = null, piorPct = 1;
+      this.units.forEach(u => {
+        if (u.kind !== 'torre' || !u.alive) return;
+        const pct = u.hp / u.maxHp;
+        if (pct < piorPct - 0.001){ piorPct = pct; pior = u; }
+      });
+      return pior;
+    }
+
+    /**
+     * Conserta a torre: apaga o fogo e refaz os esteios batidos. Custa
+     * madeira, como tudo o que se levanta aqui — e disputa o mesmo monte de
+     * que sai a segunda torre, o conserto da muralha e a lenha das
+     * fogueiras.
+     */
+    repairTower(){
+      const t2 = this.torreMaisBatida();
+      if (!t2 || this.wood < CUSTO_CONSERTO_TORRE) return;
+      this.wood -= CUSTO_CONSERTO_TORRE;
+      t2.hp = Math.min(t2.maxHp, t2.hp + t2.maxHp * 0.5);
+      this.atualizarBotoes();
     }
 
     repairWall(){
@@ -1540,6 +3209,39 @@
       // chao
       cx.fillStyle = '#5c6b3c';
       cx.fillRect(0, 0, W, H);
+
+      // AGUA: o rio e a lagoa. Sem eles o minimapa mentia — mostrava campo
+      // aberto onde ha uma barreira que so se cruza em tres pontos, que e
+      // justamente a informacao que um minimapa existe para dar. Vem antes
+      // da nevoa: agua em celula nao explorada fica coberta como o resto.
+      if (this.lagoa){
+        cx.fillStyle = '#3f6478';
+        cx.beginPath();
+        cx.ellipse(this.lagoa.x * ex, this.lagoa.y * ey,
+                   this.lagoa.rx * ex, this.lagoa.ry * ey, 0, 0, Math.PI * 2);
+        cx.fill();
+      }
+      if (this.rio && this.rio.length > 1){
+        cx.strokeStyle = '#3f6478';
+        // a largura do rio em pixels de minimapa, com um piso de 2 para o
+        // traco nao sumir num mapa de 238 de largura
+        cx.lineWidth = Math.max(2, RIO_MEIA * 2 * ex);
+        cx.lineCap = 'round';
+        cx.lineJoin = 'round';
+        cx.beginPath();
+        this.rio.forEach((pt, i) => {
+          if (i === 0) cx.moveTo(pt.x * ex, pt.y * ey); else cx.lineTo(pt.x * ex, pt.y * ey);
+        });
+        cx.stroke();
+        // os vaus, na cor da pedra: sao a unica passagem, e quem olha o
+        // minimapa esta justamente decidindo por onde ir
+        cx.fillStyle = '#b9b2a1';
+        (this.vaus || []).forEach(v => {
+          cx.beginPath();
+          cx.arc(v.x * ex, v.y * ey, Math.max(1.8, VAU_VAO * 0.5 * ex), 0, Math.PI * 2);
+          cx.fill();
+        });
+      }
 
       // celulas ainda nao exploradas, por cima do chao
       const c = this.FOG_CELL;
@@ -1615,6 +3317,7 @@
       this.camY = Phaser.Math.Clamp(alvo.y - VIEW_H / 2, b.minY, b.maxY);
       this.camRX = Math.round(this.camX);
       this.camRY = Math.round(this.camY);
+      this.repintarSePreciso();
     }
 
     draw(){
@@ -1631,6 +3334,7 @@
       // para dar referencia de movimento ou de rolagem.
       const ox = -this.camRX, oy = -this.camRY;
       this.bgGraphics.setPosition(ox, oy);
+      this.cenarioGraphics.setPosition(ox, oy);
       this.graphics.setPosition(ox, oy);
       this.fogGraphics.setPosition(ox, oy);
       // uiGraphics fica em (0,0) de proposito: espaco de tela puro.
@@ -1662,6 +3366,19 @@
           const c3 = lerp(pA, pB, 0.75), c4 = lerp(pA, pB, 0.85);
           g.beginPath(); g.moveTo(c3.x + 6, c3.y); g.lineTo(c4.x - 4, c4.y); g.strokePath();
         } else if (pct < 1){
+          // O trecho arde enquanto esta sendo derrubado: da para ver de
+          // longe por onde o assalto entrou.
+          // Fogo so quando o trecho esta MESMO ruindo. Com o limiar em 15%
+          // um arranhao ja punha a cerca em chamas, e dava para ler como se
+          // ela ardesse sozinha. Abaixo disso ficam as rachaduras.
+          const dano = 1 - pct;
+          if (dano > 0.45){
+            const A3 = Guarapuava.art;
+            [0.3, 0.55, 0.8].forEach((f, i) => {
+              const c = lerp(pA, pB, f);
+              A3.drawFogo(g, c.x, c.y, 0.85, dano * (i === 1 ? 1 : 0.75), this.elapsed, seg.y0 + i * 13);
+            });
+          }
           g.lineStyle(1.1, 0x2e2114, 0.5 + (1 - pct) * 0.45);
           const crackSeed = Math.floor((1 - pct) * 4);
           for (let i = 0; i <= crackSeed; i++){
@@ -1699,19 +3416,60 @@
           g.lineStyle(1.2, 0x6b4f30, 0.9);
           g.beginPath(); g.moveTo(s2.x + 9, s2.y - 2); g.lineTo(s2.x + 9, s2.y + 2); g.strokePath();
           g.beginPath(); g.moveTo(s2.x + 17, s2.y - 2); g.lineTo(s2.x + 17, s2.y + 2); g.strokePath();
+        } else if (r.tipo === 'pesca'){
+          // juncos e covo na margem — sem isto o ponto de pesca caia no
+          // ramo da roca e aparecia um milharal em cima do riacho
+          A.drawPesca(g, s2.x, s2.y, 1, pct);
         } else {
-          // roca: leiras de milho, mais ralas conforme se colhe
-          const leiras = Math.max(1, Math.round(4 * pct));
-          for (let li = 0; li < leiras; li++){
-            const ly = s2.y - li * 5;
-            g.lineStyle(2.2, 0x6f8c3a, 0.85);
-            g.beginPath(); g.moveTo(s2.x - 22 + li * 3, ly); g.lineTo(s2.x + 22 - li * 3, ly - 3); g.strokePath();
-            g.fillStyle(0xc9a34a, 0.9);
-            for (let k = -2; k <= 2; k++){
-              g.fillCircle(s2.x + k * 9 + li * 2, ly - 2 - Math.abs(k), 1.3);
-            }
-          }
+          // roca de milho — o mesmo pe da cena 01 (a roca da Esperanca), em
+          // fileiras. Cresce do broto a espiga e rareia conforme se colhe.
+          const crescimento = r.maduro === undefined ? 1 : r.maduro;
+          A.drawRoca(g, s2.x, s2.y, ROCA.raio * (0.6 + pct * 0.4), crescimento, this.elapsed, r.id);
         }
+      });
+
+      // PAIOL, antes das figuras: quem passa na frente dele aparece por cima
+      // ALDEIA: ocas, fogueira e o riacho da pesca.
+      if (this.aldeia){
+        const A5 = Guarapuava.art;
+        const sa = baseProject(this.aldeia.x, this.aldeia.y);
+        if (!offScreen(sa, 320)){
+          this.ocas
+            .slice().sort((a, b2) => (a.x + a.y) - (b2.x + b2.y))
+            .forEach(o => {
+              const so = baseProject(o.x, o.y);
+              if (!offScreen(so, 70)) A5.drawOca(g, so.x, so.y, 0.92, o.variante);
+            });
+          const sf = baseProject(this.fogueiraAldeia.x, this.fogueiraAldeia.y);
+          if (!offScreen(sf, 60)) A5.drawFogueira(g, sf.x, sf.y, 0.8, 1, this.elapsed, 3);
+        }
+      }
+
+      if (this.paiol){
+        const A4 = Guarapuava.art;
+        const sp = baseProject(this.paiol.x, this.paiol.y);
+        if (!offScreen(sp, 90)){
+          // a pilha de toras encostada nele cresce com o estoque guardado
+          A4.drawPaiol(g, sp.x, sp.y, 0.62, Math.min(1, this.wood / 260));
+        }
+        if (this.capela){
+          const sc2 = baseProject(this.capela.x, this.capela.y);
+          if (!offScreen(sc2, 90)) A4.drawCapela(g, sc2.x, sc2.y, 0.72);
+        }
+        (this.barracas || []).forEach((b2, i) => {
+          const s3 = baseProject(b2.x, b2.y);
+          if (!offScreen(s3, 60)) A4.drawBarraca(g, s3.x, s3.y, 0.78);
+        });
+        (this.fogueiras || []).forEach((f2, i) => {
+          const s3 = baseProject(f2.x, f2.y);
+          if (!offScreen(s3, 60)) A4.drawFogueira(g, s3.x, s3.y, 0.58, this.wood > 0 ? 0.7 : 0, this.elapsed, i * 5);
+        });
+      }
+
+      (this.lobos || []).forEach((l, i) => {
+        const sl2 = baseProject(l.x, l.y);
+        if (offScreen(sl2, 60)) return;
+        Guarapuava.art.drawLoboGuara(g, sl2.x, sl2.y, 0.62, this.elapsed, l.fase, l.dir);
       });
 
       const FIG_SCALE = 0.5;
@@ -1727,6 +3485,13 @@
           // telhado — em projecao isometrica. Ver drawWatchtower em
           // src/shared/art.js.
           Guarapuava.art.drawWatchtower(g, s.x, s.y, 1);
+          // A torre PEGA FOGO conforme apanha. E o sinal de que ela esta
+          // sendo batida, e o que chama o trabalhador para consertar.
+          const danoT = 1 - Math.max(0, u.hp / u.maxHp);
+          if (danoT > 0.12){
+            Guarapuava.art.drawFogo(g, s.x, s.y - 58, 1.05, danoT, this.elapsed, u.id);
+            Guarapuava.art.drawFogo(g, s.x - 13, s.y - 18, 0.7, danoT * 0.8, this.elapsed, u.id + 7);
+          }
 
           const bw = 26;
           g.fillStyle(0x000000, 0.5);
@@ -1820,14 +3585,60 @@
     }
   }
 
+  /**
+   * Mede a altura real da faixa de navegacao e publica em --faixa-nav.
+   *
+   * O palco desconta essa faixa para continuar 16:9 inteiro dentro da
+   * janela. A altura depende do tamanho da fonte, que e clamp() e muda com
+   * a largura — por isso e medida, nao chutada, e remedida ao redimensionar.
+   */
+  function medirFaixaNav(){
+    const nav = document.querySelector('.cena-nav');
+    if (nav){
+      const h = Math.ceil(nav.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--faixa-nav', h + 'px');
+    }
+    // Altura real do HUD. No telefone a gaveta cobre o palco inteiro e
+    // comeca ABAIXO do HUD — e o HUD tem sete chips, que quebram em duas
+    // linhas conforme a largura. Um valor fixo deixava chip atras da gaveta.
+    const hud = document.getElementById('hud-battle');
+    if (hud && !hud.classList.contains('hidden')){
+      const h2 = Math.ceil(hud.getBoundingClientRect().height);
+      if (h2 > 0) document.documentElement.style.setProperty('--faixa-hud', (h2 + 14) + 'px');
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (document.body.getAttribute('data-modo') === 'jogo') medirFaixaNav();
+  });
+  // O HUD muda de altura sozinho: os numeros entram, os chips quebram de
+  // linha, a gaveta abre e fecha e ele se encolhe. Medir uma vez no inicio
+  // deixava a medida velha — e um chip atras da gaveta no telefone. Um
+  // ResizeObserver mantem --faixa-hud em dia sem ninguem ter de lembrar.
+  if (window.ResizeObserver){
+    const alvo = document.getElementById('hud-battle');
+    if (alvo) new ResizeObserver(() => medirFaixaNav()).observe(alvo);
+    // A faixa de navegacao cresce quando a fonte de titulo termina de
+    // carregar. Sem observar isso, a conta do palco 16:9 usava a altura da
+    // fonte de reserva e o rodape do palco ficava abaixo da dobra.
+    const nav = document.querySelector('.cena-nav');
+    if (nav) new ResizeObserver(() => medirFaixaNav()).observe(nav);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirFaixaNav);
+
   function startBattle(){
     document.getElementById('config-panel').classList.add('hidden');
     document.getElementById('start-btn').classList.add('hidden');
     document.getElementById('hud-battle').classList.remove('hidden');
     document.getElementById('instructions').classList.remove('hidden');
-    document.getElementById('resource-panel').classList.remove('hidden');
-    document.getElementById('result-panel').classList.add('hidden');
+    document.getElementById('fim-fundo').classList.add('hidden');
     document.getElementById('minimapa').classList.remove('hidden');
+    // Modo jogo: a folha deixa de ser uma folha de papel no meio da pagina e
+    // passa a ocupar a janela inteira. As cenas narrativas nao mudam.
+    document.body.setAttribute('data-modo', 'jogo');
+    medirFaixaNav();
+    // o HUD so ganha altura depois de sair do hidden e o texto ser medido
+    requestAnimationFrame(medirFaixaNav);
+    setTimeout(medirFaixaNav, 120);
     // A gaveta sai da frente: a partir daqui o mapa e o que importa, e os
     // avisos e o resultado ficam a um clique na lingueta.
     if (gaveta) { gaveta.titulo('s06.gavetaBatalha', 'A batalha'); gaveta.minimizar(); }
@@ -1851,7 +3662,7 @@
 
   function onBattleEnd(result){
     document.getElementById('instructions').classList.add('hidden');
-    document.getElementById('resource-panel').classList.add('hidden');
+    document.getElementById('barra-comandos').classList.add('hidden');
     const panel = document.getElementById('result-panel');
     const headline = document.getElementById('result-headline');
     const reveal = document.getElementById('result-reveal');
@@ -1890,18 +3701,47 @@
           : i18n.t('s06.papel.atacante', 'atacante (parcialidade Kaingang)')
       });
 
-    panel.classList.remove('hidden');
+    // O atalho para o indice copia o destino do link de navegacao da cena.
+    // Na versao autocontida esse link nao existe — e o botao fica escondido,
+    // porque nao ha indice ao lado de um arquivo solto.
+    const navHub = document.querySelector('.nav-hub');
+    const btIndice = document.getElementById('fim-indice');
+    if (btIndice){
+      if (navHub){ btIndice.href = navHub.getAttribute('href'); btIndice.hidden = false; }
+      else btIndice.hidden = true;
+    }
+    document.getElementById('fim-fundo').classList.remove('hidden');
   }
 
   document.getElementById('start-btn').addEventListener('click', startBattle);
+  document.getElementById('pause-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.alternarPausa();
+  });
   document.getElementById('build-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildSecondTower();
   });
   document.getElementById('repair-wall-btn').addEventListener('click', () => {
     if (activeScene) activeScene.repairWall();
   });
+  document.getElementById('repair-tower-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.repairTower();
+  });
+  // Plantar e uma ordem em dois tempos: o botao arma, o clique no mapa diz
+  // onde. Botao direito ou ESC desarma.
+  document.getElementById('convert-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    activeScene.catequizando = !activeScene.catequizando;
+    activeScene.atualizarBotoes();
+  });
+  document.getElementById('plant-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    activeScene.plantando = !activeScene.plantando;
+    activeScene.atualizarBotoes();
+  });
   document.getElementById('again-btn').addEventListener('click', () => {
-    document.getElementById('result-panel').classList.add('hidden');
+    // sai do modo jogo: a pagina volta a ser a folha das cenas narrativas
+    document.body.removeAttribute('data-modo');
+    document.getElementById('fim-fundo').classList.add('hidden');
     document.getElementById('hud-battle').classList.add('hidden');
     document.getElementById('config-panel').classList.remove('hidden');
     document.getElementById('start-btn').classList.remove('hidden');
@@ -1929,9 +3769,9 @@
     '.dateline .date': 's06.data',
     '#t-nav-hub': 'ui.voltarIndice',
     '#t-grupo-dificuldade': 's06.grupoDificuldade',
-    '[data-difficulty="facil"]': 's06.opt.facil#html',
-    '[data-difficulty="medio"]': 's06.opt.medio#html',
-    '[data-difficulty="dificil"]': 's06.opt.dificil#html',
+    '.cursor-marcas [data-em="0"]': 's06.nivel.facil',
+    '.cursor-marcas [data-em="1"]': 's06.nivel.medio',
+    '.cursor-marcas [data-em="2"]': 's06.nivel.dificil',
     '.config-group:nth-of-type(2) h3': 's06.grupoTerreno',
     '.config-group:nth-of-type(3) h3': 's06.grupoLado',
     '[data-terrain="campo_aberto"]': 's06.opt.campoAberto#html',
@@ -1944,15 +3784,42 @@
     '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.trabalhadores',
     '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.inimigos',
     '#hud-battle .hud-chip:nth-of-type(4) .hud-label': 's06.hud.muralha',
-    '#instructions': 's06.instrucoes',
-    '#resource-panel h3': 's06.recursosTitulo',
-    '#t-madeira': 's06.madeira',
-    '#t-alimento': 's06.alimento',
-    '#build-tower-btn': 's06.construirTorre#html',
-    '#repair-wall-btn': 's06.consertarMuralha#html',
-    '#again-btn': 's06.outraBatalha'
+    // com marcacao: o texto destaca as teclas de atalho, entao vai por
+    // innerHTML. Sem o sufixo #html a tag apareceria literal na tela — ja
+    // aconteceu neste projeto, com <em> nas citacoes.
+    '#instructions': 's06.instrucoes#html',
+    '#t-barra-titulo': 's06.barraTrabalhadores',
+    '#pause-label': 's06.pausar',
+    // corpo do botao e dica (title) na mesma entrada — ver bindDom
+    '#build-tower-btn': ['s06.construirTorre#html', 's06.dica.construirTorre#title'],
+    '#repair-wall-btn': ['s06.consertarMuralha#html', 's06.dica.consertarMuralha#title'],
+    '#repair-tower-btn': ['s06.consertarTorre#html', 's06.dica.consertarTorre#title'],
+    '#plant-btn': ['s06.plantarRoca#html', 's06.dica.plantarRoca#title'],
+    '#t-barra-padre': 's06.barraCapelao',
+    '#convert-btn': ['s06.catequizar#html', 's06.dica.catequizar#title'],
+    '#again-btn': 's06.outraBatalha',
+    '#fim-indice': 's06.fimIndice'
   });
   Guarapuava.i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // Trocar de idioma recarrega a pagina — e o que garante que nada fique
+  // meio traduzido. Aqui isso custa caro: a batalha em curso so existe em
+  // memoria, e ate agora sumia sem aviso nenhum. Fora da batalha a troca
+  // segue direta: nao ha o que perder.
+  Guarapuava.i18n.aoTrocarIdioma(function () {
+    if (!activeScene || activeScene.result) return null;
+    return Guarapuava.i18n.t('s06.avisoIdioma',
+      'A batalha está em curso. Trocar de idioma recomeça a batalha do zero. '
+      + 'Clique de novo para trocar.');
+  });
+  // O aviso aparece na tarja de baixo, que a cena ja usa para erro de carga.
+  Guarapuava.i18n.aoAvisarTroca(function (msg) {
+    const el = document.getElementById('game-error');
+    if (!el) return;
+    el.style.display = 'block';
+    el.textContent = msg;
+    setTimeout(() => { el.style.display = 'none'; }, 8000);
+  });
 
   // A gaveta recebe as DECISOES e os TEXTOS: painel de configuracao,
   // aviso de estado herdado, instrucoes e o resultado com a fonte
@@ -1961,7 +3828,7 @@
   // durante a batalha, e nao caberia abrir uma gaveta a cada ordem.
   gaveta = Guarapuava.drawer.montar({
     titulo: { chave: 's06.gavetaConfig', pt: 'Antes da batalha' },
-    mover: ['#config-panel', '#start-btn', '#instructions', '#result-panel']
+    mover: ['#config-panel', '#start-btn', '#instructions']
   });
 
   // Controles de jogo sobre o mapa, no canto inferior esquerdo — a barra de
@@ -1972,7 +3839,7 @@
   const controles = document.createElement('div');
   controles.className = 'controles-mapa';
   controles.id = 'controles-mapa';
-  ['#resource-panel'].forEach(sel => {
+  ['#barra-comandos', '#barra-padre'].forEach(sel => {
     const el = document.querySelector(sel);
     if (el) controles.appendChild(el);
   });

@@ -358,19 +358,40 @@
     });
   }
 
-  // window.confirm num wrapper: se algum navegador bloquear dialogos, o
-  // reinicio ainda acontece em vez de falhar em silencio.
-  function confirma(msg) {
-    try { return window.confirm(msg); } catch (e) { return true; }
+  // REINICIO EM DOIS CLIQUES, SEM DIALOGO.
+  //
+  // Isto usava window.confirm. Dentro de um artifact publicado a pagina roda
+  // num iframe com dialogos bloqueados: o confirm nao abre e devolve FALSO,
+  // o que era interpretado como "o jogador desistiu". O botao ficava sem
+  // funcao nenhuma, e sem nem uma mensagem de erro para dar pista.
+  //
+  // Dois cliques resolvem sem depender de dialogo: o primeiro arma e diz o
+  // que vai acontecer, o segundo faz. Desarma sozinho em oito segundos.
+  var btnReiniciar = document.getElementById('btn-reiniciar');
+  var rotuloReiniciar = btnReiniciar.textContent;
+  var armadoAte = 0;
+  var voltaRotulo = null;
+
+  function desarmaReinicio() {
+    armadoAte = 0;
+    btnReiniciar.textContent = rotuloReiniciar;
+    btnReiniciar.classList.remove('armado');
+    if (voltaRotulo) { clearTimeout(voltaRotulo); voltaRotulo = null; }
   }
 
-  document.getElementById('btn-reiniciar').addEventListener('click', function () {
-    var msg = t('hub.confirmaReinicio',
-      'Recomeçar apaga as decisões já tomadas nesta partida. Continuar?');
-    if (confirma(msg)) {
+  btnReiniciar.addEventListener('click', function () {
+    if (Date.now() < armadoAte) {
+      desarmaReinicio();
       state.reiniciar();
       render();
+      return;
     }
+    rotuloReiniciar = t('hub.reiniciar', 'Recomeçar a partida');
+    armadoAte = Date.now() + 8000;
+    btnReiniciar.textContent = t('hub.confirmaReinicio',
+      'Clique de novo para apagar as decisões desta partida');
+    btnReiniciar.classList.add('armado');
+    voltaRotulo = setTimeout(desarmaReinicio, 8000);
   });
 
   // Traducao do texto estatico do hub. O portugues fica no HTML; o ingles

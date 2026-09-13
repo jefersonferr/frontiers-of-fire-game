@@ -51,7 +51,7 @@
       comecar: 'Start with the first scene',
       continuar: 'Continue: {nome}',
       reiniciar: 'Restart the run',
-      confirmaReinicio: 'Restarting clears the decisions already taken in this run. Continue?',
+      confirmaReinicio: 'Click again to clear the decisions taken in this run',
       marca: {
         feita: 'played',
         proxima: 'next',
@@ -111,6 +111,7 @@
     ui: {
       voltarIndice: '← Scene index',   // caractere literal: o bind usa textContent
       tentarOutra: 'Try another decision',
+      proximo: 'Next ›',   // caractere literal: o bind usa textContent
       fonte: 'Source',
       oQueMuda: 'What changes for you'
     },
@@ -718,13 +719,10 @@
       grupoDificuldade: 'Difficulty',
       grupoTerreno: 'Tactical ground (Decision 5)',
       grupoLado: 'Your side (Decision 6)',
+      // Rotulos do cursor de dificuldade: so o nome do nivel. O resumo de
+      // efetivo logo abaixo e que diz o que cada posicao significa.
+      nivel: { facil: 'Easy', medio: 'Medium', dificil: 'Hard' },
       opt: {
-        facil: 'Easy<span class="tag">Your side takes the field with 20% more combatants, and ' +
-          'the battle runs slower</span>',
-        medio: 'Medium<span class="tag">Even numbers — 35 combatants on each side, at normal ' +
-          'pace</span>',
-        dificil: 'Hard<span class="tag">Your side takes the field with 20% fewer combatants, ' +
-          'and the battle runs faster</span>',
         campoAberto: 'Open field<span class="tag">No defensive bonus — more lines of attack</span>',
         altoDefensavel: 'Defensible height<span class="tag">Defenders take reduced damage</span>',
         doisPostos: 'Two posts<span class="tag">Defence divided — half the garrison arrives ' +
@@ -735,7 +733,7 @@
           'the map</span>'
       },
       herdado: {
-        prefixo: 'Carried over from your run: {lista}. You can still change it below.',
+        prefixo: 'From your run: {lista}.',
         conector: ' and ',
         terreno: '<strong>{v}</strong> ground, from Decision 5',
         lado: 'the <strong>{v}</strong> side, from Decision 6'
@@ -744,7 +742,28 @@
         colonial: 'colonial expedition',
         kaingang: 'Kaingang groups'
       },
+      // O que cada decisão anterior faz na batalha.
+      efeito: {
+        alimento: '<strong>{v}</strong> food already in the store, from the maize saved in Decision 1',
+        madeira: '<strong>{v}</strong> wood in stock, from the supply line in Decision 5',
+        tensaoAlta: 'Tense troops: the garrison chases further from its post',
+        tensaoBaixa: 'Calm troops: the garrison holds the line of the wall',
+        tensaoMedia: 'Troops under ordinary strain',
+        infoAlta: 'The watch knows where they come from: it sees further from the tower',
+        infoBaixa: 'Little information: the column is only sighted up close',
+        infoMedia: 'Ordinary word about what comes through the woods',
+        confiancaAlta: 'The assault takes longer to come',
+        confiancaBaixa: 'The assault comes sooner',
+        confiancaMedia: 'The assault comes when expected',
+        autoridadeAlta: 'Militia and workers hold out longer',
+        autoridadeBaixa: 'Militia and workers give way sooner',
+        autoridadeMedia: 'Militia and workers as usual',
+        ataqueMaior: 'The assault comes <strong>{v}% larger</strong>',
+        ataqueMenor: 'The assault comes <strong>{v}% smaller</strong>'
+      },
       iniciar: 'Start the battle',
+      avisoIdioma: 'The battle is under way. Switching language restarts the battle from ' +
+        'the beginning. Click again to switch.',
       hud: {
         minhas: 'Your combatants',
         trabalhadores: 'Workers',
@@ -754,24 +773,47 @@
       // Quem entra em campo com o lado e a dificuldade escolhidos.
       resumo: {
         fortim: 'At the stockade',
-        colonial: '{s} soldiers, {m} militia and {t} workers (who do not fight)',
+        colonial: '{s} soldiers, {m} militia, {d} mounted dragoons and {t} workers (who do not fight)',
         ataque: 'In the attack',
-        kaingang: '{c} in close combat and {a} archers'
+        kaingang: '{c} in close combat and {a} with bow and arrow'
       },
       instrucoes: 'Click one of your units (or drag to select several) and click an empty spot to ' +
-        'move, or an enemy to attack. The workers find their own jobs — cutting wood, picking ' +
-        'fruit, hunting and tending the field — and you can send them to another work front by ' +
-        'clicking it. Click the gate to open or close it. Right click clears the selection. Trees ' +
-        'and rocks block the way: go around them. Move near the edge of the screen to scroll the ' +
-        'map. The map is much larger than the screen — start by exploring.',
-      recursosTitulo: 'Resources brought to the stockade by the workers',
-      madeira: '🪵 Wood',
-      alimento: '🌽 Food',
-      construirTorre: 'Build a 2nd watchtower<span class="tag">100 wood — another point of ' +
-        'automatic defence</span>',
-      consertarMuralha: 'Repair the palisade<span class="tag">40 wood — repairs or closes the ' +
-        'worst-damaged stretch</span>',
+        'move, or an enemy to attack. <strong>Ctrl+click</strong> adds units to the group; ' +
+        '<strong>Alt+click, double click or the T key</strong> selects everyone of the same type, ' +
+        'across the whole map. With a worker selected, click a ' +
+        'tree to cut wood, a fruit tree to gather, game to hunt, the river or the lagoon to fish, ' +
+        'or use <strong>Plant a maize field</strong> and click where to plant. ' +
+        '<strong>The workers wait for orders</strong> — without one they wait by the gate. With ' +
+        'the priest selected, <strong>Catechise</strong> and a click on someone who lives in the ' +
+        'village. Click the gate ' +
+        'to open or close it — the dragoons are only of use outside the palisade. Right click ' +
+        'clears the selection. Trees and rocks block the way: go around them. <strong>The river ' +
+        'and the lagoon cannot be swum</strong> — only forded, where the stones show in the ' +
+        'bed. Move near the edge ' +
+        'of the screen to scroll the map. <strong>Spacebar</strong> pauses and resumes.',
+      barraTrabalhadores: 'Workers',
+      barraCapelao: 'Chaplain',
+      // Barra de comandos ao pe da tela: o corpo do botao leva so o custo,
+      // e a explicacao vai na dica (dica.*). Com o texto inteiro no botao,
+      // as duas barras empilhadas comiam um quinto da tela.
+      catequizar: 'Catechise<span class="tag">click on whom</span>',
+      pausar: 'Pause',
+      continuar2: 'Resume',
+      construirTorre: 'Build a 2nd tower<span class="tag">100 wood</span>',
+      consertarMuralha: 'Repair the palisade<span class="tag">40 wood</span>',
+      consertarTorre: 'Repair the tower<span class="tag">60 wood</span>',
+      plantarRoca: 'Plant a maize field<span class="tag">click where</span>',
+      dica: {
+        construirTorre: 'Another point of automatic defence, on the side opposite the tower ' +
+          'that already stands.',
+        consertarMuralha: 'Repairs or closes the worst-damaged stretch of palisade.',
+        consertarTorre: 'Puts out the fire on the tower and rebuilds the battered posts.',
+        plantarRoca: 'Click where to plant — the ears take a while to come in.',
+        catequizar: 'Click someone who lives in the village — the priest walks there, and the ' +
+          'odds come from the authority in Decision 4.'
+      },
       outraBatalha: 'New battle',
+      fimIndice: 'Scene index ›',   // caractere literal: o bind usa textContent
       perspectiva: {
         colonial: 'holding the stockade',
         kaingang: 'attacking the stockade'

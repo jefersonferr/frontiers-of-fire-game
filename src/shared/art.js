@@ -263,6 +263,189 @@
       g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
     }
 
+    if (kind === 'dragao') {
+      // DRAGAO — cavalaria da Real Expedicao. A montaria e desenhada de
+      // perfil, olhando para o lado do avanco: e a silhueta que se le num
+      // tabuleiro isometrico, onde a figura tem uns quarenta pixels de alto.
+      // O cavaleiro reaproveita a farda do soldado (mesmo azul, mesmos
+      // botoes de latao), porque e a mesma tropa — o que muda e a montaria,
+      // a espada no lugar do mosquetao e a bota alta de montaria.
+      var chao = opts.anchor === 'ground' ? y + 47 * S : y + 47 * S;
+      var lado = opts.espelho ? -1 : 1;
+      var X = function (d) { return x + d * S * lado; };
+      var Y = function (d) { return chao + d * S; };
+      var pelagem = [0x4a3526, 0x6b4a30, 0x2e2620][seed % 3];
+      var pelagemEscura = [0x33241a, 0x4c3420, 0x1d1814][seed % 3];
+      var crina = [0x241a10, 0x3a2a18, 0x120f0c][seed % 3];
+      var passo = Math.sin(time * 0.006 + seed * 2.1) * 1.6 * S;
+
+      // patas de tras, depois o corpo, depois as da frente: e o que da
+      // profundidade sem precisar de duas camadas de Graphics
+      g.fillStyle(pelagemEscura, 1);
+      g.fillRect(X(-13), Y(-15), 3.4 * S, 15 * S);
+      g.fillRect(X(6), Y(-15), 3.4 * S, 15 * S);
+      g.fillStyle(0x1a1410, 0.9);
+      g.fillRect(X(-13.4), Y(-2.6), 4.2 * S, 2.6 * S);
+      g.fillRect(X(5.6), Y(-2.6), 4.2 * S, 2.6 * S);
+
+      // tronco
+      g.fillStyle(pelagem, 1);
+      g.fillEllipse(X(-2), Y(-22), 26 * S, 13 * S);
+      // garupa e peito, para o corpo nao ficar um ovo
+      g.fillEllipse(X(-12), Y(-23), 12 * S, 12 * S);
+      g.fillEllipse(X(8), Y(-22), 11 * S, 11 * S);
+
+      // patas da frente, com o passo
+      g.fillStyle(pelagem, 1);
+      g.fillRect(X(7) + passo, Y(-15), 3.4 * S, 15 * S);
+      g.fillRect(X(-11) - passo, Y(-15), 3.4 * S, 15 * S);
+      g.fillStyle(0x1a1410, 0.9);
+      g.fillRect(X(6.6) + passo, Y(-2.6), 4.2 * S, 2.6 * S);
+      g.fillRect(X(-11.4) - passo, Y(-2.6), 4.2 * S, 2.6 * S);
+
+      // pescoco e cabeca
+      g.fillStyle(pelagem, 1);
+      g.beginPath();
+      g.moveTo(X(9), Y(-27));
+      g.lineTo(X(16), Y(-40));
+      g.lineTo(X(21), Y(-39));
+      g.lineTo(X(14), Y(-23));
+      g.closePath(); g.fillPath();
+      g.fillEllipse(X(20), Y(-40), 10 * S, 6 * S);
+      g.fillStyle(pelagemEscura, 1);
+      g.fillEllipse(X(24), Y(-38.5), 5 * S, 3.6 * S);
+      // orelha
+      g.fillStyle(pelagem, 1);
+      g.fillTriangle(X(17), Y(-43), X(19), Y(-43), X(17.6), Y(-46.5));
+      // olho
+      g.fillStyle(0x0d0a07, 0.9);
+      g.fillCircle(X(21), Y(-41), 0.9 * S);
+      // crina, do topo do pescoco ate a cernelha
+      g.fillStyle(crina, 0.95);
+      g.beginPath();
+      g.moveTo(X(16), Y(-42));
+      g.lineTo(X(9), Y(-30));
+      g.lineTo(X(6), Y(-28));
+      g.lineTo(X(13), Y(-41));
+      g.closePath(); g.fillPath();
+      // rabo
+      g.beginPath();
+      g.moveTo(X(-15), Y(-28));
+      g.lineTo(X(-21), Y(-18));
+      g.lineTo(X(-18), Y(-8));
+      g.lineTo(X(-15), Y(-9));
+      g.lineTo(X(-17), Y(-19));
+      g.lineTo(X(-13), Y(-27));
+      g.closePath(); g.fillPath();
+      // redea
+      g.lineStyle(0.7 * S, 0x3a2a18, 0.9);
+      g.beginPath(); g.moveTo(X(21), Y(-40)); g.lineTo(X(4), Y(-30)); g.strokePath();
+
+      // xairel e sela
+      g.fillStyle(PALETTE.facing, 0.95);
+      g.fillRect(X(-9), Y(-29), 13 * S, 6 * S);
+      g.fillStyle(PALETTE.brass, 0.9);
+      g.fillRect(X(-9), Y(-24), 13 * S, 1.2 * S);
+      g.fillStyle(0x3a2a18, 1);
+      g.fillEllipse(X(-2.5), Y(-30), 12 * S, 4 * S);
+
+      // --- cavaleiro ---
+      var cy = Y(-30);   // assento
+      // perna, dobrada no estribo
+      g.fillStyle(coat, 0.98);
+      g.fillRect(X(-3), cy - 1 * S, 4.5 * S, 8 * S);
+      g.fillStyle(PALETTE.boot, 0.95);
+      g.fillRect(X(-3.4), cy + 6 * S, 5 * S, 7 * S);   // bota alta de montaria
+      g.fillStyle(0x2a1d10, 0.9);
+      g.fillRect(X(-4), cy + 11 * S, 6 * S, 2.4 * S);  // estribo
+      // tronco fardado
+      g.fillStyle(coat, 0.98);
+      g.fillRect(X(-4), cy - 17 * S, 10 * S, 17 * S);
+      g.fillStyle(PALETTE.facing, 0.92);
+      g.fillRect(X(-0.5), cy - 17 * S, 3 * S, 17 * S);
+      g.fillStyle(PALETTE.leather, 0.9);
+      g.fillRect(X(-4), cy - 7 * S, 10 * S, 2.2 * S);
+      // botoes de latao — o guia lista botoes na farda, e aqui e a mesma
+      g.fillStyle(PALETTE.brass, 0.95);
+      for (var bt = 0; bt < 3; bt++) g.fillCircle(X(2.4), cy - (14 - bt * 3.4) * S, 0.75 * S);
+      // braco da redea
+      g.fillStyle(coat, 0.95);
+      g.fillRect(X(4), cy - 13 * S, 5 * S, 3 * S);
+      // cabeca
+      g.fillStyle(skin, 1);
+      g.fillCircle(X(1), cy - 21 * S, 4.4 * S);
+      g.fillStyle(0x000000, 0.16);
+      g.fillCircle(X(2.6), cy - 20 * S, 3 * S);
+      // tricornio
+      g.fillStyle(PALETTE.tricorn, 1);
+      g.beginPath();
+      g.moveTo(X(-6), cy - 23 * S); g.lineTo(X(1), cy - 28 * S); g.lineTo(X(8), cy - 23 * S);
+      g.lineTo(X(5), cy - 21.5 * S); g.lineTo(X(1), cy - 24.5 * S); g.lineTo(X(-3), cy - 21.5 * S);
+      g.closePath(); g.fillPath();
+      // espada erguida — a arma do dragao na planilha
+      g.fillStyle(skin, 1);
+      g.fillRect(X(-8), cy - 17 * S, 4 * S, 3 * S);
+      g.lineStyle(1.5 * S, 0xc9c4b4, 0.95);
+      g.beginPath(); g.moveTo(X(-7), cy - 16 * S); g.lineTo(X(-14), cy - 30 * S); g.strokePath();
+      g.lineStyle(1.1 * S, PALETTE.brass, 0.95);
+      g.beginPath(); g.moveTo(X(-9.5), cy - 18 * S); g.lineTo(X(-5), cy - 15 * S); g.strokePath();
+      return;
+    }
+
+    if (kind === 'aldeia-mulher' || kind === 'aldeia-crianca') {
+      // POPULAÇÃO CIVIL DA ALDEIA KAINGANG — não combatentes.
+      //
+      // ONDE ISTO VALE, E ONDE NÃO VALE. O guia veta figura feminina do
+      // EPISÓDIO DAS MULHERES NO ABARRACAMENTO: aquilo fica só em texto, e
+      // a regra não muda. Isto aqui é outra coisa — uma aldeia com gente
+      // vivendo nela, do lado oposto do mapa. Mostrar os Kaingang só como
+      // coluna de assalto é que seria a leitura pobre.
+      //
+      // Estas figuras não são alvo: a cena 06 recusa ordem de ataque contra
+      // elas. Um jogo sobre esta fronteira não precisa oferecer isso.
+      var crianca = kind === 'aldeia-crianca';
+      var E = crianca ? 0.66 : 1;          // criança é a mesma figura, menor
+      var yb = y + (crianca ? 14 * S : 0);
+      var panoTons = [0x8a6b45, 0x7d5f3c, 0x96764e];
+      var pano = panoTons[seed % 3];
+
+      // pernas
+      g.fillStyle(skin, 1);
+      g.fillRect(x - 3.4 * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+      g.fillRect(x + 0.6 * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+      // veste de pano, presa no ombro
+      g.fillStyle(pano, 1);
+      g.beginPath();
+      g.moveTo(x - 6.5 * S * E, yb + 15 * S);
+      g.lineTo(x + 6.5 * S * E, yb + 15 * S);
+      g.lineTo(x + 7.6 * S * E, yb + 35 * S);
+      g.lineTo(x - 7.6 * S * E, yb + 35 * S);
+      g.closePath(); g.fillPath();
+      g.fillStyle(0x000000, 0.12);
+      g.fillRect(x + 1 * S * E, yb + 15 * S, 5.5 * S * E, 20 * S);
+      // braços
+      g.fillStyle(skin, 1);
+      g.fillRect(x - 9 * S * E, yb + 17 * S, 2.8 * S * E, 12 * S * E);
+      g.fillRect(x + 6.2 * S * E, yb + 17 * S, 2.8 * S * E, 12 * S * E);
+      // cabeça e cabelo — franja reta e cabelo longo escuro
+      g.fillStyle(skin, 1);
+      g.fillCircle(x, yb + 10 * S, 4.4 * S * E);
+      g.fillStyle(0x000000, 0.16);
+      g.fillCircle(x + 1.8 * S * E, yb + 11 * S, 3 * S * E);
+      g.fillStyle(PALETTE.hair, 1);
+      g.fillEllipse(x, yb + 6.6 * S, 9.2 * S * E, 4.4 * S * E);
+      if (!crianca) {
+        g.fillRect(x - 4.6 * S * E, yb + 7.5 * S, 2.4 * S * E, 11 * S * E);
+        g.fillRect(x + 2.2 * S * E, yb + 7.5 * S, 2.4 * S * E, 11 * S * E);
+        // cesto ao quadril, de quem está no serviço da aldeia
+        g.fillStyle(0x9a7b4a, 0.95);
+        g.fillEllipse(x + 9.6 * S, yb + 26 * S, 5.2 * S, 5.6 * S);
+        g.lineStyle(0.6 * S, 0x6b5230, 0.8);
+        g.beginPath(); g.moveTo(x + 6.6 * S, yb + 25 * S); g.lineTo(x + 12.6 * S, yb + 25 * S); g.strokePath();
+      }
+      return;
+    }
+
     if (kind === 'aldeao' || kind === 'trabalhador') {
       // Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo.
       // Não combate — só coleta e carrega.
@@ -797,7 +980,7 @@
       // altura irregular: estacas cortadas a mão nao ficam no esquadro
       var h = altura * (0.9 + 0.1 * Math.abs(Math.sin(px * 0.7 + py * 0.3)));
       if (dano > 0) h *= (1 - dano * 0.45 * Math.abs(Math.cos(px * 0.5)));
-      var w = Math.max(1.6, altura * 0.075);
+      var w = Math.max(2.2, altura * 0.085);
 
       g.fillStyle(0x5a4126, 1);
       g.fillRect(px - w / 2, py - h, w, h);
@@ -954,6 +1137,709 @@
   }
 
   /** Despacha por espécie — o chamador não precisa saber os nomes. */
+  /**
+   * Um pé de milho. Veio da cena 01 (a roça da Esperança), onde era um
+   * método privado da cena; a roça plantada pelos trabalhadores na batalha
+   * precisa exatamente do mesmo pé, e duas cópias divergem — foi o que já
+   * aconteceu neste projeto com os sprites de unidade.
+   *
+   * `sway` desloca o topo: passado como seno do tempo, o milharal balança.
+   */
+  function drawMilho(g, x, baseY, h, sway, maduro) {
+    sway = sway || 0;
+    maduro = maduro === undefined ? 1 : maduro;
+    var topX = x + sway, topY = baseY - h;
+    var midX = x + sway * 0.4, midY = baseY - h * 0.45;
+    var esc = h / 26;   // a cena 01 desenha a ~26px de altura; o resto escala
+
+    g.lineStyle(1.7 * esc, 0x3f6b1e, 0.92);
+    g.beginPath(); g.moveTo(x, baseY); g.lineTo(topX, topY); g.strokePath();
+
+    var leaf = function (x0, y0, dx, dy, color) {
+      var len = Math.hypot(dx, dy);
+      var px = -dy / len * 2.6 * esc, py = dx / len * 2.6 * esc;
+      g.fillStyle(color, 0.9);
+      g.beginPath();
+      g.moveTo(x0 - px * 0.5, y0 - py * 0.5);
+      g.lineTo(x0 + px * 0.5, y0 + py * 0.5);
+      g.lineTo(x0 + dx * esc, y0 + dy * esc);
+      g.closePath(); g.fillPath();
+    };
+    leaf(midX, midY, -8, -8, 0x4d8a28);
+    leaf(midX, midY - 3 * esc, 8, -7, 0x3f7a22);
+    leaf(topX, topY + h * 0.22, -6, -10, 0x4d8a28);
+    leaf(topX, topY + h * 0.35, 5, -9, 0x3f7a22);
+
+    // espiga, com bainha e grãos marcados, só em parte dos talos — e só
+    // depois que a roça amadurece
+    if (maduro > 0.55 && Math.round(x) % 3 === 0) {
+      var ex = midX + 2.5 * esc, ey = midY + 5 * esc;
+      g.fillStyle(0x4c7a2a, 0.9);
+      g.fillEllipse(ex, ey + 1.5 * esc, 3.6 * esc, 7.5 * esc);
+      g.fillStyle(0xd8bb5a, maduro);
+      g.fillEllipse(ex, ey - 0.5 * esc, 2.8 * esc, 5.8 * esc);
+      g.lineStyle(0.6 * esc, 0xb08c2f, 0.6);
+      for (var k = -1; k <= 1; k++) {
+        g.beginPath();
+        g.moveTo(ex - (1.3 - k * 1.2) * esc, ey - 3.5 * esc);
+        g.lineTo(ex - (1.3 - k * 1.2) * esc, ey + 3 * esc);
+        g.strokePath();
+      }
+    }
+  }
+
+  /**
+   * Uma roça de milho vista de cima na projeção isométrica: o talhão de
+   * terra revolvida e os pés em fileiras. `maduro` vai de 0 (recém-plantada,
+   * só a terra e os brotos) a 1 (pronta para colher).
+   */
+  function drawRoca(g, cx, cy, raio, maduro, time, seed) {
+    maduro = maduro === undefined ? 1 : maduro;
+    time = time || 0;
+    seed = seed || 0;
+    var rx = raio, ry = raio * 0.5;   // o mesmo achatamento da projeção
+
+    // terra revolvida
+    g.fillStyle(0x5a4429, 0.95);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x6b5233, 0.6);
+    g.fillEllipse(cx - rx * 0.18, cy - ry * 0.18, rx * 1.5, ry * 1.5);
+    // sulcos do arado
+    g.lineStyle(1.1, 0x46351f, 0.55);
+    for (var f = -2; f <= 2; f++) {
+      var off = f * ry * 0.34;
+      g.beginPath();
+      g.moveTo(cx - rx * 0.88, cy + off);
+      g.lineTo(cx + rx * 0.88, cy + off);
+      g.strokePath();
+    }
+
+    // pés de milho, em fileiras, de trás para a frente. O pé é BAIXO em
+    // relação à largura do talhão: um milharal visto de longe é uma mancha
+    // rente ao chão, não uma moita alta — com o pé alto demais a roça virava
+    // um arbusto do tamanho da torre de vigia.
+    var alt = 4 + maduro * 13;
+    for (var linha = -2; linha <= 2; linha++) {
+      var ly = cy + linha * ry * 0.34;
+      var largura = rx * Math.sqrt(Math.max(0, 1 - (linha / 2.6) * (linha / 2.6)));
+      for (var px2 = -largura * 0.82; px2 <= largura * 0.82; px2 += rx * 0.2) {
+        var sx = cx + px2;
+        var balanco = Math.sin(time * 0.0016 + (sx + linha * 13 + seed) * 0.09) * 1.6 * maduro;
+        drawMilho(g, sx, ly, alt, balanco, maduro);
+      }
+    }
+  }
+
+  /**
+   * Paiol — o depósito do fortim, onde a madeira cortada e o alimento
+   * colhido são entregues. Antes a carga sumia num ponto abstrato no meio
+   * da paliçada; agora tem prédio, e o prédio ocupa chão.
+   *
+   * Construção de madeira lavrada sobre esteios curtos — o chão do planalto
+   * é úmido e o que se guarda ali é milho e farinha. Telhado de duas águas
+   * em tabuinha, porta na face voltada para dentro do fortim.
+   *
+   * `cheio` (0..1) faz crescer a pilha de toras encostada na lateral: dá
+   * para ler de longe se o paiol está fornido ou vazio.
+   */
+  function drawPaiol(g, x, baseY, S, cheio) {
+    S = S || 1;
+    cheio = Math.max(0, Math.min(1, cheio === undefined ? 0 : cheio));
+    var w = 46 * S;          // meia largura do losango de base
+    var d = w * 0.5;         // profundidade aparente, na mesma projeção
+    var h = 30 * S;          // altura da parede
+    var madeira = 0x6b4a2c, madeiraEsc = 0x4a3320, sombra = 0x33241a;
+
+    // sombra no chão
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.05, d * 2.05);
+
+    // esteios curtos, sob o assoalho
+    g.fillStyle(sombra, 1);
+    [[-w * 0.7, 0], [w * 0.7, 0], [0, -d * 0.7], [0, d * 0.7]].forEach(function (p) {
+      g.fillRect(x + p[0] - 2.4 * S, baseY + p[1] - 6 * S, 4.8 * S, 8 * S);
+    });
+
+    // assoalho: losango
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d - 6 * S); g.lineTo(x + w, baseY - 6 * S);
+    g.lineTo(x, baseY + d - 6 * S); g.lineTo(x - w, baseY - 6 * S);
+    g.closePath(); g.fillPath();
+
+    var pisoY = baseY - 6 * S;
+
+    // parede esquerda (face iluminada) e direita (face na sombra)
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - w, pisoY); g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h); g.lineTo(x - w, pisoY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x + w, pisoY); g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h); g.lineTo(x + w, pisoY - h);
+    g.closePath(); g.fillPath();
+
+    // tábuas: riscos acompanhando a inclinação de cada face
+    g.lineStyle(0.9 * S, sombra, 0.45);
+    for (var i = 1; i < 5; i++) {
+      var t = i / 5;
+      g.beginPath();
+      g.moveTo(x - w + w * t, pisoY + d * t);
+      g.lineTo(x - w + w * t, pisoY + d * t - h);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x + w - w * t, pisoY + d * t);
+      g.lineTo(x + w - w * t, pisoY + d * t - h);
+      g.strokePath();
+    }
+
+    // porta, na quina voltada para quem olha
+    g.fillStyle(0x2a1c10, 1);
+    g.beginPath();
+    g.moveTo(x - w * 0.42, pisoY + d * 0.42);
+    g.lineTo(x - w * 0.06, pisoY + d * 0.78);
+    g.lineTo(x - w * 0.06, pisoY + d * 0.78 - h * 0.66);
+    g.lineTo(x - w * 0.42, pisoY + d * 0.42 - h * 0.66);
+    g.closePath(); g.fillPath();
+
+    // telhado de duas águas: cumeeira no eixo do losango
+    var topo = pisoY - h, cume = topo - 16 * S, beira = 7 * S;
+    g.fillStyle(0x7a5a34, 1);
+    g.beginPath();
+    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.5);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x5c4327, 1);
+    g.beginPath();
+    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.5);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    // tabuinhas
+    g.lineStyle(0.8 * S, 0x3c2b18, 0.4);
+    for (var k = 1; k < 4; k++) {
+      var f = k / 4;
+      g.beginPath();
+      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume + d * 0.2) * 0 + (1 - f) * 0);
+      g.lineTo(x - (w + beira) * (1 - f), topo + d * f);
+      g.strokePath();
+    }
+    // cumeeira
+    g.lineStyle(1.6 * S, 0x3c2b18, 0.85);
+    g.beginPath();
+    g.moveTo(x - w - beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
+    g.beginPath();
+    g.moveTo(x + w + beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
+
+    // pilha de toras encostada na lateral direita — cresce com o estoque
+    var toras = Math.round(cheio * 6);
+    for (var n = 0; n < toras; n++) {
+      var col = n % 3, lin = Math.floor(n / 3);
+      var tx = x + w * 0.72 + col * 5.4 * S - lin * 2.7 * S;
+      var ty = pisoY + d * 0.28 - lin * 4.4 * S;
+      g.fillStyle(0x8a6b45, 1);
+      g.fillEllipse(tx, ty, 5.2 * S, 4.2 * S);
+      g.fillStyle(0x5c4327, 1);
+      g.fillEllipse(tx, ty, 2.4 * S, 2 * S);
+    }
+  }
+
+  /**
+   * Fogo. Usado para mostrar que uma estrutura está sendo batida: a torre e
+   * os trechos de muralha pegam fogo conforme apanham, e é assim que se lê
+   * de longe onde o assalto está concentrado.
+   *
+   * `forca` de 0 a 1 controla o tamanho da labareda e a quantidade de
+   * fumaça. `tempo` faz o fogo bailar — é seno, não aleatório, para não
+   * tremer de um quadro para o outro.
+   */
+  function drawFogo(g, x, baseY, escala, forca, tempo, semente) {
+    forca = Math.max(0, Math.min(1, forca));
+    if (forca <= 0.01) return;
+    semente = semente || 0;
+    tempo = tempo || 0;
+    var S = escala * (0.55 + forca * 0.45);
+    var t = tempo * 0.006 + semente * 1.7;
+
+    // fumaça primeiro: sai por trás da labareda
+    for (var f = 0; f < 3; f++) {
+      var sobe = ((tempo * 0.03 + f * 70 + semente * 33) % 210) / 210;
+      var fx = x + Math.sin(t + f * 2.1 + sobe * 3) * 6 * S;
+      var fy = baseY - 14 * S - sobe * 46 * S;
+      g.fillStyle(0x3c3630, 0.26 * forca * (1 - sobe));
+      g.fillCircle(fx, fy, (3.5 + sobe * 9) * S);
+    }
+
+    // três línguas de fogo, do escuro para o claro
+    var alturas = [1, 0.72, 0.44];
+    var cores = [0x8f2d18, 0xd07a1e, 0xf0c04a];
+    for (var i = 0; i < 3; i++) {
+      var h = 20 * S * alturas[i];
+      var bal = Math.sin(t * (1.3 + i * 0.4) + i) * 2.6 * S * alturas[i];
+      var larg = 6.5 * S * alturas[i];
+      g.fillStyle(cores[i], 0.85);
+      g.beginPath();
+      g.moveTo(x - larg, baseY);
+      g.lineTo(x + larg, baseY);
+      g.lineTo(x + bal * 0.4, baseY - h * 0.55);
+      g.lineTo(x + bal, baseY - h);
+      g.lineTo(x - bal * 0.3, baseY - h * 0.5);
+      g.closePath(); g.fillPath();
+    }
+    // brasa na base
+    g.fillStyle(0xf0c04a, 0.5 * forca);
+    g.fillEllipse(x, baseY, 12 * S, 4 * S);
+  }
+
+  /**
+   * Fogueira de acampamento: pedras em roda, achas cruzadas e chama.
+   * `viva` de 0 a 1 — em zero sobra só a roda de pedra e o carvão, que é o
+   * que se vê quando acaba a lenha.
+   */
+  function drawFogueira(g, x, baseY, S, viva, tempo, semente) {
+    S = S || 1;
+    viva = Math.max(0, Math.min(1, viva === undefined ? 1 : viva));
+    // roda de pedras
+    for (var i = 0; i < 7; i++) {
+      var a = (i / 7) * Math.PI * 2;
+      g.fillStyle(i % 2 ? 0x6b6358 : 0x565049, 1);
+      g.fillEllipse(x + Math.cos(a) * 13 * S, baseY + Math.sin(a) * 6.5 * S, 5.4 * S, 4 * S);
+    }
+    // achas cruzadas
+    g.lineStyle(2.6 * S, viva > 0.05 ? 0x4a3320 : 0x2e2620, 1);
+    g.beginPath(); g.moveTo(x - 8 * S, baseY + 2 * S); g.lineTo(x + 8 * S, baseY - 4 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x + 8 * S, baseY + 2 * S); g.lineTo(x - 8 * S, baseY - 4 * S); g.strokePath();
+    if (viva > 0.05) drawFogo(g, x, baseY - 2 * S, S * 0.8, viva, tempo, semente);
+    else { g.fillStyle(0x241a10, 0.8); g.fillEllipse(x, baseY - 1 * S, 9 * S, 3.4 * S); }
+  }
+
+  /**
+   * Barraca do abarracamento — a tenda de campanha que dá nome ao lugar.
+   * "Fortim" nomeia a fortificação; "abarracamento", o acampamento de
+   * barracas dentro dela. Lona crua esticada sobre uma cumeeira, com as
+   * abas amarradas atrás.
+   */
+  function drawBarraca(g, x, baseY, S) {
+    S = S || 1;
+    var w = 22 * S, h = 20 * S, d = w * 0.5;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.9, d * 1.7);
+    // água esquerda, iluminada
+    g.fillStyle(0xbdb094, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35); g.lineTo(x - w * 0.1, baseY - h);
+    g.closePath(); g.fillPath();
+    // água direita, na sombra
+    g.fillStyle(0x93886f, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35); g.lineTo(x + w * 0.1, baseY - h);
+    g.closePath(); g.fillPath();
+    // cumeeira e vão da entrada
+    g.lineStyle(1.4 * S, 0x6b5230, 0.9);
+    g.beginPath(); g.moveTo(x - w * 0.1, baseY - h); g.lineTo(x + w * 0.1, baseY - h); g.strokePath();
+    g.fillStyle(0x3a3327, 0.9);
+    g.beginPath();
+    g.moveTo(x - w * 0.22, baseY + d * 0.55); g.lineTo(x + w * 0.22, baseY + d * 0.55);
+    g.lineTo(x + w * 0.05, baseY + d * 0.55 - h * 0.58);
+    g.lineTo(x - w * 0.05, baseY + d * 0.55 - h * 0.58);
+    g.closePath(); g.fillPath();
+    // estacas e cordas
+    g.lineStyle(0.9 * S, 0x6b5230, 0.7);
+    g.beginPath(); g.moveTo(x - w, baseY); g.lineTo(x - w * 1.35, baseY + 4 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x + w, baseY); g.lineTo(x + w * 1.35, baseY + 4 * S); g.strokePath();
+  }
+
+  /**
+   * Habitação da aldeia Kaingang.
+   *
+   * RESSALVA: a forma aqui é uma construção plausível — estrutura de varas
+   * arqueadas coberta de palha, sobre planta ovalada —, NÃO a réplica de um
+   * tipo documentado. Vale a mesma regra do cocar: o que está no código é a
+   * melhor construção possível com o que se tem, e está registrado como
+   * pendente de fonte no guia de estilo.
+   */
+  function drawOca(g, x, baseY, S, variante) {
+    S = S || 1;
+    variante = variante || 0;
+    var w = 30 * S + variante % 3 * 2 * S, h = 22 * S;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.5, w * 0.6);
+    // palha: duas meias-cúpulas, a da frente mais clara
+    g.fillStyle(0x7a6436, 1);
+    g.fillEllipse(x, baseY - h * 0.2, w * 1.35, h * 1.25);
+    g.fillStyle(0x8f7742, 1);
+    g.fillEllipse(x - w * 0.12, baseY - h * 0.28, w * 1.05, h * 1.02);
+    // fiadas de palha
+    g.lineStyle(0.9 * S, 0x5c4a28, 0.45);
+    for (var i = 1; i <= 3; i++) {
+      g.beginPath();
+      g.arc(x, baseY - h * 0.2, w * 0.68 * (i / 3.4), Math.PI, Math.PI * 2);
+      g.strokePath();
+    }
+    // entrada baixa
+    g.fillStyle(0x2b2318, 0.92);
+    g.beginPath();
+    g.moveTo(x - 5 * S, baseY); g.lineTo(x + 5 * S, baseY);
+    g.lineTo(x + 4 * S, baseY - 9 * S); g.lineTo(x - 4 * S, baseY - 9 * S);
+    g.closePath(); g.fillPath();
+    // varas aparecendo na cumeeira
+    g.lineStyle(1.1 * S, 0x4a3320, 0.8);
+    g.beginPath(); g.moveTo(x - w * 0.5, baseY - h * 0.9); g.lineTo(x - w * 0.35, baseY - h * 1.15); g.strokePath();
+    g.beginPath(); g.moveTo(x + w * 0.4, baseY - h * 0.85); g.lineTo(x + w * 0.25, baseY - h * 1.12); g.strokePath();
+  }
+
+  /**
+   * Ponto de pesca: juncos na margem e um covo — o cesto de vara em que o
+   * peixe entra e não sai. `cheio` de 0 a 1 encolhe conforme o ponto rende.
+   */
+  function drawPesca(g, x, baseY, S, cheio) {
+    S = S || 1;
+    cheio = cheio === undefined ? 1 : cheio;
+    // juncos
+    g.lineStyle(1.2 * S, 0x6f8c3a, 0.9);
+    for (var i = -3; i <= 3; i++) {
+      var jx = x + i * 3.4 * S;
+      g.beginPath();
+      g.moveTo(jx, baseY);
+      g.lineTo(jx + Math.sin(i * 1.7) * 3 * S, baseY - (9 + Math.abs(i) * 2) * S);
+      g.strokePath();
+    }
+    // covo deitado na água
+    g.fillStyle(0x9a7b4a, 0.95);
+    g.fillEllipse(x + 7 * S, baseY + 2 * S, 13 * S, 6 * S);
+    g.fillStyle(0x6b5230, 0.9);
+    g.fillEllipse(x + 12 * S, baseY + 2 * S, 4.4 * S, 4.4 * S);
+    g.lineStyle(0.7 * S, 0x5c4327, 0.8);
+    for (var k = -1; k <= 1; k++) {
+      g.beginPath();
+      g.moveTo(x + (7 + k * 4) * S, baseY - 1 * S);
+      g.lineTo(x + (7 + k * 4) * S, baseY + 5 * S);
+      g.strokePath();
+    }
+    // peixe à tona, enquanto o ponto rende
+    if (cheio > 0.3) {
+      g.fillStyle(0x8fa8b5, 0.8);
+      g.fillEllipse(x - 9 * S, baseY + 4 * S, 7 * S, 3 * S);
+      g.fillTriangle(x - 13 * S, baseY + 4 * S, x - 15 * S, baseY + 2 * S, x - 15 * S, baseY + 6 * S);
+    }
+  }
+
+  /**
+   * Riacho: uma faixa d'água com curva, margem e brilho. Desenhado em
+   * coordenadas de tela já projetadas — quem chama passa a lista de pontos.
+   */
+  function drawRiacho(g, pontos, largura) {
+    if (!pontos || pontos.length < 2) return;
+    largura = largura || 18;
+    var traca = function (w, cor, alpha) {
+      g.lineStyle(w, cor, alpha);
+      g.beginPath();
+      g.moveTo(pontos[0].x, pontos[0].y);
+      for (var i = 1; i < pontos.length; i++) g.lineTo(pontos[i].x, pontos[i].y);
+      g.strokePath();
+    };
+    traca(largura + 7, 0x6f7a4a, 0.55);   // margem de barro e capim
+    traca(largura, 0x3f6478, 0.95);       // água funda
+    traca(largura * 0.45, 0x7ba3bb, 0.5); // brilho no meio da corrente
+  }
+
+  /**
+   * Vau: o trecho raso onde se atravessa o rio, marcado por pedras no
+   * leito. `a` e `b` são as duas cabeceiras já projetadas — o vau é a
+   * travessia entre elas, e as pedras vão em fila de uma margem à outra.
+   *
+   * É o único lugar por onde se cruza a água, então tem de LER como
+   * travessia: água clara no lugar da funda, e pedra à vista.
+   */
+  function drawVau(g, a, b, largura, seed) {
+    largura = largura || 26;
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var comp = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / comp, uy = dy / comp;      // ao longo da travessia
+    var px = -uy, py = ux;                   // atravessado a ela
+    var meia = largura / 2;
+
+    // Água rasa: a faixa por onde se passa. Transborda um pouco do leito de
+    // propósito — a passagem tem de LER como passagem de longe, não como
+    // uma mancha dentro do rio. O tom é AZUL claro, de água baixa sobre
+    // areia: num verde, a faixa lia como capim, ou seja, como se o rio
+    // estivesse interrompido ali.
+    g.fillStyle(0x9dbfcd, 0.92);
+    var passo = 0.5 / Math.max(1, comp / meia);
+    for (var t = -0.06; t <= 1.06; t += passo) {
+      g.fillCircle(a.x + dx * t, a.y + dy * t, meia);
+    }
+    // fio de areia no meio da travessia, onde e mais raso
+    g.fillStyle(0xc8bf9e, 0.45);
+    for (var t2 = 0.04; t2 <= 0.96; t2 += passo) {
+      g.fillCircle(a.x + dx * t2, a.y + dy * t2, meia * 0.42);
+    }
+
+    // pedras de passagem, em duas fiadas desencontradas: numa passagem
+    // larga uma fila só de pedrinhas some no meio da água clara
+    var n = Math.max(7, Math.round(comp / 14));
+    for (var i = 0; i < n; i++) {
+      var f = (i + 0.5) / n;
+      var lado = Math.sin((i + (seed || 0)) * 2.4) * meia * 0.52;
+      var cx = a.x + dx * f + px * lado;
+      var cy = a.y + dy * f + py * lado;
+      var r = 3.4 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 2.4;
+      g.fillStyle(0x000000, 0.18);
+      g.fillEllipse(cx + 0.8, cy + 1.2, r * 2.1, r * 1.2);
+      g.fillStyle(0x8d8779, 1);
+      g.fillEllipse(cx, cy, r * 2, r * 1.25);
+      g.fillStyle(0xa9a293, 0.9);
+      g.fillEllipse(cx - r * 0.25, cy - r * 0.22, r * 1.1, r * 0.6);
+    }
+  }
+
+  /**
+   * Lagoa: água parada, com margem de barro e capim e um brilho deslocado
+   * do centro. `rx`/`ry` já vêm no achatamento da projeção.
+   */
+  function drawLagoa(g, cx, cy, rx, ry) {
+    g.fillStyle(0x6f7a4a, 0.55);
+    g.fillEllipse(cx, cy, rx * 2.16, ry * 2.16);
+    g.fillStyle(0x3f6478, 0.95);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x4f7890, 0.6);
+    g.fillEllipse(cx - rx * 0.18, cy - ry * 0.22, rx * 1.3, ry * 1.2);
+    g.fillStyle(0x7ba3bb, 0.35);
+    g.fillEllipse(cx - rx * 0.3, cy - ry * 0.35, rx * 0.7, ry * 0.5);
+    // juncos na borda de baixo
+    g.lineStyle(1.2, 0x6f8c3a, 0.85);
+    for (var i = -5; i <= 5; i++) {
+      var jx = cx + i * rx * 0.16;
+      var jy = cy + ry * Math.sqrt(Math.max(0, 1 - (i / 6) * (i / 6))) * 0.96;
+      g.beginPath(); g.moveTo(jx, jy); g.lineTo(jx + (i % 2 ? 2 : -2), jy - 9); g.strokePath();
+    }
+  }
+
+  /**
+   * Capela do fortim: o lugar de onde o capelão trabalha. Taipa caiada
+   * sobre embasamento de pedra, telhado de duas águas em telha, cruz na
+   * cumeeira e uma porta em arco. É a construção mais cuidada de dentro da
+   * paliçada — e isso é próprio: era o que se erguia primeiro.
+   */
+  function drawCapela(g, x, baseY, S) {
+    S = S || 1;
+    var w = 40 * S, d = w * 0.5, h = 34 * S;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1, d * 2.1);
+
+    // embasamento de pedra
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d); g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d); g.lineTo(x - w, baseY);
+    g.closePath(); g.fillPath();
+
+    // paredes caiadas: face esquerda clara, direita na sombra
+    g.fillStyle(0xd8cfbc, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x - w, baseY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0xb3a891, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x + w, baseY - h);
+    g.closePath(); g.fillPath();
+
+    // porta em arco, na quina da frente
+    g.fillStyle(0x3a2a18, 1);
+    g.beginPath();
+    g.moveTo(x - w * 0.16, baseY + d * 0.84);
+    g.lineTo(x + w * 0.16, baseY + d * 0.84);
+    g.lineTo(x + w * 0.16, baseY + d * 0.84 - h * 0.5);
+    g.lineTo(x, baseY + d * 0.84 - h * 0.66);
+    g.lineTo(x - w * 0.16, baseY + d * 0.84 - h * 0.5);
+    g.closePath(); g.fillPath();
+
+    // telhado de telha, duas águas
+    var topo = baseY - h, cume = topo - 20 * S, beira = 6 * S;
+    g.fillStyle(0x9c5b34, 1);
+    g.beginPath();
+    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.6);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x7d4527, 1);
+    g.beginPath();
+    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.6);
+    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
+    g.closePath(); g.fillPath();
+    // fiadas de telha
+    g.lineStyle(0.8 * S, 0x5c3119, 0.35);
+    for (var k = 1; k < 4; k++) {
+      var f = k / 4;
+      g.beginPath();
+      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume) * f);
+      g.lineTo(x, cume + d * 0.2 + (topo + d - cume) * f);
+      g.strokePath();
+    }
+
+    // cruz na cumeeira
+    g.lineStyle(2 * S, 0x4a3320, 1);
+    g.beginPath(); g.moveTo(x, cume + d * 0.2); g.lineTo(x, cume - 14 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x - 4.5 * S, cume - 9 * S); g.lineTo(x + 4.5 * S, cume - 9 * S); g.strokePath();
+  }
+
+  /**
+   * Lobo-guará, de perfil. Veio da cena 02, onde era um método privado com
+   * a posição presa ao quadro daquela cena. Aqui a posição, a escala e a
+   * fase entram por parâmetro, e a cena 02 passou a chamá-lo — o campo da
+   * batalha tem o mesmo bicho, e duas cópias divergem.
+   *
+   * Marcha nas quatro patas, com balanço de corpo, cabeça e cauda e um
+   * tremor de orelha, tudo derivado de `time`. `fase` desencontra bichos
+   * diferentes para não andarem em sincronia.
+   *
+   * `dir` é o rumo em x: positivo anda para a DIREITA. O corpo é desenhado
+   * virado para a esquerda — que é o único rumo da cena 02, onde o bicho
+   * atravessa o quadro sempre no mesmo sentido — então andar para a direita
+   * é o desenho espelhado. Sem isto o lobo andava de ré no campo da
+   * batalha, que é onde ele vai e volta.
+   */
+  function drawLoboGuara(g, X, BASE, S, time, fase, dir) {
+    if (dir > 0 && g.save && g.scaleCanvas && g.translateCanvas) {
+      // espelha em torno do próprio X: translada para lá, inverte o eixo, e
+      // desenha na origem. Restaura logo depois, senão o espelho valeria
+      // para o resto do quadro.
+      g.save();
+      g.translateCanvas(X, 0);
+      g.scaleCanvas(-1, 1);
+      loboCorpo(g, 0, BASE, S, time, fase);
+      g.restore();
+      return;
+    }
+    loboCorpo(g, X, BASE, S, time, fase);
+  }
+
+  function loboCorpo(g, X, BASE, S, time, fase) {
+    S = S || 1;
+    time = (time || 0) + (fase || 0) * 900;
+    var stepPhase = time * 0.0095;
+    var bodyBob = Math.sin(time * 0.006) * 0.55 * S;
+    var headBob = Math.sin(time * 0.0026 + 1.1) * 0.5 * S;
+    var tailSway = Math.sin(time * 0.0032) * 2.0 * S;
+    var earTwitch = Math.max(0, Math.sin(time * 0.0021 + 2.4)) * 0.9 * S;
+
+    g.fillStyle(0x000000, 0.20);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4 * S);
+
+    var wR = 0xc46b2d, wRDark = 0xa85822, wBlack = 0x171009, wCream = 0xe9dcc1, wWarm = 0xd6ad86;
+    var legLen = 16 * S, hipY = BASE - legLen + bodyBob, bodyCy = hipY - 5 * S;
+
+    g.fillStyle(0x000000, 0.20);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4 * S);
+
+    var drawWolfLeg = (lx, offset, rear, phase) => {
+      var lift = Math.max(0, Math.sin(stepPhase + phase)) * 2.3 * S;
+      var strideShift = Math.sin(stepPhase + phase) * 1.5 * S;
+      var shoulderY = hipY - offset * 0.2;
+      var kneeX = lx + (rear ? 1.8 : -0.8) * S + strideShift * 0.4;
+      var kneeY = shoulderY + 5.2 * S - lift * 0.3;
+      var ankleX = kneeX + (rear ? -0.4 : 0.2) * S + strideShift;
+      var ankleY = BASE - 3.2 * S - lift;
+      g.lineStyle(2.4 * S, wR, 1);
+      g.beginPath(); g.moveTo(lx, shoulderY); g.lineTo(kneeX, kneeY); g.strokePath();
+      g.lineStyle(2.5 * S, wBlack, 1);
+      g.beginPath(); g.moveTo(kneeX, kneeY - 0.4 * S); g.lineTo(ankleX, ankleY); g.strokePath();
+      g.fillStyle(wBlack, 1);
+      g.fillEllipse(ankleX, BASE - 0.8 * S - lift, 2.1 * S, 1.2 * S);
+    };
+
+    // pernas traseiras ao fundo e dianteiras em primeiro plano — pares diagonais em fase oposta
+    drawWolfLeg(X + 8.5 * S, 0.8, true, 0);
+    drawWolfLeg(X - 9.8 * S, 0.4, false, Math.PI);
+    drawWolfLeg(X + 11.2 * S, -0.3, true, Math.PI);
+    drawWolfLeg(X - 6.7 * S, -0.2, false, 0);
+
+    // corpo principal e peito
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 2 * S, bodyCy, 15.8 * S, 6.2 * S);
+    g.fillStyle(wRDark, 0.45);
+    g.fillEllipse(X + 9 * S, bodyCy + 1.2 * S, 6.2 * S, 4.0 * S);
+    g.fillStyle(wCream, 0.50);
+    g.fillEllipse(X - 1 * S, bodyCy + 3.5 * S, 11.2 * S, 2.4 * S);
+    g.fillStyle(wWarm, 0.45);
+    g.fillEllipse(X - 9 * S, bodyCy + 1 * S, 4.0 * S, 5.8 * S);
+
+    // quadris e ombros, para integração com as pernas
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 9 * S, hipY - 0.2 * S, 5.0 * S, 3.7 * S);
+    g.fillEllipse(X - 8.5 * S, hipY - 1.0 * S, 4.9 * S, 3.8 * S);
+
+    // crina preta serrilhada, mais alta e mais nítida
+    g.fillStyle(wBlack, 0.94);
+    var maneX0 = X - 14 * S, maneX1 = X + 2.5 * S, maneY = bodyCy - 5.7 * S;
+    for (var mx = maneX0; mx < maneX1; mx += 2.1 * S){
+      var peak = ((mx / S) % 4 > 2) ? 2.8 : 2.0;
+      g.fillTriangle(mx, maneY + 2.5 * S, mx + 2.2 * S, maneY + 2.5 * S, mx + 1.1 * S, maneY - peak * S);
+    }
+
+    // pescoço alongado
+    var headX = X - 17.6 * S, headY = bodyCy - 4.9 * S + headBob;
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X - 10 * S, bodyCy - 4.7 * S);
+    g.lineTo(X - 5 * S, bodyCy + 1.2 * S);
+    g.lineTo(headX + 4.5 * S, headY + 3.2 * S);
+    g.lineTo(headX + 1.2 * S, headY - 3.0 * S);
+    g.closePath(); g.fillPath();
+
+    // cabeça, focinho e garganta
+    g.fillStyle(wR, 1);
+    g.fillEllipse(headX + 1.8 * S, headY, 5.6 * S, 4.1 * S);
+    g.fillStyle(wBlack, 1);
+    g.beginPath();
+    g.moveTo(headX + 2.3 * S, headY - 2.1 * S);
+    g.lineTo(headX - 5.2 * S, headY - 0.7 * S);
+    g.lineTo(headX - 4.9 * S, headY + 1.8 * S);
+    g.lineTo(headX + 2.5 * S, headY + 2.4 * S);
+    g.closePath(); g.fillPath();
+    g.fillStyle(wCream, 0.95);
+    g.beginPath();
+    g.moveTo(headX + 3.8 * S, headY + 1.4 * S);
+    g.lineTo(headX + 7.4 * S, headY + 3.9 * S);
+    g.lineTo(headX + 3.2 * S, headY + 6.6 * S);
+    g.lineTo(headX + 0.2 * S, headY + 3.9 * S);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x000000, 0.16);
+    g.fillEllipse(headX - 1.1 * S, headY + 2.6 * S, 3.2 * S, 1.0 * S);
+    g.fillStyle(0x0c0804, 1);
+    g.fillCircle(headX + 0.2 * S, headY - 0.7 * S, 0.85 * S);
+    g.fillCircle(headX - 5.3 * S, headY + 0.2 * S, 0.92 * S);
+    g.lineStyle(0.7 * S, 0x000000, 0.55);
+    g.beginPath(); g.moveTo(headX - 3.9 * S, headY + 0.5 * S); g.lineTo(headX - 3.1 * S, headY + 1.2 * S); g.strokePath();
+
+    // orelhas grandes, com interior claro — uma delas com leve tremor
+    [-1, 1].forEach(side => {
+      var ex = headX + 1.9 * S + side * 1.5 * S;
+      var twitch = side === 1 ? earTwitch : 0;
+      g.fillStyle(wR, 1);
+      g.fillTriangle(ex - 2.8 * S, headY - 0.8 * S, ex + 2.8 * S, headY - 0.8 * S, ex + twitch * 0.4, headY - 9.4 * S - twitch);
+      g.fillStyle(0xd7ab7e, 0.80);
+      g.fillTriangle(ex - 1.25 * S, headY - 1.8 * S, ex + 1.25 * S, headY - 1.8 * S, ex + twitch * 0.3, headY - 7.0 * S - twitch * 0.7);
+    });
+
+    // cauda com ponta clara, balançando devagar
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X + 10 * S, bodyCy - 1.4 * S);
+    g.lineTo(X + 16.5 * S, bodyCy + 2.2 * S + tailSway * 0.3);
+    g.lineTo(X + 22 * S, bodyCy + 8.5 * S + tailSway);
+    g.lineTo(X + 18 * S, bodyCy + 9.5 * S + tailSway);
+    g.lineTo(X + 12 * S, bodyCy + 3.0 * S + tailSway * 0.3);
+    g.closePath(); g.fillPath();
+    g.fillEllipse(X + 21.4 * S, bodyCy + 8.8 * S + tailSway, 4.8 * S, 3.2 * S);
+    g.fillStyle(wCream, 0.96);
+    g.fillEllipse(X + 23.8 * S, bodyCy + 9.4 * S + tailSway, 2.5 * S, 2.1 * S);
+  }
+
   function drawVegetacao(g, kind, x, baseY, h, alpha, variant, extra) {
     alpha = alpha === undefined ? 1 : alpha;
     variant = variant || 0;
@@ -976,6 +1862,19 @@
     drawPalisade: drawPalisade,
     drawGate: drawGate,
     drawVegetacao: drawVegetacao,
-    drawRock: drawRock
+    drawRock: drawRock,
+    drawMilho: drawMilho,
+    drawRoca: drawRoca,
+    drawPaiol: drawPaiol,
+    drawFogo: drawFogo,
+    drawFogueira: drawFogueira,
+    drawBarraca: drawBarraca,
+    drawOca: drawOca,
+    drawPesca: drawPesca,
+    drawRiacho: drawRiacho,
+    drawLagoa: drawLagoa,
+    drawVau: drawVau,
+    drawCapela: drawCapela,
+    drawLoboGuara: drawLoboGuara
   };
 })(typeof window !== 'undefined' ? window : globalThis);

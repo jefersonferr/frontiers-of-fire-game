@@ -64,8 +64,8 @@ que o resto do projeto, em `src/shared/art.js`.
 
 - `drawPalisade(g, x1,y1, x2,y2, altura, opts)` — estacas apontadas de altura
   irregular com duas travessas. `altura` é `ALTURA_PALICADA` (34), o
-  bastante para que a paliçada chegue ao peito de quem está do lado de
-  dentro. `opts.dano` (0..1) escurece e quebra o trecho conforme ele apanha;
+  bastante para que a paliçada passe do peito de quem está do lado de
+  dentro (era 34, e dava para ver o campo por entre as frestas). `opts.dano` (0..1) escurece e quebra o trecho conforme ele apanha;
   `opts.passo` controla o espaçamento das estacas — abaixo de ~20 unidades
   de mundo elas viram um borrão na projeção isométrica.
 - `drawGate(g, x1,y1, x2,y2, altura, abertura, opts)` — duas folhas que
@@ -94,11 +94,11 @@ em `moveToward`, que testa um leque de ângulos antes de bater. A torre é a
 única unidade que fica legitimamente dentro do próprio obstáculo — ela não
 anda.
 
-**Trabalhadores trabalham sozinhos.** As frentes de serviço estão em
-`TRABALHO` (madeira, fruta, caça, plantio); `procurarTrabalho(u)` escolhe a
-mais barata por distância, penalizando frente já cheia de gente, e é chamada
-assim que a batalha começa. O jogador pode redirecionar clicando numa
-frente, mas não precisa: ninguém fica parado.
+**Trabalhadores esperam ordem.** As frentes de serviço estão em `TRABALHO`
+(madeira, fruta, caça, plantio, pesca); `procurarTrabalho(u)` escolhe a mais
+barata por distância, penalizando frente já cheia de gente. Ela **não** é
+mais chamada para o trabalhador do fortim — ver "Quem espera ordem, e quem
+não" na seção 6.
 
 **A dificuldade mexe no ritmo, não só no efetivo.** `DIFICULDADE` tem
 `fator` (quantas pessoas entram) e `ritmo` (multiplicador do `delta` da
@@ -284,6 +284,602 @@ Isso não era visível com 4 defensores. Com 35, a guarnição inteira saía do
 fortim atrás dos atacantes, deixava os trabalhadores sozinhos e fazia a
 paliçada — e o bônus de terreno — não valerem nada.
 
+**A guarda tem uma exceção, e ela decide a batalha:** alvo dentro do fortim
+nunca está fora da guarda (`foraDaGuarda`). Guardar um trecho de muralha
+enquanto trinta pessoas entram pela brecha ao lado é perder o fortim de pé.
+Rompido o perímetro, a guarnição inteira converge.
+
+### A paliçada corta a linha de tiro dos dois lados
+
+Quem está dentro não alcança quem está fora, e vice-versa: é preciso o
+portão aberto ou uma brecha. **A torre é a exceção, e é a razão de ela
+existir** — dela se enxerga e se atira por cima da cerca, o que é o sentido
+da elevação sobre quatro esteios que a fonte descreve.
+
+A regra valia só para o soldado, e o resultado era uma paliçada que
+atrapalhava apenas quem estava atrás dela: os 25 soldados da guarnição não
+podiam atirar de dentro, enquanto os 12 arqueiros os alvejavam de fora sem
+estorvo nenhum. O fortim caía em toda partida.
+
+### Os atacantes marcham, mesmo escondidos
+
+Nascem escondidos e longe, e enquanto escondidos não lutam nem podem ser
+atacados — mas **andam** (`avancarEscondido`). Ficavam parados esperando que
+alguém do lado do jogador revelasse a névoa exatamente ali; defendendo, com
+a guarnição guardando o posto, ninguém ia, e o ataque simplesmente não
+acontecia. O ataque de 29 de agosto de 1810 aconteceu: quem ataca vem ao
+fortim, e o momento em que a coluna é avistada é a batalha começando.
+
+O ponto de origem fica no arco que aponta para dentro do mapa. O fortim está
+encostado na borda leste, e sortear 360° punha a coluna fora do mundo — o
+`Clamp`, que só conhece as bordas, trazia todo mundo de volta para cima da
+paliçada, com vinte e três atacantes nascendo dentro do fortim.
+
+### A paliçada, em três regras
+
+1. **Quem atira, atira por cima dela.** Uma cerca de estacas na altura do
+   peito é parapeito, não venda. Quem *não* passa é quem precisa chegar
+   junto — espada, mãos, cavalo (`CORPO_A_CORPO`), e esses dependem do
+   portão ou de uma brecha.
+2. **Quem está atrás dela leva menos** (`COBERTURA_PALICADA`). É cobertura,
+   e é para isso que ela existe.
+3. **Derrubar um trecho é trabalho de quem chega junto** (`DANO_NA_MURALHA`).
+   Flecha cravada em esteio de araucária não derruba cerca.
+
+A regra anterior — "ninguém atira atravessando a cerca" — punha o trecho no
+chão sem ninguém poder reagir: os vinte e um mosquetões ficavam olhando. O
+fortim era invadido em toda partida, e não por estratégia do ataque, por
+desenho. A resistência de cada trecho também subiu de 320 para 1500: com
+320, os onze de corpo a corpo punham um trecho abaixo em dois segundos.
+
+**O valor de `COBERTURA_PALICADA` foi medido, não escolhido no olho.** Com o
+jogador parado, sem dar uma ordem: 0,45 fazia o fortim resistir em toda
+partida, 0,32 fazia cair em toda partida. Ficou 0,42, onde a partida é
+disputada e o que o jogador faz é o que decide. O desfecho **documentado**
+não depende disso e continua dito no texto de fecho.
+
+### O que as decisões de 1 a 5 fazem na batalha
+
+Era a pendência mais antiga do projeto: os medidores das decisões anteriores
+eram gravados no estado e **não mexiam em nada**. A pessoa decidia e nada
+acontecia. Agora `heranca()` lê o estado e devolve os modificadores; todos os
+medidores das cenas são números de 0 a 100, e **50 é o meio**, de modo que
+uma partida "média" cai no comportamento que já existia.
+
+| Decisão | Medidor | O que muda na batalha |
+|---|---|---|
+| 1 — a colheita | `suprimento` | alimento já no paiol quando a batalha começa |
+| 1 e 3 | `tensao` | tropa tensa guarda pior o posto: persegue mais longe |
+| 2 — o primeiro encontro | `informacao` | alcance de visão da torre e da guarnição |
+| 2 | `confianca` | quanto o assalto demora a vir |
+| 3 — a ordem do padre | `autoridade` | resistência de milicianos e trabalhadores |
+| 3 e 5 | `atrito` + `confiancaParcialidades` | tamanho da coluna de assalto |
+| 4 — onde ficar | escolha | terreno tático (já era) |
+| 4 | `corteSuprimento` | madeira em estoque no início |
+| 5 — com quem se alinhar | `lado` | de que lado se joga (já era) |
+
+O painel de configuração **lista esses efeitos em texto** antes de começar —
+sem isso o jogador não teria como saber que decidiu alguma coisa.
+
+**A regra que não muda:** nada disto altera o desfecho DOCUMENTADO. O fortim
+resistiu ao ataque de 29 de agosto de 1810, e o texto de fecho continua
+dizendo isso independentemente de como a partida correu.
+
+**O que já foi decidido não se pergunta de novo.** O terreno vem da Decisão
+5 e o lado da Decisão 6; o painel esconde esses dois grupos quando eles já
+vieram da partida. Perguntar outra vez é desfazer a decisão que a pessoa
+acabou de tomar — e ainda ocupava metade da tela.
+
+### Fogo: só onde há dano
+
+A paliçada **não** arde antes de ser atacada. Medido: 28 segundos de partida
+com os quatro trechos em 1500/1500 e ninguém batendo neles. O que ardia
+desde o início eram as **fogueiras do abarracamento**, que ficavam perto da
+linha da cerca e liam como se ela estivesse pegando fogo — foram para o meio
+do acampamento e diminuíram.
+
+O limiar do fogo na muralha subiu de 15% para **45%** de dano: abaixo disso
+ficam as rachaduras. Um arranhão não põe uma cerca em chamas.
+
+### A aldeia Kaingang, e a população civil
+
+O oeste do mapa era mato vazio, e os Kaingang existiam só como coluna de
+assalto. Agora há aldeia: ocas, fogueira, um riacho, e as frentes de serviço
+dela — frutífera, caça e **pesca**. O índio de mãos, que na planilha é o
+combatente mais fraco, é também quem traz a comida: quatro deles vivem na
+aldeia e procuram serviço sozinhos. Mandar um ao serviço é tirá-lo da linha
+de frente, e é esse o ponto de ele ter as duas funções.
+
+**Sobre a população civil — mulheres e crianças.** A regra da seção 1 veta
+figura feminina **do episódio das mulheres no abarracamento**: aquilo fica
+só em texto, e a regra não muda. O que existe aqui é outra coisa — uma
+aldeia com gente vivendo nela. Mostrar os Kaingang só como coluna de assalto
+é que seria a leitura pobre. **O abarracamento continua sem figura
+feminina.**
+
+Duas decisões de desenho que vêm junto, e que valem discussão:
+
+- **Os civis não são alvo.** A ordem de ataque contra eles não existe, e a
+  busca automática de alvo os ignora. Um jogo sobre esta fronteira não
+  precisa oferecer isso.
+- **Civis e gente da aldeia não contam para o desfecho** (`entraNaBatalha`).
+  Sem isso a batalha nunca acabaria para quem defende — e pior, acabaria se
+  o jogo mandasse o jogador ir matá-los.
+
+**Pendência de fonte:** a forma da oca (`drawOca`) é uma construção
+plausível — estrutura de varas arqueadas coberta de palha, sobre planta
+ovalada —, **não** a réplica de um tipo documentado. Vale a mesma ressalva
+do cocar.
+
+### O abarracamento, e o fogo
+
+"Fortim" nomeia a fortificação; "abarracamento", o acampamento de barracas
+dentro dela. Até agora só a fortificação aparecia. Agora há quatro barracas
+e duas fogueiras — e **as fogueiras consomem a lenha guardada**: manter a
+tropa aquecida custa madeira, e disputa o mesmo monte de que saem a torre e
+os consertos. Medido: a 0,0016 por milissegundo as duas comiam 3,2 de
+madeira por segundo, e as 100 da segunda torre viravam fumaça em meio
+minuto. Ficou em 0,0004.
+
+**Fogo como medidor.** A torre e os trechos de muralha pegam fogo conforme
+apanham (`drawFogo`, força proporcional ao dano): é assim que se lê de longe
+onde o assalto está concentrado. A torre ganhou conserto próprio
+(`repairTower`), que apaga o fogo e refaz os esteios.
+
+### Seleção: Ctrl soma, Alt é em lote
+
+- clique simples — só esta unidade
+- **Ctrl+clique** — junta (ou tira) esta unidade da seleção, para montar um
+  grupo a dedo; Ctrl+arrasto soma a caixa inteira
+- **Alt+clique**, duplo clique ou a tecla **T** — todos do mesmo tipo, no
+  mapa inteiro
+
+### O fim da batalha é um modal
+
+O desfecho ficava na gaveta — que no fim da batalha está minimizada. O jogo
+acabava e o mapa só parava de se mexer, sem dizer o que tinha acontecido.
+
+### Nunca use window.confirm
+
+Dentro de um artifact publicado a página roda num iframe com diálogos
+bloqueados: `window.confirm` **não abre e devolve falso**. Dois recursos
+ficaram sem função por isso, sem nem uma mensagem de erro para dar pista —
+o "Recomeçar a partida" do índice e a troca de idioma durante a batalha.
+
+O padrão do projeto é **confirmação em dois cliques**: o primeiro arma e diz
+o que vai acontecer (no próprio rótulo do botão, ou por
+`i18n.aoAvisarTroca`), o segundo faz. Desarma sozinho em oito segundos.
+
+### Cenas narrativas: painel docado, não gaveta
+
+O texto, as escolhas e o resultado são o **conteúdo** da cena, não um
+aparte. Atrás de uma lingueta, obrigavam a abrir e fechar a gaveta para
+jogar. `drawer.montar({ modo: 'docado' })` põe o painel ao lado do palco,
+sempre visível; abaixo de 1060px empilha.
+
+Duas regras que o guarda-corpo de layout cobra: **o painel nunca fica mais
+largo que o palco** (numa folha de 800px, um painel fixo de 440 deixava o
+palco em 356 — o texto ocupando mais tela que a cena), e **as escolhas
+cabem sem rolagem**. A tipografia do painel é menor que a da folha de
+leitura, e menor ainda em janela baixa: a 720px de altura, as cenas 03 e 04
+têm um seletor de leitura a mais e a terceira escolha caía abaixo da dobra.
+
+A batalha continua com a gaveta: lá o conteúdo é mesmo um aparte, e o mapa
+é que precisa da tela inteira.
+
+**Depois do desfecho** aparece um "Próximo", ao lado de "tentar outra
+decisão", apontando para a cena seguinte da ordem canônica. No build de
+página única as cenas são rotas de hash; nos arquivos separados, irmãos em
+`cenas/`.
+
+### O portão é do fortim
+
+Jogando de kaingang o jogador **não** controla o portão: quem guarda a
+paliçada é que decide quando abre, e é isso que obriga o assalto a arrombar
+em vez de entrar andando. Nessa situação a guarnição é comandada pelo jogo —
+abre para a turma trabalhar, fecha quando vê gente a menos de 520 do centro.
+
+**E ninguém atravessa a paliçada fechada, nem quem trabalha.** Houve um
+"postigo" aqui, que deixava o trabalhador passar com o portão fechado para
+resolver a economia travada em zero. A resposta certa não era essa: é o
+jogador quem decide se deixa o portão aberto para a turma colher do lado de
+fora, e esse é o custo de abrir. Quem procura serviço sozinho só considera o
+que alcança (`alcancavel`), quem está com a carga e não consegue voltar
+espera junto ao portão, e a turma sem serviço alcançável se junta ali — é a
+forma de o fortim dizer, sem texto, que precisa do portão aberto.
+
+### O paiol
+
+A carga era entregue num ponto abstrato no meio da paliçada. Agora há
+prédio: o **paiol** (`drawPaiol`), construção de madeira lavrada sobre
+esteios curtos, com telhado de duas águas e uma pilha de toras que cresce
+com o estoque. Fica na metade de trás do fortim, longe da face do portão.
+
+Duas medidas que **precisam** andar juntas: o prédio ocupa `RAIO_PAIOL` de
+chão no índice de obstáculos, e a entrega acontece a `RAIO_ENTREGA` do
+centro — **na porta, não no meio do prédio**. O segundo tem de ser maior que
+o primeiro, senão a colisão empurra o trabalhador para longe demais para
+entregar, e nada nunca é entregue. Foi exatamente o que aconteceu na
+primeira versão, com madeira e alimento travados em zero.
+
+**O postigo.** O trabalhador atravessa o portão esteja ele aberto ou
+fechado; quem combate, não. Sem isso a economia do fortim não existia: quem
+saía para cortar madeira não conseguia **voltar** para entregar, e todo o
+alimento que aparecia vinha das duas roças de dentro da paliçada. Medido:
+setenta segundos de partida com a madeira em zero. É essa a diferença entre
+fechar o portão e não fechar — ele barra o assalto, não o serviço.
+
+O portão **começa fechado**. Chegou a começar aberto, com o argumento de ser
+dia de trabalho, mas portão aberto é caminho livre para o assalto entrar sem
+derrubar nada, e quem não soubesse disso perderia o fortim sem entender por
+quê.
+
+### Tempo até o primeiro contato
+
+Medido, não chutado: com o jogador sem dar uma ordem, o fortim junta as 100
+madeiras da segunda torre por volta dos **19 s**. A isca aparece perto dos
+**26 s** e as duas ondas depois, até perto de um minuto — o primeiro inimigo
+à vista fica em torno dos **40 s**. Antes era 24 s, e dava para construir
+apenas quem já soubesse e fosse direto.
+
+### O desfecho conta quem está VIVO, não quem está à vista
+
+A condição de fim usava o mesmo número do HUD, que conta só o que já saiu da
+névoa. O resultado: a batalha acabava no primeiro contato — a isca aparecia,
+era abatida, e como o resto da coluna ainda estava escondido no mato o jogo
+declarava vitória com trinta e tantos atacantes inteiros a caminho.
+
+O HUD continua mostrando **os avistados** (é a informação certa para quem
+joga); quem decide o fim é a contagem de **vivos**.
+
+### Estratégia do assalto
+
+O ataque não chega como uma massa só pela frente do portão. Ele se divide em
+**isca** (um grupo pequeno que rodeia o fortim a distância, para puxar
+atenção e fogo) e **assalto em três ondas**, por **faces diferentes**: o
+trecho mais longe das torres, o flanco norte e o flanco sul. Antes eram duas
+ondas convergindo no mesmo ponto — bastava cobrir um trecho e o assalto
+inteiro passava por ali.
+
+Dentro de cada onda os atacantes chegam **espalhados** (ângulo de ouro em
+torno do ponto da onda, para distribuir sem alinhar), o que obriga a defesa
+a cobrir uma frente larga em vez de um ponto.
+
+A isca sai perto dos 30 s e as ondas caem por volta dos 48 s, 72 s e 96 s —
+o espaçamento é o que faz a defesa ter de se recompor entre uma e outra.
+Medido com o jogador parado: no fácil a batalha dura ~128 s e o fortim
+resiste; no médio vai a ~192 s e cai na terceira onda. O assalto vai ao
+trecho de muralha **mais longe das torres** (`escolherTrechoAlvo`): a torre
+alcança 240 e atira por cima da cerca, então bater no trecho que ela cobre é
+trabalhar debaixo de fogo de graça.
+
+A defesa tem resposta para as duas coisas: levantar a segunda torre cobrindo
+o trecho descoberto **muda para onde o assalto vai**, e consertar a muralha
+desfaz o trabalho de quem está batendo nela.
+
+### As unidades do jogador nunca avançam sozinhas
+
+`guarda` vale para o lado do JOGADOR nos dois papéis. Jogando de kaingang, a
+coluna ficava saindo em direção ao fortim sem ordem nenhuma — o jogador não
+mandou. A exceção de `foraDaGuarda` (alvo dentro do fortim) vale só para
+quem **também está dentro**: é a guarnição convergindo sobre a brecha, não
+uma coluna de ataque acampada no mato decidindo atacar.
+
+### Modo jogo: a batalha ocupa a janela
+
+Começada a batalha, a cena 06 marca `body[data-modo="jogo"]` e a folha vira
+tela de jogo. As cinco cenas narrativas não mudam — continuam folha de papel
+no meio da página.
+
+O palco continua **16:9** porque o canvas tem resolução fixa (1600×900) e é
+ela que define o alcance da câmera, a rolagem de borda e o retângulo do
+minimapa. Ele ocupa o maior 16:9 que cabe na janela; numa tela widescreen, a
+janela inteira.
+
+Consequência que custou um bug: com o canvas chegando à borda de cima, quem
+ia clicar em "Índice das cenas" passava pela faixa de rolagem e o mapa saía
+andando para longe do fortim. `updateCamera` ignora a faixa do HUD
+(`FAIXA_HUD`) e o ponteiro fora do canvas.
+
+**Minimapa e barra de comandos ficam presos à JANELA, não ao rodapé do
+palco.** Os dois viviam no rodapé do palco, e bastava o palco passar um fio
+da altura da janela — e passava, porque a altura da faixa de navegação só
+fica certa depois que a fonte de título carrega — para os dois caírem abaixo
+da dobra e sumirem. Não eram dois problemas ("o minimapa sumiu", "o botão de
+construir não apareceu"): era o rodapé do palco fora da tela. A medida da
+faixa também passou a ser observada (`ResizeObserver` e `document.fonts.ready`),
+e o palco tem `max-height` como segunda linha de defesa.
+
+**Palisada:** `ALTURA_PALICADA` 46 e `PASSO_ESTACA` 5. Estava em 34 com
+estaca a cada 12 pixels, e dava para ver o campo por entre as frestas — um
+cercado de quintal. Com a estaca em ~4px de largura, o passo 5 deixa uma
+fresta de cerca de um pixel: cerrada, sem virar bloco maciço. Medido: a
+densidade **não** é gargalo de desempenho — esconder a camada de fundo
+inteira rende cerca de 2 fps.
+
+**Placares e comandos.** Madeira e alimento são ícone + número na barra de
+cima. Consertar, construir torre e plantar roça vivem numa barra ao pé da
+tela que **só aparece com trabalhador selecionado** — são coisas que um
+trabalhador faz, e os três botões na frente do mapa o tempo todo
+atrapalhavam a batalha. O mapa fica livre.
+
+**Pausa:** botão no alto e barra de espaço. A simulação anda zero; câmera,
+seleção e ordens continuam — é para isso que se pausa.
+
+### Planilha de personagens (origem dos números de combate)
+
+Os atributos das unidades da batalha vêm de uma planilha do autor, e a
+conversão está escrita em `KIND_STATS` para poder ser conferida linha por
+linha:
+
+| | Soldado / Miliciano | Dragão | Índio | Guerreiro |
+|---|---|---|---|---|
+| Locomoção | à pé | cavalo | à pé | à pé |
+| Arma | mosquetão | espada | mãos | arco e flecha |
+| Letalidade | 10 | 8 | 4 | 7 |
+| Tempo entre ataques | lento (4) | rápido (2) | rápido (1) | rápido (2) |
+| Resistência | 6 | 10 | 4 | 6 |
+| Velocidade | 5 | 10 | 7 | 7 |
+| Distribuição | 60% | 40% | 35% | 65% |
+
+Conversão: `atk` = letalidade; `cooldown` = 300 ms × o número entre
+parênteses; `hp` = resistência × 10; `speed` = velocidade × 0,011. O
+**alcance não está na planilha** e vem da arma: mosquetão 78, arco 92,
+espada 24, mãos 18.
+
+Consequência que vale registrar: o soldado tem a arma mais letal e é quem
+menos machuca por segundo — quatro tempos de recarga. E o dragão, de espada,
+**não serve para nada parado atrás da paliçada**: a cavalaria existe para
+sair pelo portão.
+
+**O miliciano tem o mesmo perfil do soldado** — mosquetão, à pé, tudo igual.
+O que muda é quem ele é: morador da povoação, não tropa paga. Por isso ele
+não aparece como coluna própria na planilha, e mesmo assim continua no jogo:
+dos 21 portugueses à pé, 15 são soldados e 6 milicianos.
+
+### Trabalho: qualquer árvore serve
+
+As 305 árvores do mapa não são decoração. Com um trabalhador selecionado,
+clicar numa araucária ou num pinheiro abre uma frente de madeira, e clicar
+numa frutífera abre uma de colheita (`COLHEITA`, `promoverCenario`). A
+árvore sai do cenário estático e entra em `resources`, onde já existe o
+ciclo de consumir e encolher — por isso o cenário tem camada própria
+(`cenarioGraphics`), que pode ser repintada sem repintar o mapa inteiro.
+
+Sem ordem nenhuma os trabalhadores continuam procurando serviço sozinhos. A
+delegação manual é o que **falta** quando o jogador quer decidir, não o
+contrário.
+
+### Roça de milho
+
+`ROCA` define o tempo de plantar, o de crescer e o que a roça rende. O botão
+arma a ordem, e o clique seguinte no mapa diz onde — botão direito ou ESC
+desarma. A roça nasce com `maduro: 0` e só se colhe acima de 0,6; o
+crescimento corre no tempo de simulação, então a dificuldade também muda a
+espera.
+
+O pé de milho é o mesmo da cena 01 (`drawMilho` em `art.js`, que a cena 01
+passou a chamar em vez de ter a própria cópia). O pé é **baixo em relação à
+largura do talhão**: um milharal visto de longe é uma mancha rente ao chão,
+e com o pé alto a roça virava um arbusto do tamanho da torre.
+
+### Seleção por tipo
+
+Ctrl+clique, duplo clique e a tecla **T** selecionam todos do mesmo tipo, no
+**mapa inteiro** — não só no que está na tela, que é o que um RTS moderno
+costuma fazer. Aqui é de propósito: o mapa tem 3400×2000 e o trabalho está
+espalhado por ele; querer "os trabalhadores" é querer os quinze, inclusive
+os que estão fora de vista.
+
+### Quem espera ordem, e quem não
+
+O trabalhador do fortim **espera ordem do jogador**. Ele procurava serviço
+sozinho, e a batalha começava com os quinze já espalhados pelo mato sem que
+o jogador tivesse decidido nada — inclusive com gente fora da paliçada por
+conta própria. Mandar quem colhe o quê, e quando, é uma das decisões da
+partida. Sem ordem ele se junta **junto ao portão**, o que também diz, sem
+texto, de onde a turma sai quando o portão abrir.
+
+Quem vive na **aldeia** continua procurando serviço sozinho: aquilo é a
+rotina de um lugar onde se mora, não a mão de obra do jogador. O índio
+comum acumula os dois papéis da planilha — coleta enquanto não há inimigo ao
+alcance do posto, e a lógica de combate assume quando há.
+
+O passo do trabalhador caiu para `0.034` (era `0.055`, o mesmo de um
+soldado). Trabalhador correndo como tropa fazia a coleta parecer instantânea
+e tirava do jogador a escolha de quando abrir o portão.
+
+### Rio, lagoa e pesca
+
+`this.rio` é uma polilinha de 22 pontos que desce serpenteando da aldeia até
+a **lagoa** ao norte do fortim (`this.lagoa`, uma elipse). Não é decoração:
+`TRABALHO.pesca` abre frente de pesca nos pontos d'água, e a lagoa nasce com
+três deles.
+
+Arte em `drawRiacho` e `drawLagoa` (`art.js`). Dois bugs valem registro,
+porque os dois eram de **ordem**, não de desenho:
+
+1. O rio era criado em `spawnResources`, que rodava **depois** de
+   `pintarCenario()` — a primeira pintura não tinha rio nenhum, e ele só
+   aparecia no primeiro repinte. `spawnResources()` passou a vir antes.
+2. Depois disso, o rio era desenhado **antes** do `g.clear()` do quadro, e
+   era apagado no mesmo quadro em que era pintado. A água é pintada logo
+   **depois** do clear, embaixo de tudo.
+
+Ponto de pesca usa `drawPesca`, não a arte da roça: caindo no `else` do
+despacho, os pontos d'água apareciam desenhados como milharal.
+
+### A água barra a passagem, e só se atravessa pelo vau
+
+O rio e a lagoa eram **desenho**: todo mundo andava por cima deles. Agora o
+leito é obstáculo como pedra, e há três **vaus** — os pontos rasos, os
+únicos por onde se passa.
+
+- O leito entra na **mesma lista de obstáculos do cenário** (`tipo: 'agua'`),
+  em círculos de raio `RIO_MEIA` a cada 13 unidades ao longo do rio, mais
+  uma malha dentro da elipse da lagoa. Assim a água usa a grade espacial que
+  já existia e não custa nada a mais por quadro. `pintarCenario` pula esses
+  itens: quem desenha a água é `drawRiacho` e `drawLagoa`.
+- Cada vau guarda as duas **cabeceiras**, uma em cada margem, na
+  perpendicular ao rio. `vauNecessario` faz a travessia em duas fases —
+  primeiro a cabeceira da minha margem, depois a da outra — e é chamada
+  ANTES da travessia da paliçada em `planWaypoint`, encadeando as duas por
+  quadro. Sem isso a unidade andava reto contra o leito e o desvio local a
+  deixava raspando a margem para sempre: a água é uma barreira comprida, e
+  leque de ângulos não acha a volta.
+- **O gatilho é o cruzamento, não a margem.** A primeira versão perguntava
+  em que margem estava cada ponto, pelo sinal do produto vetorial com o
+  trecho mais próximo. Num rio que serpenteia isso erra justamente nas
+  curvas: dois pontos em margens opostas de uma volta dão o mesmo sinal, e
+  aí ninguém planeja travessia nenhuma. `cruzaRio` testa o cruzamento do
+  caminho reto com o leito — vinte e duas contas, exato, sem caso de canto —
+  e ignora o cruzamento que cai **em cima de um vau**, que é atravessar pela
+  pedra.
+- `drawVau` marca o vau com **água rasa azul, areia e pedras no leito**. É a
+  porta da barreira: sem essa marca o jogador veria a unidade andar para o
+  lado sem motivo aparente. A faixa rasa foi tentada num verde primeiro e
+  lia como capim — como se o rio estivesse interrompido ali; em azul claro
+  sobre areia ela lê como travessia.
+- **Largura.** `RIO_MEIA` é 30 (era 18) e `VAU_VAO` é 62 (era 34). O vão do
+  vau tem de ser bem maior que a largura do rio: o corredor livre é o dobro
+  de `VAU_VAO` ao longo do leito, e um vão apertado vira gargalo — a fila
+  para com um encostando no outro. O traço na tela sai de `RIO_MEIA * 1,24`,
+  porque o achatamento da projeção fica entre 0,45 e 0,9 e 1,24 é o dobro da
+  média: **o que se vê é o que barra**, senão o jogador não entende por que
+  a unidade parou.
+- **O rio aparece no minimapa**, com a lagoa e os três vaus em cor de pedra.
+  Sem isso o minimapa mentia: mostrava campo aberto onde há uma barreira que
+  só se cruza em três pontos — justamente a informação que um minimapa
+  existe para dar. Vem antes da névoa, então água em célula não explorada
+  fica coberta como o resto.
+- Árvore ou frente de serviço sorteada antes de o rio existir sai da água —
+  a árvore é removida do cenário, a frente é empurrada para a margem. Os
+  pontos de pesca nascem **na beira**, nunca dentro: três nas margens do rio
+  junto da aldeia, três na borda sul da lagoa.
+
+### Contornar obstáculo: sonda longa, lado com memória, meia-volta
+
+`rumoLivre` substituiu o desvio que existia dentro de `moveToward`. Três
+defeitos somados faziam a unidade **enroscar em pedra e em tronco**:
+
+1. **Sonda curta.** Ela olhava o próprio passo mais seis pixels — uns sete
+   no total. Uma pedra de raio 22 só era vista quando a unidade já estava
+   encostada nela, e aí não havia mais espaço para contornar. Agora a sonda
+   é `SONDA_DESVIO` (34) e olha também o meio do caminho, para não passar
+   por dentro de um obstáculo estreito entre duas sondagens.
+2. **Lado sem memória.** Ela testava os dois lados na mesma ordem a cada
+   quadro, e perto de um obstáculo simétrico o lado escolhido alternava: a
+   unidade tremia no lugar em vez de contornar. Agora o lado é escolhido uma
+   vez — pelo lado para o qual ela já está deslocada, que é o mais curto — e
+   mantido por `TEMPO_DESVIO` (1,4s). É isso que faz o contorno virar um
+   arco em vez de uma gagueira.
+3. **Sem meia-volta.** O leque ia a 109°. Contra uma barreira comprida (a
+   água, uma fileira de árvores) não há saída dentro desse arco. Agora vai a
+   180° para cada lado, e quando nem assim há saída a unidade **escorrega
+   pela tangente** do obstáculo mais próximo em vez de congelar — parada,
+   ela fica presa para sempre.
+
+Mais uma regra que o desvio longo obrigou a escrever: **quem mira uma coisa
+não desvia dela**. O paiol tem raio 24 no índice de obstáculos e a entrega
+acontece a 44; sondar 34 à frente sem exceção faria o trabalhador desviar do
+próprio destino e rodear o prédio para sempre. `bloqueadoSalvo` ignora o
+obstáculo que contém o ponto de destino.
+
+Medido, com 51 unidades atravessando o mapa inteiro: **9 travadas contra 0**,
+e 5 ainda andando contra 51.
+
+### O fortim é massa, não só uma linha de paliçada
+
+Quem está **fora** do fortim e vai a outro ponto **fora** não atravessa o
+pátio em linha reta: `contornarFortim` manda pelo canto mais barato de um
+retângulo um pouco maior que a paliçada.
+
+O defeito estava ali desde sempre e ninguém tinha visto, porque nada ficava
+ao norte do fortim. A pesca da lagoa ficou, e o trabalhador entrou em
+**gangorra na linha da muralha oeste**: de fora, a reta até a lagoa
+atravessava o fortim e o empurrava para dentro; de dentro, a travessia da
+paliçada o mandava de volta ao portão. Ia e voltava no mesmo pixel, para
+sempre — medido: 592 unidades de distância do ponto de pesca aos 10s e aos
+60s, sem se mover, e zero alimento entregue. Com o contorno: comida
+entregue em 40s.
+
+### O lobo-guará
+
+`drawLoboGuara` saiu da cena 02 e foi para `art.js` — a cena 02 passou a
+chamar a função compartilhada em vez de guardar a própria cópia, que é a
+regra da seção 2 deste guia. Três lobos passeiam pelo campo (`this.lobos`,
+com `dir`, `vel` e `fase` de andadura). Não são unidade: não entram em
+`units`, não são alvo, não têm vida. São bicho passando, e o mapa fica menos
+tabuleiro por causa deles.
+
+**O desenho segue o rumo.** O corpo é desenhado virado para a esquerda —
+único sentido da cena 02, onde o bicho sempre atravessa o quadro no mesmo
+rumo. No campo da batalha ele vai e volta, e andando para a direita andava
+**de ré**. `drawLoboGuara` recebe `dir` e espelha o desenho
+(`save`/`translateCanvas`/`scaleCanvas(-1, 1)`/`restore`) quando o rumo é
+para a direita. Na beira da água o lobo **volta** em vez de entrar, e o
+espelho acontece sozinho por causa disso.
+
+### A capela e o capelão
+
+O fortim cresceu de 400 para **470×470** para caber a capela dentro sem ela
+encostar na paliçada nem no abarracamento. `this.capela` fica no quadrante
+noroeste do pátio, desenhada por `drawCapela`.
+
+O **capelão** é uma unidade só (`kind: 'padre'`) — é uma pessoa, o Chagas
+Lima das cenas 03 e 04, não uma classe de tropa. Não combate (`atk: 0`,
+`NAO_COMBATE`) e anda devagar (`0.040`).
+
+**Catequese.** Com o padre selecionado, o botão **Catequizar** arma a ordem
+e o clique seguinte diz em quem — `CATEQUESE` define alcance, tempo e
+descanso. A chance vem da **autoridade da Decisão 4**: é o único lugar do
+jogo onde aquele medidor muda uma mecânica diretamente.
+
+Três decisões de conteúdo aqui, que são minhas e merecem revisão do autor:
+
+- Quem se converte vira **trabalhador**, nunca tropa. Converter para
+  encher a guarnição de soldados seria uma leitura do episódio que o
+  projeto não tem lastro para fazer.
+- **Civil não é alvo de catequese** — como não é alvo de ataque. `CIVIS`
+  está fora de `podeSerCatequizado`.
+- A catequese não é apresentada como resultado bom nem ruim. O botão diz o
+  que faz; o julgamento fica com quem joga.
+
+Um bug que só aparece medindo: o padre anda a `0.040` e quem coleta na
+aldeia anda a `0.077`. Ele **nunca** alcançava ninguém — a distância só
+crescia, e a tentativa reiniciava a cada quadro. `padreVemFalar()` faz o
+alvo parar quando o padre chega a 120, e é o que torna a catequese possível.
+
+### Cenário podado para a câmera
+
+O Phaser **reexecuta a lista de comandos de um `Graphics` a cada quadro**,
+então camada "estática" não é de graça: enriquecer o terreno (480 itens, e
+araucária até 84 de altura) derrubou o desempenho de 40 para **31 fps**.
+
+`pintarCenario()` passou a desprojetar os quatro cantos da câmera
+(`baseUnproject`) e pintar só o que cai dentro, com folga de 420; guarda
+onde pintou em `this.cenarioPintadoEm`, e `repintarSePreciso()` repinta
+quando a câmera passa de 260 pixels. Volta para 36–40 fps com o terreno
+rico.
+
+A medida é a parte que importa: a suspeita natural era o número de estacas
+da paliçada, e esconder a camada de fundo inteira rendia ~2 fps. Era o
+cenário.
+
+### Barra de comandos: uma linha, não duas
+
+Os botões da barra ao pé da tela levam **só o custo** no corpo
+(`100 madeira`), e a explicação vai no atributo `title`. Com o texto inteiro
+dentro do botão e o padre e um trabalhador selecionados juntos, as duas
+barras empilhadas comiam um quinto da altura da tela — justamente sobre o pé
+do fortim. `.controles-mapa` é `flex-flow: row wrap`: as barras ficam lado a
+lado e só quebram em tela estreita.
+
+Para isso o `bindDom` do i18n ganhou o sufixo **`#title`** (escreve o
+atributo em vez do conteúdo) e aceita um **array de chaves** para o mesmo
+seletor — duas entradas com o mesmo seletor não dão, porque num objeto a
+segunda apaga a primeira.
+
 ## 7. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
@@ -302,7 +898,8 @@ paliçada — e o bônus de terreno — não valerem nada.
   original em português entre aspas, com a versão inglesa ao lado — que é a
   prática correta de citação e não inventa uma versão inglesa como se fosse
   a fonte.
-- Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
-  batalha ainda só consome terreno (Decisão 5) e lado (Decisão 6).
-  Suprimento, tensão, autoridade do capelão e confiança ainda não alteram a
-  mecânica do confronto.
+- Forma exata da oca — desenhada a partir da descrição geral de habitação
+  Kaingang, sem fonte que confirme a construção em Guarapuava em 1810.
+- O texto histórico em inglês das seis cenas merece a revisão do autor: é
+  tradução minha de conteúdo pesquisado em português.
+- Os efetivos da seção 6 precisam de citação de fonte, número por número.

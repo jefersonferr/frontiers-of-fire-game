@@ -103,9 +103,21 @@ for (const [caminho, rot] of ALVOS){
         palco: [Math.round(rp.width), Math.round(rp.height)],
         proporcao: +(rp.width / rp.height).toFixed(3),
         scrollHoriz: document.documentElement.scrollWidth > window.innerWidth + 1,
-        // nenhum chip do HUD pode ficar sob a gaveta aberta
+        // Nenhum chip do HUD pode ficar sob a gaveta aberta.
+        //
+        // O teste era so HORIZONTAL — "a direita do chip passou da esquerda
+        // da gaveta" — e bastava enquanto a resposta no telefone era sumir
+        // com o HUD inteiro. Deixou de bastar quando a gaveta passou a
+        // comecar ABAIXO do HUD: a gaveta ocupa a largura toda, entao todo
+        // chip falha no teste horizontal mesmo estando acima dela, visivel.
+        // Interseccao de retangulos de verdade: mais exigente, e continua
+        // pegando o caso original de chip escondido atras da gaveta.
         chipsSobGaveta: rg && !g.getAttribute('data-minimizada')
-          ? hud.filter(e => e.getBoundingClientRect().right > rg.left + 2).length : 0,
+          ? hud.filter(e => {
+              const r = e.getBoundingClientRect();
+              return !(r.right <= rg.left + 2 || rg.right <= r.left + 2 ||
+                       r.bottom <= rg.top + 2 || rg.bottom <= r.top + 2);
+            }).length : 0,
         gavetaCabe: rg ? rg.width <= rp.width + 1 : true
       };
     });

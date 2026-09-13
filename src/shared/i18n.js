@@ -20,6 +20,9 @@
  *
  *   1. Texto solto no HTML — mapa de seletor para chave:
  *        Guarapuava.i18n.bindDom({ '.caption': 's01.caption' });
+ *      Sufixos da chave: '#html' escreve marcação (innerHTML) e '#title'
+ *      escreve o atributo title, para a dica de um botão. O valor pode ser
+ *      um array de chaves, quando o mesmo elemento leva corpo e dica.
  *
  *   2. String no JS — a chave e o português juntos:
  *        i18n.t('s01.outcome.agora', 'Os doze entram na roça de uma vez.')
@@ -45,6 +48,15 @@
 
   var overlays = {};   // { en: { s01: {...}, ui: {...} } }
   var atual = null;
+  var guardas = [];    // confirmações antes de recarregar — ver aoTrocarIdioma
+  var pendente = null, pendenteAte = 0;   // troca armada, esperando o 2º clique
+  var ouvintesAviso = [];
+
+  function avisar(msg, loc) {
+    ouvintesAviso.forEach(function (fn) {
+      try { fn(msg, loc); } catch (e) { /* um ouvinte quebrado não derruba os outros */ }
+    });
+  }
 
   function normaliza(loc) {
     if (!loc) return null;
@@ -188,19 +200,32 @@
       if (!API.traduzindo || !global.document) return;
       raiz = raiz || global.document;
       Object.keys(mapa).forEach(function (sel) {
-        var chave = mapa[sel];
-        var comoHtml = false;
-        if (chave.slice(-5) === '#html') {
-          comoHtml = true;
-          chave = chave.slice(0, -5);
-        }
-        var v = busca(overlays[API.locale], chave);
-        if (v === undefined || typeof v !== 'string') return;
-        var nos;
-        try { nos = raiz.querySelectorAll(sel); } catch (e) { return; }
-        nos.forEach(function (el) {
-          if (comoHtml) el.innerHTML = v;
-          else el.textContent = v;
+        // Uma entrada pode trazer VARIAS chaves para o mesmo seletor — o
+        // corpo do botao e a sua dica (title), por exemplo. Duas entradas
+        // com o mesmo seletor nao dao: em um objeto, a segunda apaga a
+        // primeira.
+        var chaves = mapa[sel];
+        if (!Array.isArray(chaves)) chaves = [chaves];
+        chaves.forEach(function (chave) {
+          var comoHtml = false, atributo = null;
+          if (chave.slice(-5) === '#html') {
+            comoHtml = true;
+            chave = chave.slice(0, -5);
+          } else if (chave.slice(-6) === '#title') {
+            // Rotulo de dica (title=): a explicacao longa de um botao de
+            // barra de comandos mora na dica, nao no corpo do botao.
+            atributo = 'title';
+            chave = chave.slice(0, -6);
+          }
+          var v = busca(overlays[API.locale], chave);
+          if (v === undefined || typeof v !== 'string') return;
+          var nos;
+          try { nos = raiz.querySelectorAll(sel); } catch (e) { return; }
+          nos.forEach(function (el) {
+            if (atributo) el.setAttribute(atributo, v);
+            else if (comoHtml) el.innerHTML = v;
+            else el.textContent = v;
+          });
         });
       });
     },
@@ -212,9 +237,59 @@
     },
 
     /** Troca o idioma recarregando a página — ver o cabeçalho. */
+    /**
+     * Registra um guarda para a troca de idioma.
+     *
+     * A troca RECARREGA a página — é o que garante que nada fique meio
+     * traduzido, e está explicado no cabeçalho deste arquivo. O preço é
+     * que qualquer estado que só existe em memória se perde, e numa cena
+     * há um estado assim: a batalha em curso. Trocar de idioma no meio
+     * dela reiniciava a partida sem avisar.
+     *
+     * O guarda devolve a mensagem de confirmação quando há algo a perder,
+     * e nada quando não há. Se qualquer guarda avisar e a pessoa recusar,
+     * a troca não acontece — e o idioma também não fica gravado, senão a
+     * próxima carga da página mudaria de idioma sozinha.
+     */
+    aoTrocarIdioma: function (fn) {
+      if (typeof fn === 'function') guardas.push(fn);
+      return API;
+    },
+
+    /**
+     * Recebe o aviso do guarda quando a troca fica armada esperando o
+     * segundo clique. É por aqui que a cena mostra a mensagem — sem
+     * diálogo, que o iframe do artifact bloqueia.
+     */
+    aoAvisarTroca: function (fn) {
+      if (typeof fn === 'function') ouvintesAviso.push(fn);
+      return API;
+    },
+
     setLocale: function (loc) {
       var norm = normaliza(loc);
       if (!norm || norm === API.locale) return;
+      // CONFIRMACAO EM DOIS CLIQUES, SEM DIALOGO.
+      //
+      // Isto chamava global.confirm. Dentro de um artifact publicado a
+      // pagina roda num iframe com dialogos bloqueados: o confirm nao abre
+      // e devolve FALSO, e a troca de idioma simplesmente nunca acontecia.
+      // O mesmo defeito deixou o botao de recomecar do indice sem funcao.
+      //
+      // Agora o primeiro clique arma e devolve o aviso para quem montou o
+      // seletor mostrar; o segundo, dentro de oito segundos, troca.
+      for (var i = 0; i < guardas.length; i++) {
+        var aviso;
+        try { aviso = guardas[i](norm); } catch (e) { aviso = null; }
+        if (!aviso) continue;
+        if (pendente !== norm || Date.now() > pendenteAte) {
+          pendente = norm;
+          pendenteAte = Date.now() + 8000;
+          avisar(aviso, norm);
+          return;
+        }
+      }
+      pendente = null;
       try { global.localStorage.setItem(CHAVE, norm); } catch (e) { /* sem storage */ }
       try {
         var u = new global.URL(global.location.href);

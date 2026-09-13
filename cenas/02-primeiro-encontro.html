@@ -611,127 +611,12 @@
     }
 
     drawWolf(g, time){
-      // lobo-guará, de perfil, cruzando o fundo da cena da direita para a esquerda, em loop contínuo.
-      // desenhado em camada própria (this.wolfGraphics), entre o pasto de fundo e as araucárias/fortim
-      // da frente — por isso ele passa visualmente atrás das árvores mais próximas da cerca.
-      // marcha nas quatro patas, leve balanço do corpo, cabeça e cauda com movimento próprio — tudo derivado de time.
+      // Posicao e escala continuam sendo desta cena; o bicho vem de
+      // src/shared/art.js, porque o campo da batalha usa o mesmo.
       const wolfBase = 222, ws = 0.72;
       const span = W + 160;
       const wolfX = (W + 80) - ((time * 0.028) % span);
-      const stepPhase = time * 0.0095;
-      const bodyBob = Math.sin(time * 0.006) * 0.55 * ws;
-      const headBob = Math.sin(time * 0.0026 + 1.1) * 0.5 * ws;
-      const tailSway = Math.sin(time * 0.0032) * 2.0 * ws;
-      const earTwitch = Math.max(0, Math.sin(time * 0.0021 + 2.4)) * 0.9 * ws;
-
-      const wR = 0xc46b2d, wRDark = 0xa85822, wBlack = 0x171009, wCream = 0xe9dcc1, wWarm = 0xd6ad86;
-      const legLen = 16 * ws, hipY = wolfBase - legLen + bodyBob, bodyCy = hipY - 5 * ws;
-
-      g.fillStyle(0x000000, 0.20);
-      g.fillEllipse(wolfX + 1, wolfBase + 1, 20 * ws, 3.4 * ws);
-
-      const drawWolfLeg = (lx, offset, rear, phase) => {
-        const lift = Math.max(0, Math.sin(stepPhase + phase)) * 2.3 * ws;
-        const strideShift = Math.sin(stepPhase + phase) * 1.5 * ws;
-        const shoulderY = hipY - offset * 0.2;
-        const kneeX = lx + (rear ? 1.8 : -0.8) * ws + strideShift * 0.4;
-        const kneeY = shoulderY + 5.2 * ws - lift * 0.3;
-        const ankleX = kneeX + (rear ? -0.4 : 0.2) * ws + strideShift;
-        const ankleY = wolfBase - 3.2 * ws - lift;
-        g.lineStyle(2.4 * ws, wR, 1);
-        g.beginPath(); g.moveTo(lx, shoulderY); g.lineTo(kneeX, kneeY); g.strokePath();
-        g.lineStyle(2.5 * ws, wBlack, 1);
-        g.beginPath(); g.moveTo(kneeX, kneeY - 0.4 * ws); g.lineTo(ankleX, ankleY); g.strokePath();
-        g.fillStyle(wBlack, 1);
-        g.fillEllipse(ankleX, wolfBase - 0.8 * ws - lift, 2.1 * ws, 1.2 * ws);
-      };
-
-      // pernas traseiras ao fundo e dianteiras em primeiro plano — pares diagonais em fase oposta
-      drawWolfLeg(wolfX + 8.5 * ws, 0.8, true, 0);
-      drawWolfLeg(wolfX - 9.8 * ws, 0.4, false, Math.PI);
-      drawWolfLeg(wolfX + 11.2 * ws, -0.3, true, Math.PI);
-      drawWolfLeg(wolfX - 6.7 * ws, -0.2, false, 0);
-
-      // corpo principal e peito
-      g.fillStyle(wR, 1);
-      g.fillEllipse(wolfX + 2 * ws, bodyCy, 15.8 * ws, 6.2 * ws);
-      g.fillStyle(wRDark, 0.45);
-      g.fillEllipse(wolfX + 9 * ws, bodyCy + 1.2 * ws, 6.2 * ws, 4.0 * ws);
-      g.fillStyle(wCream, 0.50);
-      g.fillEllipse(wolfX - 1 * ws, bodyCy + 3.5 * ws, 11.2 * ws, 2.4 * ws);
-      g.fillStyle(wWarm, 0.45);
-      g.fillEllipse(wolfX - 9 * ws, bodyCy + 1 * ws, 4.0 * ws, 5.8 * ws);
-
-      // quadris e ombros, para integração com as pernas
-      g.fillStyle(wR, 1);
-      g.fillEllipse(wolfX + 9 * ws, hipY - 0.2 * ws, 5.0 * ws, 3.7 * ws);
-      g.fillEllipse(wolfX - 8.5 * ws, hipY - 1.0 * ws, 4.9 * ws, 3.8 * ws);
-
-      // crina preta serrilhada, mais alta e mais nítida
-      g.fillStyle(wBlack, 0.94);
-      const maneX0 = wolfX - 14 * ws, maneX1 = wolfX + 2.5 * ws, maneY = bodyCy - 5.7 * ws;
-      for (let mx = maneX0; mx < maneX1; mx += 2.1 * ws){
-        const peak = ((mx / ws) % 4 > 2) ? 2.8 : 2.0;
-        g.fillTriangle(mx, maneY + 2.5 * ws, mx + 2.2 * ws, maneY + 2.5 * ws, mx + 1.1 * ws, maneY - peak * ws);
-      }
-
-      // pescoço alongado
-      const headX = wolfX - 17.6 * ws, headY = bodyCy - 4.9 * ws + headBob;
-      g.fillStyle(wR, 1);
-      g.beginPath();
-      g.moveTo(wolfX - 10 * ws, bodyCy - 4.7 * ws);
-      g.lineTo(wolfX - 5 * ws, bodyCy + 1.2 * ws);
-      g.lineTo(headX + 4.5 * ws, headY + 3.2 * ws);
-      g.lineTo(headX + 1.2 * ws, headY - 3.0 * ws);
-      g.closePath(); g.fillPath();
-
-      // cabeça, focinho e garganta
-      g.fillStyle(wR, 1);
-      g.fillEllipse(headX + 1.8 * ws, headY, 5.6 * ws, 4.1 * ws);
-      g.fillStyle(wBlack, 1);
-      g.beginPath();
-      g.moveTo(headX + 2.3 * ws, headY - 2.1 * ws);
-      g.lineTo(headX - 5.2 * ws, headY - 0.7 * ws);
-      g.lineTo(headX - 4.9 * ws, headY + 1.8 * ws);
-      g.lineTo(headX + 2.5 * ws, headY + 2.4 * ws);
-      g.closePath(); g.fillPath();
-      g.fillStyle(wCream, 0.95);
-      g.beginPath();
-      g.moveTo(headX + 3.8 * ws, headY + 1.4 * ws);
-      g.lineTo(headX + 7.4 * ws, headY + 3.9 * ws);
-      g.lineTo(headX + 3.2 * ws, headY + 6.6 * ws);
-      g.lineTo(headX + 0.2 * ws, headY + 3.9 * ws);
-      g.closePath(); g.fillPath();
-      g.fillStyle(0x000000, 0.16);
-      g.fillEllipse(headX - 1.1 * ws, headY + 2.6 * ws, 3.2 * ws, 1.0 * ws);
-      g.fillStyle(0x0c0804, 1);
-      g.fillCircle(headX + 0.2 * ws, headY - 0.7 * ws, 0.85 * ws);
-      g.fillCircle(headX - 5.3 * ws, headY + 0.2 * ws, 0.92 * ws);
-      g.lineStyle(0.7 * ws, 0x000000, 0.55);
-      g.beginPath(); g.moveTo(headX - 3.9 * ws, headY + 0.5 * ws); g.lineTo(headX - 3.1 * ws, headY + 1.2 * ws); g.strokePath();
-
-      // orelhas grandes, com interior claro — uma delas com leve tremor
-      [-1, 1].forEach(side => {
-        const ex = headX + 1.9 * ws + side * 1.5 * ws;
-        const twitch = side === 1 ? earTwitch : 0;
-        g.fillStyle(wR, 1);
-        g.fillTriangle(ex - 2.8 * ws, headY - 0.8 * ws, ex + 2.8 * ws, headY - 0.8 * ws, ex + twitch * 0.4, headY - 9.4 * ws - twitch);
-        g.fillStyle(0xd7ab7e, 0.80);
-        g.fillTriangle(ex - 1.25 * ws, headY - 1.8 * ws, ex + 1.25 * ws, headY - 1.8 * ws, ex + twitch * 0.3, headY - 7.0 * ws - twitch * 0.7);
-      });
-
-      // cauda com ponta clara, balançando devagar
-      g.fillStyle(wR, 1);
-      g.beginPath();
-      g.moveTo(wolfX + 10 * ws, bodyCy - 1.4 * ws);
-      g.lineTo(wolfX + 16.5 * ws, bodyCy + 2.2 * ws + tailSway * 0.3);
-      g.lineTo(wolfX + 22 * ws, bodyCy + 8.5 * ws + tailSway);
-      g.lineTo(wolfX + 18 * ws, bodyCy + 9.5 * ws + tailSway);
-      g.lineTo(wolfX + 12 * ws, bodyCy + 3.0 * ws + tailSway * 0.3);
-      g.closePath(); g.fillPath();
-      g.fillEllipse(wolfX + 21.4 * ws, bodyCy + 8.8 * ws + tailSway, 4.8 * ws, 3.2 * ws);
-      g.fillStyle(wCream, 0.96);
-      g.fillEllipse(wolfX + 23.8 * ws, bodyCy + 9.4 * ws + tailSway, 2.5 * ws, 2.1 * ws);
+      Guarapuava.art.drawLoboGuara(g, wolfX, wolfBase, ws, time, 0);
     }
 
     drawWalkwaySoldier(g, time){
@@ -898,6 +783,9 @@
   // marcacao e duplicada, e os ids seguem os mesmos, entao o resto do JS
   // desta cena nao muda. Ver src/shared/drawer.js.
   gaveta = Guarapuava.drawer.montar({
+    // cenas narrativas: painel docado, nada escondido atras de lingueta
+    modo: 'docado',
+    proximo: '02',
     titulo: { chave: 's02.gavetaTitulo', pt: 'Decisão 3 — a primeira visita' },
     mover: ['.caption', '.letter', '#prompt-block', '#outcome-block']
   });
