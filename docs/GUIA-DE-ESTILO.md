@@ -735,13 +735,58 @@ leito é obstáculo como pedra, e há três **vaus** — os pontos rasos, os
   caminho reto com o leito — vinte e duas contas, exato, sem caso de canto —
   e ignora o cruzamento que cai **em cima de um vau**, que é atravessar pela
   pedra.
-- `drawVau` marca o vau com água clara e **pedras no leito**. É a porta da
-  barreira: sem essa marca o jogador veria a unidade andar para o lado sem
-  motivo aparente.
+- `drawVau` marca o vau com **água rasa azul, areia e pedras no leito**. É a
+  porta da barreira: sem essa marca o jogador veria a unidade andar para o
+  lado sem motivo aparente. A faixa rasa foi tentada num verde primeiro e
+  lia como capim — como se o rio estivesse interrompido ali; em azul claro
+  sobre areia ela lê como travessia.
+- **Largura.** `RIO_MEIA` é 30 (era 18) e `VAU_VAO` é 62 (era 34). O vão do
+  vau tem de ser bem maior que a largura do rio: o corredor livre é o dobro
+  de `VAU_VAO` ao longo do leito, e um vão apertado vira gargalo — a fila
+  para com um encostando no outro. O traço na tela sai de `RIO_MEIA * 1,24`,
+  porque o achatamento da projeção fica entre 0,45 e 0,9 e 1,24 é o dobro da
+  média: **o que se vê é o que barra**, senão o jogador não entende por que
+  a unidade parou.
+- **O rio aparece no minimapa**, com a lagoa e os três vaus em cor de pedra.
+  Sem isso o minimapa mentia: mostrava campo aberto onde há uma barreira que
+  só se cruza em três pontos — justamente a informação que um minimapa
+  existe para dar. Vem antes da névoa, então água em célula não explorada
+  fica coberta como o resto.
 - Árvore ou frente de serviço sorteada antes de o rio existir sai da água —
   a árvore é removida do cenário, a frente é empurrada para a margem. Os
   pontos de pesca nascem **na beira**, nunca dentro: três nas margens do rio
   junto da aldeia, três na borda sul da lagoa.
+
+### Contornar obstáculo: sonda longa, lado com memória, meia-volta
+
+`rumoLivre` substituiu o desvio que existia dentro de `moveToward`. Três
+defeitos somados faziam a unidade **enroscar em pedra e em tronco**:
+
+1. **Sonda curta.** Ela olhava o próprio passo mais seis pixels — uns sete
+   no total. Uma pedra de raio 22 só era vista quando a unidade já estava
+   encostada nela, e aí não havia mais espaço para contornar. Agora a sonda
+   é `SONDA_DESVIO` (34) e olha também o meio do caminho, para não passar
+   por dentro de um obstáculo estreito entre duas sondagens.
+2. **Lado sem memória.** Ela testava os dois lados na mesma ordem a cada
+   quadro, e perto de um obstáculo simétrico o lado escolhido alternava: a
+   unidade tremia no lugar em vez de contornar. Agora o lado é escolhido uma
+   vez — pelo lado para o qual ela já está deslocada, que é o mais curto — e
+   mantido por `TEMPO_DESVIO` (1,4s). É isso que faz o contorno virar um
+   arco em vez de uma gagueira.
+3. **Sem meia-volta.** O leque ia a 109°. Contra uma barreira comprida (a
+   água, uma fileira de árvores) não há saída dentro desse arco. Agora vai a
+   180° para cada lado, e quando nem assim há saída a unidade **escorrega
+   pela tangente** do obstáculo mais próximo em vez de congelar — parada,
+   ela fica presa para sempre.
+
+Mais uma regra que o desvio longo obrigou a escrever: **quem mira uma coisa
+não desvia dela**. O paiol tem raio 24 no índice de obstáculos e a entrega
+acontece a 44; sondar 34 à frente sem exceção faria o trabalhador desviar do
+próprio destino e rodear o prédio para sempre. `bloqueadoSalvo` ignora o
+obstáculo que contém o ponto de destino.
+
+Medido, com 51 unidades atravessando o mapa inteiro: **9 travadas contra 0**,
+e 5 ainda andando contra 51.
 
 ### O fortim é massa, não só uma linha de paliçada
 

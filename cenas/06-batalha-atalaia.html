@@ -386,8 +386,17 @@
   // atravessa o rio nem a lagoa a nado, so pelos vaus. O traco na tela sai
   // com 22 de largura, que e mais ou menos o dobro disto depois do
   // achatamento da projecao — o que se ve e o que barra.
-  const RIO_MEIA = 18;
-  const VAU_VAO = 34;   // meia-largura do vao livre de cada vau
+  const RIO_MEIA = 30;
+  // Meia-largura do vao livre de cada vau. Tem de ser bem MAIOR que a
+  // largura do rio: o corredor livre e o dobro disto ao longo do leito, e um
+  // vao apertado vira gargalo — a fila para com um encostando no outro.
+  const VAU_VAO = 62;
+
+  // Desvio de obstaculo: o quanto a unidade enxerga a frente, e por quanto
+  // tempo ela mantem o lado escolhido para contornar. Ver `rumoLivre`.
+  const SONDA_DESVIO = 34;
+  const TEMPO_DESVIO = 1400;
+  const RAIO_UNIDADE = 5;
 
   const RAIO_PAIOL = 24;
   const RAIO_ENTREGA = 44;
@@ -1494,7 +1503,11 @@
       // ficar por baixo de tudo. Desenhado antes do clear, ele era apagado
       // no mesmo quadro em que nascia — e o mapa saia sem agua nenhuma.
       if (this.riacho && this.riacho.length){
-        A.drawRiacho(g, this.riacho.map(pt => baseProject(pt.x, pt.y)), 22);
+        // A largura do traco vem da largura de MUNDO: o achatamento da
+        // projecao fica entre 0,45 e 0,9, e 1,24 e o dobro da media. O que
+        // se ve tem de ser o que barra, senao o jogador nao entende por que
+        // a unidade parou.
+        A.drawRiacho(g, this.riacho.map(pt => baseProject(pt.x, pt.y)), RIO_MEIA * 1.24);
       }
       if (this.lagoa){
         const sl = baseProject(this.lagoa.x, this.lagoa.y);
@@ -1505,7 +1518,8 @@
       // atravessa. Sem essa marca o rio seria uma barreira sem porta
       // visivel, e o jogador veria a unidade andar para o lado sem motivo.
       (this.vaus || []).forEach(v => {
-        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y), v.variante);
+        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y),
+                  VAU_VAO * 1.24, v.variante);
       });
       this.cenario
         .slice()
@@ -1689,13 +1703,92 @@
 
     /** true se o ponto esta dentro de algum obstaculo. */
     bloqueado(x, y, folga){
+      return this.bloqueadoSalvo(x, y, folga, null);
+    }
+
+    /**
+     * Como `bloqueado`, mas ignorando UM obstaculo.
+     *
+     * Serve para o caso de quem vai justamente ate ele: o paiol tem raio 24
+     * no indice e a entrega acontece a 44, entao sondar o caminho a frente
+     * sem essa excecao faria a unidade desviar do proprio destino e rodear o
+     * predio para sempre. Quem mira uma coisa nao desvia dela.
+     */
+    bloqueadoSalvo(x, y, folga, salvo){
       folga = folga || 0;
       const perto = this.obstaculosPerto(x, y);
       for (let i = 0; i < perto.length; i++){
         const o = perto[i];
+        if (o === salvo) continue;
         if (Math.hypot(o.x - x, o.y - y) < o.raio + folga) return o;
       }
       return null;
+    }
+
+    /**
+     * Rumo livre a partir de (dx,dy), contornando o que estiver na frente.
+     *
+     * Tres coisas que a versao anterior nao fazia, e que eram a causa de
+     * unidade enroscada em pedra e em tronco:
+     *
+     *   1. SONDA LONGA. Ela olhava so o proprio passo mais seis pixels — uns
+     *      sete no total. Uma pedra de raio 22 so era vista quando a unidade
+     *      ja estava encostada nela, e aí nao havia mais espaco para
+     *      contornar. Agora a sonda e fixa (SONDA_DESVIO) e olha tambem o
+     *      meio do caminho, para nao passar por dentro de um obstaculo
+     *      estreito entre duas sondagens.
+     *   2. LADO COM MEMORIA. Ela testava os dois lados na mesma ordem a cada
+     *      quadro, e perto de um obstaculo simetrico o lado escolhido
+     *      alternava: a unidade tremia no lugar em vez de contornar. Agora o
+     *      lado e escolhido uma vez — pelo lado para o qual ela ja esta
+     *      deslocada — e MANTIDO por TEMPO_DESVIO, que e o que faz o
+     *      contorno ser um arco e nao uma gagueira.
+     *   3. MEIA-VOLTA. O leque ia ate 109 graus. Contra uma barreira
+     *      comprida (a agua, uma fileira de arvores) nao ha saida dentro
+     *      desse arco. Agora vai a 180 graus para cada lado.
+     */
+    rumoLivre(u, dx, dy, avanco, salvo){
+      const sonda = Math.max(avanco + 6, SONDA_DESVIO);
+      const livre = (cx, cy) =>
+        !this.bloqueadoSalvo(u.x + cx * sonda, u.y + cy * sonda, RAIO_UNIDADE, salvo) &&
+        !this.bloqueadoSalvo(u.x + cx * sonda * 0.5, u.y + cy * sonda * 0.5, RAIO_UNIDADE, salvo);
+
+      if (livre(dx, dy)){
+        u.desvioAte = 0;            // caminho limpo: esquece o lado
+        return { dx, dy, ok: true };
+      }
+
+      if (!u.desvioAte || this.elapsed > u.desvioAte){
+        const o = this.bloqueadoSalvo(u.x + dx * sonda, u.y + dy * sonda, RAIO_UNIDADE, salvo)
+               || this.bloqueadoSalvo(u.x + dx * sonda * 0.5, u.y + dy * sonda * 0.5, RAIO_UNIDADE, salvo);
+        // contorna pelo lado para o qual a unidade JA esta deslocada: e o
+        // lado mais curto, e e o que uma pessoa faria
+        const cruz = o ? (dx * (o.y - u.y) - dy * (o.x - u.x)) : 0;
+        u.desvioLado = cruz > 0 ? -1 : 1;
+      }
+      u.desvioAte = this.elapsed + TEMPO_DESVIO;
+
+      for (let k = 1; k <= 12; k++){
+        const ang = k * 0.26;       // 12 passos ate 180 graus
+        for (const lado of [u.desvioLado, -u.desvioLado]){
+          const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
+          const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
+          if (livre(cx, cy)) return { dx: cx, dy: cy, ok: true };
+        }
+      }
+
+      // Nenhum rumo livre: ESCORREGA pela tangente do obstaculo mais
+      // proximo em vez de congelar. Parada, a unidade fica presa para
+      // sempre; escorregando, ela sai da bolsa no quadro seguinte.
+      const o = this.bloqueadoSalvo(u.x, u.y, RAIO_UNIDADE + sonda * 0.5, salvo);
+      if (o){
+        const rx = u.x - o.x, ry = u.y - o.y;
+        const n = Math.hypot(rx, ry) || 1;
+        const tx = -ry / n, ty = rx / n;          // tangente
+        const sinal = (tx * dx + ty * dy) >= 0 ? 1 : -1;   // a que vai na direcao do alvo
+        return { dx: tx * sinal, dy: ty * sinal, ok: true };
+      }
+      return { dx, dy, ok: false };
     }
 
     /**
@@ -1704,13 +1797,12 @@
      * escorregue para dentro de uma pedra, ela nao fica presa la.
      */
     resolverColisao(u){
-      const RAIO_UN = 5;
       const perto = this.obstaculosPerto(u.x, u.y);
       for (let i = 0; i < perto.length; i++){
         const o = perto[i];
         const dx = u.x - o.x, dy = u.y - o.y;
         const d = Math.hypot(dx, dy);
-        const min = o.raio + RAIO_UN;
+        const min = o.raio + RAIO_UNIDADE;
         if (d < min && d > 0.0001){
           u.x = o.x + (dx / d) * min;
           u.y = o.y + (dy / d) * min;
@@ -1843,7 +1935,7 @@
       for (let i = 0; i < this.rio.length - 1; i++){
         const p0 = this.rio[i], p1 = this.rio[i + 1];
         const comp = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        const passos = Math.max(1, Math.ceil(comp / 13));
+        const passos = Math.max(1, Math.ceil(comp / 20));
         for (let k = 0; k < passos; k++){
           const f = k / passos;
           const x = p0.x + (p1.x - p0.x) * f, y = p0.y + (p1.y - p0.y) * f;
@@ -2516,30 +2608,16 @@
       if (dw > 0.001){
         const step = u.speed * dt;
         const avanco = Math.min(step, dw);
-        let dx = (wp.x - u.x) / dw, dy = (wp.y - u.y) / dw;
+        const dx0 = (wp.x - u.x) / dw, dy0 = (wp.y - u.y) / dw;
 
-        // Se o passo em frente entra num obstaculo, tenta contornar: gira o
-        // rumo em leque para os dois lados e fica com o primeiro que passa.
-        // E steering simples, nao pathfinding — resolve tronco e pedra
-        // soltos no campo, que e o caso aqui.
-        if (this.bloqueado(u.x + dx * (avanco + 6), u.y + dy * (avanco + 6), 5)){
-          let achou = false;
-          for (let g2 = 1; g2 <= 5 && !achou; g2++){
-            const ang = g2 * 0.38;
-            for (const lado of [1, -1]){
-              const cx = dx * Math.cos(ang * lado) - dy * Math.sin(ang * lado);
-              const cy = dx * Math.sin(ang * lado) + dy * Math.cos(ang * lado);
-              if (!this.bloqueado(u.x + cx * (avanco + 6), u.y + cy * (avanco + 6), 5)){
-                dx = cx; dy = cy; achou = true; break;
-              }
-            }
-          }
-          // cercado por todos os lados: nao avanca neste quadro
-          if (!achou) { this.resolverColisao(u); return true; }
-        }
+        // O obstaculo que CONTEM o destino nao conta como obstaculo: quem
+        // vai ao paiol nao desvia do paiol. Ver `bloqueadoSalvo`.
+        const alvoEm = this.bloqueado(wp.x, wp.y, 0);
+        const rumo = this.rumoLivre(u, dx0, dy0, avanco, alvoEm);
+        if (!rumo.ok){ this.resolverColisao(u); return true; }
 
-        u.x += dx * avanco;
-        u.y += dy * avanco;
+        u.x += rumo.dx * avanco;
+        u.y += rumo.dy * avanco;
       }
       // rede de seguranca: se ainda assim entrou em algo, sai de dentro
       this.resolverColisao(u);
@@ -3131,6 +3209,39 @@
       // chao
       cx.fillStyle = '#5c6b3c';
       cx.fillRect(0, 0, W, H);
+
+      // AGUA: o rio e a lagoa. Sem eles o minimapa mentia — mostrava campo
+      // aberto onde ha uma barreira que so se cruza em tres pontos, que e
+      // justamente a informacao que um minimapa existe para dar. Vem antes
+      // da nevoa: agua em celula nao explorada fica coberta como o resto.
+      if (this.lagoa){
+        cx.fillStyle = '#3f6478';
+        cx.beginPath();
+        cx.ellipse(this.lagoa.x * ex, this.lagoa.y * ey,
+                   this.lagoa.rx * ex, this.lagoa.ry * ey, 0, 0, Math.PI * 2);
+        cx.fill();
+      }
+      if (this.rio && this.rio.length > 1){
+        cx.strokeStyle = '#3f6478';
+        // a largura do rio em pixels de minimapa, com um piso de 2 para o
+        // traco nao sumir num mapa de 238 de largura
+        cx.lineWidth = Math.max(2, RIO_MEIA * 2 * ex);
+        cx.lineCap = 'round';
+        cx.lineJoin = 'round';
+        cx.beginPath();
+        this.rio.forEach((pt, i) => {
+          if (i === 0) cx.moveTo(pt.x * ex, pt.y * ey); else cx.lineTo(pt.x * ex, pt.y * ey);
+        });
+        cx.stroke();
+        // os vaus, na cor da pedra: sao a unica passagem, e quem olha o
+        // minimapa esta justamente decidindo por onde ir
+        cx.fillStyle = '#b9b2a1';
+        (this.vaus || []).forEach(v => {
+          cx.beginPath();
+          cx.arc(v.x * ex, v.y * ey, Math.max(1.8, VAU_VAO * 0.5 * ex), 0, Math.PI * 2);
+          cx.fill();
+        });
+      }
 
       // celulas ainda nao exploradas, por cima do chao
       const c = this.FOG_CELL;
