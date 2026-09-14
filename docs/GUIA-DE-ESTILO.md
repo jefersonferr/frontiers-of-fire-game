@@ -663,6 +663,32 @@ passou a chamar em vez de ter a própria cópia). O pé é **baixo em relação 
 largura do talhão**: um milharal visto de longe é uma mancha rente ao chão,
 e com o pé alto a roça virava um arbusto do tamanho da torre.
 
+### Telhado de duas águas: a cumeeira em cima, e a empena fechando o oitão
+
+`telhadoDuasAguas` é uma função só, usada pela capela e pelo paiol — as duas
+tinham a própria cópia, e as duas estavam erradas do mesmo jeito: dobravam
+as águas na quina da **frente** do prédio. O vinco descia pelo meio da
+fachada, e o telhado lia como duas abas caídas para os lados.
+
+A cumeeira de um telhado de duas águas corre entre os **meios de dois lados
+opostos** da planta, levantada — e é a linha mais alta do desenho.
+
+Duas regras de geometria que só aparecem desenhando, e que custaram duas
+tentativas cada:
+
+1. **A cumeeira tem de subir mais que a meia-profundidade do losango**
+   (`alturaCume > d`). Com ela igual ou menor, a ponta da frente cai
+   exatamente sobre a linha do beiral e a água de trás vira uma lasca.
+2. **A empena não é telhado, é parede.** Os dois oitões triangulares, entre
+   o alto da parede e a cumeeira, têm de ser desenhados — na cor da parede,
+   antes das águas. Sem eles o telhado alto deixa um buraco, com o fundo
+   aparecendo entre o beiral e a cumeeira. Foi exatamente o que apareceu
+   quando a cumeeira foi para o lugar certo pela primeira vez.
+
+O beiral da água **de trás** é curto (30% do da frente): num telhado alto
+ela fica de perfil, e com o beiral inteiro o pouco que aparece dela vira uma
+farpa espetada para fora da empena.
+
 ### O rodapé da unidade: ficha e ordens em ícone
 
 Eram duas barras de botões de texto — uma do trabalhador, outra do capelão —

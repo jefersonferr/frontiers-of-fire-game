@@ -1242,6 +1242,85 @@
    * `cheio` (0..1) faz crescer a pilha de toras encostada na lateral: dá
    * para ler de longe se o paiol está fornido ou vazio.
    */
+  /**
+   * Telhado de duas águas em projeção isométrica, com a CUMEEIRA EM CIMA.
+   *
+   * A versão anterior dobrava as duas águas na quina da FRENTE do prédio:
+   * o vinco descia pelo meio da fachada, e o telhado lia como duas abas
+   * caídas para os lados, não como telhado. A cumeeira de um telhado de
+   * duas águas corre entre os meios de dois lados opostos da planta,
+   * levantada — e é a linha mais alta do desenho.
+   *
+   * `topo` é a altura do beiral (o alto da parede). A planta é o losango
+   * de meia-largura `w` e meia-profundidade `d`, como o resto do projeto.
+   */
+  function telhadoDuasAguas(g, x, topo, w, d, alturaCume, beira, S, corPerto, corLonge, corRisco,
+                            corEmpena) {
+    S = S || 1;
+    // A CUMEEIRA TEM DE SUBIR MAIS QUE A MEIA-PROFUNDIDADE do losango.
+    // Com alturaCume <= d, a ponta da frente da cumeeira cai exatamente
+    // sobre a linha do beiral e a água de trás vira uma lasca: o telhado
+    // sai com um rasgo, deixando a parede do fundo à mostra. Foi assim que
+    // ele saiu na primeira tentativa, e não é ajuste de gosto — é a
+    // condição para as duas águas existirem na projeção.
+    alturaCume = Math.max(alturaCume, d * 1.3);
+    var L = { x: x - w - beira, y: topo };
+    var B = { x: x,             y: topo + d + beira * 0.5 };
+    // A água DE TRÁS quase não aparece — num telhado alto ela fica de
+    // perfil. Com o beiral inteiro, o pouco que aparece dela vira uma
+    // farpa espetada para fora da empena, no canto direito. Beiral curto
+    // desse lado resolve, e ninguém vê a diferença: aquela água está
+    // virada para o fundo.
+    var T = { x: x,                   y: topo - d - beira * 0.15 };
+    var R = { x: x + w + beira * 0.3, y: topo };
+    // as duas pontas da cumeeira, sobre os meios dos lados opostos
+    var c1 = { x: x - w / 2, y: topo - d / 2 - alturaCume };
+    var c2 = { x: x + w / 2, y: topo + d / 2 - alturaCume };
+
+    // AS EMPENAS: os dois oitões triangulares que fecham o prédio entre o
+    // alto da parede e a cumeeira. Sem elas o telhado alto deixa um buraco
+    // — o fundo aparecendo entre o beiral e a cumeeira — que foi o que se
+    // viu quando o telhado foi endireitado pela primeira vez. Empena é
+    // PAREDE, não telhado: entra antes das águas e na cor da parede.
+    var L0 = { x: x - w, y: topo }, T0 = { x: x, y: topo - d };
+    var R0 = { x: x + w, y: topo }, B0 = { x: x, y: topo + d };
+    if (corEmpena !== undefined) {
+      g.fillStyle(corEmpena, 1);
+      g.beginPath();
+      g.moveTo(L0.x, L0.y); g.lineTo(T0.x, T0.y); g.lineTo(c1.x, c1.y);
+      g.closePath(); g.fillPath();
+      g.beginPath();
+      g.moveTo(B0.x, B0.y); g.lineTo(R0.x, R0.y); g.lineTo(c2.x, c2.y);
+      g.closePath(); g.fillPath();
+    }
+
+    var agua = function (pts, cor) {
+      g.fillStyle(cor, 1);
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+      g.closePath(); g.fillPath();
+    };
+    agua([c1, T, R, c2], corLonge);   // a água que olha para o fundo
+    agua([c1, L, B, c2], corPerto);   // a que olha para quem vê
+
+    // fiadas de telha, paralelas à cumeeira
+    var lerp = function (a, b, f) { return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; };
+    g.lineStyle(0.9 * S, corRisco, 0.38);
+    for (var k = 1; k <= 3; k++) {
+      var f = k / 4;
+      var a1 = lerp(T, c1, f), b1 = lerp(R, c2, f);
+      g.beginPath(); g.moveTo(a1.x, a1.y); g.lineTo(b1.x, b1.y); g.strokePath();
+      var a2 = lerp(L, c1, f), b2 = lerp(B, c2, f);
+      g.beginPath(); g.moveTo(a2.x, a2.y); g.lineTo(b2.x, b2.y); g.strokePath();
+    }
+
+    // a cumeeira, que e a linha mais alta
+    g.lineStyle(1.7 * S, corRisco, 0.9);
+    g.beginPath(); g.moveTo(c1.x, c1.y); g.lineTo(c2.x, c2.y); g.strokePath();
+    return { c1: c1, c2: c2, meio: { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 } };
+  }
+
   function drawPaiol(g, x, baseY, S, cheio) {
     S = S || 1;
     cheio = Math.max(0, Math.min(1, cheio === undefined ? 0 : cheio));
@@ -1304,33 +1383,10 @@
     g.lineTo(x - w * 0.42, pisoY + d * 0.42 - h * 0.66);
     g.closePath(); g.fillPath();
 
-    // telhado de duas águas: cumeeira no eixo do losango
-    var topo = pisoY - h, cume = topo - 16 * S, beira = 7 * S;
-    g.fillStyle(0x7a5a34, 1);
-    g.beginPath();
-    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.5);
-    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
-    g.closePath(); g.fillPath();
-    g.fillStyle(0x5c4327, 1);
-    g.beginPath();
-    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.5);
-    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
-    g.closePath(); g.fillPath();
-    // tabuinhas
-    g.lineStyle(0.8 * S, 0x3c2b18, 0.4);
-    for (var k = 1; k < 4; k++) {
-      var f = k / 4;
-      g.beginPath();
-      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume + d * 0.2) * 0 + (1 - f) * 0);
-      g.lineTo(x - (w + beira) * (1 - f), topo + d * f);
-      g.strokePath();
-    }
-    // cumeeira
-    g.lineStyle(1.6 * S, 0x3c2b18, 0.85);
-    g.beginPath();
-    g.moveTo(x - w - beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
-    g.beginPath();
-    g.moveTo(x + w + beira, cume - d * 0.2); g.lineTo(x, cume + d * 0.2); g.strokePath();
+    // telhado de duas águas, com a cumeeira em cima — ver telhadoDuasAguas
+    var topo = pisoY - h;
+    telhadoDuasAguas(g, x, topo, w, d, 34 * S, 7 * S, S, 0x7a5a34, 0x5c4327, 0x3c2b18,
+                     0x54401f);
 
     // pilha de toras encostada na lateral direita — cresce com o estoque
     var toras = Math.round(cheio * 6);
@@ -1652,32 +1708,20 @@
     g.lineTo(x - w * 0.16, baseY + d * 0.84 - h * 0.5);
     g.closePath(); g.fillPath();
 
-    // telhado de telha, duas águas
-    var topo = baseY - h, cume = topo - 20 * S, beira = 6 * S;
-    g.fillStyle(0x9c5b34, 1);
-    g.beginPath();
-    g.moveTo(x - w - beira, topo); g.lineTo(x, topo + d + beira * 0.6);
-    g.lineTo(x, cume + d * 0.2); g.lineTo(x - w - beira, cume - d * 0.2);
-    g.closePath(); g.fillPath();
-    g.fillStyle(0x7d4527, 1);
-    g.beginPath();
-    g.moveTo(x + w + beira, topo); g.lineTo(x, topo + d + beira * 0.6);
-    g.lineTo(x, cume + d * 0.2); g.lineTo(x + w + beira, cume - d * 0.2);
-    g.closePath(); g.fillPath();
-    // fiadas de telha
-    g.lineStyle(0.8 * S, 0x5c3119, 0.35);
-    for (var k = 1; k < 4; k++) {
-      var f = k / 4;
-      g.beginPath();
-      g.moveTo(x - (w + beira) * (1 - f), cume - d * 0.2 + (topo - cume) * f);
-      g.lineTo(x, cume + d * 0.2 + (topo + d - cume) * f);
-      g.strokePath();
-    }
+    // telhado de telha, duas águas, com a cumeeira em cima — ver
+    // telhadoDuasAguas
+    var topo = baseY - h;
+    var cumeeira = telhadoDuasAguas(g, x, topo, w, d, 32 * S, 6 * S, S,
+                                    0x9c5b34, 0x7d4527, 0x5c3119, 0xc4bba6);
 
-    // cruz na cumeeira
+    // cruz, fincada no meio da cumeeira
+    var cm = cumeeira.meio;
     g.lineStyle(2 * S, 0x4a3320, 1);
-    g.beginPath(); g.moveTo(x, cume + d * 0.2); g.lineTo(x, cume - 14 * S); g.strokePath();
-    g.beginPath(); g.moveTo(x - 4.5 * S, cume - 9 * S); g.lineTo(x + 4.5 * S, cume - 9 * S); g.strokePath();
+    g.beginPath(); g.moveTo(cm.x, cm.y); g.lineTo(cm.x, cm.y - 14 * S); g.strokePath();
+    g.beginPath();
+    g.moveTo(cm.x - 4.5 * S, cm.y - 9 * S);
+    g.lineTo(cm.x + 4.5 * S, cm.y - 9 * S);
+    g.strokePath();
   }
 
   /**
