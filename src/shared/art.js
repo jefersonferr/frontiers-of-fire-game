@@ -1555,38 +1555,37 @@
    * travessia: água clara no lugar da funda, e pedra à vista.
    */
   function drawVau(g, a, b, largura, seed) {
-    // `largura` e a espessura da faixa rasa, em pixels de tela. O desenho
-    // aqui e o mesmo de antes, com o DOBRO da largura: a versao larga que
-    // acompanhava o vao de jogo virava um balao claro saindo do rio, e lia
-    // como lagoa, nao como passagem. A faixa fica mais estreita que o vao
-    // por onde de fato se passa, e tudo bem: ela marca ONDE atravessar, nao
-    // as bordas exatas do corredor.
+    // SO AS PEDRAS, e so SOBRE O RIO.
+    //
+    // Havia uma faixa de agua rasa por baixo, e ela nunca funcionou: no
+    // verde lia como capim (o rio parecia interrompido), no azul e larga
+    // virava um balao saindo do leito. A pedra sozinha basta para dizer
+    // "aqui se atravessa", e e o que se ve num vau de verdade.
+    //
+    // `largura` e a largura do LEITO na tela: as pedras ficam dentro dela,
+    // e nao avancam pela margem. a e b sao as cabeceiras, que ficam em
+    // terra firme — daí a fila ocupar so o miolo do trecho.
     largura = largura || 36;
     var dx = b.x - a.x, dy = b.y - a.y;
     var comp = Math.sqrt(dx * dx + dy * dy) || 1;
     var px = -dy / comp, py = dx / comp;     // atravessado a travessia
-    var meia = largura / 2;
+    // fracao do trecho que cai sobre a agua, centrada
+    var meia = Math.min(0.48, (largura / 2) / comp);
+    var f0 = 0.5 - meia, f1 = 0.5 + meia;
 
-    // água rasa, mais clara que o leito: a faixa por onde se passa
-    g.fillStyle(0x7e9b86, 0.85);
-    for (var t = 0; t <= 1; t += 0.06) {
-      g.fillCircle(a.x + dx * t, a.y + dy * t, meia);
-    }
-
-    // pedras de passagem, em fila, com desencontro lateral
-    var n = 9;
+    var n = 8;
     for (var i = 0; i < n; i++) {
-      var f = (i + 0.5) / n;
-      var lado = Math.sin((i + (seed || 0)) * 2.4) * meia * 0.34;
+      var f = f0 + (f1 - f0) * ((i + 0.5) / n);
+      var lado = Math.sin((i + (seed || 0)) * 2.4) * 3.2;
       var cx = a.x + dx * f + px * lado;
       var cy = a.y + dy * f + py * lado;
-      var r = 3.4 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 2.2;
-      g.fillStyle(0x000000, 0.18);
-      g.fillEllipse(cx + 0.8, cy + 1.2, r * 2.1, r * 1.2);
-      g.fillStyle(0x8d8779, 1);
-      g.fillEllipse(cx, cy, r * 2, r * 1.25);
-      g.fillStyle(0xa9a293, 0.9);
-      g.fillEllipse(cx - r * 0.25, cy - r * 0.22, r * 1.1, r * 0.6);
+      var r = 2.1 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 1.5;
+      g.fillStyle(0x000000, 0.22);
+      g.fillEllipse(cx + 0.5, cy + 0.8, r * 2.0, r * 1.1);
+      g.fillStyle(0x9a9285, 1);
+      g.fillEllipse(cx, cy, r * 2, r * 1.2);
+      g.fillStyle(0xb7b0a0, 0.95);
+      g.fillEllipse(cx - r * 0.25, cy - r * 0.2, r * 1.05, r * 0.55);
     }
   }
 

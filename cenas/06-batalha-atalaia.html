@@ -225,26 +225,99 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>.
   </div>
 
-  <!-- Barra de comandos do trabalhador: aparece SO quando ha trabalhador
-       selecionado, rente ao pe da tela. Quem comanda tropa nao precisa
-       destes botoes na frente do mapa o tempo todo. -->
-  <div class="barra-comandos hidden" id="barra-comandos">
-    <span class="barra-titulo" id="t-barra-titulo">Trabalhadores</span>
-    <button class="opt-btn" id="build-tower-btn" title="Outro ponto de defesa automática, no lado oposto da torre que já existe.">Construir 2ª torre<span class="tag">100 madeira</span></button>
-    <button class="opt-btn" id="repair-wall-btn" title="Repara ou fecha o trecho de paliçada mais danificado.">Consertar muralha<span class="tag">40 madeira</span></button>
-    <button class="opt-btn" id="repair-tower-btn" title="Apaga o fogo da torre e refaz os esteios batidos.">Consertar torre<span class="tag">60 madeira</span></button>
-    <button class="opt-btn" id="plant-btn" title="Clique onde plantar — a espiga leva um tempo para dar.">Plantar roça<span class="tag">clique onde</span></button>
-  </div>
+  <!-- RODAPE DA UNIDADE. Uma faixa so, ao pe da tela, com a FICHA de quem
+       esta selecionado a esquerda e as operacoes possiveis a direita, em
+       icones. Eram duas barras de botoes de texto, uma do trabalhador e
+       outra do capelao, e elas nao diziam nada sobre a pessoa selecionada:
+       o jogador clicava num soldado e nao ficava sabendo nem quanta vida
+       ele tinha. -->
+  <div class="rodape-unidade hidden" id="rodape-unidade">
+    <div class="ficha">
+      <div class="ficha-cabeca">
+        <span class="ficha-nome" id="ficha-nome">—</span>
+        <span class="ficha-conta" id="ficha-conta"></span>
+      </div>
+      <div class="ficha-barra" title="Vida"><i id="ficha-vida"></i></div>
+      <div class="ficha-atributos" id="ficha-atributos"></div>
+    </div>
 
-  <!-- Barra do capelao: aparece so com o padre selecionado. Fica ao LADO da
-       barra do trabalhador, nao embaixo: com o padre e um trabalhador
-       selecionados juntos, duas faixas empilhadas comiam o pe da tela. -->
-  <div class="barra-comandos hidden" id="barra-padre">
-    <span class="barra-titulo" id="t-barra-padre">Capelão</span>
-    <button class="opt-btn" id="convert-btn" title="Clique em quem vive na aldeia — o padre vai até lá, e a chance vem da autoridade da Decisão 4.">Catequizar<span class="tag">clique em quem</span></button>
+    <div class="acoes-unidade" id="acoes-unidade">
+      <button class="acao hidden" id="build-tower-btn"
+              title="Outro ponto de defesa automática, no lado oposto da torre que já existe.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 4h8l-2 3H10z"/><path d="M9.5 7 7 21M14.5 7 17 21"/>
+          <path d="M8 13h8M6.5 21h11"/>
+        </svg>
+        <span class="acao-nome">2ª torre</span>
+        <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
+          <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-torre">100</b></span>
+      </button>
+
+      <button class="acao hidden" id="repair-wall-btn"
+              title="Repara ou fecha o trecho de paliçada mais danificado.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 21V9l2-3 2 3v12M11 21V8l2-3 2 3v13M17 21v-9l2-3"/>
+          <path d="M4 13h16"/>
+        </svg>
+        <span class="acao-nome">Muralha</span>
+        <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
+          <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-muralha">40</b></span>
+      </button>
+
+      <button class="acao hidden" id="repair-tower-btn"
+              title="Apaga o fogo da torre e refaz os esteios batidos.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 4h8l-2 3H10z"/><path d="M9.5 7 8 18M14.5 7 16 18"/>
+          <path d="M8 13h8"/><path d="M6 21h6M9 21l6-5 2 2-4 3"/>
+        </svg>
+        <span class="acao-nome">Torre</span>
+        <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
+          <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-conserto">60</b></span>
+      </button>
+
+      <button class="acao hidden" id="plant-btn"
+              title="Clique onde plantar — a espiga leva um tempo para dar.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21V7"/><path d="M12 11c-4 0-5-3-5-5 3 0 5 2 5 5z"/>
+          <path d="M12 15c4 0 5-3 5-5-3 0-5 2-5 5z"/><path d="M7 21h10"/>
+        </svg>
+        <span class="acao-nome">Roça</span>
+        <span class="acao-custo acao-clique">clique</span>
+      </button>
+
+      <button class="acao hidden" id="convert-btn"
+              title="Clique em quem vive na aldeia — o padre vai até lá, e a chance vem da autoridade da Decisão 4.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v18M7 8h10"/>
+        </svg>
+        <span class="acao-nome">Catequizar</span>
+        <span class="acao-custo acao-clique">clique</span>
+      </button>
+
+      <button class="acao hidden" id="postura-ataque-btn"
+              title="Vendo inimigo ao alcance do posto, avança sozinho.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20 18 6M14 4h6v6"/><path d="M20 20 6 6M10 4H4v6"/>
+        </svg>
+        <span class="acao-nome">Atacar</span>
+        <span class="acao-custo acao-clique">ao ver</span>
+      </button>
+
+      <button class="acao hidden" id="postura-espera-btn"
+              title="Fica no posto e só ataca por ordem sua.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 20 6v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>
+        </svg>
+        <span class="acao-nome">Esperar</span>
+        <span class="acao-custo acao-clique">ordem</span>
+      </button>
+    </div>
   </div>
 
   <!-- FIM DA BATALHA: modal no meio da tela. O desfecho ficava na gaveta,
@@ -737,6 +810,11 @@
       posto: { x: x, y: y },
       guarda: stats.guarda === undefined ? Infinity : stats.guarda,
       ordenado: false,
+      // POSTURA: 'ataque' engaja sozinho quem aparecer ao alcance do posto;
+      // 'espera' so ataca por ordem. Guardar a ponte e guardar o portao sao
+      // ordens diferentes de "cai em cima do primeiro que aparecer", e ate
+      // aqui o jogo so sabia fazer a segunda.
+      postura: 'ataque',
       carrying: 0, carryType: null, gatherNodeId: null, gatherCd: 0
     };
   }
@@ -905,6 +983,18 @@
       this.input.keyboard.on('keydown-ESC', () => {
         this.plantando = false; this.catequizando = false; this.atualizarBotoes();
       });
+      // SETAS rolam o mapa. A rolagem de borda exige manter o ponteiro
+      // encostado num canto da tela, o que e ruim justamente quando se quer
+      // olhar longe do combate; com as setas da para andar sem largar o que
+      // se estava vendo. As teclas sao capturadas para a pagina nao rolar
+      // junto por baixo do jogo.
+      this.teclas = this.input.keyboard.addKeys({
+        esq: Phaser.Input.Keyboard.KeyCodes.LEFT,
+        dir: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        cima: Phaser.Input.Keyboard.KeyCodes.UP,
+        baixo: Phaser.Input.Keyboard.KeyCodes.DOWN
+      });
+      this.input.keyboard.addCapture(['LEFT', 'RIGHT', 'UP', 'DOWN']);
 
       // rolagem de borda: liga no primeiro movimento real do ponteiro sobre a
       // tela, desliga quando ele sai dela (senao o mapa seguiria rolando com
@@ -1192,9 +1282,15 @@
     }
 
     /** Trabalhadores vivos na selecao — quem pode plantar. */
+    /**
+     * Quem constroi e conserta: trabalhador e aldeao. NAO_COMBATE tambem
+     * inclui o capelao e a populacao civil, e com a lista inteira o padre
+     * selecionado fazia aparecer os botoes de obra — ele nao levanta torre
+     * nem conserta muralha.
+     */
     trabalhadoresSelecionados(){
       return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
-                                 && NAO_COMBATE.indexOf(u.kind) !== -1);
+                                 && (u.kind === 'trabalhador' || u.kind === 'aldeao'));
     }
 
     /**
@@ -1243,37 +1339,150 @@
      * construir e plantar sao coisas que um trabalhador faz, e deixar os
      * tres botoes na frente do mapa o tempo todo atrapalhava a batalha.
      */
+    /** Nome de exibicao de cada tipo, e a arma que ele usa. */
+    fichaDe(u){
+      const t = (k, pt) => Guarapuava.i18n.t(k, pt);
+      const N = {
+        soldado:            [t('s06.tipo.soldado', 'Soldado'),            t('s06.arma.mosquete', 'Mosquetão')],
+        miliciano:          [t('s06.tipo.miliciano', 'Miliciano'),        t('s06.arma.mosquete', 'Mosquetão')],
+        dragao:             [t('s06.tipo.dragao', 'Dragão a cavalo'),     t('s06.arma.espada', 'Espada')],
+        kaingang:           [t('s06.tipo.kaingang', 'Kaingang'),          t('s06.arma.maos', 'Mãos')],
+        'kaingang-arqueiro':[t('s06.tipo.arqueiro', 'Kaingang arqueiro'), t('s06.arma.arco', 'Arco e flecha')],
+        torre:              [t('s06.tipo.torre', 'Torre de vigia'),       t('s06.arma.guarda', 'Guarda da torre')],
+        trabalhador:        [t('s06.tipo.trabalhador', 'Trabalhador'), null],
+        aldeao:             [t('s06.tipo.aldeao', 'Aldeão'), null],
+        padre:              [t('s06.tipo.padre', 'Capelão'), null],
+        'aldeia-mulher':    [t('s06.tipo.aldeiaMulher', 'Moradora da aldeia'), null],
+        'aldeia-crianca':   [t('s06.tipo.aldeiaCrianca', 'Criança da aldeia'), null]
+      };
+      return N[u.kind] || [u.kind, null];
+    }
+
+    /**
+     * A FICHA de quem esta selecionado, no rodape: categoria, vida e a
+     * classificacao inteira — arma, letalidade, alcance, passo e cadencia
+     * para quem luta. O jogo mostrava so botoes de acao, e clicar num
+     * soldado nao dizia nem quanta vida ele tinha.
+     */
+    preencherFicha(sel){
+      const nomeEl = document.getElementById('ficha-nome');
+      const contaEl = document.getElementById('ficha-conta');
+      const vidaEl = document.getElementById('ficha-vida');
+      const atrEl = document.getElementById('ficha-atributos');
+      if (!nomeEl) return;
+      const t = (k, pt, p2) => Guarapuava.i18n.t(k, pt, p2);
+
+      const tipos = new Set(sel.map(u => u.kind));
+      const u = sel[0];
+      const misto = tipos.size > 1;
+      const [nome, arma] = this.fichaDe(u);
+
+      nomeEl.textContent = misto ? t('s06.ficha.misto', 'Seleção mista') : nome;
+      contaEl.textContent = sel.length > 1 ? '×' + sel.length : '';
+
+      // vida: soma do grupo, para a barra valer para uma pessoa ou para vinte
+      const hp = sel.reduce((a, o) => a + Math.max(0, o.hp), 0);
+      const max = sel.reduce((a, o) => a + o.maxHp, 0);
+      const pct = max ? hp / max : 0;
+      vidaEl.style.width = Math.round(pct * 100) + '%';
+      vidaEl.className = pct > 0.5 ? '' : pct > 0.25 ? 'meio' : 'pouco';
+
+      const linhas = [];
+      const item = (rot, val) => linhas.push('<span><i>' + rot + '</i>' + val + '</span>');
+      item(t('s06.ficha.vida', 'Vida'), Math.round(hp) + ' / ' + Math.round(max));
+      if (misto){
+        item(t('s06.ficha.tipos', 'Tipos'), tipos.size);
+      } else {
+        if (arma) item(t('s06.ficha.arma', 'Arma'), arma);
+        if (u.atk > 0){
+          item(t('s06.ficha.letalidade', 'Letalidade'), u.atk);
+          item(t('s06.ficha.alcance', 'Alcance'), Math.round(u.range));
+          item(t('s06.ficha.cadencia', 'Cadência'), (u.cooldown / 1000).toFixed(1) + ' s');
+        } else if (u.kind !== 'torre'){
+          item(t('s06.ficha.papel', 'Função'), t('s06.ficha.naoCombate', 'não combate'));
+        }
+        if (u.speed > 0) item(t('s06.ficha.passo', 'Passo'), (u.speed * 1000).toFixed(0));
+        if (u.carrying > 0) item(t('s06.ficha.carrega', 'Carrega'), Math.round(u.carrying));
+      }
+      const meusQueLutam = sel.filter(o => o.team === config.side && o.atk > 0 && o.speed > 0);
+      if (meusQueLutam.length){
+        const emEspera = meusQueLutam.filter(o => o.postura === 'espera').length;
+        item(t('s06.ficha.postura', 'Postura'),
+             emEspera === 0 ? t('s06.postura.ataque', 'ataca ao ver')
+             : emEspera === meusQueLutam.length ? t('s06.postura.espera', 'espera ordem')
+             : t('s06.postura.mista', 'dividida'));
+      }
+      atrEl.innerHTML = linhas.join('');
+    }
+
     atualizarBotoes(){
-      // Barra do capelao, com a sua propria condicao: o padre selecionado.
-      const barraPadre = document.getElementById('barra-padre');
-      const padre = this.units.find(u => u.kind === 'padre' && u.alive
-                                      && this.selectedIds.indexOf(u.id) !== -1);
-      if (barraPadre) barraPadre.classList.toggle('hidden', !padre || !!this.result);
-      const btConv = document.getElementById('convert-btn');
+      const painel = document.getElementById('rodape-unidade');
+      if (!painel) return;
+      const sel = this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1);
+      if (!sel.length || this.result){
+        painel.classList.add('hidden');
+        if (this.plantando) this.plantando = false;
+        if (this.catequizando) this.catequizando = false;
+        return;
+      }
+      painel.classList.remove('hidden');
+      this.preencherFicha(sel);
+
+      const mostra = (id, cond) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !cond);
+        return el;
+      };
+
+      // --- capelao
+      const padre = sel.find(u => u.kind === 'padre');
+      const btConv = mostra('convert-btn', !!padre);
       if (btConv){
         btConv.disabled = !padre || padre.descanso > 0;
         btConv.classList.toggle('armado', !!this.catequizando);
       }
       if (!padre && this.catequizando) this.catequizando = false;
 
-      const barra = document.getElementById('barra-comandos');
-      const btTorre = document.getElementById('build-tower-btn');
-      const btMuro = document.getElementById('repair-wall-btn');
-      const btRoca = document.getElementById('plant-btn');
+      // --- trabalhador
       const comTrabalhador = this.trabalhadoresSelecionados().length > 0;
-      if (barra) barra.classList.toggle('hidden', !comTrabalhador || !!this.result);
-      if (!comTrabalhador){
-        // sem trabalhador selecionado nao ha como plantar: desarma
-        if (this.plantando){ this.plantando = false; }
-        return;
+      const btTorre = mostra('build-tower-btn', comTrabalhador);
+      const btMuro = mostra('repair-wall-btn', comTrabalhador);
+      const btTorreConserto = mostra('repair-tower-btn', comTrabalhador);
+      const btRoca = mostra('plant-btn', comTrabalhador);
+      if (!comTrabalhador && this.plantando) this.plantando = false;
+      if (comTrabalhador){
+        if (btTorre) btTorre.disabled = this.secondTowerBuilt || this.wood < CUSTO_TORRE;
+        if (btMuro) btMuro.disabled = this.wood < CUSTO_MURALHA ||
+          this.wallSegments.every(s2 => !s2.breached && s2.hp >= s2.maxHp);
+        if (btTorreConserto) btTorreConserto.disabled = this.wood < CUSTO_CONSERTO_TORRE
+          || !this.torreMaisBatida();
+        if (btRoca) btRoca.classList.toggle('armado', !!this.plantando);
       }
-      const btTorreConserto = document.getElementById('repair-tower-btn');
-      if (btTorre) btTorre.disabled = this.secondTowerBuilt || this.wood < CUSTO_TORRE;
-      if (btMuro) btMuro.disabled = this.wood < CUSTO_MURALHA ||
-        this.wallSegments.every(s2 => !s2.breached && s2.hp >= s2.maxHp);
-      if (btTorreConserto) btTorreConserto.disabled = this.wood < CUSTO_CONSERTO_TORRE
-        || !this.torreMaisBatida();
-      if (btRoca) btRoca.classList.toggle('armado', !!this.plantando);
+
+      // --- postura, so para quem luta do lado do jogador
+      const lutam = sel.filter(u => u.team === config.side && u.atk > 0 && u.speed > 0);
+      const btAtaque = mostra('postura-ataque-btn', lutam.length > 0);
+      const btEspera = mostra('postura-espera-btn', lutam.length > 0);
+      if (lutam.length){
+        const emEspera = lutam.filter(u => u.postura === 'espera').length;
+        if (btAtaque) btAtaque.classList.toggle('armado', emEspera === 0);
+        if (btEspera) btEspera.classList.toggle('armado', emEspera === lutam.length);
+      }
+    }
+
+    /** Muda a postura de quem esta selecionado e luta do lado do jogador. */
+    mudarPostura(modo){
+      let n = 0;
+      this.units.forEach(u => {
+        if (!u.alive || this.selectedIds.indexOf(u.id) === -1) return;
+        if (u.team !== config.side || u.atk <= 0 || u.speed <= 0) return;
+        u.postura = modo;
+        // Sair de espera nao faz ninguem avancar sozinho por ordem antiga:
+        // o alvo atual e mantido, e a busca automatica volta a valer.
+        if (modo === 'espera'){ u.targetId = null; }
+        n++;
+      });
+      if (n) this.atualizarBotoes();
     }
 
     /**
@@ -1529,8 +1738,10 @@
       // atravessa. Sem essa marca o rio seria uma barreira sem porta
       // visivel, e o jogador veria a unidade andar para o lado sem motivo.
       (this.vaus || []).forEach(v => {
-        // 36 fixo, e nao a largura do vao de jogo: ver drawVau
-        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y), 36, v.variante);
+        // a largura do LEITO na tela, para a fila de pedras nao passar da
+        // margem — ver drawVau
+        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y),
+                  RIO_MEIA * 1.24, v.variante);
       });
       this.cenario
         .slice()
@@ -3096,6 +3307,13 @@
       // proximo — mas so os que ela alcanca sem abandonar o posto. Um
       // atacante tem guarda infinita e portanto avanca sobre o mapa; a
       // guarnicao do fortim para na muralha.
+      //
+      // EM ESPERA, ninguem engaja sozinho: a unidade fica no posto ate
+      // receber ordem de atacar. E o modo de quem esta guardando uma
+      // passagem e nao pode sair dela atras de isca — que e exatamente o
+      // que o assalto faz com o grupo de isca.
+      if (u.postura === 'espera') return;
+
       let nearest = null, bestD = Infinity;
       this.units.forEach(o => {
         if (o.team === u.team || !o.alive || o.hidden) return;
@@ -3128,6 +3346,18 @@
         if (p.y < EDGE + FAIXA_HUD) this.camY -= SPEED * dt;
         else if (p.y > VIEW_H - EDGE) this.camY += SPEED * dt;
       }
+      // Setas do teclado, no mesmo passo da rolagem de borda. Andam um
+      // pouco mais rapido: quem usa a tecla esta atravessando o mapa de
+      // proposito, nao empurrando a borda sem querer.
+      const t = this.teclas;
+      if (t){
+        const V = SPEED * 1.35;
+        if (t.esq.isDown)   this.camX -= V * dt;
+        if (t.dir.isDown)   this.camX += V * dt;
+        if (t.cima.isDown)  this.camY -= V * dt;
+        if (t.baixo.isDown) this.camY += V * dt;
+      }
+
       const b = this.camBounds;
       this.camX = Phaser.Math.Clamp(this.camX, b.minX, b.maxX);
       this.camY = Phaser.Math.Clamp(this.camY, b.minY, b.maxY);
@@ -3829,7 +4059,7 @@
 
   function onBattleEnd(result){
     document.getElementById('instructions').classList.add('hidden');
-    document.getElementById('barra-comandos').classList.add('hidden');
+    document.getElementById('rodape-unidade').classList.add('hidden');
     const panel = document.getElementById('result-panel');
     const headline = document.getElementById('result-headline');
     const reveal = document.getElementById('result-reveal');
@@ -3893,6 +4123,12 @@
   document.getElementById('repair-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.repairTower();
   });
+  document.getElementById('postura-ataque-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.mudarPostura('ataque');
+  });
+  document.getElementById('postura-espera-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.mudarPostura('espera');
+  });
   // Plantar e uma ordem em dois tempos: o botao arma, o clique no mapa diz
   // onde. Botao direito ou ESC desarma.
   document.getElementById('convert-btn').addEventListener('click', () => {
@@ -3955,15 +4191,28 @@
     // innerHTML. Sem o sufixo #html a tag apareceria literal na tela — ja
     // aconteceu neste projeto, com <em> nas citacoes.
     '#instructions': 's06.instrucoes#html',
-    '#t-barra-titulo': 's06.barraTrabalhadores',
     '#pause-label': 's06.pausar',
-    // corpo do botao e dica (title) na mesma entrada — ver bindDom
-    '#build-tower-btn': ['s06.construirTorre#html', 's06.dica.construirTorre#title'],
-    '#repair-wall-btn': ['s06.consertarMuralha#html', 's06.dica.consertarMuralha#title'],
-    '#repair-tower-btn': ['s06.consertarTorre#html', 's06.dica.consertarTorre#title'],
-    '#plant-btn': ['s06.plantarRoca#html', 's06.dica.plantarRoca#title'],
-    '#t-barra-padre': 's06.barraCapelao',
-    '#convert-btn': ['s06.catequizar#html', 's06.dica.catequizar#title'],
+    // O ICONE nao se traduz: so o rotulo embaixo dele e a dica. Por isso a
+    // chave aponta para o .acao-nome, e nao para o botao — escrever no
+    // botao apagaria o desenho.
+    '#build-tower-btn .acao-nome': 's06.acao.torre',
+    '#build-tower-btn': 's06.dica.construirTorre#title',
+    '#repair-wall-btn .acao-nome': 's06.acao.muralha',
+    '#repair-wall-btn': 's06.dica.consertarMuralha#title',
+    '#repair-tower-btn .acao-nome': 's06.acao.consertarTorre',
+    '#repair-tower-btn': 's06.dica.consertarTorre#title',
+    '#plant-btn .acao-nome': 's06.acao.roca',
+    '#plant-btn': 's06.dica.plantarRoca#title',
+    '#convert-btn .acao-nome': 's06.acao.catequizar',
+    '#convert-btn': 's06.dica.catequizar#title',
+    '#postura-ataque-btn .acao-nome': 's06.acao.atacar',
+    '#postura-ataque-btn': 's06.dica.postAtaque#title',
+    '#postura-espera-btn .acao-nome': 's06.acao.esperar',
+    '#postura-espera-btn': 's06.dica.postEspera#title',
+    '#plant-btn .acao-clique': 's06.acao.clique',
+    '#convert-btn .acao-clique': 's06.acao.clique',
+    '#postura-ataque-btn .acao-clique': 's06.acao.aoVer',
+    '#postura-espera-btn .acao-clique': 's06.acao.ordem',
     '#again-btn': 's06.outraBatalha',
     '#fim-indice': 's06.fimIndice'
   });
@@ -4006,10 +4255,8 @@
   const controles = document.createElement('div');
   controles.className = 'controles-mapa';
   controles.id = 'controles-mapa';
-  ['#barra-comandos', '#barra-padre'].forEach(sel => {
-    const el = document.querySelector(sel);
-    if (el) controles.appendChild(el);
-  });
+  const rodape = document.querySelector('#rodape-unidade');
+  if (rodape) controles.appendChild(rodape);
   palco.appendChild(controles);
 
   // depois do i18n: a nota de estado herdado usa as traducoes

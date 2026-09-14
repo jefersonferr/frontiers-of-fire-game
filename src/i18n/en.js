@@ -790,7 +790,42 @@
         'clears the selection. Trees and rocks block the way: go around them. <strong>The river ' +
         'and the lagoon cannot be swum</strong> — only forded, where the stones show in the ' +
         'bed. Move near the edge ' +
-        'of the screen to scroll the map. <strong>Spacebar</strong> pauses and resumes.',
+        'of the screen, or the <strong>arrow keys</strong>, to scroll the map. ' +
+        '<strong>Spacebar</strong> pauses and resumes. With anyone selected, the footer shows ' +
+        'their record and the orders available; a fighter has two stances, ' +
+        '<strong>attack on sight</strong> and <strong>hold for orders</strong>.',
+      // Rodape da unidade: rotulo curto sob o icone, e a ficha.
+      acao: {
+        torre: '2nd tower',
+        muralha: 'Palisade',
+        consertarTorre: 'Tower',
+        roca: 'Maize',
+        catequizar: 'Catechise',
+        atacar: 'Attack',
+        esperar: 'Hold',
+        clique: 'click',
+        aoVer: 'on sight',
+        ordem: 'on order'
+      },
+      tipo: {
+        soldado: 'Soldier', miliciano: 'Militiaman', dragao: 'Mounted dragoon',
+        kaingang: 'Kaingang', arqueiro: 'Kaingang archer', torre: 'Watchtower',
+        trabalhador: 'Worker', aldeao: 'Villager', padre: 'Chaplain',
+        aldeiaMulher: 'Village woman', aldeiaCrianca: 'Village child'
+      },
+      arma: {
+        mosquete: 'Musket', espada: 'Sword', maos: 'Bare hands',
+        arco: 'Bow and arrow', guarda: 'Tower watch'
+      },
+      ficha: {
+        misto: 'Mixed selection', tipos: 'Kinds', vida: 'Health', arma: 'Weapon',
+        letalidade: 'Lethality', alcance: 'Reach', cadencia: 'Rate',
+        papel: 'Role', naoCombate: 'does not fight', passo: 'Pace',
+        carrega: 'Carrying', postura: 'Stance'
+      },
+      postura: {
+        ataque: 'attacks on sight', espera: 'holds for orders', mista: 'split'
+      },
       barraTrabalhadores: 'Workers',
       barraCapelao: 'Chaplain',
       // Barra de comandos ao pe da tela: o corpo do botao leva so o custo,
@@ -810,7 +845,9 @@
         consertarTorre: 'Puts out the fire on the tower and rebuilds the battered posts.',
         plantarRoca: 'Click where to plant — the ears take a while to come in.',
         catequizar: 'Click someone who lives in the village — the priest walks there, and the ' +
-          'odds come from the authority in Decision 4.'
+          'odds come from the authority in Decision 4.',
+        postAtaque: 'On seeing an enemy within reach of its post, it advances on its own.',
+        postEspera: 'Holds its post and attacks only when you order it to.'
       },
       outraBatalha: 'New battle',
       fimIndice: 'Scene index ›',   // caractere literal: o bind usa textContent
