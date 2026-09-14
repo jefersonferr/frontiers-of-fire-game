@@ -1555,38 +1555,32 @@
    * travessia: água clara no lugar da funda, e pedra à vista.
    */
   function drawVau(g, a, b, largura, seed) {
-    largura = largura || 26;
+    // `largura` e a espessura da faixa rasa, em pixels de tela. O desenho
+    // aqui e o mesmo de antes, com o DOBRO da largura: a versao larga que
+    // acompanhava o vao de jogo virava um balao claro saindo do rio, e lia
+    // como lagoa, nao como passagem. A faixa fica mais estreita que o vao
+    // por onde de fato se passa, e tudo bem: ela marca ONDE atravessar, nao
+    // as bordas exatas do corredor.
+    largura = largura || 36;
     var dx = b.x - a.x, dy = b.y - a.y;
     var comp = Math.sqrt(dx * dx + dy * dy) || 1;
-    var ux = dx / comp, uy = dy / comp;      // ao longo da travessia
-    var px = -uy, py = ux;                   // atravessado a ela
+    var px = -dy / comp, py = dx / comp;     // atravessado a travessia
     var meia = largura / 2;
 
-    // Água rasa: a faixa por onde se passa. Transborda um pouco do leito de
-    // propósito — a passagem tem de LER como passagem de longe, não como
-    // uma mancha dentro do rio. O tom é AZUL claro, de água baixa sobre
-    // areia: num verde, a faixa lia como capim, ou seja, como se o rio
-    // estivesse interrompido ali.
-    g.fillStyle(0x9dbfcd, 0.92);
-    var passo = 0.5 / Math.max(1, comp / meia);
-    for (var t = -0.06; t <= 1.06; t += passo) {
+    // água rasa, mais clara que o leito: a faixa por onde se passa
+    g.fillStyle(0x7e9b86, 0.85);
+    for (var t = 0; t <= 1; t += 0.06) {
       g.fillCircle(a.x + dx * t, a.y + dy * t, meia);
     }
-    // fio de areia no meio da travessia, onde e mais raso
-    g.fillStyle(0xc8bf9e, 0.45);
-    for (var t2 = 0.04; t2 <= 0.96; t2 += passo) {
-      g.fillCircle(a.x + dx * t2, a.y + dy * t2, meia * 0.42);
-    }
 
-    // pedras de passagem, em duas fiadas desencontradas: numa passagem
-    // larga uma fila só de pedrinhas some no meio da água clara
-    var n = Math.max(7, Math.round(comp / 14));
+    // pedras de passagem, em fila, com desencontro lateral
+    var n = 9;
     for (var i = 0; i < n; i++) {
       var f = (i + 0.5) / n;
-      var lado = Math.sin((i + (seed || 0)) * 2.4) * meia * 0.52;
+      var lado = Math.sin((i + (seed || 0)) * 2.4) * meia * 0.34;
       var cx = a.x + dx * f + px * lado;
       var cy = a.y + dy * f + py * lado;
-      var r = 3.4 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 2.4;
+      var r = 3.4 + Math.abs(Math.cos((i + (seed || 0)) * 1.7)) * 2.2;
       g.fillStyle(0x000000, 0.18);
       g.fillEllipse(cx + 0.8, cy + 1.2, r * 2.1, r * 1.2);
       g.fillStyle(0x8d8779, 1);

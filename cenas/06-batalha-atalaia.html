@@ -1529,8 +1529,8 @@
       // atravessa. Sem essa marca o rio seria uma barreira sem porta
       // visivel, e o jogador veria a unidade andar para o lado sem motivo.
       (this.vaus || []).forEach(v => {
-        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y),
-                  VAU_VAO * 1.24, v.variante);
+        // 36 fixo, e nao a largura do vao de jogo: ver drawVau
+        A.drawVau(g, baseProject(v.a.x, v.a.y), baseProject(v.b.x, v.b.y), 36, v.variante);
       });
       this.cenario
         .slice()
