@@ -746,6 +746,7 @@
       efeito: {
         alimento: '<strong>{v}</strong> food already in the store, from the maize saved in Decision 1',
         madeira: '<strong>{v}</strong> wood in stock, from the supply line in Decision 5',
+        semente: '<strong>{v}</strong> seeds kept back from the same field — enough for {n} plots',
         tensaoAlta: 'Tense troops: the garrison chases further from its post',
         tensaoBaixa: 'Calm troops: the garrison holds the line of the wall',
         tensaoMedia: 'Troops under ordinary strain',
@@ -801,6 +802,7 @@
         consertarTorre: 'Tower',
         roca: 'Maize',
         catequizar: 'Catechise',
+        curar: 'Heal',
         atacar: 'Attack',
         esperar: 'Hold',
         clique: 'click',
@@ -811,6 +813,7 @@
         soldado: 'Soldier', miliciano: 'Militiaman', dragao: 'Mounted dragoon',
         kaingang: 'Kaingang', arqueiro: 'Kaingang archer', torre: 'Watchtower',
         trabalhador: 'Worker', aldeao: 'Villager', padre: 'Chaplain',
+        paje: 'Pajé (kujà)',
         aldeiaMulher: 'Village woman', aldeiaCrianca: 'Village child'
       },
       arma: {
@@ -846,6 +849,8 @@
         plantarRoca: 'Click where to plant — the ears take a while to come in.',
         catequizar: 'Click someone who lives in the village — the priest walks there, and the ' +
           'odds come from the authority in Decision 4.',
+        curar: 'Click one of your own who is wounded — the pajé walks there and treats them ' +
+          'with herbs and ritual.',
         postAtaque: 'On seeing an enemy within reach of its post, it advances on its own.',
         postEspera: 'Holds its post and attacks only when you order it to.'
       },
