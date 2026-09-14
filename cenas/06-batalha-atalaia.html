@@ -2622,15 +2622,31 @@
       });
 
       const wallX = best.x;
-      const dir = insideFinal ? 1 : -1;
-      const progress = dir * (u.x - wallX);
+      const dir = insideFinal ? 1 : -1;     // +1 entrando, -1 saindo
       const throughMargin = 22;
       const approachDist = 18;
       const yAligned = Math.abs(u.y - best.y) < best.halfW - 4;
 
-      if (progress >= throughMargin) return { x: finalX, y: finalY, final: true };
-      if (!yAligned) return { x: wallX - dir * approachDist, y: best.y, final: false };
-      return { x: wallX + dir * throughMargin, y: best.y, final: false };
+      // NAO ha teste de "ja passei da muralha" por coordenada x.
+      //
+      // Havia, e media dir * (u.x - wallX): para quem vinha do OESTE dava
+      // certo, e para quem vinha do NORTE dava um numero grande e positivo
+      // — porque ao norte do fortim o x ja e o do fortim. O plano concluia
+      // que a pessoa ja tinha entrado e mandava seguir reto, contra a face
+      // norte. Medido: o pescador da lagoa voltava do norte, batia na cerca
+      // e parava ali com o peixe na mao, a 307 do ponto de pesca.
+      //
+      // O teste certo ja e a condicao deste ramo: se insideNow difere de
+      // insideFinal, a pessoa AINDA nao atravessou. Ponto.
+      const alvoPorta = yAligned
+        ? { x: wallX + dir * throughMargin, y: best.y }   // alinhado: atravessa
+        : { x: wallX - dir * approachDist, y: best.y };   // senao: vai ate a boca
+
+      // E quem esta FORA com o fortim no caminho ate a porta contorna a
+      // paliçada em vez de andar por cima dela.
+      const volta = this.contornarFortim(u, alvoPorta.x, alvoPorta.y);
+      if (volta) return volta;
+      return { x: alvoPorta.x, y: alvoPorta.y, final: false };
     }
 
     /**
