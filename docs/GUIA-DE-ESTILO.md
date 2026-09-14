@@ -713,6 +713,36 @@ para o botão — escrever no botão apagaria o desenho.
 padre selecionado fazia aparecer os botões de obra — ele não levanta torre
 nem conserta muralha.
 
+### Ninguém fica escondido atrás de ninguém
+
+As pessoas não colidiam entre si: vinte unidades mandadas ao mesmo ponto
+paravam **todas no mesmo pixel**, e o jogador via uma. Não era só feio —
+escondia o tamanho do que estava ali, que é a informação mais importante de
+um tabuleiro de batalha.
+
+`separarUnidades` roda depois do passo de todos e empurra de leve quem está
+a menos de `RAIO_PESSOAL * 2`. Três detalhes que fazem a diferença:
+
+- **Empurrão suave, não colisão dura** (força proporcional à sobreposição,
+  limitada a 5 por quadro): um grupo apertado abre em dois ou três quadros
+  em vez de travar, e ninguém fica preso tentando passar entre dois.
+- **Quem está exatamente em cima** é desempatado por um ângulo derivado do
+  próprio id — senão os dois se empurram para o mesmo lado e continuam
+  grudados.
+- O empurrão **respeita pedra e cerca** como qualquer outro passo:
+  `resolverColisao` e `respeitarPalicada` valem para ele também.
+
+A grade é refeita a cada quadro, porque as pessoas andam — a grade de
+obstáculos do cenário é do que está parado e não serve.
+
+A chegada ao destino subiu de 3 para 8: com o espaço pessoal empurrando, um
+ponto de 3 pixels podia nunca ser alcançado, e a unidade ficava tentando
+para sempre.
+
+Medido: 20 empilhadas de propósito no mesmo ponto se separam em 2,5 s (menor
+distância 16,9); com 67 pessoas no mapa, **0 pares a menos de 10** entre
+2.211 pares, a 46 fps.
+
 ### Semente é insumo, não dinheiro
 
 A roça era infinita: bastava ter trabalhador. Agora cada talhão gasta

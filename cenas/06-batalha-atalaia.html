@@ -489,6 +489,10 @@
   const SONDA_DESVIO = 34;
   const TEMPO_DESVIO = 1400;
   const RAIO_UNIDADE = 5;
+  // ESPACO PESSOAL. Duas pessoas nao ocupam o mesmo chao: sem isto, dez
+  // ficavam escondidas atras de uma, e um grupo de vinte parecia um. O raio
+  // e de meio corpo — encostado, lado a lado, nao afastado.
+  const RAIO_PESSOAL = 9;
 
   const RAIO_PAIOL = 24;
   const RAIO_ENTREGA = 44;
@@ -1912,6 +1916,72 @@
       return Math.hypot(x - (p0.x + dx * t), y - (p0.y + dy * t));
     }
 
+    /**
+     * NINGUEM FICA ESCONDIDO ATRAS DE NINGUEM.
+     *
+     * As pessoas nao colidiam entre si: vinte unidades mandadas ao mesmo
+     * ponto paravam TODAS no mesmo pixel, e o jogador via uma. Nao era so
+     * feio — escondia o tamanho do que estava ali, que e a informacao mais
+     * importante de um tabuleiro de batalha.
+     *
+     * Aqui elas se empurram de leve ate ficarem lado a lado. E empurrao
+     * suave, nao colisao dura: um grupo apertado abre em vez de travar, e
+     * ninguem fica preso tentando passar entre dois.
+     *
+     * A grade e refeita a cada quadro porque as pessoas andam — a grade de
+     * obstaculos do cenario nao serve, ela e do que esta parado.
+     */
+    separarUnidades(){
+      const C = RAIO_PESSOAL * 2;
+      const grade = new Map();
+      const lista = [];
+      this.units.forEach(u => {
+        if (!u.alive || u.hidden || u.speed === 0) return;
+        lista.push(u);
+        const k = Math.floor(u.x / C) + ',' + Math.floor(u.y / C);
+        if (!grade.has(k)) grade.set(k, []);
+        grade.get(k).push(u);
+      });
+
+      const min = RAIO_PESSOAL * 2;
+      lista.forEach(u => {
+        const i0 = Math.floor(u.x / C), j0 = Math.floor(u.y / C);
+        let ex = 0, ey = 0;
+        for (let i = i0 - 1; i <= i0 + 1; i++){
+          for (let j = j0 - 1; j <= j0 + 1; j++){
+            const perto = grade.get(i + ',' + j);
+            if (!perto) continue;
+            for (let n = 0; n < perto.length; n++){
+              const o = perto[n];
+              if (o === u) continue;
+              let dx = u.x - o.x, dy = u.y - o.y;
+              let d = Math.hypot(dx, dy);
+              if (d >= min) continue;
+              if (d < 0.001){
+                // exatamente em cima: desempata por um angulo proprio de
+                // cada um, senao os dois se empurram para o mesmo lado e
+                // continuam grudados
+                const a = u.id * 2.39996;
+                dx = Math.cos(a); dy = Math.sin(a); d = 1;
+              }
+              const forca = (min - d) / d * 0.5;
+              ex += dx * forca; ey += dy * forca;
+            }
+          }
+        }
+        if (!ex && !ey) return;
+        // passo limitado: o grupo abre em dois ou tres quadros, sem tremer
+        const m = Math.hypot(ex, ey);
+        if (m > 5){ ex = ex / m * 5; ey = ey / m * 5; }
+        const eraDentro = this.isInsideFort(u.x, u.y);
+        u.x = Phaser.Math.Clamp(u.x + ex, 8, WORLD_W - 8);
+        u.y = Phaser.Math.Clamp(u.y + ey, 8, WORLD_H - 8);
+        // o empurrao respeita pedra e cerca como qualquer outro passo
+        this.resolverColisao(u);
+        this.respeitarPalicada(u, eraDentro);
+      });
+    }
+
     /** Ponto onde os trechos a-b e c-d se cruzam, ou null. */
     interSeg(ax, ay, bx, by, cx, cy, dx2, dy2){
       const r1x = bx - ax, r1y = by - ay, r2x = dx2 - cx, r2y = dy2 - cy;
@@ -3122,7 +3192,7 @@
         return;
       }
       if (u.dest){
-        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 5){ u.dest = null; return; }
+        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 9){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
       }
     }
@@ -3159,7 +3229,7 @@
         return;
       }
       if (u.dest){
-        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 5){ u.dest = null; return; }
+        if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 9){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
       }
     }
@@ -3447,7 +3517,7 @@
       // ordem de deslocamento dada pelo jogador
       if (u.dest){
         const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
-        if (dFinal < 3){ u.dest = null; return; }
+        if (dFinal < 8){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
         return;
       }
@@ -3614,7 +3684,9 @@
       if (u.dest){
         const dFinal = Math.hypot(u.dest.x - u.x, u.dest.y - u.y);
         // Chegou: volta a postura de guarda, agora neste posto.
-        if (dFinal < 3){ u.dest = null; u.ordenado = false; return; }
+        // 8, e nao 3: com o espaco pessoal empurrando, um ponto de 3 pixels
+        // podia nunca ser alcancado, e a unidade ficava tentando para sempre
+        if (dFinal < 8){ u.dest = null; u.ordenado = false; return; }
         this.moveToward(u, u.dest, dt);
         return;
       }
@@ -3767,6 +3839,7 @@
       });
 
       this.units.forEach(u => this.stepUnit(u, dtSim));
+      this.separarUnidades();
 
       document.getElementById('v-wood').textContent = Math.floor(this.wood);
       document.getElementById('v-seed').textContent = Math.floor(this.sementes);
