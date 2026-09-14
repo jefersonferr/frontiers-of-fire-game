@@ -663,6 +663,72 @@ passou a chamar em vez de ter a própria cópia). O pé é **baixo em relação 
 largura do talhão**: um milharal visto de longe é uma mancha rente ao chão,
 e com o pé alto a roça virava um arbusto do tamanho da torre.
 
+### Telhado de duas águas: a cumeeira em cima, e a empena fechando o oitão
+
+`telhadoDuasAguas` é uma função só, usada pela capela e pelo paiol — as duas
+tinham a própria cópia, e as duas estavam erradas do mesmo jeito: dobravam
+as águas na quina da **frente** do prédio. O vinco descia pelo meio da
+fachada, e o telhado lia como duas abas caídas para os lados.
+
+A cumeeira de um telhado de duas águas corre entre os **meios de dois lados
+opostos** da planta, levantada — e é a linha mais alta do desenho.
+
+Duas regras de geometria que só aparecem desenhando, e que custaram duas
+tentativas cada:
+
+1. **A cumeeira tem de subir mais que a meia-profundidade do losango**
+   (`alturaCume > d`). Com ela igual ou menor, a ponta da frente cai
+   exatamente sobre a linha do beiral e a água de trás vira uma lasca.
+2. **A empena não é telhado, é parede.** Os dois oitões triangulares, entre
+   o alto da parede e a cumeeira, têm de ser desenhados — na cor da parede,
+   antes das águas. Sem eles o telhado alto deixa um buraco, com o fundo
+   aparecendo entre o beiral e a cumeeira. Foi exatamente o que apareceu
+   quando a cumeeira foi para o lugar certo pela primeira vez.
+
+O beiral da água **de trás** é curto (30% do da frente): num telhado alto
+ela fica de perfil, e com o beiral inteiro o pouco que aparece dela vira uma
+farpa espetada para fora da empena.
+
+### O rodapé da unidade: ficha e ordens em ícone
+
+Eram duas barras de botões de texto — uma do trabalhador, outra do capelão —
+e elas não diziam nada sobre quem estava selecionado: clicar num soldado não
+informava nem quanta vida ele tinha. Agora é **uma faixa só**, que aparece
+para qualquer unidade selecionada:
+
+- **Ficha**, à esquerda: categoria, barra de vida com a mesma leitura de cor
+  do HUD, e a classificação inteira — arma, letalidade, alcance, cadência,
+  passo e postura. Com várias selecionadas, a vida é a soma do grupo e o
+  nome ganha `×N`; tipos diferentes viram "seleção mista".
+- **Ordens**, à direita, em **ícone**: o desenho em cima, o rótulo curto
+  embaixo, e o custo no pé do botão com o desenho da madeira ao lado do
+  número. É a leitura de "quanto custa" de um jogo de estratégia, sem obrigar
+  a ler uma frase.
+
+O ícone **não se traduz**: a chave de i18n aponta para o `.acao-nome`, nunca
+para o botão — escrever no botão apagaria o desenho.
+
+`trabalhadoresSelecionados` passou a listar só trabalhador e aldeão.
+`NAO_COMBATE` inclui o capelão e a população civil, e com a lista inteira o
+padre selecionado fazia aparecer os botões de obra — ele não levanta torre
+nem conserta muralha.
+
+### Duas posturas para quem luta
+
+`postura` vale `'ataque'` (engaja sozinho quem aparecer ao alcance do posto)
+ou `'espera'` (fica no posto e só ataca por ordem). Guardar uma passagem e
+cair em cima do primeiro que aparece são ordens diferentes, e até aqui o jogo
+só sabia fazer a segunda — o que torna o **grupo de isca** do assalto muito
+mais eficaz do que deveria ser.
+
+### Setas do teclado rolam o mapa
+
+A rolagem de borda exige manter o ponteiro encostado num canto, o que é ruim
+justamente quando se quer olhar longe do combate. As setas andam um pouco
+mais rápido que a borda: quem usa a tecla está atravessando o mapa de
+propósito, não empurrando a borda sem querer. As quatro teclas são
+capturadas, senão a página rola por baixo do jogo.
+
 ### Seleção por tipo
 
 Ctrl+clique, duplo clique e a tecla **T** selecionam todos do mesmo tipo, no
@@ -735,11 +801,14 @@ leito é obstáculo como pedra, e há três **vaus** — os pontos rasos, os
   caminho reto com o leito — vinte e duas contas, exato, sem caso de canto —
   e ignora o cruzamento que cai **em cima de um vau**, que é atravessar pela
   pedra.
-- `drawVau` marca o vau com **água rasa azul, areia e pedras no leito**. É a
-  porta da barreira: sem essa marca o jogador veria a unidade andar para o
-  lado sem motivo aparente. A faixa rasa foi tentada num verde primeiro e
-  lia como capim — como se o rio estivesse interrompido ali; em azul claro
-  sobre areia ela lê como travessia.
+- `drawVau` marca o vau com **uma fiada de pedras pequenas, e só sobre o
+  leito**. É a porta da barreira: sem essa marca o jogador veria a unidade
+  andar para o lado sem motivo aparente. A faixa de água rasa por baixo foi
+  tentada três vezes e nunca funcionou — em verde lia como capim (o rio
+  parecia interrompido), em azul e larga virava um balão saindo do leito. A
+  pedra sozinha basta, e é o que se vê num vau de verdade. As pedras ficam
+  dentro da largura do leito: as cabeceiras do vau estão em terra firme, e
+  a fila ocupa só o miolo do trecho entre elas.
 - **Largura.** `RIO_MEIA` é 30 (era 18) e `VAU_VAO` é 62 (era 34). O vão do
   vau tem de ser bem maior que a largura do rio: o corredor livre é o dobro
   de `VAU_VAO` ao longo do leito, e um vão apertado vira gargalo — a fila
