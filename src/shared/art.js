@@ -217,7 +217,7 @@
   // Figura de unidade, desenhada a partir de um único fator de escala S.
   // Todas as juntas são preenchidas, nunca linhas soltas.
   //
-  // kind: 'soldado' | 'miliciano' | 'colono' | 'padre' | 'kaingang'
+  // kind: 'soldado' | 'miliciano' | 'colono' | 'padre' | 'kaingang' | 'paje'
   //     | 'kaingang-arqueiro' | 'aldeao' | 'trabalhador'
   //
   // 'miliciano' é o morador armado do Corpo de Milícias: mesma base do
@@ -673,8 +673,9 @@
       return;
     }
 
-    if (kind === 'kaingang' || kind === 'kaingang-arqueiro') {
+    if (kind === 'kaingang' || kind === 'kaingang-arqueiro' || kind === 'paje') {
       var arqueiro = kind === 'kaingang-arqueiro';
+      var paje = kind === 'paje';
       // pernas
       g.fillStyle(skin, 1);
       g.fillRect(x - 4 * S, y + 33 * S, 3.4 * S, 13 * S);
@@ -731,6 +732,46 @@
         g.lineStyle(0.8 * S, 0x3a2c1c, 0.8);
         g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2 * S, nockY - 1.6 * S); g.strokePath();
         g.beginPath(); g.moveTo(nockX, nockY); g.lineTo(nockX - 2.2 * S, nockY + 1.6 * S); g.strokePath();
+      }
+
+      if (paje) {
+        // O KUJÀ — o pajé Kaingang. SEM COCAR, de propósito: a fonte do
+        // cocar no guia diz que o contexto de uso é festa e ritual, não
+        // combate. O que distingue a figura é o ofício: o maço de ervas na
+        // mão e a bolsa a tiracolo onde ele as carrega.
+        //
+        // As duas marcas no ombro são o traço Kamé (preto) e o ponto Kairu
+        // (vermelho) já usados no projeto — a dualidade que está nas fontes
+        // e na paleta do cocar, aqui sem inventar peça nova.
+        g.fillStyle(0x6b5a3a, 0.95);
+        g.beginPath();
+        g.moveTo(x - 7 * S, y + 18 * S);
+        g.lineTo(x + 7 * S, y + 24 * S);
+        g.lineTo(x + 6 * S, y + 26 * S);
+        g.lineTo(x - 8 * S, y + 20 * S);
+        g.closePath(); g.fillPath();
+        g.fillStyle(0x5a4a2e, 1);
+        g.fillEllipse(x + 7 * S, y + 28 * S, 7 * S, 6 * S);
+
+        g.fillStyle(0x1b1b1b, 0.9);
+        g.fillRect(x - 5.4 * S, y + 16 * S, 4 * S, 1.3 * S);
+        g.fillStyle(0x8f2f22, 0.9);
+        g.fillCircle(x + 3.4 * S, y + 16.6 * S, 1.2 * S);
+
+        // maço de ervas na mão da frente
+        g.lineStyle(1.1 * S, 0x4f6b32, 0.95);
+        [-0.5, 0, 0.5, 1].forEach(function (a) {
+          g.beginPath();
+          g.moveTo(x + 8 * S, y + 24 * S);
+          g.lineTo(x + 8 * S + a * 3.4 * S, y + 14 * S - Math.abs(a) * 1.5 * S);
+          g.strokePath();
+        });
+        g.fillStyle(0x6f8c3a, 0.9);
+        g.fillEllipse(x + 8 * S, y + 15 * S, 5 * S, 3 * S);
+        g.lineStyle(0.9 * S, 0x8a6a3a, 0.95);
+        g.beginPath();
+        g.moveTo(x + 6.6 * S, y + 22 * S); g.lineTo(x + 9.4 * S, y + 22 * S);
+        g.strokePath();
       }
 
       // cabeça, cabelo preso

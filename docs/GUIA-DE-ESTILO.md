@@ -713,6 +713,89 @@ para o botão — escrever no botão apagaria o desenho.
 padre selecionado fazia aparecer os botões de obra — ele não levanta torre
 nem conserta muralha.
 
+### Semente é insumo, não dinheiro
+
+A roça era infinita: bastava ter trabalhador. Agora cada talhão gasta
+`CUSTO_SEMENTE` de um estoque que **vem da Decisão 1** — parte do milho
+salvo na roça da Esperança foi guardada para semente em vez de comida. Quem
+salvou pouco entra com pouca: dá para dois ou três talhões, não para plantar
+o campo.
+
+A semente sai do saco **na hora da ordem**, não quando a espiga nasce: o
+punhado já foi separado para aquele talhão. Sem semente, o botão desliga.
+
+### Quem apanha, reage — e encosta na cerca para atirar por cima
+
+Dois defeitos somados deixavam a guarnição de pé, apanhando:
+
+1. **O raio de guarda não esticava para quem atirou.** Um arqueiro (alcance
+   92) parado logo fora do raio de guarda abatia a guarnição um a um: o alvo
+   estava a um passo fora do posto, e esse passo era proibido. Agora o posto
+   estica `REACAO_EXTRA` enquanto o tiro é recente, e **só para quem
+   atirou**. Em postura de espera não se avança, mas responde-se a quem está
+   ao alcance: ficar de pé apanhando por ordem não é postura, é defeito.
+2. **`moveToward` recusava o trajeto inteiro quando o alvo estava do outro
+   lado da paliçada** — o destino está atrás de uma cerca fechada, e o plano
+   de caminho responde que não há caminho. Só que a unidade não precisava do
+   outro lado: precisava de dez passos até a muralha, para trazer o alvo ao
+   alcance e atirar **por cima**, que é a regra da paliçada neste jogo.
+   `pontoDeTiro` devolve o ponto mais perto do alvo que ainda fica do meu
+   lado da cerca.
+
+Medido, com um arqueiro a 88 de três soldados de guarda 71: antes, o
+primeiro soldado morria e o arqueiro não levava um tiro; depois, o arqueiro
+cai de 60 para 10 e o soldado perde 2.
+
+### O fortim jogado pela máquina: portão e surtida
+
+Jogando de kaingang, a guarnição se recolhia atrás da paliçada, o portão
+nunca mais abria e ninguém do lado de dentro tentava nada — **o jogo
+parava**. Era uma linha só de IA: fecha o portão quando vê gente chegando.
+
+`comandarFortim` tem três regras, nesta ordem:
+
+1. **Sai quando a conta fecha** — atacantes à vista poucos diante da
+   guarnição. Contra a onda inteira, recolher é o certo: isso é decisão, não
+   travamento.
+2. **Quem sai são os dragões primeiro**, depois soldados, até um terço da
+   tropa. O fortim nunca fica vazio.
+3. **O portão fica aberto enquanto a surtida está em curso** ou há gente
+   fora. A primeira versão abria só quando já havia alguém **fora** — e
+   ninguém podia sair com ele fechado: a surtida era montada, os dez ficavam
+   empurrando a cerca por dentro, e o fortim continuava sem fazer nada. O
+   mesmo travamento, com mais código. Há também um prazo para cruzar o
+   portão: quem não saiu desiste, para não ficar indo e voltando na boca
+   dele para sempre.
+
+Medido: aos 5 segundos, 10 unidades fora do fortim, portão aberto, 13
+mirando nos kaingang.
+
+### O pajé (kujà)
+
+Uma unidade só, do lado kaingang, contraparte do capelão: nenhum dos dois
+combate, e cada um muda a batalha pelo seu ofício. Ele **trata quem está de
+pé** — `CURA` define alcance, tempo, descanso e quanto recupera.
+
+Três decisões de conteúdo, minhas, e que merecem revisão do autor:
+
+- **Não ressuscita ninguém.** Devolver gente da morte viraria mecânica de
+  jogo de fantasia em cima de uma figura real.
+- **Sem cocar**, de propósito: a fonte registrada neste guia diz que o
+  contexto de uso do cocar é festa e ritual, **não combate**. O que
+  distingue a figura é o ofício — o maço de ervas na mão e a bolsa a
+  tiracolo.
+- As duas marcas no ombro são o **traço Kamé (preto) e o ponto Kairu
+  (vermelho)** já usados no projeto, sem inventar peça nova.
+
+O termo Kaingang é **kujà**; "pajé" está no jogo porque é como o pedido veio
+e como o público brasileiro lê a função. Os dois aparecem no nome exibido.
+
+### O lobo-guará não entra no fortim
+
+Ele atravessava a paliçada como se ela não existisse — passava por dentro do
+pátio e saía do outro lado. A cerca vale para o bicho como vale para todo
+mundo. Medido: 0 em 150 amostras dentro do fortim.
+
 ### Duas posturas para quem luta
 
 `postura` vale `'ataque'` (engaja sozinho quem aparecer ao alcance do posto)
