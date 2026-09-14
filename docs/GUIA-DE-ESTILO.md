@@ -788,6 +788,62 @@ obstáculo que contém o ponto de destino.
 Medido, com 51 unidades atravessando o mapa inteiro: **9 travadas contra 0**,
 e 5 ainda andando contra 51.
 
+### A paliçada é invariante do PASSO, não só do plano de caminho
+
+`respeitarPalicada` desfaz qualquer passo que troque de lado da cerca fora
+do portão aberto ou de uma brecha.
+
+A paliçada era respeitada só em `planWaypoint` — e isso bastava enquanto o
+passo seguia o plano. Deixou de bastar quando o desvio de obstáculo ganhou
+leque de 180° e escorregada pela tangente: os dois empurram a unidade numa
+direção que o plano não escolheu, e por cima da linha da muralha. Foi um
+defeito que **eu** introduzi ao consertar o enrosco, e o jogador viu como
+"os indígenas atravessaram as cercas".
+
+Medido, mandando a guarnição de um canto do pátio ao outro: **35 das 51
+pessoas saíam do fortim de lado**, sem portão e sem brecha, e 19 acabavam
+paradas do lado de fora contra a cerca fechada. Com a invariante: 0 e 0.
+
+A lição para a próxima vez: uma barreira que só existe no planejador de
+caminho não é uma barreira. Qualquer coisa que mexa no rumo depois do plano
+— steering, colisão, empurrão — passa por cima dela.
+
+**E a invariante sozinha também não basta.** Desfazer o passo, sem mais
+nada, troca um defeito por outro: a unidade escolhe o mesmo rumo no quadro
+seguinte e fica raspando a cerca para sempre. Foram precisas três regras
+juntas, e a ordem entre elas importa:
+
+1. `cruzaPalicada` põe a cerca dentro da sondagem do desvio — o steering
+   passa a enxergar a barreira, em vez de ser corrigido depois.
+2. **Exceto quando o plano já escolheu atravessar.** Quem decide a porta é o
+   plano. Vetando também nessa hora, a unidade que chegava ao portão de viés
+   era recusada e dava meia-volta: medido, 27 travadas contra 9.
+3. **A paliçada vem primeiro em `planWaypoint`**, antes do rio e do
+   contorno. Era o rio que vinha primeiro, e isso punha quem estava dentro
+   do fortim andando direto para a cabeceira de um vau do lado de fora — um
+   waypoint do outro lado da cerca que não passava pelo portão. Medido: dez
+   soldados parados no canto noroeste do pátio. Com a paliçada primeiro, o
+   único plano que aponta para o outro lado da cerca é o do portão ou da
+   brecha — e é por isso que a regra 2 pode confiar nele.
+
+Medida final, 51 unidades atravessando o mapa inteiro: **0 travadas** ao
+longo dos 60 segundos, com a tropa inteira andando.
+
+### Ordem de desenho é profundidade: a cerca e as pessoas na mesma lista
+
+A paliçada era pintada na camada de fundo, e a camada das unidades fica
+inteira por cima. Quem estava **atrás** da cerca — a oeste ou ao norte dela,
+que é o fundo nesta projeção — aparecia **por cima** das estacas. Lia
+exatamente como gente atravessando a cerca, mesmo com o caminho barrado
+corretamente. Era desenho, não movimento, e foi relatado junto com o defeito
+de movimento acima: dois problemas diferentes com o mesmo sintoma na tela.
+
+Agora as faces da paliçada, o portão e as pessoas entram numa lista só,
+ordenada por `x + y` — que é a profundidade nesta projeção. Cada face vai em
+**seis pedaços**, porque a profundidade varia ao longo dela: uma parede
+inteira só poderia estar toda na frente ou toda atrás de alguém parado no
+meio dela. Custo medido: nenhum (43 fps, dentro da faixa de sempre).
+
 ### O fortim é massa, não só uma linha de paliçada
 
 Quem está **fora** do fortim e vai a outro ponto **fora** não atravessa o
