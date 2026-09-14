@@ -1737,6 +1737,29 @@
     }
 
     /**
+     * true se o trecho a-b troca de lado da paliçada fora de uma passagem.
+     *
+     * O DESVIO PRECISA SABER DA CERCA. Sem isto ele escolhia rumos que
+     * atravessam a muralha, `respeitarPalicada` desfazia o passo, e no
+     * quadro seguinte ele escolhia o mesmo rumo outra vez: a unidade ficava
+     * raspando a cerca para sempre. Uma barreira que o steering nao enxerga
+     * vira armadilha, mesmo que o passo seja desfeito corretamente.
+     */
+    cruzaPalicada(x0, y0, x1, y1){
+      const d0 = this.isInsideFort(x0, y0);
+      if (d0 === this.isInsideFort(x1, y1)) return false;
+      // onde cruza: busca binaria curta sobre o trecho
+      let a = 0, b2 = 1;
+      for (let i = 0; i < 4; i++){
+        const m = (a + b2) / 2;
+        if (this.isInsideFort(x0 + (x1 - x0) * m, y0 + (y1 - y0) * m) === d0) a = m;
+        else b2 = m;
+      }
+      const t = (a + b2) / 2;
+      return !this.passagemAberta(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+    }
+
+    /**
      * Rumo livre a partir de (dx,dy), contornando o que estiver na frente.
      *
      * Tres coisas que a versao anterior nao fazia, e que eram a causa de
@@ -1758,11 +1781,19 @@
      *      comprida (a agua, uma fileira de arvores) nao ha saida dentro
      *      desse arco. Agora vai a 180 graus para cada lado.
      */
-    rumoLivre(u, dx, dy, avanco, salvo){
+    rumoLivre(u, dx, dy, avanco, salvo, atravessando){
       const sonda = Math.max(avanco + 6, SONDA_DESVIO);
-      const livre = (cx, cy) =>
-        !this.bloqueadoSalvo(u.x + cx * sonda, u.y + cy * sonda, RAIO_UNIDADE, salvo) &&
-        !this.bloqueadoSalvo(u.x + cx * sonda * 0.5, u.y + cy * sonda * 0.5, RAIO_UNIDADE, salvo);
+      const livre = (cx, cy) => {
+        const ax = u.x + cx * sonda, ay = u.y + cy * sonda;
+        // A paliçada conta como parede — MENOS quando o plano de caminho ja
+        // escolheu atravessar. Quem decide a porta e o plano: ele so aponta
+        // para a outra margem pelo portao aberto ou por uma brecha. Vetando
+        // tambem nessa hora, a unidade que chegava ao portao de vies era
+        // recusada e dava meia-volta; medido, a tropa inteira empacava ali.
+        if (!atravessando && this.cruzaPalicada(u.x, u.y, ax, ay)) return false;
+        return !this.bloqueadoSalvo(ax, ay, RAIO_UNIDADE, salvo) &&
+               !this.bloqueadoSalvo(u.x + cx * sonda * 0.5, u.y + cy * sonda * 0.5, RAIO_UNIDADE, salvo);
+      };
 
       if (livre(dx, dy)){
         u.desvioAte = 0;            // caminho limpo: esquece o lado
@@ -1796,7 +1827,15 @@
         const rx = u.x - o.x, ry = u.y - o.y;
         const n = Math.hypot(rx, ry) || 1;
         const tx = -ry / n, ty = rx / n;          // tangente
-        const sinal = (tx * dx + ty * dy) >= 0 ? 1 : -1;   // a que vai na direcao do alvo
+        let sinal = (tx * dx + ty * dy) >= 0 ? 1 : -1;     // a que vai na direcao do alvo
+        // a escorregada tambem respeita a cerca: se esse lado atravessa,
+        // vai pelo outro; se os dois atravessam, nao escorrega
+        if (!atravessando && this.cruzaPalicada(u.x, u.y, u.x + tx * sinal * sonda, u.y + ty * sinal * sonda)){
+          sinal = -sinal;
+          if (this.cruzaPalicada(u.x, u.y, u.x + tx * sinal * sonda, u.y + ty * sinal * sonda)){
+            return { dx, dy, ok: false };
+          }
+        }
         return { dx: tx * sinal, dy: ty * sinal, ok: true };
       }
       return { dx, dy, ok: false };
@@ -2536,21 +2575,30 @@
     }
 
     planWaypoint(u, finalX, finalY){
-      // O RIO VEM PRIMEIRO: se o destino esta na outra margem, o caminho
-      // passa por um vau, e so depois de atravessar a travessia da paliçada
-      // volta a valer. As duas se encadeiam por quadro, porque isto e
-      // chamado a cada passo.
-      const vau = this.vauNecessario(u, finalX, finalY);
-      if (vau) return vau;
-
-      // Depois o fortim como MASSA: quem esta fora nao atravessa o patio em
-      // linha reta — contorna a paliçada.
-      const volta = this.contornarFortim(u, finalX, finalY);
-      if (volta) return volta;
-
+      // A PALIÇADA VEM PRIMEIRO, antes do rio e antes do contorno.
+      //
+      // Era o rio que vinha primeiro, e isso punha quem estava DENTRO do
+      // fortim andando direto para a cabeceira de um vau do lado de fora —
+      // um waypoint do outro lado da cerca que nao passava pelo portao. A
+      // unidade batia na muralha, o passo era desfeito, e ela ficava ali:
+      // medido, dez soldados parados no canto noroeste do patio, com
+      // waypoint num vau a oeste.
+      //
+      // Com a paliçada primeiro, o UNICO plano que aponta para o outro lado
+      // da cerca e o do portao/brecha — e por isso `moveToward` pode confiar
+      // nele e deixar o desvio atravessar ali (ver `atravessando`).
       const insideNow = this.isInsideFort(u.x, u.y);
       const insideFinal = this.isInsideFort(finalX, finalY);
-      if (insideNow === insideFinal) return { x: finalX, y: finalY, final: true };
+
+      if (insideNow === insideFinal){
+        // Mesmo lado da cerca: agora sim o rio, e depois o contorno do
+        // fortim para quem passa por fora.
+        const vau = this.vauNecessario(u, finalX, finalY);
+        if (vau) return vau;
+        const volta = this.contornarFortim(u, finalX, finalY);
+        if (volta) return volta;
+        return { x: finalX, y: finalY, final: true };
+      }
 
       const crossings = [];
       // NINGUEM atravessa a paliçada fechada — nem quem trabalha. Houve um
@@ -2672,7 +2720,10 @@
         // O obstaculo que CONTEM o destino nao conta como obstaculo: quem
         // vai ao paiol nao desvia do paiol. Ver `bloqueadoSalvo`.
         const alvoEm = this.bloqueado(wp.x, wp.y, 0);
-        const rumo = this.rumoLivre(u, dx0, dy0, avanco, alvoEm);
+        // O plano ja escolheu atravessar? Entao o desvio nao veta a cerca:
+        // planWaypoint so aponta para o outro lado por uma passagem aberta.
+        const atravessando = eraDentro !== this.isInsideFort(wp.x, wp.y);
+        const rumo = this.rumoLivre(u, dx0, dy0, avanco, alvoEm, atravessando);
         if (!rumo.ok){ this.resolverColisao(u); return true; }
 
         u.x += rumo.dx * avanco;
