@@ -1,4 +1,4 @@
-# Frontiers of Fire — A Saga de Guarapuava
+# Fronteiras de Fogo — A Saga de Guarapuava
 
 Jogo histórico de estratégia narrativa sobre a conquista e a colonização de
 Guarapuava-PR, centrado no episódio do Fortim Atalaia (1810). Seis cenas

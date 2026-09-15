@@ -1126,6 +1126,12 @@ arquivos ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`
 (1672×941) e `tema.mp3` (76,8 s, estéreo 44,1 kHz, 96 kbps, ~900 KB,
 convertido do WAV de 24 bits que pesava 20 MB).
 
+A apresentação inteira leva cerca de **dois minutos** (124 s), com fade de
+1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
+sessenta a setenta palavras em serifa de corpo pequeno, e ler com calma leva
+mais do que passar o olho. A trilha tem 76,8 s e está em laço — ela dá a
+volta uma vez e meia no caminho.
+
 **Ordem das pranchas, que é a ordem da narrativa:** capa · Koran-bang-rê e
 as parcialidades (Camés, Votorons, Dorins) · a corte em 1808 · o contato
 jesuíta do século XVII · as cartas dos fazendeiros · a Carta Régia de 5 de
