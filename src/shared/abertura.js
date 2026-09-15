@@ -48,18 +48,25 @@
   // umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva
   // mais do que passar o olho. Quem quiser correr clica, quem quiser voltar
   // usa a seta.
+  // A ordem e a do autor, e nesta versao ela e CRONOLOGICA: pre-contato,
+  // seculo XVII, as duas coroas, 1771, 1808, a Carta Regia, 1809, o mapa.
+  // A duração de cada prancha acompanha o tanto de texto que ela tem: a
+  // capa e o mapa são os mais curtos, os painéis de parágrafo ficam acima
+  // de dez segundos. Os tempos são generosos de propósito — cada painel tem
+  // umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva
+  // mais do que passar o olho. Quem quiser correr clica, quem quiser voltar
+  // usa a seta.
   var SLIDES = [
-    { arq: 'slide-01.webp', dur:  8000, chave: 'capa',        alt: 'Capa: Fronteiras de Fogo — A Saga de Guarapuava' },
+    { arq: 'slide-01.webp', dur:  8000, chave: 'capa',         alt: 'Capa: Fronteiras de Fogo — A Saga de Guarapuava' },
     { arq: 'slide-02.webp', dur: 11000, chave: 'antesDaCoroa', alt: 'Guerreiros Kaingang sobre os campos de Koran-bang-rê' },
-    { arq: 'slide-03.webp', dur: 11000, chave: 'rio1808',     alt: 'A corte portuguesa desembarca no Rio de Janeiro, 1808' },
-    { arq: 'slide-04.webp', dur: 10500, chave: 'jesuitas',    alt: 'Missionários jesuítas diante de um grupo Kaingang' },
-    { arq: 'slide-05.webp', dur: 11500, chave: 'cartas',      alt: 'Um fazendeiro escreve, com o curral e os campos ao fundo' },
-    { arq: 'slide-06.webp', dur: 11000, chave: 'duasCoroas',  alt: 'Um marco de fronteira erguido no campo, observado de longe' },
-    { arq: 'slide-07.webp', dur: 11000, chave: 'cartaRegia',  alt: 'D. João assina a Carta Régia de 5 de novembro de 1808' },
-    { arq: 'slide-08.webp', dur: 11000, chave: 'botelho',     alt: 'O acampamento da expedição de 1771, observado do alto' },
-    { arq: 'slide-09.webp', dur: 11500, chave: 'expedicao1809', alt: 'Um padre e um comandante sobre o mapa, em 1809' },
-    { arq: 'slide-10.webp', dur: 11000, chave: 'comandante',  alt: 'Diogo Pinto de Azevedo Portugal parte de Curitiba, 1809' },
-    { arq: 'slide-11.webp', dur:  9500, chave: 'mapa',        alt: 'Mapa do caminho: Curityba, São Felipe, Linhares, Atalaya' }
+    { arq: 'slide-03.webp', dur: 10500, chave: 'jesuitas',     alt: 'Missionários jesuítas diante de um grupo Kaingang' },
+    { arq: 'slide-04.webp', dur: 11000, chave: 'duasCoroas',   alt: 'Um marco de fronteira erguido no campo, observado de longe' },
+    { arq: 'slide-05.webp', dur: 11000, chave: 'botelho',      alt: 'O acampamento da expedição de 1771, observado do alto' },
+    { arq: 'slide-06.webp', dur: 11000, chave: 'rio1808',      alt: 'A corte portuguesa desembarca no Rio de Janeiro, 1808' },
+    { arq: 'slide-07.webp', dur: 11500, chave: 'cartas',       alt: 'Um fazendeiro escreve, com o curral e os campos ao fundo' },
+    { arq: 'slide-08.webp', dur: 11000, chave: 'cartaRegia',   alt: 'D. João assina a Carta Régia de 5 de novembro de 1808' },
+    { arq: 'slide-09.webp', dur: 11000, chave: 'comandante',   alt: 'Diogo Pinto de Azevedo Portugal parte de Curitiba, 1809' },
+    { arq: 'slide-10.webp', dur:  9500, chave: 'mapa',         alt: 'Mapa da expedição: Curityba, São Felipe, Linhares, Atalaya' }
   ];
 
   // O resumo de cada prancha. Em português ele fica escondido — seria
@@ -71,13 +78,12 @@
   var LEGENDA_PT = {
     capa: '',
     antesDaCoroa: 'Antes da Coroa: os Kaingang já ocupavam os campos de Koran-bang-rê. Camés, Votorons e Dorins formavam parcialidades com seus próprios aliados e rivais.',
-    rio1808: '1808: a corte portuguesa chega ao Rio de Janeiro fugindo das guerras napoleônicas. D. João passa a governar, do Brasil, um território vasto e pouco conhecido pela Coroa.',
     jesuitas: 'Século XVII: jesuítas entram em contato com grupos Kaingang no Sul. O encontro é breve — não cria aldeamento permanente nem conversão duradoura.',
-    cartas: 'Cartas do interior: fazendeiros relatam gado perdido e caminhos inseguros. Chamam de "vazias" terras há muito habitadas pelos Kaingang.',
     duasCoroas: 'Entre duas coroas: Guarapuava ficava entre pretensões portuguesas e espanholas. Para os Kaingang, eram fronteiras impostas sobre um território que já habitavam.',
-    cartaRegia: '5 de novembro de 1808: D. João responde com uma Carta Régia que declara guerra aos "bárbaros índios". A decisão é tomada longe de quem enfrentaria suas consequências.',
     botelho: '1771–1772: a expedição de Afonso Botelho entra nos campos de Guarapuava e enfrenta os Kaingang. Após perdas, recua. Os campos continuam Kaingang.',
-    expedicao1809: '1809: a Coroa organiza nova expedição, com catequese e imposto sobre o gado de Sorocaba. Um padre e um comandante são designados.',
+    rio1808: '1808: a corte portuguesa chega ao Rio de Janeiro fugindo das guerras napoleônicas. D. João passa a governar, do Brasil, um território vasto e pouco conhecido pela Coroa.',
+    cartas: 'Cartas do interior: fazendeiros relatam gado perdido e caminhos inseguros. Chamam de "vazias" terras há muito habitadas pelos Kaingang.',
+    cartaRegia: '5 de novembro de 1808: D. João responde com uma Carta Régia que declara guerra aos "bárbaros índios". A decisão é tomada longe de quem enfrentaria suas consequências.',
     comandante: 'O comandante retorna: Diogo Pinto de Azevedo Portugal participara da expedição de Botelho 36 anos antes. Em agosto de 1809, parte de Curitiba para refazer aquele caminho.',
     mapa: 'De Curityba a Atalaya, atravessando a Serra da Esperança.'
   };

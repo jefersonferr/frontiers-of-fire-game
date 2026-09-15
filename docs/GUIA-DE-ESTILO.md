@@ -1120,18 +1120,67 @@ segunda apaga a primeira.
 
 ## 7. A abertura
 
-Onze pranchas em aquarela e uma trilha em laço, antes da primeira tela. A
+Dez pranchas em aquarela e uma trilha em laço, antes da primeira tela. A
 arte e a música são do autor; `src/shared/abertura.js` só as apresenta. As
-pranchas ficam em `abertura/` — `slide-01.webp` a `slide-11.webp`, 1664×936
+pranchas ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`, 1664×936
 — e a trilha em `som/abertura.mp3` (21,0 s, estéreo 44,1 kHz, 256 kbps,
-655 KB, um laço de suspense que dá quase seis voltas na apresentação).
+655 KB, um laço de suspense que dá cinco voltas na apresentação).
 
-**A versão colorida substituiu a sépia.** As pranchas em sépia foram o
-primeiro passe; o autor entregou depois a aquarela em cor, com os painéis de
-texto reescritos mais curtos e uma prancha nova ("Entre duas coroas"). O que
-está no jogo é a cor.
+**A PALETA É A DO AUTOR, E NÃO SE MEXE NELA.** Houve três passes de arte: a
+sépia, uma primeira versão em cor, e a versão atual. No segundo passe a cor
+derivava muito de uma prancha para a outra e este projeto a *calibrou* por
+casamento de histograma; no terceiro o autor entregou a série já com a cor
+que quer, e pediu explicitamente que ela não fosse alterada. A calibração
+saiu. O que `tools/preparar-abertura.mjs` faz hoje é o mínimo — recorte e
+codificação —, e nada mais.
 
-A apresentação inteira leva cerca de **dois minutos** (117 s), com fade de
+A apresentação inteira leva **1 min 45 s** (105,5 s), com fade de
+1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
+umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva mais
+do que passar o olho.
+
+**Ordem das pranchas** — a do autor, e nesta versão ela é **cronológica**:
+
+| # | prancha | o que traz |
+| --- | --- | --- |
+| 01 | capa | Fronteiras de Fogo — A Saga de Guarapuava |
+| 02 | Antes da Coroa | Koran-bang-rê; Camés, Votorons e Dorins como parcialidades |
+| 03 | Século XVII | o contato jesuíta, breve e sem aldeamento |
+| 04 | Entre duas coroas | Guarapuava entre pretensões portuguesas e espanholas |
+| 05 | 1771–1772 | a expedição de Botelho, que recua |
+| 06 | 1808 | a corte no Rio, fugindo das guerras napoleônicas |
+| 07 | Cartas do interior | gado perdido, terras ditas "vazias", o termo "bugre" |
+| 08 | 5 de novembro de 1808 | a Carta Régia que declara guerra |
+| 09 | O comandante retorna | Diogo Pinto, 36 anos depois de Botelho |
+| 10 | Mapa da expedição | Curityba, São Felipe, Linhares, Atalaya |
+
+A prancha "1809" (nova expedição, catequese e imposto sobre o gado de
+Sorocaba), que existia no passe anterior, **saiu** nesta versão.
+
+### A preparação das pranchas
+
+Duas coisas, e nenhuma delas mexe na cor:
+
+- **Recorte `cover` para 1664×936**, igual para todas. Sem isso o fade
+  pularia de enquadramento entre uma prancha e a seguinte.
+- **WebP em qualidade 0,90.** Sem grade nenhuma, o único que ainda pode
+  mexer na cor é o codificador — então ele entra folgado. São ~30 MB de PNG
+  virando 3,7 MB.
+
+A medição de saturação e média RGB continua no relatório do script, agora
+como **leitura** e não como alvo: serve para ver o que o autor entregou. No
+passe atual, saturação média de **0,306 a 0,495** entre as dez, com a Carta
+Régia e o mapa no alto da faixa e a capa e o Rio embaixo — variação
+deliberada, e é assim que fica.
+
+Quem decodifica PNG, dá acesso aos pixels e codifica WebP é o **Chromium**:
+nesta máquina não há ImageMagick, Pillow nem ffmpeg, e o `pip` não alcança a
+rede. O script está no repositório como **registro do método**, não como
+passo de build — a saída já está versionada em `abertura/`. Para refazer, os
+PNG originais (10 arquivos, ~28 MB, com o autor) têm de estar numa pasta
+servida por HTTP; canvas não lê pixel de `file://`.
+
+A apresentação inteira leva **1 min 45 s** (105,5 s), com fade de
 1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
 umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva mais
 do que passar o olho.

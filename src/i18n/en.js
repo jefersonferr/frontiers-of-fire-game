@@ -96,9 +96,8 @@
         duasCoroas: 'A boundary marker raised on the grassland, watched from a distance',
         cartaRegia: 'Dom Joao signs the Carta Regia of 5 November 1808',
         botelho: 'The camp of the 1771 expedition, watched from the high ground',
-        expedicao1809: 'A priest and a commander over the map, 1809',
         comandante: 'Diogo Pinto de Azevedo Portugal sets out from Curitiba, 1809',
-        mapa: 'Map of the route: Curityba, Sao Felipe, Linhares, Atalaya'
+        mapa: 'Expedition map: Curityba, Sao Felipe, Linhares, Atalaya'
       },
       legenda: {
         // A capa traz o nome DESENHADO em portugues, e nao ha como traduzir
@@ -119,8 +118,6 @@
           '"barbarous Indians". The decision is taken far from those who would face its consequences.',
         botelho: '1771-72: Afonso Botelho\'s expedition enters the Guarapuava grasslands and meets ' +
           'the Kaingang. After losses, it falls back. The grasslands remain Kaingang.',
-        expedicao1809: '1809: the Crown organizes a new expedition, with catechesis and a levy on ' +
-          'the Sorocaba cattle trade. A priest and a commander are appointed.',
         comandante: 'The commander returns: Diogo Pinto de Azevedo Portugal had been on Botelho\'s ' +
           'expedition 36 years before. In August 1809 he leaves Curitiba to retrace that road.',
         mapa: 'From Curityba to Atalaya, across the Serra da Esperanca.'
