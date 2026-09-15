@@ -1121,16 +1121,15 @@ segunda apaga a primeira.
 ## 7. A abertura
 
 Dez pranchas em sépia e uma trilha em laço, antes da primeira tela. A arte
-e a música são do autor; `src/shared/abertura.js` só as apresenta. Os
-arquivos ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`
-(1672×941) e `tema.mp3` (76,8 s, estéreo 44,1 kHz, 96 kbps, ~900 KB,
-convertido do WAV de 24 bits que pesava 20 MB).
+e a música são do autor; `src/shared/abertura.js` só as apresenta. As
+pranchas ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`, 1672×941
+— e a trilha em `som/abertura.mp3` (21,0 s, estéreo 44,1 kHz, 256 kbps,
+655 KB, um laço de suspense que dá seis voltas na apresentação).
 
 A apresentação inteira leva cerca de **dois minutos** (124 s), com fade de
 1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
 sessenta a setenta palavras em serifa de corpo pequeno, e ler com calma leva
-mais do que passar o olho. A trilha tem 76,8 s e está em laço — ela dá a
-volta uma vez e meia no caminho.
+mais do que passar o olho.
 
 **Ordem das pranchas, que é a ordem da narrativa:** capa · Koran-bang-rê e
 as parcialidades (Camés, Votorons, Dorins) · a corte em 1808 · o contato
@@ -1183,12 +1182,49 @@ que se testa sem limpar o storage. Esc pula, seta direita / espaço avança,
 seta esquerda volta, clique avança, e os pontos vão direto a uma prancha.
 Com `prefers-reduced-motion` a deriva some e o fade encurta para 350 ms.
 
+### A trilha do jogo
+
+São **duas músicas**, e cada uma tem o seu lugar:
+
+| | arquivo | onde toca | volume |
+| --- | --- | --- | --- |
+| abertura | `som/abertura.mp3` | só nas dez pranchas | 0,55 |
+| partida | `som/jogo.mp3` | índice e as seis cenas | **0,16** |
+
+`som/jogo.mp3` é o laço de ação que abria o jogo antes (76,8 s, estéreo
+44,1 kHz a 96 kbps, convertido do WAV de 24 bits que pesava 20 MB). Ele
+desceu para o fundo: `src/shared/trilha.js` o toca **baixo** durante a
+partida inteira. Quatro decisões que não são óbvias:
+
+- **Baixo de verdade.** `VOLUME` é 0,16, não 0,5 "baixinho". Música de fundo
+  que disputa atenção com o texto histórico atrapalha a leitura, e numa cena
+  de batalha ela some sob o próprio jogo. O número existe para ser mexido
+  num lugar só.
+- **A abertura tem preferência.** Enquanto as pranchas estão na tela a
+  trilha do jogo fica calada — as duas juntas seriam barulho. A marca é a
+  classe `com-abertura` que a abertura já põe no `<html>`, então os dois
+  módulos não precisam combinar nada entre si; quando ela sai, a abertura
+  chama `trilha.retomar()`.
+- **Uma preferência só, entre páginas.** Nos arquivos separados cada cena é
+  uma página nova, e sem `localStorage['guarapuava.trilha.mudo']` quem
+  desligasse a música a ouviria voltar na cena seguinte.
+- **O botão ♪ é recolocado a cada tela.** Na página única o roteador troca
+  o conteúdo de `#app` inteiro, e o seletor de idioma — a casa do botão —
+  mora lá dentro. Sem `garantirBotao()` o botão existia no índice e sumia na
+  primeira cena, com a música tocando sem jeito de desligar. O `<audio>` não
+  tem esse problema: fica no `<body>`, fora do `#app`, e é isso que faz a
+  trilha atravessar as cenas sem recomeçar.
+
+O caminho dos arquivos é resolvido pelo próprio endereço da página: as cenas
+de desenvolvimento vivem em `cenas/`, um nível abaixo, e tudo o mais (o
+índice, o `dist/`, o artifact) está ao lado de `som/`.
+
 **No alvo de artifact, a abertura NÃO entra embutida.** São ~4,6 MB de
 pranchas e trilha; em base64 dentro do HTML virariam ~6,2 MB de página, e
 a página inteira teria de baixar antes de o jogo abrir. Ficam como
-arquivos ao lado, em caminho relativo (`abertura/...`), que é o que tanto
-um artifact publicado (arquivos de apoio) quanto um `dist/` aberto direto
-do disco enxergam — `tools/build-artifact.mjs` copia a pasta.
+arquivos ao lado, em caminho relativo (`abertura/...`, `som/...`), que é o
+que tanto um artifact publicado (arquivos de apoio) quanto um `dist/` aberto
+direto do disco enxergam — os dois scripts de build copiam as pastas.
 
 ## 8. Pendências conhecidas
 

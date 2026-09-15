@@ -1319,3 +1319,41 @@ html.com-abertura, html.com-abertura body { overflow: hidden; }
   .abertura-ponto { width: 7px; height: 7px; }
   .abertura-legenda { padding-top: 8px; }
 }
+
+/* ---------------------------------------------------------------------
+ * Botao da trilha do jogo — ao lado do seletor de idioma, na mesma faixa
+ * de controles de toda tela. Mesmo desenho do .lang-btn, porque e o mesmo
+ * tipo de controle: uma preferencia da pagina, nao uma ordem de jogo.
+ * Ver src/shared/trilha.js.
+ * ------------------------------------------------------------------- */
+.trilha-btn {
+  font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 4px 9px;
+  /* GRUDADO NO SELETOR DE IDIOMA. O botao entra como IRMAO anterior dele,
+   * nao como filho: `mountSwitcher` limpa o proprio container a cada troca
+   * de idioma e, na pagina unica, a cada tela — dentro, o botao seria
+   * apagado. Irmao, ele sobrevive; e num flex com space-between, `auto` a
+   * esquerda empurra os dois juntos para a mesma ponta, em vez de deixar o
+   * botao boiando no meio da faixa. */
+  margin-left: auto;
+  margin-right: 6px;
+  color: var(--brass-light);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.trilha-btn:hover { background: rgba(224, 187, 111, 0.18); color: var(--cream); }
+.trilha-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.trilha-btn.mudo { color: var(--cream-dim); border-color: rgba(224, 187, 111, 0.4); text-decoration: line-through; }
+/* sem seletor de idioma na pagina: o botao fica preso no canto, em vez de
+ * simplesmente nao existir */
+.trilha-btn.trilha-solta {
+  position: fixed;
+  right: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  z-index: 30;
+}

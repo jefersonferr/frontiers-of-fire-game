@@ -4,6 +4,10 @@
  * Dez pranchas em sépia e uma trilha em laço, antes da primeira tela.
  * A arte e a música são do autor; este módulo só as apresenta.
  *
+ * A trilha da abertura (`som/abertura.mp3`) é SÓ dela. A música que toca
+ * durante a partida é outra, mais baixa e num módulo próprio — ver
+ * src/shared/trilha.js.
+ *
  * Três decisões que não são óbvias:
  *
  *   1. AUTOPLAY DE SOM NÃO EXISTE. Nenhum navegador deixa uma página
@@ -71,7 +75,8 @@
   };
 
   var FADE = 1400;          // duração do crossfade, em ms
-  var base = 'abertura/';   // onde ficam as imagens e a trilha
+  var base = 'abertura/';   // onde ficam as pranchas
+  var SOM = 'som/abertura.mp3';   // a trilha da abertura, própria dela
 
   function t(chave, pt) {
     return (NS.i18n && NS.i18n.t) ? NS.i18n.t(chave, pt) : pt;
@@ -200,7 +205,7 @@
     var audio = document.createElement('audio');
     audio.loop = true;
     audio.preload = 'auto';
-    audio.src = prefixo + 'tema.mp3';
+    audio.src = opts.som || SOM;
     audio.volume = 0.55;
     raiz.appendChild(audio);
 
@@ -314,6 +319,8 @@
       setTimeout(function () {
         if (raiz.parentNode) raiz.parentNode.removeChild(raiz);
         document.documentElement.classList.remove('com-abertura');
+        // a marca saiu: agora a trilha do jogo pode entrar, baixa
+        if (NS.trilha) NS.trilha.retomar();
         if (opts.aoTerminar) opts.aoTerminar();
       }, 420);
     }
@@ -333,7 +340,11 @@
     document.addEventListener('keydown', naTecla, true);
     document.addEventListener('pointerdown', noPrimeiroGesto, true);
 
+    // A TRILHA DO JOGO CALA ENQUANTO ISTO RODA. São duas músicas, e as
+    // duas juntas seriam barulho. A marca `com-abertura` no <html> é o
+    // que a trilha lê — ver src/shared/trilha.js.
     document.documentElement.classList.add('com-abertura');
+    if (NS.trilha) NS.trilha.parar();
     document.body.appendChild(raiz);
     pintaSom();
     tentarTocar();
