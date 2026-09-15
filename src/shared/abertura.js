@@ -159,6 +159,21 @@
     });
     var fundoVez = 0;
 
+    // A MOLDURA: uma janela 16:9 que NAO PASSA DO TAMANHO NATIVO da
+    // prancha. Antes a arte ocupava a largura inteira da tela, e numa tela
+    // larga isso e ampliacao pura — 1664 px de arte esticados para 1920 ou
+    // 2560. Limitada ao nativo, a prancha e desenhada um pixel de imagem
+    // por pixel de tela, e o que sobra em volta e o fundo desfocado, que ja
+    // estava la. A borda fecha a janela: sem ela a arte encostaria no
+    // borrao sem linha nenhuma separando as duas coisas.
+    //
+    // O tamanho nativo vem da PRIMEIRA prancha que carrega, nao de uma
+    // constante: trocando a arte por uma de 2048, a janela cresce junto,
+    // sem ninguem ter de lembrar de mexer aqui.
+    var moldura = document.createElement('div');
+    moldura.className = 'abertura-moldura';
+    palco.appendChild(moldura);
+
     var imgs = SLIDES.map(function (s, ix) {
       var img = document.createElement('img');
       img.className = 'abertura-slide';
@@ -169,11 +184,11 @@
       // deriva alternada, para duas pranchas seguidas não andarem
       // para o mesmo lado
       img.classList.add(ix % 2 ? 'deriva-b' : 'deriva-a');
-      palco.appendChild(img);
+      moldura.appendChild(img);
       return img;
     });
 
-    // A legenda mora DENTRO do palco, sobreposta: fora dele ela empurraria
+    // A legenda mora DENTRO da moldura, sobreposta: no fluxo ela empurraria
     // a altura do palco a cada prancha, e a arte mudaria de tamanho entre
     // uma e outra — o pulo aparecia em 845 -> 776 -> 802 px de medicao.
     var legenda = document.createElement('p');
@@ -181,7 +196,7 @@
     legenda.hidden = true;
     var legendaTxt = document.createElement('span');
     legenda.appendChild(legendaTxt);
-    palco.appendChild(legenda);
+    moldura.appendChild(legenda);
 
     var barra = document.createElement('div');
     barra.className = 'abertura-barra';
@@ -373,9 +388,15 @@
       raiz.classList.add('dentro');
       ir(0);
     }
-    if (imgs[0].complete) entrar();
+    function medirNativa() {
+      var w = imgs[0].naturalWidth, h = imgs[0].naturalHeight;
+      if (!w || !h) return;
+      raiz.style.setProperty('--abertura-nativa', w + 'px');
+      raiz.style.setProperty('--abertura-proporcao', (w / h).toFixed(4));
+    }
+    if (imgs[0].complete) { medirNativa(); entrar(); }
     else {
-      imgs[0].addEventListener('load', entrar);
+      imgs[0].addEventListener('load', function () { medirNativa(); entrar(); });
       imgs[0].addEventListener('error', entrar);
     }
     setTimeout(entrar, 2500);
