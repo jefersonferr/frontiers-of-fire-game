@@ -68,6 +68,12 @@
       verAbertura: 'Watch the opening'
     },
 
+    // A trilha que toca baixa durante a partida — ver src/shared/trilha.js.
+    trilha: {
+      ligar: 'Turn the music on',
+      desligar: 'Turn the music off'
+    },
+
     // -----------------------------------------------------------------
     // A abertura. As dez pranchas sao arte do autor e trazem o texto em
     // PORTUGUES desenhado dentro da imagem — nao ha como traduzir um
@@ -94,7 +100,10 @@
         mapa: 'Map of the route: Curityba, Sao Felipe, Linhares, Atalaya'
       },
       legenda: {
-        capa: '',
+        // A capa traz o nome DESENHADO em portugues, e nao ha como traduzir
+        // um pixel. Em ingles a legenda diz o nome em ingles; em portugues
+        // ela fica vazia, porque seria repetir o que ja esta ali.
+        capa: 'Frontiers of Fire — The Guarapuava Saga',
         koranbangre: 'Before any letter, any crown, any Portuguese name in this story — ' +
           'there was a people who called these grasslands Koran-bang-re.',
         corte: '1808. An entire court crosses the ocean running from an army.',

@@ -29,7 +29,7 @@
  *   - O link "Índice das cenas" sai. Um arquivo autocontido não tem um
  *     índice ao lado dele; o seletor de idioma fica.
  * ===================================================================== */
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -71,7 +71,8 @@ async function construir(arquivo) {
     ['../src/shared/state.js', 'src/shared/state.js'],
     ['../src/i18n/en.js', 'src/i18n/en.js'],
     ['../src/shared/art.js', 'src/shared/art.js'],
-    ['../src/shared/drawer.js', 'src/shared/drawer.js']
+    ['../src/shared/drawer.js', 'src/shared/drawer.js'],
+    ['../src/shared/trilha.js', 'src/shared/trilha.js']
   ];
   for (const [href, rel] of modulos) {
     const tag = `<script src="${href}"></script>`;
@@ -131,5 +132,16 @@ for (const f of arquivos) {
   }
 }
 if (falhou) process.exit(1);
+
+/* A trilha do jogo e um arquivo ao lado, nao base64 no HTML: sao 900 KB
+ * que a cena nao precisa baixar antes de abrir. A cena autocontida pede
+ * `som/jogo.mp3` relativo a ela, entao a pasta vai junto para dist/. */
+const somArquivos = (await readdir(join(RAIZ, 'som'))).sort();
+await mkdir(join(DIST, 'som'), { recursive: true });
+for (const f of somArquivos) {
+  await copyFile(join(RAIZ, 'som', f), join(DIST, 'som', f));
+}
+console.log(`dist/som/  ${somArquivos.length} arquivos (trilhas)`);
+
 console.log(`\n${arquivos.length} cenas autocontidas em dist/.`);
 console.log('dist/ nao entra no git: e artefato de build, gerado a partir de cenas/ e src/.');

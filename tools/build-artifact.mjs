@@ -132,7 +132,8 @@ const modulos = {
   en: await ler('src/i18n/en.js'),
   art: await ler('src/shared/art.js'),
   drawer: await ler('src/shared/drawer.js'),
-  abertura: await ler('src/shared/abertura.js')
+  abertura: await ler('src/shared/abertura.js'),
+  trilha: await ler('src/shared/trilha.js')
 };
 
 const arquivosCena = (await readdir(join(RAIZ, 'cenas'))).filter(f => f.endsWith('.html')).sort();
@@ -246,6 +247,10 @@ ${modulos.drawer}
 /* ===== src/shared/abertura.js ===== */
 ${modulos.abertura}
 </script>
+<script>
+/* ===== src/shared/trilha.js ===== */
+${modulos.trilha}
+</script>
 
 <script>
 /* =====================================================================
@@ -297,6 +302,9 @@ ${registro}
     document.body.setAttribute('data-cena', id);
     app.innerHTML = tela.html;
     app.hidden = false;
+    // O botao da trilha mora ao lado do seletor de idioma, que acabou de
+    // ser trocado junto com a tela. Ver garantirBotao em trilha.js.
+    if (window.Guarapuava.trilha) window.Guarapuava.trilha.garantirBotao();
     try {
       tela.boot();
     } catch (e) {
@@ -339,21 +347,26 @@ await mkdir(dirname(SAIDA), { recursive: true });
 await writeFile(SAIDA, paginaHtml, 'utf8');
 
 /* ---------------------------------------------------------------------
- * A abertura NAO entra embutida. Sao ~4,6 MB de pranchas e trilha; em
+ * A abertura e as trilhas NAO entram embutidas. Sao ~5,2 MB; em
  * base64 dentro do HTML virariam ~6,2 MB de pagina, e a pagina inteira
  * teria de baixar antes de o jogo abrir. Ficam como arquivos ao lado,
  * referenciados por caminho relativo ('abertura/...'), que e o que tanto
  * um artifact publicado quanto um dist/ aberto direto do disco enxergam.
  * ------------------------------------------------------------------- */
-const DIR_ABERTURA = join(RAIZ, 'abertura');
-const arquivosAbertura = (await readdir(DIR_ABERTURA)).sort();
-await mkdir(join(dirname(SAIDA), 'abertura'), { recursive: true });
-let bytesAbertura = 0;
-for (const f of arquivosAbertura) {
-  const origem = join(DIR_ABERTURA, f);
-  await copyFile(origem, join(dirname(SAIDA), 'abertura', f));
-  bytesAbertura += (await readFile(origem)).length;
+async function copiarPasta(nome) {
+  const dir = join(RAIZ, nome);
+  const arquivos = (await readdir(dir)).sort();
+  await mkdir(join(dirname(SAIDA), nome), { recursive: true });
+  let bytes = 0;
+  for (const f of arquivos) {
+    const origem = join(dir, f);
+    await copyFile(origem, join(dirname(SAIDA), nome, f));
+    bytes += (await readFile(origem)).length;
+  }
+  return { arquivos, bytes };
 }
+const mediaAbertura = await copiarPasta('abertura');
+const mediaSom = await copiarPasta('som');
 
 const sobrou = [...paginaHtml.matchAll(/(?:src|href)="(\.\.?\/[^"]+)"/g)].map(m => m[1]);
 if (sobrou.length) {
@@ -363,5 +376,6 @@ if (sobrou.length) {
 
 console.log(`dist/frontiers-of-fire.html  ${(paginaHtml.length / 1024).toFixed(0)} KB`);
 console.log(`  ${telas.length} telas: ${telas.map(t => t.id).join(', ')}`);
-console.log(`  dist/abertura/  ${arquivosAbertura.length} arquivos, ${(bytesAbertura / 1024 / 1024).toFixed(1)} MB (pranchas + trilha)`);
-console.log('  Phaser e fontes por CDN; nenhuma referencia a arquivo local alem de abertura/.');
+console.log(`  dist/abertura/  ${mediaAbertura.arquivos.length} arquivos, ${(mediaAbertura.bytes / 1024 / 1024).toFixed(1)} MB (pranchas da abertura)`);
+console.log(`  dist/som/       ${mediaSom.arquivos.length} arquivos, ${(mediaSom.bytes / 1024 / 1024).toFixed(1)} MB (trilhas)`);
+console.log('  Phaser e fontes por CDN; nenhuma referencia a arquivo local alem de abertura/ e som/.');
