@@ -35,7 +35,7 @@
  *     Recarregar é o certo em arquivos separados; numa página única
  *     custaria a partida em memória de quem está sem localStorage.
  * ===================================================================== */
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -131,7 +131,8 @@ const modulos = {
   state: await ler('src/shared/state.js'),
   en: await ler('src/i18n/en.js'),
   art: await ler('src/shared/art.js'),
-  drawer: await ler('src/shared/drawer.js')
+  drawer: await ler('src/shared/drawer.js'),
+  abertura: await ler('src/shared/abertura.js')
 };
 
 const arquivosCena = (await readdir(join(RAIZ, 'cenas'))).filter(f => f.endsWith('.html')).sort();
@@ -241,6 +242,10 @@ ${modulos.art}
 /* ===== src/shared/drawer.js ===== */
 ${modulos.drawer}
 </script>
+<script>
+/* ===== src/shared/abertura.js ===== */
+${modulos.abertura}
+</script>
 
 <script>
 /* =====================================================================
@@ -333,6 +338,23 @@ ${registro}
 await mkdir(dirname(SAIDA), { recursive: true });
 await writeFile(SAIDA, paginaHtml, 'utf8');
 
+/* ---------------------------------------------------------------------
+ * A abertura NAO entra embutida. Sao ~4,6 MB de pranchas e trilha; em
+ * base64 dentro do HTML virariam ~6,2 MB de pagina, e a pagina inteira
+ * teria de baixar antes de o jogo abrir. Ficam como arquivos ao lado,
+ * referenciados por caminho relativo ('abertura/...'), que e o que tanto
+ * um artifact publicado quanto um dist/ aberto direto do disco enxergam.
+ * ------------------------------------------------------------------- */
+const DIR_ABERTURA = join(RAIZ, 'abertura');
+const arquivosAbertura = (await readdir(DIR_ABERTURA)).sort();
+await mkdir(join(dirname(SAIDA), 'abertura'), { recursive: true });
+let bytesAbertura = 0;
+for (const f of arquivosAbertura) {
+  const origem = join(DIR_ABERTURA, f);
+  await copyFile(origem, join(dirname(SAIDA), 'abertura', f));
+  bytesAbertura += (await readFile(origem)).length;
+}
+
 const sobrou = [...paginaHtml.matchAll(/(?:src|href)="(\.\.?\/[^"]+)"/g)].map(m => m[1]);
 if (sobrou.length) {
   console.error('ERRO: sobraram referencias a arquivo local: ' + sobrou.join(', '));
@@ -341,4 +363,5 @@ if (sobrou.length) {
 
 console.log(`dist/frontiers-of-fire.html  ${(paginaHtml.length / 1024).toFixed(0)} KB`);
 console.log(`  ${telas.length} telas: ${telas.map(t => t.id).join(', ')}`);
-console.log('  Phaser e fontes por CDN; nenhuma referencia a arquivo local.');
+console.log(`  dist/abertura/  ${arquivosAbertura.length} arquivos, ${(bytesAbertura / 1024 / 1024).toFixed(1)} MB (pranchas + trilha)`);
+console.log('  Phaser e fontes por CDN; nenhuma referencia a arquivo local alem de abertura/.');

@@ -1,0 +1,375 @@
+/* =====================================================================
+ * Guarapuava — a abertura
+ * ---------------------------------------------------------------------
+ * Dez pranchas em sépia e uma trilha em laço, antes da primeira tela.
+ * A arte e a música são do autor; este módulo só as apresenta.
+ *
+ * Três decisões que não são óbvias:
+ *
+ *   1. AUTOPLAY DE SOM NÃO EXISTE. Nenhum navegador deixa uma página
+ *      começar a tocar áudio sem o visitante ter tocado nela antes, e
+ *      dentro de um artifact publicado a página ainda roda num iframe,
+ *      onde a regra é mais dura. Então: a abertura TENTA tocar, e se o
+ *      navegador recusar ela não insiste nem trava — mostra o botão de
+ *      som "desligado" e liga no primeiro clique ou tecla que vier, seja
+ *      ele no botão ou em qualquer outro lugar. A apresentação roda
+ *      igual, com ou sem música.
+ *
+ *   2. AS IMAGENS ENTRAM EM FILA. São ~3,8 MB somados. Carregar as dez
+ *      de uma vez atrasa a primeira, que é justamente a que o jogador
+ *      está esperando. Carrega-se a primeira, depois a segunda, e daí em
+ *      diante cada avanço puxa a de dois adiante.
+ *
+ *   3. O TEXTO DAS PRANCHAS ESTÁ NA IMAGEM, em português. Não dá para
+ *      traduzir um pixel: em inglês, a tradução entra como legenda numa
+ *      tira sobre a prancha, e o português não ganha legenda nenhuma —
+ *      seria repetir o que já está desenhado ali.
+ *
+ * Script clássico, sem build step. Depende só de Guarapuava.i18n.
+ * ===================================================================== */
+(function (global) {
+  'use strict';
+
+  var NS = global.Guarapuava = global.Guarapuava || {};
+  var CHAVE_VISTA = 'guarapuava.abertura.vista';
+
+  // A duração de cada prancha acompanha o tanto de texto que ela tem: a
+  // capa e o mapa são rápidos, os painéis de parágrafo ficam o dobro.
+  // Quem quiser correr clica, quem quiser voltar usa a seta.
+  var SLIDES = [
+    { arq: 'slide-01.webp', dur:  6000, chave: 'capa',      alt: 'Capa: Fronteiras de Fogo — A Saga de Guarapuava' },
+    { arq: 'slide-02.webp', dur: 10000, chave: 'koranbangre', alt: 'Guerreiros Kaingang sobre os campos de Koran-bang-rê' },
+    { arq: 'slide-03.webp', dur:  9500, chave: 'corte',     alt: 'A corte portuguesa desembarca no Rio de Janeiro, 1808' },
+    { arq: 'slide-04.webp', dur: 10000, chave: 'jesuitas',  alt: 'Missionários jesuítas diante de um grupo Kaingang' },
+    { arq: 'slide-05.webp', dur:  9500, chave: 'cartas',    alt: 'Um fazendeiro escreve, com o curral e os campos ao fundo' },
+    { arq: 'slide-06.webp', dur: 10500, chave: 'cartaRegia', alt: 'O príncipe regente assina a Carta Régia de 5 de novembro de 1808' },
+    { arq: 'slide-07.webp', dur: 10000, chave: 'botelho',   alt: 'O acampamento da expedição de 1771, observado do alto' },
+    { arq: 'slide-08.webp', dur: 10000, chave: 'comandante', alt: 'Diogo Pinto de Azevedo Portugal parte de Curitiba, 1809' },
+    { arq: 'slide-09.webp', dur:  9000, chave: 'trilha',    alt: 'A coluna entra no mato, observada das pedras' },
+    { arq: 'slide-10.webp', dur:  7500, chave: 'mapa',      alt: 'Mapa do caminho: Curityba, São Felipe, Linhares, Atalaya' }
+  ];
+
+  // O resumo de cada prancha. Em português ele fica escondido — seria
+  // repetir o texto que já está desenhado ali — com uma exceção: tela
+  // estreita. A arte é 16:9 e o painel de texto dela ocupa menos de um
+  // terço da largura; num celular em pé isso vira letra de 7 px, ilegível.
+  // Aí a legenda aparece nos dois idiomas. Em inglês ela aparece sempre,
+  // porque o texto desenhado na prancha não tem como ser traduzido.
+  var LEGENDA_PT = {
+    capa: '',
+    koranbangre: 'Antes de qualquer carta, qualquer coroa, qualquer nome português nesta história — havia um povo que chamava estes campos de Koran-bang-rê.',
+    corte: '1808. Uma corte inteira atravessa o oceano fugindo de um exército.',
+    jesuitas: 'No início do século XVII, missionários jesuítas já haviam feito contato com grupos Kaingang. Foi um encontro amistoso — e curto.',
+    cartas: 'No interior, os fazendeiros escrevem cartas: falam de terras que dizem vazias.',
+    cartaRegia: 'Em 5 de novembro de 1808, o príncipe responde. Não com uma pergunta, com uma ordem.',
+    botelho: 'Em 1771 a Coroa já tentara. A expedição de Afonso Botelho recuou em janeiro de 1772.',
+    comandante: 'O comandante já esteve lá. Chama-se Diogo Pinto de Azevedo Portugal.',
+    trilha: 'O que segue não é uma linha reta.',
+    mapa: 'De Curityba a Atalaya, atravessando a Serra da Esperança.'
+  };
+
+  var FADE = 1100;          // duração do crossfade, em ms
+  var base = 'abertura/';   // onde ficam as imagens e a trilha
+
+  function t(chave, pt) {
+    return (NS.i18n && NS.i18n.t) ? NS.i18n.t(chave, pt) : pt;
+  }
+
+  function emIngles() {
+    return !!(NS.i18n && NS.i18n.locale && NS.i18n.locale !== 'pt-BR');
+  }
+
+  function telaEstreita() {
+    try { return global.matchMedia('(max-width: 760px)').matches; }
+    catch (e) { return false; }
+  }
+
+  function vista() {
+    try { return global.localStorage.getItem(CHAVE_VISTA) === '1'; }
+    catch (e) { return false; }   // sem storage: mostra sempre
+  }
+
+  function marcarVista() {
+    try { global.localStorage.setItem(CHAVE_VISTA, '1'); } catch (e) { /* sem storage */ }
+  }
+
+  function poucoMovimento() {
+    try { return global.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch (e) { return false; }
+  }
+
+  /**
+   * Monta e roda a abertura. Devolve um objeto com .fechar().
+   *
+   * opts.aoTerminar — chamado uma vez, no fim ou ao pular.
+   * opts.base       — prefixo dos arquivos (padrão 'abertura/').
+   */
+  function tocar(opts) {
+    opts = opts || {};
+    var prefixo = opts.base || base;
+    var calmo = poucoMovimento();
+    var fade = calmo ? 350 : FADE;
+
+    var raiz = document.createElement('div');
+    raiz.className = 'abertura';
+    raiz.id = 'abertura';
+    raiz.setAttribute('role', 'dialog');
+    raiz.setAttribute('aria-modal', 'true');
+    raiz.setAttribute('aria-label', t('abertura.rotulo', 'Abertura do jogo'));
+    raiz.style.setProperty('--abertura-fade', fade + 'ms');
+
+    var palco = document.createElement('div');
+    palco.className = 'abertura-palco';
+    raiz.appendChild(palco);
+
+    // FUNDO. A arte e 16:9 e a janela quase nunca e: num celular em pe
+    // sobram duas tarjas pretas maiores do que a propria prancha. Uma
+    // copia desfocada da mesma imagem, ampliada ate cobrir, preenche o
+    // vazio sem cortar nada da arte — dois elementos em revezamento, para
+    // a troca acompanhar o mesmo crossfade das pranchas.
+    var fundos = [0, 1].map(function () {
+      var f = document.createElement('img');
+      f.className = 'abertura-fundo';
+      f.alt = '';
+      f.setAttribute('aria-hidden', 'true');
+      f.decoding = 'async';
+      palco.appendChild(f);
+      return f;
+    });
+    var fundoVez = 0;
+
+    var imgs = SLIDES.map(function (s, ix) {
+      var img = document.createElement('img');
+      img.className = 'abertura-slide';
+      img.alt = t('abertura.alt.' + s.chave, s.alt);
+      img.decoding = 'async';
+      img.draggable = false;
+      if (calmo) img.classList.add('sem-deriva');
+      // deriva alternada, para duas pranchas seguidas não andarem
+      // para o mesmo lado
+      img.classList.add(ix % 2 ? 'deriva-b' : 'deriva-a');
+      palco.appendChild(img);
+      return img;
+    });
+
+    // A legenda mora DENTRO do palco, sobreposta: fora dele ela empurraria
+    // a altura do palco a cada prancha, e a arte mudaria de tamanho entre
+    // uma e outra — o pulo aparecia em 845 -> 776 -> 802 px de medicao.
+    var legenda = document.createElement('p');
+    legenda.className = 'abertura-legenda';
+    legenda.hidden = true;
+    var legendaTxt = document.createElement('span');
+    legenda.appendChild(legendaTxt);
+    palco.appendChild(legenda);
+
+    var barra = document.createElement('div');
+    barra.className = 'abertura-barra';
+
+    var btnSom = document.createElement('button');
+    btnSom.type = 'button';
+    btnSom.className = 'abertura-som';
+    barra.appendChild(btnSom);
+
+    var pontos = document.createElement('div');
+    pontos.className = 'abertura-pontos';
+    var bolinhas = SLIDES.map(function (s, ix) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'abertura-ponto';
+      b.setAttribute('aria-label', t('abertura.prancha', 'Prancha {n}').replace('{n}', ix + 1));
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); ir(ix); });
+      pontos.appendChild(b);
+      return b;
+    });
+    barra.appendChild(pontos);
+
+    var btnPular = document.createElement('button');
+    btnPular.type = 'button';
+    btnPular.className = 'abertura-pular';
+    btnPular.textContent = t('abertura.pular', 'Pular abertura');
+    btnPular.addEventListener('click', function (ev) { ev.stopPropagation(); fechar(); });
+    barra.appendChild(btnPular);
+
+    raiz.appendChild(barra);
+
+    // ---------------------------------------------------------------
+    // Trilha. Ver a decisão 1 no cabeçalho: tenta, não insiste, não trava.
+    // ---------------------------------------------------------------
+    var audio = document.createElement('audio');
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.src = prefixo + 'tema.mp3';
+    audio.volume = 0.55;
+    raiz.appendChild(audio);
+
+    var soando = false;
+
+    function pintaSom() {
+      btnSom.textContent = '♪';
+      btnSom.classList.toggle('mudo', !soando);
+      var r = soando ? t('abertura.somDesligar', 'Desligar a música')
+                     : t('abertura.somLigar', 'Ligar a música');
+      btnSom.setAttribute('aria-label', r);
+      btnSom.title = r;
+    }
+
+    function tentarTocar() {
+      var p;
+      try { p = audio.play(); } catch (e) { return; }
+      if (p && p.then) {
+        p.then(function () { soando = true; pintaSom(); })
+         .catch(function () { soando = false; pintaSom(); });
+      } else {
+        soando = true; pintaSom();
+      }
+    }
+
+    // Primeiro gesto em qualquer lugar da página liga a música, se o
+    // navegador tiver recusado o play automático.
+    function noPrimeiroGesto() {
+      if (!soando && !fechado) tentarTocar();
+    }
+
+    btnSom.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (soando) { audio.pause(); soando = false; pintaSom(); }
+      else tentarTocar();
+    });
+
+    // ---------------------------------------------------------------
+    // Passagem das pranchas
+    // ---------------------------------------------------------------
+    var atual = -1;
+    var relogio = null;
+    var fechado = false;
+
+    function carregar(ix) {
+      if (ix < 0 || ix >= SLIDES.length) return;
+      if (imgs[ix].getAttribute('src')) return;
+      imgs[ix].src = prefixo + SLIDES[ix].arq;
+    }
+
+    function ir(ix) {
+      if (fechado) return;
+      if (ix >= SLIDES.length) { fechar(); return; }
+      if (ix < 0) ix = 0;
+      if (relogio) { clearTimeout(relogio); relogio = null; }
+
+      if (atual >= 0) {
+        // A deriva so e desarmada DEPOIS do crossfade: tirar .andando
+        // junto com .atual devolveria o transform a escala 1 de um quadro
+        // para o outro, e o corte apareceria no meio do fade.
+        var saindo = imgs[atual];
+        saindo.classList.remove('atual');
+        setTimeout(function () {
+          if (imgs[atual] !== saindo) saindo.classList.remove('andando');
+        }, fade + 60);
+      }
+      atual = ix;
+      carregar(ix);
+      carregar(ix + 1);
+      carregar(ix + 2);
+
+      fundoVez = 1 - fundoVez;
+      fundos[fundoVez].src = prefixo + SLIDES[ix].arq;
+      fundos[fundoVez].classList.add('atual');
+      fundos[1 - fundoVez].classList.remove('atual');
+
+      var img = imgs[ix];
+      img.classList.add('atual');
+      // a deriva começa no quadro seguinte, senão a transição não pega
+      global.requestAnimationFrame(function () {
+        global.requestAnimationFrame(function () {
+          if (atual === ix && !fechado) img.classList.add('andando');
+        });
+      });
+      img.style.setProperty('--abertura-deriva', (SLIDES[ix].dur + fade) + 'ms');
+
+      bolinhas.forEach(function (b, i) {
+        b.classList.toggle('atual', i === ix);
+        if (i === ix) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+      });
+
+      var txt = (emIngles() || telaEstreita())
+        ? t('abertura.legenda.' + SLIDES[ix].chave, LEGENDA_PT[SLIDES[ix].chave])
+        : '';
+      legendaTxt.textContent = txt;
+      legenda.hidden = !txt;
+
+      relogio = setTimeout(function () { ir(ix + 1); }, SLIDES[ix].dur);
+    }
+
+    function fechar() {
+      if (fechado) return;
+      fechado = true;
+      if (relogio) { clearTimeout(relogio); relogio = null; }
+      marcarVista();
+      document.removeEventListener('keydown', naTecla, true);
+      document.removeEventListener('pointerdown', noPrimeiroGesto, true);
+      raiz.classList.add('saindo');
+      try { audio.pause(); } catch (e) { /* já parado */ }
+      setTimeout(function () {
+        if (raiz.parentNode) raiz.parentNode.removeChild(raiz);
+        document.documentElement.classList.remove('com-abertura');
+        if (opts.aoTerminar) opts.aoTerminar();
+      }, 420);
+    }
+
+    function naTecla(ev) {
+      if (fechado) return;
+      noPrimeiroGesto();
+      if (ev.key === 'Escape') { ev.preventDefault(); fechar(); return; }
+      if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'Enter') {
+        ev.preventDefault(); ir(atual + 1); return;
+      }
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(atual - 1); return; }
+    }
+
+    palco.addEventListener('click', function () { ir(atual + 1); });
+
+    document.addEventListener('keydown', naTecla, true);
+    document.addEventListener('pointerdown', noPrimeiroGesto, true);
+
+    document.documentElement.classList.add('com-abertura');
+    document.body.appendChild(raiz);
+    pintaSom();
+    tentarTocar();
+
+    // Só entra em cena depois de a primeira prancha estar pronta — e no
+    // máximo em 2,5 s, para uma imagem que não carrega não segurar o jogo.
+    carregar(0);
+    var entrou = false;
+    function entrar() {
+      if (entrou || fechado) return;
+      entrou = true;
+      raiz.classList.add('dentro');
+      ir(0);
+    }
+    if (imgs[0].complete) entrar();
+    else {
+      imgs[0].addEventListener('load', entrar);
+      imgs[0].addEventListener('error', entrar);
+    }
+    setTimeout(entrar, 2500);
+
+    btnPular.focus();
+    return { fechar: fechar };
+  }
+
+  NS.abertura = {
+    SLIDES: SLIDES,
+    vista: vista,
+    marcarVista: marcarVista,
+    /** Mostra a abertura só na primeira visita (ou com ?abertura=1). */
+    deveMostrar: function () {
+      var forcado = null;
+      try { forcado = new global.URLSearchParams(global.location.search).get('abertura'); }
+      catch (e) { /* URL exótica */ }
+      if (forcado === '1') return true;
+      if (forcado === '0') return false;
+      return !vista();
+    },
+    tocar: tocar
+  };
+})(window);

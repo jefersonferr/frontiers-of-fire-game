@@ -64,7 +64,49 @@
       notaKatui: '<strong>Katui</strong> is a fictional composite, and the game says so in its ' +
         'own text: no Kaingang leader is named in the records for these scenes — "Pahi", in the ' +
         'accounts, is a title, not a personal name.',
-      rodape: 'Historiographical sources and art decisions are in'
+      rodape: 'Historiographical sources and art decisions are in',
+      verAbertura: 'Watch the opening'
+    },
+
+    // -----------------------------------------------------------------
+    // A abertura. As dez pranchas sao arte do autor e trazem o texto em
+    // PORTUGUES desenhado dentro da imagem — nao ha como traduzir um
+    // pixel. Em ingles, o que segue entra como legenda numa tira sobre a
+    // prancha; e um resumo fiel de cada painel, nao a sua traducao
+    // palavra por palavra.
+    // -----------------------------------------------------------------
+    abertura: {
+      rotulo: 'Game opening',
+      pular: 'Skip opening',
+      prancha: 'Plate {n}',
+      somLigar: 'Turn the music on',
+      somDesligar: 'Turn the music off',
+      alt: {
+        capa: 'Cover: Frontiers of Fire — The Guarapuava Saga',
+        koranbangre: 'Kaingang warriors above the Koran-bang-re grasslands',
+        corte: 'The Portuguese court lands at Rio de Janeiro, 1808',
+        jesuitas: 'Jesuit missionaries before a Kaingang group',
+        cartas: 'A rancher writes, the corral and the grasslands behind him',
+        cartaRegia: 'The prince regent signs the Carta Regia of 5 November 1808',
+        botelho: 'The camp of the 1771 expedition, watched from the high ground',
+        comandante: 'Diogo Pinto de Azevedo Portugal sets out from Curitiba, 1809',
+        trilha: 'The column enters the bush, watched from the rocks',
+        mapa: 'Map of the route: Curityba, Sao Felipe, Linhares, Atalaya'
+      },
+      legenda: {
+        capa: '',
+        koranbangre: 'Before any letter, any crown, any Portuguese name in this story — ' +
+          'there was a people who called these grasslands Koran-bang-re.',
+        corte: '1808. An entire court crosses the ocean running from an army.',
+        jesuitas: 'In the early 1600s Jesuit missionaries had already made contact with ' +
+          'Kaingang groups. The meeting was friendly — and short.',
+        cartas: 'Inland, the ranchers write letters: they speak of land they call empty.',
+        cartaRegia: 'On 5 November 1808 the prince answers. Not with a question — with an order.',
+        botelho: 'The Crown had tried before. Afonso Botelho\'s expedition fell back in January 1772.',
+        comandante: 'The commander has been there before. His name is Diogo Pinto de Azevedo Portugal.',
+        trilha: 'What follows is not a straight line.',
+        mapa: 'From Curityba to Atalaya, across the Serra da Esperanca.'
+      }
     },
 
     // -----------------------------------------------------------------

@@ -208,6 +208,7 @@
     </div>
     <div class="partida-acoes">
       <a class="botao" id="btn-continuar" href="#">Continuar</a>
+      <button class="botao secundario" id="btn-abertura" type="button">Ver a abertura</button>
       <button class="botao secundario" id="btn-reiniciar" type="button">Recomeçar a partida</button>
     </div>
   </section>
@@ -237,6 +238,7 @@
 <script src="src/shared/i18n.js"></script>
 <script src="src/shared/state.js"></script>
 <script src="src/i18n/en.js"></script>
+<script src="src/shared/abertura.js"></script>
 <script>
 (function(){
   'use strict';
@@ -404,6 +406,7 @@
     '#t-rot-progresso': 'hub.rotProgresso',
     '#t-rot-terreno': 'hub.rotTerreno',
     '#t-rot-lado': 'hub.rotLado',
+    '#btn-abertura': 'hub.verAbertura',
     '#btn-reiniciar': 'hub.reiniciar',
     '#t-nota-fato': 'hub.notaFato#html',
     '#t-nota-katui': 'hub.notaKatui#html',
@@ -411,6 +414,24 @@
   });
   i18n.mountSwitcher(document.getElementById('seletor-idioma'));
   render();
+
+  // A ABERTURA. Roda uma vez por navegador, antes desta tela; depois
+  // disso fica no botao, para quem quiser rever. O ?abertura=1 na URL
+  // forca, o ?abertura=0 pula — é assim que se testa sem limpar o
+  // localStorage.
+  var abertura = Guarapuava.abertura;
+  var tocando = null;
+
+  function mostrarAbertura() {
+    if (tocando) return;
+    tocando = abertura.tocar({ aoTerminar: function () {
+      tocando = null;
+      document.getElementById('btn-abertura').focus();
+    } });
+  }
+
+  document.getElementById('btn-abertura').addEventListener('click', mostrarAbertura);
+  if (abertura.deveMostrar()) mostrarAbertura();
 })();
 </script>
 </body>
