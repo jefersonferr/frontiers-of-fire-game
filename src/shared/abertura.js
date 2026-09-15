@@ -34,19 +34,21 @@
   var CHAVE_VISTA = 'guarapuava.abertura.vista';
 
   // A duração de cada prancha acompanha o tanto de texto que ela tem: a
-  // capa e o mapa são rápidos, os painéis de parágrafo ficam o dobro.
-  // Quem quiser correr clica, quem quiser voltar usa a seta.
+  // capa e o mapa são os mais curtos, os painéis de parágrafo ficam quase o
+  // dobro. Os tempos são generosos de propósito — um painel destes tem uns
+  // sessenta a setenta palavras, e ler com calma leva mais do que ler
+  // depressa. Quem quiser correr clica, quem quiser voltar usa a seta.
   var SLIDES = [
-    { arq: 'slide-01.webp', dur:  6000, chave: 'capa',      alt: 'Capa: Fronteiras de Fogo — A Saga de Guarapuava' },
-    { arq: 'slide-02.webp', dur: 10000, chave: 'koranbangre', alt: 'Guerreiros Kaingang sobre os campos de Koran-bang-rê' },
-    { arq: 'slide-03.webp', dur:  9500, chave: 'corte',     alt: 'A corte portuguesa desembarca no Rio de Janeiro, 1808' },
-    { arq: 'slide-04.webp', dur: 10000, chave: 'jesuitas',  alt: 'Missionários jesuítas diante de um grupo Kaingang' },
-    { arq: 'slide-05.webp', dur:  9500, chave: 'cartas',    alt: 'Um fazendeiro escreve, com o curral e os campos ao fundo' },
-    { arq: 'slide-06.webp', dur: 10500, chave: 'cartaRegia', alt: 'O príncipe regente assina a Carta Régia de 5 de novembro de 1808' },
-    { arq: 'slide-07.webp', dur: 10000, chave: 'botelho',   alt: 'O acampamento da expedição de 1771, observado do alto' },
-    { arq: 'slide-08.webp', dur: 10000, chave: 'comandante', alt: 'Diogo Pinto de Azevedo Portugal parte de Curitiba, 1809' },
-    { arq: 'slide-09.webp', dur:  9000, chave: 'trilha',    alt: 'A coluna entra no mato, observada das pedras' },
-    { arq: 'slide-10.webp', dur:  7500, chave: 'mapa',      alt: 'Mapa do caminho: Curityba, São Felipe, Linhares, Atalaya' }
+    { arq: 'slide-01.webp', dur:  8000, chave: 'capa',      alt: 'Capa: Fronteiras de Fogo — A Saga de Guarapuava' },
+    { arq: 'slide-02.webp', dur: 13500, chave: 'koranbangre', alt: 'Guerreiros Kaingang sobre os campos de Koran-bang-rê' },
+    { arq: 'slide-03.webp', dur: 13000, chave: 'corte',     alt: 'A corte portuguesa desembarca no Rio de Janeiro, 1808' },
+    { arq: 'slide-04.webp', dur: 13500, chave: 'jesuitas',  alt: 'Missionários jesuítas diante de um grupo Kaingang' },
+    { arq: 'slide-05.webp', dur: 13000, chave: 'cartas',    alt: 'Um fazendeiro escreve, com o curral e os campos ao fundo' },
+    { arq: 'slide-06.webp', dur: 14000, chave: 'cartaRegia', alt: 'O príncipe regente assina a Carta Régia de 5 de novembro de 1808' },
+    { arq: 'slide-07.webp', dur: 13500, chave: 'botelho',   alt: 'O acampamento da expedição de 1771, observado do alto' },
+    { arq: 'slide-08.webp', dur: 13500, chave: 'comandante', alt: 'Diogo Pinto de Azevedo Portugal parte de Curitiba, 1809' },
+    { arq: 'slide-09.webp', dur: 12000, chave: 'trilha',    alt: 'A coluna entra no mato, observada das pedras' },
+    { arq: 'slide-10.webp', dur: 10000, chave: 'mapa',      alt: 'Mapa do caminho: Curityba, São Felipe, Linhares, Atalaya' }
   ];
 
   // O resumo de cada prancha. Em português ele fica escondido — seria
@@ -68,7 +70,7 @@
     mapa: 'De Curityba a Atalaya, atravessando a Serra da Esperança.'
   };
 
-  var FADE = 1100;          // duração do crossfade, em ms
+  var FADE = 1400;          // duração do crossfade, em ms
   var base = 'abertura/';   // onde ficam as imagens e a trilha
 
   function t(chave, pt) {

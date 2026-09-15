@@ -179,7 +179,7 @@ const paginaHtml = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Frontiers of Fire</title>
+<title>Fronteiras de Fogo</title>
 <meta name="description" content="Jogo histórico sobre o Fortim Atalaia, 1810 — Guarapuava, Paraná.">
 <!-- GERADO por tools/build-artifact.mjs a partir de index.html, cenas/ e src/.
      NAO EDITE ESTE ARQUIVO. Edite as cenas e os modulos, e rode o script
