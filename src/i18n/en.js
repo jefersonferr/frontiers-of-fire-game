@@ -89,14 +89,15 @@
       somDesligar: 'Turn the music off',
       alt: {
         capa: 'Cover: Frontiers of Fire — The Guarapuava Saga',
-        koranbangre: 'Kaingang warriors above the Koran-bang-re grasslands',
-        corte: 'The Portuguese court lands at Rio de Janeiro, 1808',
+        antesDaCoroa: 'Kaingang warriors above the Koran-bang-re grasslands',
+        rio1808: 'The Portuguese court lands at Rio de Janeiro, 1808',
         jesuitas: 'Jesuit missionaries before a Kaingang group',
         cartas: 'A rancher writes, the corral and the grasslands behind him',
-        cartaRegia: 'The prince regent signs the Carta Regia of 5 November 1808',
+        duasCoroas: 'A boundary marker raised on the grassland, watched from a distance',
+        cartaRegia: 'Dom Joao signs the Carta Regia of 5 November 1808',
         botelho: 'The camp of the 1771 expedition, watched from the high ground',
+        expedicao1809: 'A priest and a commander over the map, 1809',
         comandante: 'Diogo Pinto de Azevedo Portugal sets out from Curitiba, 1809',
-        trilha: 'The column enters the bush, watched from the rocks',
         mapa: 'Map of the route: Curityba, Sao Felipe, Linhares, Atalaya'
       },
       legenda: {
@@ -104,16 +105,24 @@
         // um pixel. Em ingles a legenda diz o nome em ingles; em portugues
         // ela fica vazia, porque seria repetir o que ja esta ali.
         capa: 'Frontiers of Fire — The Guarapuava Saga',
-        koranbangre: 'Before any letter, any crown, any Portuguese name in this story — ' +
-          'there was a people who called these grasslands Koran-bang-re.',
-        corte: '1808. An entire court crosses the ocean running from an army.',
-        jesuitas: 'In the early 1600s Jesuit missionaries had already made contact with ' +
-          'Kaingang groups. The meeting was friendly — and short.',
-        cartas: 'Inland, the ranchers write letters: they speak of land they call empty.',
-        cartaRegia: 'On 5 November 1808 the prince answers. Not with a question — with an order.',
-        botelho: 'The Crown had tried before. Afonso Botelho\'s expedition fell back in January 1772.',
-        comandante: 'The commander has been there before. His name is Diogo Pinto de Azevedo Portugal.',
-        trilha: 'What follows is not a straight line.',
+        antesDaCoroa: 'Before the Crown: the Kaingang already held the Koran-bang-re grasslands. ' +
+          'Came, Votoron and Dorin formed groupings with allies and rivals of their own.',
+        rio1808: '1808: the Portuguese court reaches Rio de Janeiro, fleeing the Napoleonic wars. ' +
+          'From Brazil, Dom Joao comes to govern a territory vast and little known to the Crown.',
+        jesuitas: 'The 1600s: Jesuits make contact with Kaingang groups in the south. The meeting ' +
+          'is brief — it leaves no lasting mission and no lasting conversion.',
+        cartas: 'Letters from the interior: ranchers report lost cattle and unsafe roads. They ' +
+          'call "empty" land the Kaingang have long inhabited.',
+        duasCoroas: 'Between two crowns: Guarapuava lay between Portuguese and Spanish claims. To ' +
+          'the Kaingang these were borders imposed on a territory they already lived in.',
+        cartaRegia: '5 November 1808: Dom Joao answers with a Carta Regia declaring war on the ' +
+          '"barbarous Indians". The decision is taken far from those who would face its consequences.',
+        botelho: '1771-72: Afonso Botelho\'s expedition enters the Guarapuava grasslands and meets ' +
+          'the Kaingang. After losses, it falls back. The grasslands remain Kaingang.',
+        expedicao1809: '1809: the Crown organizes a new expedition, with catechesis and a levy on ' +
+          'the Sorocaba cattle trade. A priest and a commander are appointed.',
+        comandante: 'The commander returns: Diogo Pinto de Azevedo Portugal had been on Botelho\'s ' +
+          'expedition 36 years before. In August 1809 he leaves Curitiba to retrace that road.',
         mapa: 'From Curityba to Atalaya, across the Serra da Esperanca.'
       }
     },
