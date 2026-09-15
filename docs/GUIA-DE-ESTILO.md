@@ -1120,23 +1120,71 @@ segunda apaga a primeira.
 
 ## 7. A abertura
 
-Dez pranchas em sépia e uma trilha em laço, antes da primeira tela. A arte
-e a música são do autor; `src/shared/abertura.js` só as apresenta. As
-pranchas ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`, 1672×941
+Onze pranchas em aquarela e uma trilha em laço, antes da primeira tela. A
+arte e a música são do autor; `src/shared/abertura.js` só as apresenta. As
+pranchas ficam em `abertura/` — `slide-01.webp` a `slide-11.webp`, 1664×936
 — e a trilha em `som/abertura.mp3` (21,0 s, estéreo 44,1 kHz, 256 kbps,
-655 KB, um laço de suspense que dá seis voltas na apresentação).
+655 KB, um laço de suspense que dá quase seis voltas na apresentação).
 
-A apresentação inteira leva cerca de **dois minutos** (124 s), com fade de
+**A versão colorida substituiu a sépia.** As pranchas em sépia foram o
+primeiro passe; o autor entregou depois a aquarela em cor, com os painéis de
+texto reescritos mais curtos e uma prancha nova ("Entre duas coroas"). O que
+está no jogo é a cor.
+
+A apresentação inteira leva cerca de **dois minutos** (117 s), com fade de
 1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
-sessenta a setenta palavras em serifa de corpo pequeno, e ler com calma leva
-mais do que passar o olho.
+umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva mais
+do que passar o olho.
 
-**Ordem das pranchas, que é a ordem da narrativa:** capa · Koran-bang-rê e
-as parcialidades (Camés, Votorons, Dorins) · a corte em 1808 · o contato
-jesuíta do século XVII · as cartas dos fazendeiros · a Carta Régia de 5 de
-novembro de 1808 · a expedição de Botelho, 1771–72 · Diogo Pinto partindo
-de Curitiba em agosto de 1809 · "o que segue não é uma linha reta" · o
-mapa do caminho até Atalaya.
+**Ordem das pranchas, que é a ordem da narrativa** — e ela NÃO é
+cronológica: o autor ordenou por assunto, não por data.
+
+| # | prancha | o que traz |
+| --- | --- | --- |
+| 01 | capa | Fronteiras de Fogo — A Saga de Guarapuava |
+| 02 | Antes da Coroa | Koran-bang-rê; Camés, Votorons e Dorins como parcialidades |
+| 03 | 1808 | a corte no Rio, fugindo das guerras napoleônicas |
+| 04 | Século XVII | o contato jesuíta, breve e sem aldeamento |
+| 05 | Cartas do interior | gado perdido, terras ditas "vazias", o termo "bugre" |
+| 06 | Entre duas coroas | Guarapuava entre pretensões portuguesas e espanholas |
+| 07 | 5 de novembro de 1808 | a Carta Régia que declara guerra |
+| 08 | 1771–1772 | a expedição de Botelho, que recua |
+| 09 | 1809 | nova expedição: catequese e imposto sobre o gado de Sorocaba |
+| 10 | O comandante retorna | Diogo Pinto, 36 anos depois de Botelho |
+| 11 | Mapa da expedição | Curityba, São Felipe, Linhares, Atalaya |
+
+### A calibração de cor
+
+As onze pranchas vinham com o mesmo desenho mas com a cor derivando de uma
+para a outra — a do Rio era fria e azul, a da Carta Régia quente e escura, a
+capa a mais dessaturada de todas (0,308 de saturação média contra 0,473 da
+mais saturada). Numa apresentação que passa de uma para a outra em fade, essa
+deriva aparece como um salto de cor a cada prancha.
+
+O método é **casamento de histograma por canal** contra uma referência comum
+— a média das CDFs das onze. Isso alinha tom E desvio de cor de uma vez, que
+é exatamente "ficar na mesma paleta". Três coisas que importam:
+
+- **A força é parcial** (72%). A cem por cento as onze viram a mesma imagem:
+  a cena de mar perde o mar. O que se quer é uma família, não onze cópias.
+- **A saturação é medida DEPOIS do casamento**, não antes. O casamento por
+  si já mexe na cor; medindo antes dele, a capa levava um empurrão que já não
+  precisava e passava do alvo — 0,453 contra 0,415. Medir depois acerta.
+- **O recorte é COVER para 1664×936**, igual para todas. Sem isso o fade
+  pularia de enquadramento entre uma prancha e a seguinte.
+
+Resultado medido: saturação média de 0,396 a 0,425 nas onze (era 0,306 a
+0,473) e média RGB entre 165–175 / 138–148 / 101–110.
+
+Quem fez a conta foi o **Chromium**: ele decodifica PNG, dá acesso aos pixels
+por canvas e codifica WebP, e nesta máquina não há ImageMagick, Pillow nem
+ffmpeg — o `pip` não alcança a rede. O script é
+`tools/calibrar-abertura.mjs`, e está no repositório como **registro do
+método**, não como passo de build: a saída já está versionada em `abertura/`.
+Para refazer, os PNG originais (11 arquivos, ~30 MB, com o autor) têm de
+estar numa pasta `cor/` servida por HTTP — canvas não lê pixel de `file://`.
+Verificado: rodando o script de novo, as onze saídas saem **iguais byte a
+byte** às versionadas.
 
 Quatro decisões que não são óbvias:
 
@@ -1249,11 +1297,9 @@ direto do disco enxergam — os dois scripts de build copiam as pastas.
 - O texto histórico em inglês das seis cenas merece a revisão do autor: é
   tradução minha de conteúdo pesquisado em português.
 - Os efetivos da seção 6 precisam de citação de fonte, número por número.
-- **A citação da Carta Régia na prancha 6 da abertura** — "Desde o momento
-  que receberdes esta minha Carta Régia, deveis considerar como principiadas
-  a guerra contra estes bárbaros índios" — está entre aspas dentro da arte.
-  Vale a mesma regra das outras citações: conferida palavra por palavra na
-  fonte, ou parafraseada. Como está desenhada na imagem, corrigir depois
-  custa refazer a prancha.
 - As pranchas da abertura só existem em português, com o texto dentro da
   imagem. O inglês tem o resumo na legenda, não a arte traduzida.
+- A prancha da Carta Régia **parafraseia** em vez de citar — "declara guerra
+  aos 'bárbaros índios'" —, o que resolve a pendência de citação que a versão
+  em sépia tinha. As aspas que sobram ali são de `bárbaros índios`, termo da
+  fonte, não de um período transcrito.
