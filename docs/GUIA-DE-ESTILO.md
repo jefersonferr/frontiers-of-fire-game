@@ -1118,7 +1118,73 @@ atributo em vez do conteúdo) e aceita um **array de chaves** para o mesmo
 seletor — duas entradas com o mesmo seletor não dão, porque num objeto a
 segunda apaga a primeira.
 
-## 7. Pendências conhecidas
+## 7. A abertura
+
+Dez pranchas em sépia e uma trilha em laço, antes da primeira tela. A arte
+e a música são do autor; `src/shared/abertura.js` só as apresenta. Os
+arquivos ficam em `abertura/` — `slide-01.webp` a `slide-10.webp`
+(1672×941) e `tema.mp3` (76,8 s, estéreo 44,1 kHz, 96 kbps, ~900 KB,
+convertido do WAV de 24 bits que pesava 20 MB).
+
+**Ordem das pranchas, que é a ordem da narrativa:** capa · Koran-bang-rê e
+as parcialidades (Camés, Votorons, Dorins) · a corte em 1808 · o contato
+jesuíta do século XVII · as cartas dos fazendeiros · a Carta Régia de 5 de
+novembro de 1808 · a expedição de Botelho, 1771–72 · Diogo Pinto partindo
+de Curitiba em agosto de 1809 · "o que segue não é uma linha reta" · o
+mapa do caminho até Atalaya.
+
+Quatro decisões que não são óbvias:
+
+- **Autoplay de som não existe.** Nenhum navegador deixa a página começar
+  a tocar sem gesto do visitante, e dentro de um artifact publicado a
+  página ainda roda num iframe, onde a regra é mais dura. A abertura
+  **tenta**, e se o navegador recusar ela **não insiste nem trava**:
+  mostra o botão de som riscado e liga no primeiro clique ou tecla que
+  vier, em qualquer lugar da tela. A apresentação roda igual, com ou sem
+  música. Medido: no Chromium com a política padrão, `audio.play()` é
+  recusado na entrada e a música entra no primeiro clique.
+- **As imagens entram em fila.** São ~3,8 MB somados. Carrega-se a
+  primeira, depois a segunda, e daí cada avanço puxa a de duas adiante —
+  carregar as dez de uma vez atrasaria justamente a que o jogador está
+  esperando.
+- **A deriva (`.andando`) só sai da prancha DEPOIS do crossfade.** Tirar
+  o `transform` junto com o `.atual` devolveria a escala a 1 de um quadro
+  para o outro, e o corte apareceria no meio do fade.
+- **A legenda fica DENTRO do palco, sobreposta.** No fluxo, ela empurrava
+  a altura do palco a cada prancha e a arte mudava de tamanho entre uma e
+  outra — medido em 845 → 776 → 802 px. A faixa escura atravessa a tela
+  inteira e é o texto, num `span`, que tem largura de leitura; com
+  `max-width` na própria faixa as bordas do degradê viravam um retângulo
+  no meio da imagem.
+
+**O texto das pranchas está desenhado na imagem, em português.** Não há
+como traduzir um pixel. Então: em inglês, um resumo fiel de cada prancha
+entra como legenda na faixa de baixo — resumo, não tradução palavra por
+palavra da arte. Em português a legenda fica escondida (seria repetir o
+que já está ali), com **uma exceção**: tela de até 760 px. A arte é 16:9 e
+o painel de texto ocupa menos de um terço da largura dela; num celular em
+pé isso vira letra de 7 px. Aí a legenda aparece nos dois idiomas.
+
+O fundo é uma cópia desfocada da própria prancha, ampliada até cobrir:
+preenche as tarjas que sobram quando a janela não é 16:9, sem cortar nada
+da arte. Dois elementos em revezamento, para a troca acompanhar o mesmo
+crossfade.
+
+**Quando aparece:** uma vez por navegador
+(`localStorage['guarapuava.abertura.vista']`), e depois disso pelo botão
+"Ver a abertura" no hub. `?abertura=1` força, `?abertura=0` pula — é assim
+que se testa sem limpar o storage. Esc pula, seta direita / espaço avança,
+seta esquerda volta, clique avança, e os pontos vão direto a uma prancha.
+Com `prefers-reduced-motion` a deriva some e o fade encurta para 350 ms.
+
+**No alvo de artifact, a abertura NÃO entra embutida.** São ~4,6 MB de
+pranchas e trilha; em base64 dentro do HTML virariam ~6,2 MB de página, e
+a página inteira teria de baixar antes de o jogo abrir. Ficam como
+arquivos ao lado, em caminho relativo (`abertura/...`), que é o que tanto
+um artifact publicado (arquivos de apoio) quanto um `dist/` aberto direto
+do disco enxergam — `tools/build-artifact.mjs` copia a pasta.
+
+## 8. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
   de design original tinha três papéis — Chagas Lima, Rocha Loures,
@@ -1141,3 +1207,11 @@ segunda apaga a primeira.
 - O texto histórico em inglês das seis cenas merece a revisão do autor: é
   tradução minha de conteúdo pesquisado em português.
 - Os efetivos da seção 6 precisam de citação de fonte, número por número.
+- **A citação da Carta Régia na prancha 6 da abertura** — "Desde o momento
+  que receberdes esta minha Carta Régia, deveis considerar como principiadas
+  a guerra contra estes bárbaros índios" — está entre aspas dentro da arte.
+  Vale a mesma regra das outras citações: conferida palavra por palavra na
+  fonte, ou parafraseada. Como está desenhada na imagem, corrigir depois
+  custa refazer a prancha.
+- As pranchas da abertura só existem em português, com o texto dentro da
+  imagem. O inglês tem o resumo na legenda, não a arte traduzida.

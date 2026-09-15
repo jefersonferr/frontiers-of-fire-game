@@ -1148,3 +1148,174 @@ button.acao.armado .acao-custo { color: var(--ink); }
 @media (max-width: 620px) {
   .controles-mapa { max-width: calc(100% - 20px); bottom: 6px; }
 }
+
+/* =====================================================================
+ * A ABERTURA — dez pranchas antes da primeira tela
+ * ---------------------------------------------------------------------
+ * A tira de baixo (som, pontos, pular) e a unica coisa desenhada aqui:
+ * o resto e a arte do autor, inteira, sem nada por cima. Por isso o
+ * fundo e quase preto e a imagem entra com object-fit: contain — a
+ * prancha nunca e cortada pela borda da janela, so pela deriva lenta,
+ * que cresce 5% a partir do enquadramento exato.
+ *
+ * .andando SAI da prancha que esta saindo so DEPOIS do crossfade: se
+ * saisse junto, o transform voltaria a escala 1 de um quadro para o
+ * outro e o corte apareceria no meio do fade.
+ * ===================================================================== */
+
+html.com-abertura, html.com-abertura body { overflow: hidden; }
+
+.abertura {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: #120c05;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.abertura.dentro { opacity: 1; }
+.abertura.saindo { opacity: 0; transition: opacity 400ms ease; }
+
+.abertura-palco {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* Copia desfocada da prancha, cobrindo o palco inteiro: preenche as
+ * tarjas que sobram quando a janela nao e 16:9, sem cortar a arte. */
+.abertura-fundo {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  opacity: 0;
+  filter: blur(26px) saturate(0.7) brightness(0.55);
+  transition: opacity var(--abertura-fade, 1100ms) ease-in-out;
+  pointer-events: none;
+}
+.abertura-fundo.atual { opacity: 0.85; }
+
+.abertura-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity var(--abertura-fade, 1100ms) ease-in-out;
+  will-change: opacity, transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.abertura-slide.atual { opacity: 1; }
+.abertura-slide.andando {
+  transition: opacity var(--abertura-fade, 1100ms) ease-in-out,
+              transform var(--abertura-deriva, 10s) linear;
+}
+.abertura-slide.deriva-a.andando { transform: scale(1.055) translate(-0.9%, -0.6%); }
+.abertura-slide.deriva-b.andando { transform: scale(1.055) translate(0.9%, 0.6%); }
+.abertura-slide.sem-deriva.andando { transform: none; }
+
+/* A traducao inglesa das pranchas. Em portugues ela nao aparece: o texto
+ * ja esta desenhado na propria imagem. */
+/* Sobreposta ao palco, nunca no fluxo: no fluxo ela empurrava a altura do
+ * palco a cada prancha e a arte mudava de tamanho entre uma e outra. */
+.abertura-legenda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  padding: 34px clamp(14px, 5vw, 60px) 16px;
+  text-align: center;
+  color: var(--parch);
+  font-size: clamp(0.92rem, 1.8vw, 1.1rem);
+  line-height: 1.45;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(180deg, rgba(18, 12, 5, 0) 0%, rgba(18, 12, 5, 0.78) 55%);
+  pointer-events: none;
+}
+/* A faixa escura atravessa o palco inteiro; e o TEXTO que tem largura de
+ * leitura. Com max-width na propria faixa, as bordas do degrade apareciam
+ * como um retangulo no meio da imagem. */
+.abertura-legenda > span {
+  display: inline-block;
+  max-width: 68ch;
+}
+
+.abertura-barra {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 16px);
+  padding: 10px clamp(12px, 3vw, 26px);
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 60%);
+  border-top: 1px solid rgba(224, 187, 111, 0.22);
+}
+
+.abertura-som {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--brass);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--brass-light);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.abertura-som.mudo {
+  color: var(--cream-dim);
+  border-color: rgba(224, 187, 111, 0.4);
+  text-decoration: line-through;
+}
+.abertura-som:hover { background: rgba(224, 187, 111, 0.18); }
+
+.abertura-pontos {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.abertura-ponto {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--brass);
+  background: transparent;
+  cursor: pointer;
+}
+.abertura-ponto.atual { background: var(--brass-light); border-color: var(--brass-light); }
+.abertura-ponto:hover { background: var(--brass); }
+
+.abertura-pular {
+  flex: 0 0 auto;
+  font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-size: clamp(0.86rem, 1.8vw, 1rem);
+  letter-spacing: 0.03em;
+  padding: 7px 14px;
+  background: transparent;
+  border: 1px solid var(--brass);
+  color: var(--cream);
+  cursor: pointer;
+}
+.abertura-pular:hover { background: rgba(224, 187, 111, 0.16); }
+
+.abertura button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 520px) {
+  .abertura-pontos { gap: 6px; }
+  .abertura-ponto { width: 7px; height: 7px; }
+  .abertura-legenda { padding-top: 8px; }
+}
