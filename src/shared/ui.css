@@ -1184,6 +1184,59 @@ html.com-abertura, html.com-abertura body { overflow: hidden; }
   min-height: 0;
   overflow: hidden;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2.2vmin, 34px);
+  /* container de tamanho: e o que deixa a moldura se medir pela ALTURA
+   * disponivel, e nao so pela largura — ver a nota em .abertura-moldura */
+  container-type: size;
+}
+
+/* A JANELA DA ABERTURA.
+ *
+ * A arte ocupava a largura inteira da tela, e numa tela larga isso e
+ * ampliacao pura: 1664 px de prancha esticados para 1920 (15%) ou 2560
+ * (54%). Numa aquarela isso aparece — o traco fino perde o fio.
+ *
+ * Aqui ela tem uma janela 16:9 que NAO PASSA DO TAMANHO NATIVO da imagem
+ * (--abertura-nativa, lida da propria prancha no carregamento). Cabendo
+ * dentro do nativo, a arte e desenhada um pixel de imagem por pixel de
+ * tela. O que sobra em volta e o fundo desfocado, que ja estava la.
+ *
+ * A borda existe para a janela SER uma janela: sem linha, a arte encosta
+ * no borrao e as duas coisas viram uma so. Latao sobre madeira escura, a
+ * mesma moldura da folha e do minimapa.
+ */
+.abertura-moldura {
+  position: relative;
+  aspect-ratio: var(--abertura-proporcao, 1.7778);
+  /* TRES TETOS, e a largura e o MENOR deles:
+   *   100%                  — a largura que sobra no palco
+   *   --abertura-nativa     — o tamanho real da prancha, para nao ampliar
+   *   100cqh x a proporcao  — o que cabe na ALTURA disponivel
+   *
+   * O terceiro nao e firula. Com so os dois primeiros mais `max-height`,
+   * numa janela baixa (1280x720) o `max-height` vencia o `aspect-ratio` e
+   * a moldura saia em 1248x633 — proporcao 1,97 em vez de 1,78, com duas
+   * tarjas escuras dentro da propria moldura. Medido. `max-height` fica
+   * como rede para quem nao tiver container queries: ali a arte continua
+   * certa (object-fit: contain), so a borda e que nao abraca. */
+  width: min(100%, var(--abertura-nativa, 1664px),
+             calc(100cqh * var(--abertura-proporcao, 1.7778)));
+  max-height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--brass);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55),
+              inset 0 0 0 1px rgba(224, 187, 111, 0.25),
+              0 16px 54px rgba(0, 0, 0, 0.6);
+  background: #120c05;
+}
+/* Tela estreita: a moldura encosta nas bordas e a borda so atrapalharia —
+ * ali nao sobra fundo nenhum para ela separar. */
+@media (max-width: 620px) {
+  .abertura-palco { padding: 0; }
+  .abertura-moldura { border-width: 0; box-shadow: none; }
 }
 
 /* Copia desfocada da prancha, cobrindo o palco inteiro: preenche as
@@ -1200,6 +1253,9 @@ html.com-abertura, html.com-abertura body { overflow: hidden; }
   pointer-events: none;
 }
 .abertura-fundo.atual { opacity: 0.85; }
+/* o fundo cobre o palco inteiro, por tras da moldura */
+.abertura-fundo { z-index: 0; }
+.abertura-moldura { z-index: 1; }
 
 .abertura-slide {
   position: absolute;

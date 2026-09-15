@@ -1180,61 +1180,6 @@ passo de build — a saída já está versionada em `abertura/`. Para refazer, o
 PNG originais (10 arquivos, ~28 MB, com o autor) têm de estar numa pasta
 servida por HTTP; canvas não lê pixel de `file://`.
 
-A apresentação inteira leva **1 min 45 s** (105,5 s), com fade de
-1,4 s entre pranchas. Os tempos são generosos de propósito: cada painel tem
-umas quarenta palavras em serifa de corpo pequeno, e ler com calma leva mais
-do que passar o olho.
-
-**Ordem das pranchas, que é a ordem da narrativa** — e ela NÃO é
-cronológica: o autor ordenou por assunto, não por data.
-
-| # | prancha | o que traz |
-| --- | --- | --- |
-| 01 | capa | Fronteiras de Fogo — A Saga de Guarapuava |
-| 02 | Antes da Coroa | Koran-bang-rê; Camés, Votorons e Dorins como parcialidades |
-| 03 | 1808 | a corte no Rio, fugindo das guerras napoleônicas |
-| 04 | Século XVII | o contato jesuíta, breve e sem aldeamento |
-| 05 | Cartas do interior | gado perdido, terras ditas "vazias", o termo "bugre" |
-| 06 | Entre duas coroas | Guarapuava entre pretensões portuguesas e espanholas |
-| 07 | 5 de novembro de 1808 | a Carta Régia que declara guerra |
-| 08 | 1771–1772 | a expedição de Botelho, que recua |
-| 09 | 1809 | nova expedição: catequese e imposto sobre o gado de Sorocaba |
-| 10 | O comandante retorna | Diogo Pinto, 36 anos depois de Botelho |
-| 11 | Mapa da expedição | Curityba, São Felipe, Linhares, Atalaya |
-
-### A calibração de cor
-
-As onze pranchas vinham com o mesmo desenho mas com a cor derivando de uma
-para a outra — a do Rio era fria e azul, a da Carta Régia quente e escura, a
-capa a mais dessaturada de todas (0,308 de saturação média contra 0,473 da
-mais saturada). Numa apresentação que passa de uma para a outra em fade, essa
-deriva aparece como um salto de cor a cada prancha.
-
-O método é **casamento de histograma por canal** contra uma referência comum
-— a média das CDFs das onze. Isso alinha tom E desvio de cor de uma vez, que
-é exatamente "ficar na mesma paleta". Três coisas que importam:
-
-- **A força é parcial** (72%). A cem por cento as onze viram a mesma imagem:
-  a cena de mar perde o mar. O que se quer é uma família, não onze cópias.
-- **A saturação é medida DEPOIS do casamento**, não antes. O casamento por
-  si já mexe na cor; medindo antes dele, a capa levava um empurrão que já não
-  precisava e passava do alvo — 0,453 contra 0,415. Medir depois acerta.
-- **O recorte é COVER para 1664×936**, igual para todas. Sem isso o fade
-  pularia de enquadramento entre uma prancha e a seguinte.
-
-Resultado medido: saturação média de 0,396 a 0,425 nas onze (era 0,306 a
-0,473) e média RGB entre 165–175 / 138–148 / 101–110.
-
-Quem fez a conta foi o **Chromium**: ele decodifica PNG, dá acesso aos pixels
-por canvas e codifica WebP, e nesta máquina não há ImageMagick, Pillow nem
-ffmpeg — o `pip` não alcança a rede. O script é
-`tools/calibrar-abertura.mjs`, e está no repositório como **registro do
-método**, não como passo de build: a saída já está versionada em `abertura/`.
-Para refazer, os PNG originais (11 arquivos, ~30 MB, com o autor) têm de
-estar numa pasta `cor/` servida por HTTP — canvas não lê pixel de `file://`.
-Verificado: rodando o script de novo, as onze saídas saem **iguais byte a
-byte** às versionadas.
-
 Quatro decisões que não são óbvias:
 
 - **Autoplay de som não existe.** Nenhum navegador deixa a página começar
@@ -1268,9 +1213,60 @@ o painel de texto ocupa menos de um terço da largura dela; num celular em
 pé isso vira letra de 7 px. Aí a legenda aparece nos dois idiomas.
 
 O fundo é uma cópia desfocada da própria prancha, ampliada até cobrir:
-preenche as tarjas que sobram quando a janela não é 16:9, sem cortar nada
+preenche as tarjas que sobram quando a tela não é 16:9, sem cortar nada
 da arte. Dois elementos em revezamento, para a troca acompanhar o mesmo
 crossfade.
+
+### A janela 16:9
+
+As pranchas não ocupam mais o palco inteiro: elas moram numa **janela de
+proporção fixa**, com borda de latão sobre `#120c05`, e o desfoque de fundo
+fica atrás dela, cobrindo o resto da tela. O motivo é resolução. Antes, a
+arte era esticada até a altura disponível — num monitor de 2560 px as
+pranchas de 1664 px de largura apareciam ampliadas **1,54×**, e a 1920 px,
+**1,15×**. Ampliar um WebP não inventa detalhe nenhum; só borra o que já
+existe. Com a janela, a ampliação medida é **1,005×** nos dois casos: a arte
+é mostrada praticamente no tamanho em que foi codificada.
+
+Três coisas sustentam isso, e nenhuma é óbvia:
+
+- **A proporção vem da imagem, não do CSS.** Quando a primeira prancha
+  carrega, `medirNativa()` lê `naturalWidth`/`naturalHeight` e grava
+  `--abertura-nativa` e `--abertura-proporcao` na raiz. Se o autor entregar
+  a série noutra resolução (2048×1152, por exemplo), a janela acompanha
+  sozinha, sem ninguém editar folha de estilo. Os valores no CSS são só
+  reserva, para o quadro antes do `load`.
+- **São três tetos, e o terceiro existe por um bug medido.** A largura é
+  `min(100%, var(--abertura-nativa), calc(100cqh * var(--abertura-proporcao)))`.
+  Só com os dois primeiros, `max-height: 100%` ganhava de `aspect-ratio` em
+  tela baixa: a 1280×720 a janela saía 1248×633, proporção **1,971** em vez
+  de 1,778, e a arte deformava. O terceiro teto converte a altura disponível
+  em largura antes de o navegador ter de escolher, e para isso o palco
+  precisa de `container-type: size` — `100cqh` é altura de container, não de
+  viewport, que aqui inclui a barra de baixo.
+- **Abaixo de 620 px a borda some.** Num celular em pé a janela 16:9 já é
+  uma faixa fina no meio da tela; emoldurá-la com 2 px de latão e sombra
+  gasta pixels de arte e faz a faixa parecer menor ainda. Nessa largura o
+  palco perde o `padding` e a janela perde borda e sombra.
+
+Medido em cinco telas, com as pranchas de 1664×936:
+
+| tela | janela | proporção | ampliação |
+| --- | --- | --- | --- |
+| 2560×1440 | 1664×936 | 1,778 | 1,005 |
+| 1920×1080 | 1664×936 | 1,778 | 1,005 |
+| 1440×900 | 1400×788 | 1,778 | 0,846 |
+| 1280×720 | 1126×633 | 1,778 | 0,68 |
+| 390×844 | 390×219 | 1,778 | 0,236 |
+
+A legenda entrou na janela junto com as pranchas — ela é legenda **da
+imagem**, e fora da moldura ficaria flutuando na tarja desfocada. O
+desfoque de fundo ficou de fora, no palco, que é onde ele tem de cobrir.
+
+**O tamanho ideal de entrega é 2048×1152.** É o que os monitores de 1440p
+pedem sem sobrar, e a janela nunca amplia acima do nativo: com 1664×936 as
+telas grandes já mostram a arte 1:1, mas param aí. Acima de 2048 o ganho
+some e o peso do arquivo não.
 
 **Quando aparece:** uma vez por navegador
 (`localStorage['guarapuava.abertura.vista']`), e depois disso pelo botão
