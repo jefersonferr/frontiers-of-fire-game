@@ -222,8 +222,12 @@
         <div class="hud-top"><span class="hud-icon">⚔️</span><span class="hud-label">Inimigos à vista</span></div>
         <div class="hud-value" id="v-enemy">—</div>
       </div>
+      <!-- O QUARTO CHIP DEPENDE DO LADO. Jogando do fortim ele mede a
+           PALIÇADA; jogando dos Kaingang mede a ALDEIA — que não tem
+           muralha nenhuma, e via a barra do inimigo no lugar da sua. O
+           rótulo e o ícone são trocados em atualizarIndicadorDeBase(). -->
       <div class="hud-chip">
-        <div class="hud-top"><span class="hud-icon">🧱</span><span class="hud-label">Muralha</span></div>
+        <div class="hud-top"><span class="hud-icon" id="icone-base">🧱</span><span class="hud-label" id="rotulo-base">Muralha</span></div>
         <div class="hud-track"><div class="hud-fill" id="m-wall" style="width:100%"></div></div>
       </div>
       <!-- Madeira e alimento: numeros discretos, so icone e valor. Estavam
@@ -635,6 +639,23 @@
   // atravessava os 3400 do mapa para cortar uma arvore ao pe da aldeia e
   // voltava sem nada, de fome, no meio do caminho.
   const ALCANCE_TRABALHO = 1500;
+
+  // PASSO DE QUEM COLETA NA ALDEIA. A planilha da 0,077 ao indio de maos, e
+  // esse numero fica de pe para a COLUNA DE ASSALTO — mexer nele mexeria no
+  // equilibrio da batalha, que nao e o que se pediu. Quem VIVE na aldeia e
+  // trabalha nela anda um pouco mais: conhece o mato em volta, e nao esta
+  // marchando para lugar nenhum. E a contraparte do aumento que o
+  // trabalhador do fortim levou (0,034 para 0,044).
+  //
+  // A diferenca de PASSO entre os dois lados nunca foi o problema: medido,
+  // o coletor da aldeia atravessa a 70 por segundo contra 77 de nominal —
+  // 91% —, enquanto o trabalhador do fortim faz 17 contra 44, 39%. O que
+  // come o passo do fortim e o pateo cheio, nao o numero.
+  const ALDEIA_PASSO = 0.092;
+
+  // Pesqueiro aberto no clique sobre a agua. Rende menos que os seis
+  // semeados (320): e um ponto escolhido na hora, nao um pesqueiro de uso.
+  const PESCA_NOVA = 260;
 
   // CATEQUESE. O capelao Chagas Lima tenta trazer para o lado do fortim
   // quem vive na aldeia — e o que a fonte descreve que ele fazia, e o que
@@ -1356,6 +1377,12 @@
               u.ordenado = true;
             });
           }
+        } else if (this.pescarEm(this.screenToWorld(px, py), sel)){
+          // Clique no rio ou na lagoa com quem coleta: vira PESCA. As
+          // instrucoes ja prometiam isso — "no rio ou na lagoa pra pescar"
+          // —, mas so funcionava em cima de um dos seis pesqueiros
+          // semeados; em qualquer outro ponto da agua o clique virava ordem
+          // de andar, e a pessoa caminhava ate a margem e parava.
         } else {
           const cols = Math.ceil(Math.sqrt(sel.length));
           sel.forEach((u, i) => {
@@ -1371,6 +1398,73 @@
           });
         }
       });
+    }
+
+    /**
+     * A MARGEM MAIS PROXIMA de um ponto de agua, do lado de quem pesca.
+     *
+     * Anda de `pt` NA DIRECAO DA PESSOA ate sair da agua — e por isso a
+     * margem sai sempre do lado certo do rio. Sem isso, um clique na outra
+     * beira mandaria o pescador dar a volta pelo vau mais proximo, o que
+     * ninguem pediu.
+     */
+    margemMaisProxima(pt, u){
+      const dx = u.x - pt.x, dy = u.y - pt.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d, uy = dy / d;
+      for (let passo = 0; passo <= 300; passo += 8){
+        const x = pt.x + ux * passo, y = pt.y + uy * passo;
+        if (this.naAgua(x, y, 10)) continue;
+        const livre = this.pontoLivre(x, y);
+        if (!this.naAgua(livre.x, livre.y, 6)) return livre;
+      }
+      return null;
+    }
+
+    /**
+     * CLIQUE NA AGUA: quem coleta vai PESCAR.
+     *
+     * Reaproveita um pesqueiro que ainda renda a menos de 150 do ponto
+     * clicado — senao cada clique na mesma enseada abriria um ponto novo e
+     * o rio viraria fonte infinita. Nao havendo nenhum, abre um na margem,
+     * do lado de quem recebeu a ordem, com PESCA_NOVA de rendimento.
+     *
+     * Devolve false quando o ponto nao e agua, quando ninguem da selecao
+     * coleta, ou quando nao ha margem alcancavel — e aí o clique segue o
+     * seu caminho normal, que e ordem de andar.
+     */
+    pescarEm(pt, sel){
+      if (!pt || !this.naAgua(pt.x, pt.y, 0)) return false;
+      const coletores = sel.filter(u => COLETAM.indexOf(u.kind) !== -1
+                                     && u.team === config.side && u.alive);
+      if (!coletores.length) return false;
+
+      let no = null, melhor = 150;
+      this.resources.forEach(r => {
+        if (r.tipo !== 'pesca' || r.amount <= 0) return;
+        const d = Math.hypot(r.x - pt.x, r.y - pt.y);
+        if (d < melhor){ melhor = d; no = r; }
+      });
+
+      if (!no){
+        const m = this.margemMaisProxima(pt, coletores[0]);
+        if (!m) return false;
+        // De quem e o pesqueiro novo: de quem mora mais perto dele. E o que
+        // mantem a preferencia de procurarTrabalho coerente — ver a secao
+        // da disputa pelo mato.
+        const dAldeia = this.aldeia ? Math.hypot(m.x - this.aldeia.x, m.y - this.aldeia.y) : Infinity;
+        const dPaiol = this.paiol ? Math.hypot(m.x - this.paiol.x, m.y - this.paiol.y) : Infinity;
+        no = { id: this.proxRecursoId++, tipo: 'pesca', x: m.x, y: m.y,
+               amount: PESCA_NOVA, maxAmount: PESCA_NOVA,
+               variante: this.proxRecursoId % 3, daAldeia: dAldeia < dPaiol };
+        this.resources.push(no);
+      }
+
+      coletores.forEach(u => {
+        u.gatherNodeId = no.id; u.carrying = 0;
+        u.dest = null; u.targetId = null; u.ordenado = true;
+      });
+      return true;
     }
 
     /**
@@ -1752,6 +1846,57 @@
         if (btAtaque) btAtaque.classList.toggle('armado', emEspera === 0);
         if (btEspera) btEspera.classList.toggle('armado', emEspera === lutam.length);
       }
+    }
+
+    /**
+     * O QUARTO CHIP DO HUD: a saude da BASE de quem joga.
+     *
+     * Ele media a paliçada, e so a paliçada. Jogando de kaingang isso era
+     * a barra do INIMIGO ocupando o lugar da propria: o lado que ataca nao
+     * tem muralha, e o numero que lhe interessa e o da aldeia. Pior: a
+     * barra descia quando o jogador acertava a cerca, de modo que fazer a
+     * coisa certa parecia estar perdendo.
+     *
+     * Agora:
+     *   fortim    soma dos trechos de paliçada de pe (era o que ja fazia)
+     *   aldeia    soma da vida dos PREDIOS do lado — hoje a oca-grande, e
+     *             qualquer outro que venha a existir, sem mexer aqui
+     *
+     * Sem prédio nenhum de pe a barra zera, e e a leitura certa: quem
+     * perdeu o centro de vida perdeu a aldeia.
+     */
+    atualizarIndicadorDeBase(){
+      const fill = document.getElementById('m-wall');
+      if (!fill) return;
+      const t = (k, pt) => Guarapuava.i18n.t(k, pt);
+      const daAldeia = config.side === 'kaingang';
+
+      let hp = 0, max = 0;
+      if (daAldeia){
+        this.units.forEach(u => {
+          if (u.team !== config.side || !FORMACAO[u.kind]) return;
+          max += u.maxHp;
+          if (u.alive) hp += Math.max(0, u.hp);
+        });
+      } else {
+        this.wallSegments.forEach(seg => {
+          max += seg.maxHp;
+          hp += seg.breached ? 0 : seg.hp;
+        });
+      }
+      const pct = max ? (hp / max) * 100 : 0;
+      fill.style.width = pct + '%';
+      fill.className = 'hud-fill ' + (pct < 30 ? 'danger' : pct < 65 ? 'warn' : '');
+
+      // Rotulo e icone: escritos so quando mudam. O i18n ja escreveu o de
+      // muralha na montagem, e reescrever a cada quadro seria trabalho de
+      // DOM para nada sessenta vezes por segundo.
+      const rot = document.getElementById('rotulo-base');
+      const ico = document.getElementById('icone-base');
+      const texto = daAldeia ? t('s06.hud.aldeia', 'Aldeia') : t('s06.hud.muralha', 'Muralha');
+      if (rot && rot.textContent !== texto) rot.textContent = texto;
+      const emoji = daAldeia ? '🛖' : '🧱';
+      if (ico && ico.textContent !== emoji) ico.textContent = emoji;
     }
 
     /** Muda a postura de quem esta selecionado e luta do lado do jogador. */
@@ -3099,7 +3244,7 @@
           const u = makeUnit(id++, 'kaingang', 'kaingang',
                              Phaser.Math.Clamp(x, 60, WORLD_W - 60),
                              Phaser.Math.Clamp(y, 60, WORLD_H - 60),
-                             { ...KIND_STATS.kaingang, guarda: 420 });
+                             { ...KIND_STATS.kaingang, guarda: 420, speed: ALDEIA_PASSO });
           u.posto = { x: av.x, y: av.y };
           u.daAldeia = true;
           this.units.push(u);
@@ -4186,12 +4331,7 @@
       // O chip de trabalhadores so faz sentido para quem os comanda.
       const chipTrab = document.getElementById('chip-trabalho');
       if (chipTrab) chipTrab.classList.toggle('hidden', config.side !== 'colonial');
-      const wallFill = document.getElementById('m-wall');
-      const totalHp = this.wallSegments.reduce((s, seg) => s + (seg.breached ? 0 : seg.hp), 0);
-      const totalMax = this.wallSegments.reduce((s, seg) => s + seg.maxHp, 0);
-      const wallPct = (totalHp / totalMax) * 100;
-      wallFill.style.width = wallPct + '%';
-      wallFill.className = 'hud-fill ' + (wallPct < 30 ? 'danger' : wallPct < 65 ? 'warn' : '');
+      this.atualizarIndicadorDeBase();
 
       // DESFECHO: conta quem ESTA VIVO, nao quem esta a vista.
       //
@@ -4354,7 +4494,11 @@
       }
       const nextId = Math.max(0, ...this.units.map(o => o.id)) + 1;
       const novo = makeUnit(nextId, u.team, kind, p.x, p.y, stats);
-      if (u.team === 'kaingang' && kind === 'kaingang') novo.daAldeia = true;
+      if (u.team === 'kaingang' && kind === 'kaingang'){
+        // quem sai da oca-grande e da aldeia, e anda no passo dela
+        novo.daAldeia = true;
+        novo.speed = ALDEIA_PASSO;
+      }
       // TROPA FORMADA PELA MAQUINA MARCHA. Parada no terreiro ela so
       // engordaria a contagem do HUD sem nunca entrar na batalha — e o
       // lado da maquina pareceria estar juntando gente sem fazer nada.
@@ -5180,7 +5324,10 @@
     '#hud-battle .hud-chip:nth-of-type(1) .hud-label': 's06.hud.minhas',
     '#hud-battle .hud-chip:nth-of-type(2) .hud-label': 's06.hud.trabalhadores',
     '#hud-battle .hud-chip:nth-of-type(3) .hud-label': 's06.hud.inimigos',
-    '#hud-battle .hud-chip:nth-of-type(4) .hud-label': 's06.hud.muralha',
+    // O rotulo do quarto chip tem id proprio: atualizarIndicadorDeBase()
+    // troca entre muralha e aldeia conforme o lado, e um seletor por
+    // posicao nao diria qual dos dois esta escrito ali.
+    '#rotulo-base': 's06.hud.muralha',
     // com marcacao: o texto destaca as teclas de atalho, entao vai por
     // innerHTML. Sem o sufixo #html a tag apareceria literal na tela — ja
     // aconteceu neste projeto, com <em> nas citacoes.

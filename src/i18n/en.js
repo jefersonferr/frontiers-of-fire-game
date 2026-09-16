@@ -826,7 +826,9 @@
         minhas: 'Your combatants',
         trabalhadores: 'Workers',
         inimigos: 'Enemies in sight',
-        muralha: 'Palisade'
+        muralha: 'Palisade',
+        // O quarto chip troca conforme o lado: quem ataca nao tem muralha.
+        aldeia: 'Village'
       },
       // Quem entra em campo com o lado e a dificuldade escolhidos.
       resumo: {
