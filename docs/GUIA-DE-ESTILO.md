@@ -812,6 +812,59 @@ existia nenhuma: as frentes da aldeia eram fruta, caça e pesca, e enquanto a
 lenha kaingang ia para o fortim isso não aparecia. Com monte próprio, uma
 aldeia sem corte secava em três minutos e nunca mais formava um arqueiro.
 
+### A madeira: ninguém cortava lenha
+
+A madeira acabava nos dois lados, e a causa não era o custo das obras. Foi
+medido, e são três coisas somadas:
+
+| | medido antes |
+| --- | --- |
+| queima das duas fogueiras do fortim | 0,80 /s |
+| queima da fogueira da aldeia | 0,40 /s |
+| estoque inicial do fortim | 55 |
+| o fortim zerava em | **69 s** |
+| a aldeia zerava em | **100 s** |
+| trabalhadores do fortim que escolheram cortar lenha | **0 de 15** |
+| coletores da aldeia que escolheram cortar lenha | **0 de 4** |
+
+O terceiro item é o que importa: **ninguém cortava lenha nunca**. As frentes
+eram escolhidas só por distância, e as mais próximas nunca são as de
+madeira — os quinze trabalhadores iam todos para as duas roças de dentro da
+paliçada, e os quatro coletores para a fruta e a caça ao lado da aldeia. A
+madeira era uma conta que só descia, e o custo de uma segunda torre (100)
+era maior que o estoque inicial (55): o fortim começava sem poder levantar
+nada.
+
+Três correções, nesta ordem de importância:
+
+- **Quem procura serviço vai atrás do que FALTA.** A frente que rende o que
+  está abaixo da `RESERVA` (100 de madeira, 120 de alimento) leva um
+  desconto de `URGENCIA` (700) no custo, grande o bastante para vencer a
+  distância dentro do alcance de trabalho. Acima da reserva a escolha volta
+  a ser só por distância, como era. Medido: com a madeira em 40 e o portão
+  aberto, **13 dos 15** trabalhadores vão para a lenha e os 4 coletores
+  também; com tudo cheio, a escolha volta a se espalhar por fruta, madeira,
+  pesca e roça conforme a distância.
+- **As fogueiras queimam um terço do que queimavam** (`FOGUEIRA_CONSUMO` de
+  0,0004 para 0,00012): 0,24 /s no fortim e 0,12 na aldeia. Numa batalha de
+  cinco minutos, 72 e 36 — pesa no orçamento, que era a intenção, sem ser o
+  orçamento inteiro.
+- **O estoque inicial cobre uma obra.** `madeiraInicial` era
+  `(100 − corte) × 1,1`, 55 no caso médio; passou a `30 + (100 − corte) × 1,8`,
+  120 no caso médio. A Decisão 4 continua mandando na faixa — de 30 a 210 —,
+  só que agora a faixa começa acima do custo de uma obra. A aldeia foi de 70
+  para 120 pelo mesmo motivo.
+
+Depois: o fortim queima 0,24 /s contra 120 de estoque, e só zeraria em **500
+s** se ninguém cortasse — e agora corta.
+
+**O que continua sendo o gargalo do fortim é o portão, e isso não é defeito.**
+Toda a lenha colonial está fora da paliçada. Com o portão fechado, as únicas
+frentes alcançáveis são as duas roças de dentro, e por mais que falte
+madeira a turma não tem como ir buscá-la: medido, com o portão fechado e a
+madeira em 40, os quinze continuam na roça. É a mesma regra de sempre — a
+paliçada é a restrição, e abrir o portão é a decisão.
+
 ### A disputa pelo mato
 
 Cada lado só enxergava as próprias frentes: as da aldeia eram dela, as do
@@ -847,9 +900,14 @@ aparece no rodapé, e não há como os dois discordarem.
 | --- | --- | --- | --- | --- | --- |
 | **Oca-grande** | kaingang | Kaingang | 55 | — | 9 s |
 | | | Kaingang arqueiro | 65 | 30 | 12 s |
+| **Oca** | kaingang | Kaingang | 45 | — | 8 s |
 | **Casa do Comando** | colonial | Trabalhador | 50 | — | 9 s |
 | **Quartel** | colonial | Soldado | 60 | 25 | 14 s |
 | | | Dragão a cavalo | 85 | 45 | 19 s |
+
+Dois prédios **não existem de saída** e são levantados em partida, um por
+lado: o **quartel** por 120 de madeira, com um trabalhador selecionado, e a
+**oca** por 45, com um coletor da aldeia.
 
 O **arqueiro custa madeira** porque arco e flecha são madeira trabalhada; o
 **dragão custa quase o dobro do soldado** porque é ele e o cavalo. O
@@ -877,6 +935,38 @@ Cinco decisões que não são óbvias:
   despensa, e nunca em fome. Sem isso a produção seria uma vantagem só do
   jogador. A tropa que ela forma **marcha** — parada no terreiro só
   engordaria a contagem do HUD.
+
+#### A oca nova, e por que as cinco do começo não formam gente
+
+A oca é a contraparte kaingang do quartel: um **coletor** a levanta, ela
+custa 45 de madeira — varas e palha, e bem menos que um alojamento de tropa
+—, e passa a formar índio de mãos. Só isso: arco e flecha são trabalho da
+casa comunal, não de uma casa de família. Em compensação é **mais barata e
+mais rápida** que a oca-grande (45 e 8 s contra 55 e 9 s), e é o que faz
+valer a pena levantar a segunda e a terceira em vez de enfileirar tudo numa
+casa só.
+
+**As cinco ocas do começo continuam sendo cenário**, e isso é proposital e
+não um meio-termo: elas já estão cheias. As mulheres, as crianças e os
+quatro coletores que a partida começa tendo saíram delas. A casa que se
+levanta é o lugar que se abre para gente que ainda não existe — e é por isso
+que ela, e só ela, forma. Quem olha o tabuleiro distingue as duas sem
+rótulo: **a oca levantada tem barra de vida em cima, e a de cenário não.**
+
+Os lugares são um **anel de fora** de quatro pontos, desencontrados das
+cinco primeiras por meia casa no ângulo — a aldeia cresce como aldeia, em
+vez de virar duas circunferências concêntricas de casas alinhadas. Quatro é
+o teto: é o que cabe ali sem o terreiro virar um amontoado. Com as quatro de
+pé o botão some.
+
+Medido: botão escondido com um arqueiro selecionado e visível com um
+coletor; desligado com 20 de madeira e ligado com 300; levantar tira 45 e
+consome uma vaga; a oca nova forma um Kaingang por 45 de alimento em 8 s
+(população 16 → 17); chamando `buildOca()` seis vezes saem **quatro**, as
+vagas zeram e o botão some. A barra da **Aldeia** soma 1180 (420 da
+oca-grande + 4 × 190) e cai para 83,9% quando uma oca é derrubada — as ocas
+novas entram no indicador sem nenhuma mudança em `atualizarIndicadorDeBase`,
+que é o que aquele método foi feito para fazer.
 
 O centro da aldeia passou a ser a oca-grande. O ponto `(ax, ay)` já era para
 onde o kaingang levava o que colhia (`pontoDeEntrega` devolve a aldeia), mas
