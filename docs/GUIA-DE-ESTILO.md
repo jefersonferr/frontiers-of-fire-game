@@ -1006,9 +1006,58 @@ rotina de um lugar onde se mora, não a mão de obra do jogador. O índio
 comum acumula os dois papéis da planilha — coleta enquanto não há inimigo ao
 alcance do posto, e a lógica de combate assume quando há.
 
-O passo do trabalhador caiu para `0.034` (era `0.055`, o mesmo de um
-soldado). Trabalhador correndo como tropa fazia a coleta parecer instantânea
-e tirava do jogador a escolha de quando abrir o portão.
+### O passo do trabalhador, e por que o medido não é o nominal
+
+O passo caiu de `0.055` — o mesmo de um soldado — para `0.034`, porque
+trabalhador correndo como tropa fazia a coleta parecer instantânea e tirava
+do jogador a escolha de quando abrir o portão. Depois subiu para **`0.044`**:
+o que mudou no meio foi que **o alimento passou a ser comido**. Enquanto a
+coleta era acúmulo de placar, o passo lento só custava paciência; agora ela é
+o que segura a guarnição de pé, e o mesmo lento custava gente de fome.
+
+`0.044` fica **20% abaixo do miliciano** (`0.055`) e bem abaixo do índio de
+mãos (`0.077`): quem carrega tora e cesto continua não atravessando o campo
+no passo de quem só carrega mosquete.
+
+**O passo medido dentro do pátio é um terço do nominal.** `speed` é
+deslocamento por milissegundo, então `0.034` são 34 unidades por segundo no
+papel. Medido — trabalhador carregado, 264 unidades da quina livre até a
+porta do paiol, dentro da paliçada:
+
+| | nominal | medido | percurso de 264 |
+| --- | --- | --- | --- |
+| `0.034` | 34 /s | **12,3–12,5 /s** | 21,2–21,5 s |
+| `0.044` | 44 /s | **17,2 /s** | 15,3–15,4 s |
+
+A diferença não é erro de medida: são quinze trabalhadores e cinquenta de
+tropa num quadrado de 470, e `separarUnidades` empurra todo mundo a cada
+quadro. **Quem reclama que o trabalhador é lento não está vendo `0.034` — está
+vendo `0.034` atravessando um pátio cheio.** Por isso o ganho real é o da
+coluna do meio, e não o dos 29% que a razão entre os dois números sugere.
+
+Na entrega, comparando corridas com **a mesma turma no serviço** (14 e 15 dos
+15 com ordem) e a ração já descontada do líquido — duas corridas de cada
+passo, e as duas de cada par deram o mesmo até a segunda casa:
+
+| | alimento | madeira |
+| --- | --- | --- |
+| `0.034` | 7,84 /s | 1,64 /s |
+| `0.044` | **10,33 /s** | **3,11 /s** |
+| | +32% | +89% |
+
+**A madeira ganha mais que o alimento**, e isso não é ruído: as frentes de
+corte ficam longe — as de fruta e a roça estão perto ou dentro do pátio, as
+araucárias grandes é que exigem caminhada. Onde a viagem domina o ciclo, o
+passo domina o resultado.
+
+A conta é sempre feita com a turma emparelhada, porque quantos dos quinze
+chegam a uma frente varia com o assalto e com o portão: em corridas com 9 a
+14 com ordem, o mesmo `0.034` entregou de 5,3 a 7,8 por segundo. Comparar
+médias soltas dessas corridas mediria o assalto, não o passo.
+
+Nada disso afrouxa a fome. A ração do fortim é 1,224 por segundo; o aperto
+nunca esteve em colher devagar, e sim em **não mandar ninguém colher** — e
+isso continua igual.
 
 ### Rio, lagoa e pesca
 

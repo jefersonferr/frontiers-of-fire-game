@@ -1025,11 +1025,18 @@
     'casa-comando':      { hp: 460, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     quartel:             { hp: 520, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
-    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
+    aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.044, cooldown: 99999 },
     // Mais devagar que a tropa: quem carrega tora e cesto nao atravessa o
     // campo no passo de um soldado. Era 0,062 — o mesmo do miliciano — e o
     // vaivem das entregas parecia acelerado.
-    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
+    //
+    // De 0,034 para 0,044: um pouco mais rapido, e ainda 20% abaixo do
+    // miliciano (0,055). O que mudou desde o 0,034 e que agora o alimento
+    // E COMIDO — a coleta deixou de ser acumulo de placar e passou a ser o
+    // que segura a guarnicao de pe. O passo medido DENTRO do pateo nao e o
+    // nominal: com quinze trabalhadores e cinquenta de tropa num quadrado
+    // de 470, a separacao de unidades come dois tercos dele.
+    trabalhador:        { hp: 40,  atk: 0,  range: 0, speed: 0.044, cooldown: 99999 },
     'aldeia-mulher':    { hp: 40,  atk: 0,  range: 0, speed: 0.060, cooldown: 99999 },
     'aldeia-crianca':   { hp: 30,  atk: 0,  range: 0, speed: 0.070, cooldown: 99999 },
     // O capelao: nao combate, anda devagar e sai da paliçada por conta e
