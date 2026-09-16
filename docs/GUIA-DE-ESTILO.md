@@ -754,6 +754,136 @@ o campo.
 A semente sai do saco **na hora da ordem**, não quando a espiga nasce: o
 punhado já foi separado para aquele talhão. Sem semente, o botão desliga.
 
+### A ração, e a fome
+
+O alimento era um placar: subia quando alguém entregava e nunca descia. Agora
+ele **é comido**. Cada pessoa viva do lado tira `RACAO` da despensa por
+milissegundo de simulação, e quando a despensa chega a zero o lado entra em
+**fome**: todo mundo perde vida enquanto ela estiver seca.
+
+Medido no navegador, jogando do lado do fortim:
+
+| | medido |
+| --- | --- |
+| bocas do fortim no início | 51 |
+| ração prevista (51 × 0,000024 × 1000) | 1,224 /s |
+| ração medida | **1,224 /s** |
+| os ~186 do paiol duram | 152 s parados |
+| aviso no HUD depois de secar | 0,3 s |
+| um trabalhador de 40 de vida cai em | 40,2 s |
+| despensa cheia de novo: vida perdida nos 5 s seguintes | 0 |
+
+Quatro decisões que não são óbvias:
+
+- **A fome não poupa ninguém.** Nem o capelão, nem o kujà, nem a população
+  civil da aldeia. Poupar uns e não outros seria inventar uma regra que a
+  situação não tem. O que ela não atinge é **prédio**: casa não come, e uma
+  casa na conta de bocas faria a despensa pagar ração para uma parede.
+- **O dano é lento de propósito.** A 1 de vida por segundo há tempo de ver o
+  aviso e mandar alguém colher; a despensa que volta a encher interrompe o
+  dano **no mesmo quadro** — medido acima. Fome não é sentença.
+- **Quando cai, cai junto.** O dano é um valor absoluto igual para todos,
+  então quem tem a mesma vida morre no mesmo instante: os quinze
+  trabalhadores do fortim caíram juntos, aos 40,2 s. É o que um valor
+  absoluto faz, e é também o que põe os mais fracos na frente — que é a
+  ordem certa.
+- **As duas despensas são independentes.** Com o fortim em fome, a aldeia
+  seguiu com 348 de alimento e sem aviso nenhum. O alimento do fortim é do
+  fortim.
+
+O aviso é o chip do milho no HUD: borda em brasa, fundo escuro e uma
+pulsação de 1,1 s, com `prefers-reduced-motion` trocando a pulsação por um
+brilho fixo.
+
+### Duas despensas, e o HUD mostra a de quem joga
+
+O alimento já era contado por lado; a **madeira não era**. Jogando de
+kaingang, o número de lenha no HUD era o do **paiol do fortim** — o estoque
+do inimigo, no lugar do próprio —, e a madeira que o kaingang cortava ia
+para o monte do colonial. Agora `this.woodKaingang` existe, a fogueira da
+aldeia queima dele, e o arco do arqueiro se paga com ele.
+
+O HUD lê `alimentoDe(lado)` e `madeiraDe(lado)`. A **semente** é do fortim e
+só dele — quem ataca não planta roça —, então o chip sai da barra quando se
+joga de kaingang, como o de trabalhadores já saía.
+
+A aldeia ganhou **três frentes de corte de madeira** a oeste e ao sul. Não
+existia nenhuma: as frentes da aldeia eram fruta, caça e pesca, e enquanto a
+lenha kaingang ia para o fortim isso não aparecia. Com monte próprio, uma
+aldeia sem corte secava em três minutos e nunca mais formava um arqueiro.
+
+### A disputa pelo mato
+
+Cada lado só enxergava as próprias frentes: as da aldeia eram dela, as do
+fortim eram do fortim, e uma araucária derrubada no meio do mapa só servia ao
+colonial. Não havia disputa nenhuma — havia dois jogos de paciência lado a
+lado.
+
+Agora o mato é um só: **quem chegar primeiro leva**, e a frente que um
+esgota o outro não colhe. O que continua valendo é a preferência pelo que
+está perto de casa, por duas vias:
+
+- **um teto de distância** (`ALCANCE_TRABALHO`, 1500). Sem ele o fortim
+  mandava gente atravessar os 3400 do mapa para cortar lenha ao pé da
+  aldeia, e a viagem durava mais que a fome.
+- **uma penalidade de 620 no custo** para a frente marcada do outro lado. O
+  pesqueiro da aldeia e o da lagoa continuam sendo, cada um, o quintal de
+  quem mora ali.
+
+Medido no mapa gerado: das 35 frentes semeadas, **19 só o fortim alcança, 12
+só a aldeia, 3 os dois, e 1 nenhum** — e sobram **226 árvores no cenário**
+que qualquer um dos lados promove a frente de trabalho no clique. É aí que a
+disputa acontece de verdade. Com as frentes da aldeia esgotadas à mão, os
+quatro coletores dela atravessaram para frentes não marcadas, a mais próxima
+a 1315 do terreiro.
+
+### Os centros de vida, e de onde sai gente nova
+
+Os dois lados ganharam de onde sair gente, e cada um a seu modo. A tabela é
+`FORMACAO`, uma só, e **a tela lê dela**: trocar um custo ali troca o que
+aparece no rodapé, e não há como os dois discordarem.
+
+| prédio | lado | forma | alimento | madeira | tempo |
+| --- | --- | --- | --- | --- | --- |
+| **Oca-grande** | kaingang | Kaingang | 55 | — | 9 s |
+| | | Kaingang arqueiro | 65 | 30 | 12 s |
+| **Casa do Comando** | colonial | Trabalhador | 50 | — | 9 s |
+| **Quartel** | colonial | Soldado | 60 | 25 | 14 s |
+| | | Dragão a cavalo | 85 | 45 | 19 s |
+
+O **arqueiro custa madeira** porque arco e flecha são madeira trabalhada; o
+**dragão custa quase o dobro do soldado** porque é ele e o cavalo. O
+**quartel não existe de saída**: um trabalhador o levanta por 120 de
+madeira, e só dele sai tropa paga.
+
+Cinco decisões que não são óbvias:
+
+- **Os prédios são UNIDADES, não cenário.** Precisam das três coisas que só
+  unidade tem: apanhar, ser selecionado e mostrar as próprias ordens no
+  rodapé. Entram no `KIND_STATS` com `atk: 0`, `range: 0`, `speed: 0`, e no
+  desenho vão para a **lista ordenada por profundidade** junto com as
+  pessoas — pintados na camada de fundo com o paiol, a Casa do Comando
+  apareceria por baixo de quem estivesse dez passos atrás dela.
+- **Mas não entram na contagem de combatentes.** `entraNaBatalha` exclui
+  quem tem `FORMACAO`. Somando-os, o fortim com todo mundo morto e a Casa do
+  Comando de pé ainda diria que tem um combatente, e a batalha nunca
+  acabaria. A **torre continua contando**, como sempre contou: ela atira.
+- **Paga-se quando a encomenda entra**, não quando ela fica pronta — senão
+  dava para encomendar dez com o alimento de uma. Cancelar devolve tudo.
+- **A porta gira.** Cada saída avança 1,1 radiano no ângulo. Sem isso o
+  quinto trabalhador nascia em cima do primeiro, e a separação de unidades
+  gastava o quadro seguinte desempilhando cinco pessoas no mesmo ponto.
+- **A máquina também forma gente**, e só com folga: o dobro do custo na
+  despensa, e nunca em fome. Sem isso a produção seria uma vantagem só do
+  jogador. A tropa que ela forma **marcha** — parada no terreiro só
+  engordaria a contagem do HUD.
+
+O centro da aldeia passou a ser a oca-grande. O ponto `(ax, ay)` já era para
+onde o kaingang levava o que colhia (`pontoDeEntrega` devolve a aldeia), mas
+não havia nada lá: a carga sumia no chão. A fogueira saiu do centro para
+abrir lugar à casa comunal, e as cinco ocas comuns abriram o anel de 105×58
+para 150×82.
+
 ### Quem apanha, reage — e encosta na cerca para atirar por cima
 
 Dois defeitos somados deixavam a guarnição de pé, apanhando:
@@ -805,6 +935,11 @@ mirando nos kaingang.
 Uma unidade só, do lado kaingang, contraparte do capelão: nenhum dos dois
 combate, e cada um muda a batalha pelo seu ofício. Ele **trata quem está de
 pé** — `CURA` define alcance, tempo, descanso e quanto recupera.
+
+A cura deixou de ser só dele: o **capelão trata também** (ver *A capela e o
+capelão*), pelas mesmas regras e pelo mesmo `tratarFerido`. O que separa os
+dois continua sendo o outro ofício — o kujà não catequiza, o capelão não é
+de casa na aldeia.
 
 Três decisões de conteúdo, minhas, e que merecem revisão do autor:
 
@@ -858,6 +993,13 @@ o jogador tivesse decidido nada — inclusive com gente fora da paliçada por
 conta própria. Mandar quem colhe o quê, e quando, é uma das decisões da
 partida. Sem ordem ele se junta **junto ao portão**, o que também diz, sem
 texto, de onde a turma sai quando o portão abrir.
+
+**Mas só espera quem tem de quem esperar.** A regra vale para os
+trabalhadores **do jogador**: são os dele, e mandar um ao serviço é uma
+decisão sua. Quando o fortim é da máquina não há quem mande — e com a ração
+sendo comida desde o primeiro segundo, quinze trabalhadores parados junto ao
+portão faziam o paiol secar e a guarnição inteira morrer de fome sem que o
+assalto encostasse na paliçada. Fortim da máquina trabalha sozinho.
 
 Quem vive na **aldeia** continua procurando serviço sozinho: aquilo é a
 rotina de um lugar onde se mora, não a mão de obra do jogador. O índio
@@ -1064,6 +1206,25 @@ O fortim cresceu de 400 para **470×470** para caber a capela dentro sem ela
 encostar na paliçada nem no abarracamento. `this.capela` fica no quadrante
 noroeste do pátio, desenhada por `drawCapela`.
 
+**A porta vai no meio da fachada, e a cruz na ponta da frente da cumeeira.**
+Nas duas, o erro era o mesmo: mirar no centro do desenho em vez de mirar na
+construção.
+
+- A porta estava centrada em `x`, e `x` é a **quina** — o vértice onde as
+  duas faces visíveis se encontram. Ela saía partida ao meio pela aresta,
+  metade em cada parede, e lia como um vão aberto na esquina do prédio. A
+  fachada é a face que vai da quina de baixo `(x, baseY+d)` à quina da
+  direita `(x+w, baseY)`, e andando por ela em `t` o ponto do chão é
+  `(x + w·t, baseY + d − d·t)`. A porta ocupa `t` de 0,34 a 0,66, com a
+  mesma inclinação da parede.
+- A cruz estava em `cumeeira.meio`, o meio do telhado: de longe lia como uma
+  haste espetada no meio das telhas. Agora fica em **`cumeeira.c2`**, a
+  ponta da cumeeira sobre a empena da fachada — a mesma face em que a porta
+  está. Porta embaixo, cruz em cima, no mesmo eixo.
+
+`drawCasaComando` e `drawQuartel` abrem as suas portas pela mesma conta,
+pelo mesmo motivo.
+
 O **capelão** é uma unidade só (`kind: 'padre'`) — é uma pessoa, o Chagas
 Lima das cenas 03 e 04, não uma classe de tropa. Não combate (`atk: 0`,
 `NAO_COMBATE`) e anda devagar (`0.040`).
@@ -1082,6 +1243,19 @@ Três decisões de conteúdo aqui, que são minhas e merecem revisão do autor:
   está fora de `podeSerCatequizado`.
 - A catequese não é apresentada como resultado bom nem ruim. O botão diz o
   que faz; o julgamento fica com quem joga.
+
+**O capelão também trata feridos.** Chagas Lima não era só quem catequizava:
+quem cuidava dos feridos no fortim era ele, e não havia outro. A regra é a
+mesma do kujà — o corpo da cura saiu de `stepPaje` para `tratarFerido`, que
+os dois chamam —, e o **tratamento tem prioridade sobre a conversa**: um
+ferido não espera. Medido: com o capelão ao lado de um soldado de 20 de
+vida, o soldado sobe a 47 (20 + 60 × `CURA.quanto`) em 4,2 s, e o capelão
+descansa 5,2 s antes do próximo. O botão **Curar** é um só, e aparece para
+quem estiver selecionado — kujà ou capelão — do lado do jogador.
+
+Prédio não se trata com erva nem com reza: `podeSerCurado` exclui torre e
+quem tem `FORMACAO`. Muralha, torre e casa se consertam com madeira, e isso
+é outro botão.
 
 Um bug que só aparece medindo: o padre anda a `0.040` e quem coleta na
 aldeia anda a `0.077`. Ele **nunca** alcançava ninguém — a distância só
@@ -1338,7 +1512,19 @@ direto do disco enxergam — os dois scripts de build copiam as pastas.
   prática correta de citação e não inventa uma versão inglesa como se fosse
   a fonte.
 - Forma exata da oca — desenhada a partir da descrição geral de habitação
-  Kaingang, sem fonte que confirme a construção em Guarapuava em 1810.
+  Kaingang, sem fonte que confirme a construção em Guarapuava em 1810. A
+  **oca-grande** herda a mesma pendência e acrescenta uma: a casa comunal
+  comprida foi desenhada como leitura de jogo (um centro de vida tem de ser
+  achado no meio da aldeia sem rótulo), não a partir de fonte sobre casa
+  comunal Kaingang em 1810.
+- **Casa do Comando e quartel são nomes de função, não de edifício
+  documentado.** O fortim tinha comandante e tropa paga; que houvesse uma
+  casa do comandante e um alojamento próprios, e onde ficavam no pátio, é
+  suposição de jogo. O custo em alimento e madeira de cada tipo de gente é
+  balanceamento, não fonte.
+- A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
+  jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
+  em volta tem lastro no que este guia já reúne; a taxa não tem.
 - O texto histórico em inglês das seis cenas merece a revisão do autor: é
   tradução minha de conteúdo pesquisado em português.
 - Os efetivos da seção 6 precisam de citação de fonte, número por número.

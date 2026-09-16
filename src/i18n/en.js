@@ -851,7 +851,15 @@
         'of the screen, or the <strong>arrow keys</strong>, to scroll the map. ' +
         '<strong>Spacebar</strong> pauses and resumes. With anyone selected, the footer shows ' +
         'their record and the orders available; a fighter has two stances, ' +
-        '<strong>attack on sight</strong> and <strong>hold for orders</strong>.',
+        '<strong>attack on sight</strong> and <strong>hold for orders</strong>. ' +
+        '<strong>Your people eat</strong>: the food in your store goes down on its own, and ' +
+        'once it is empty everyone starts losing health — the maize chip lights up before ' +
+        'that. Both sides gather from the same woods, and what one strips the other will not ' +
+        'find. Click your <strong>centre of life</strong> — the commander\u2019s house in the ' +
+        'yard, or the oca-grande in the middle of the village — to raise new people; on the ' +
+        'stockade side a worker can also put up the <strong>barracks</strong>, and only from ' +
+        'it do soldiers and dragoons come. The <strong>chaplain treats the wounded</strong> ' +
+        'too, as the paj\u00e9 does.',
       // Rodape da unidade: rotulo curto sob o icone, e a ficha.
       acao: {
         torre: '2nd tower',
@@ -860,6 +868,8 @@
         roca: 'Maize',
         catequizar: 'Catechise',
         curar: 'Heal',
+        quartel: 'Barracks',
+        cancelar: 'Cancel',
         atacar: 'Attack',
         esperar: 'Hold',
         clique: 'click',
@@ -871,7 +881,11 @@
         kaingang: 'Kaingang', arqueiro: 'Kaingang archer', torre: 'Watchtower',
         trabalhador: 'Worker', aldeao: 'Villager', padre: 'Chaplain',
         paje: 'Pajé (kujà)',
-        aldeiaMulher: 'Village woman', aldeiaCrianca: 'Village child'
+        aldeiaMulher: 'Village woman', aldeiaCrianca: 'Village child',
+        // "Oca-grande" fica no original: e a casa comunal kaingang, e
+        // "great hut" nao nomeia a mesma coisa. O ingles ganha a glosa.
+        ocaGrande: 'Oca-grande (great house)',
+        casaComando: 'Commander\u2019s house', quartel: 'Barracks'
       },
       arma: {
         mosquete: 'Musket', espada: 'Sword', maos: 'Bare hands',
@@ -881,7 +895,8 @@
         misto: 'Mixed selection', tipos: 'Kinds', vida: 'Health', arma: 'Weapon',
         letalidade: 'Lethality', alcance: 'Reach', cadencia: 'Rate',
         papel: 'Role', naoCombate: 'does not fight', passo: 'Pace',
-        carrega: 'Carrying', postura: 'Stance'
+        carrega: 'Carrying', postura: 'Stance',
+        predio: 'raises people', formaQue: 'Raises', formando: 'In training'
       },
       postura: {
         ataque: 'attacks on sight', espera: 'holds for orders', mista: 'split'
@@ -906,8 +921,13 @@
         plantarRoca: 'Click where to plant — the ears take a while to come in.',
         catequizar: 'Click someone who lives in the village — the priest walks there, and the ' +
           'odds come from the authority in Decision 4.',
-        curar: 'Click one of your own who is wounded — the pajé walks there and treats them ' +
-          'with herbs and ritual.',
+        curar: 'Click one of your own who is wounded — the pajé or the chaplain walks there ' +
+          'and treats them.',
+        quartel: 'Raises the barracks in the yard — soldiers and dragoons come out of it.',
+        cancelar: 'Cancels the training under way and gives back what was paid.',
+        madeira: 'Wood in your store',
+        alimento: 'Food in your store — when it runs out, your people starve',
+        semente: 'Seed saved — every new maize field costs a handful',
         postAtaque: 'On seeing an enemy within reach of its post, it advances on its own.',
         postEspera: 'Holds its post and attacks only when you order it to.'
       },
