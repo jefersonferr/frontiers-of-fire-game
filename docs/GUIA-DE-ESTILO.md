@@ -1006,7 +1006,7 @@ rotina de um lugar onde se mora, não a mão de obra do jogador. O índio
 comum acumula os dois papéis da planilha — coleta enquanto não há inimigo ao
 alcance do posto, e a lógica de combate assume quando há.
 
-### O passo do trabalhador, e por que o medido não é o nominal
+### O passo de quem coleta, e por que o medido não é o nominal
 
 O passo caiu de `0.055` — o mesmo de um soldado — para `0.034`, porque
 trabalhador correndo como tropa fazia a coleta parecer instantânea e tirava
@@ -1058,6 +1058,101 @@ médias soltas dessas corridas mediria o assalto, não o passo.
 Nada disso afrouxa a fome. A ração do fortim é 1,224 por segundo; o aperto
 nunca esteve em colher devagar, e sim em **não mandar ninguém colher** — e
 isso continua igual.
+
+#### O coletor da aldeia, e a comparação que importa
+
+Quem coleta na aldeia subiu de `0.077` para **`0.092`**, e por um caminho
+diferente: `0.077` é o número da planilha para o índio de mãos, e ele **fica
+de pé para a coluna de assalto**. Mexer nele mexeria no equilíbrio da
+batalha, que não foi o que se pediu. O passo maior vale só para quem tem
+`daAldeia` — quem *vive* ali e trabalha ali, incluindo quem sai da
+oca-grande. A justificativa é de jogo, não de fonte, e está nas Pendências.
+
+Medido, mesmo método: coletor carregado, 259 unidades até a porta da
+oca-grande, no terreiro.
+
+| | nominal | medido | aproveitamento |
+| --- | --- | --- | --- |
+| trabalhador `0.044`, no pátio | 44 /s | 17,2 /s | **39%** |
+| coletor `0.077`, no terreiro | 77 /s | 70,1 /s | **91%** |
+| coletor `0.092`, no terreiro | 92 /s | **82,5 /s** | **90%** |
+
+**A diferença entre os dois lados nunca foi o passo.** O coletor da aldeia
+já andava a 70 por segundo efetivos contra 17 do trabalhador do fortim —
+quatro vezes mais — e não porque o número fosse quatro vezes maior (era 1,75
+vezes), mas porque o terreiro da aldeia é aberto e o pátio do fortim tem
+sessenta e cinco pessoas dentro de um quadrado de 470. O que come o passo
+colonial é `separarUnidades`, não `speed`.
+
+Na entrega, quatro coletores: de **9,35 para 11,39 de alimento por segundo**
+(+22%). Vale reparar na assimetria que isso escancara — **quatro** coletores
+da aldeia entregam quase o mesmo que **quinze** trabalhadores do fortim
+(10,33). O fortim compensa em número o que perde em pátio cheio, e quem joga
+de colonial tem de mandar muito mais gente ao serviço para o mesmo prato.
+
+### O indicador da base: muralha de um lado, aldeia do outro
+
+O quarto chip do HUD media a paliçada, e só a paliçada. Jogando de kaingang
+isso era **a barra do inimigo ocupando o lugar da própria** — e pior que
+inútil: ela descia quando o jogador acertava a cerca, de modo que fazer a
+coisa certa parecia estar perdendo.
+
+`atualizarIndicadorDeBase()` troca as três coisas conforme o lado:
+
+| | rótulo | ícone | barra |
+| --- | --- | --- | --- |
+| fortim | Muralha | 🧱 | soma dos trechos de paliçada de pé |
+| aldeia | Aldeia | 🛖 | soma da vida dos **prédios** do lado |
+
+A barra da aldeia lê todo prédio que tenha `FORMACAO` — hoje a oca-grande,
+e qualquer outro que venha a existir, sem mexer neste método. Sem prédio de
+pé ela zera, e é a leitura certa: quem perdeu o centro de vida perdeu a
+aldeia.
+
+Duas notas de implementação:
+
+- **O rótulo tem id próprio** (`#rotulo-base`), e o i18n liga nele em vez de
+  em `nth-of-type(4)`. Um seletor por posição não diria qual dos dois textos
+  está escrito ali.
+- **Rótulo e ícone são escritos só quando mudam.** O i18n já escreve o de
+  muralha na montagem; reescrever a cada quadro seria trabalho de DOM para
+  nada sessenta vezes por segundo.
+
+Medido nos dois lados: com a própria base ferida a barra desce (20% e
+`danger` na aldeia; 32,5% e `warn` no fortim) e, ferindo a base do
+**outro** lado em seguida, ela não se mexe.
+
+### Clique na água: quem coleta vai pescar
+
+As instruções prometiam isto desde sempre — *"no rio ou na lagoa pra
+pescar"* —, mas só funcionava **em cima de um dos seis pesqueiros
+semeados**. Em qualquer outro ponto da água o clique virava ordem de andar,
+e a pessoa caminhava até a margem e parava.
+
+`pescarEm(ponto, seleção)` resolve, e devolve `false` quando não é o caso —
+aí o clique segue como ordem de andar, que é o comportamento de sempre:
+
+- **Não é água, ou ninguém da seleção coleta** → recusa. Medido: um clique
+  em terra firme com um coletor selecionado continua sendo ordem de andar.
+- **Há pesqueiro que ainda renda a menos de 150** → usa esse. Sem essa
+  regra, cada clique na mesma enseada abriria um ponto novo e o rio viraria
+  fonte infinita.
+- **Não há** → abre um na margem, com `PESCA_NOVA` (260, contra os 320 dos
+  semeados: é ponto escolhido na hora, não pesqueiro de uso).
+
+**A margem sai do lado de quem pesca.** `margemMaisProxima` anda do ponto
+clicado **na direção da pessoa** até sair da água, e depois passa por
+`pontoLivre`. Andar em qualquer outra direção poria o pesqueiro na outra
+beira, e o pescador teria de dar a volta pelo vau mais próximo — que ninguém
+pediu. O pesqueiro novo é marcado `daAldeia` conforme esteja mais perto da
+aldeia ou do paiol, para a preferência de `procurarTrabalho` seguir
+coerente.
+
+Medido, com clique de mouse de verdade sobre o canvas (não só a chamada do
+método): um coletor a 1509 do ponto foi até lá, **chegou em 46,8 s**, tirou
+48 do pesqueiro e voltou carregando 24 de alimento. Na lagoa, o mesmo gesto
+e o mesmo resultado. Vale para os dois lados: o trabalhador do fortim pesca
+na lagoa pelo mesmo clique.
 
 ### Rio, lagoa e pesca
 
@@ -1571,6 +1666,10 @@ direto do disco enxergam — os dois scripts de build copiam as pastas.
   casa do comandante e um alojamento próprios, e onde ficavam no pátio, é
   suposição de jogo. O custo em alimento e madeira de cada tipo de gente é
   balanceamento, não fonte.
+- O passo de **`0.092`** de quem coleta na aldeia é decisão de jogo: a
+  planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
+  a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
+  mato em volta é plausível e não é fonte.
 - A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
   jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
   em volta tem lastro no que este guia já reúne; a taxa não tem.
