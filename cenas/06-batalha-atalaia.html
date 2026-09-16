@@ -70,6 +70,23 @@
     color: var(--brass-light);
   }
 
+  /* DESPENSA SECA. O chip do alimento acende em brasa e pulsa: e o aviso
+     que vem ANTES de a gente comecar a cair de fome, e tem de ser visto
+     no canto do olho, no meio de uma batalha. */
+  .hud-chip.em-fome {
+    border-color: #c9603a;
+    background: rgba(96, 30, 12, 0.88);
+    animation: fome-pisca 1.1s ease-in-out infinite;
+  }
+  .hud-chip.em-fome .hud-value { color: #ffd9b0; }
+  @keyframes fome-pisca {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 96, 58, 0); }
+    50%      { box-shadow: 0 0 10px 2px rgba(201, 96, 58, 0.65); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hud-chip.em-fome { animation: none; box-shadow: 0 0 9px 1px rgba(201, 96, 58, 0.6); }
+  }
+
   .config-panel { padding: 14px clamp(14px, 3vw, 26px); }
 
   .config-group { margin-bottom: 14px; }
@@ -213,10 +230,10 @@
            num quadro no canto inferior esquerdo, em cima do mapa, e
            atrapalhavam o jogo justamente na parte do tabuleiro onde o
            ataque chega. -->
-      <div class="hud-chip hud-mini" id="chip-madeira" title="Madeira no fortim">
+      <div class="hud-chip hud-mini" id="chip-madeira" title="Madeira na sua despensa">
         <span class="hud-icon">🪵</span><span class="hud-value" id="v-wood">0</span>
       </div>
-      <div class="hud-chip hud-mini" id="chip-alimento" title="Alimento no fortim">
+      <div class="hud-chip hud-mini" id="chip-alimento" title="Alimento na sua despensa — quando acaba, a sua gente passa fome">
         <span class="hud-icon">🌽</span><span class="hud-value" id="v-food">0</span>
       </div>
       <div class="hud-chip hud-mini" id="chip-semente" title="Sementes guardadas — cada roça nova gasta um punhado">
@@ -229,7 +246,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>. <strong>A sua gente come</strong>: o alimento da despensa desce sozinho, e com ela vazia todos começam a perder vida — o chip do milho acende antes disso. Os dois lados colhem do mesmo mato, e a frente que um esgota o outro não colhe. Clique no seu <strong>centro de vida</strong> — a Casa do Comando, no pátio, ou a oca-grande, no meio da aldeia — para formar gente nova; do lado do fortim um trabalhador ainda levanta o <strong>quartel</strong>, e só dele saem soldados e dragões. O <strong>capelão também trata feridos</strong>, como o pajé.
   </div>
 
   <!-- RODAPE DA UNIDADE. Uma faixa so, ao pe da tela, com a FICHA de quem
@@ -307,13 +324,53 @@
       </button>
 
       <button class="acao hidden" id="curar-btn"
-              title="Clique em alguém dos seus que esteja ferido — o pajé vai até lá e trata com erva e ritual.">
+              title="Clique em alguém dos seus que esteja ferido — o pajé ou o capelão vai até lá e trata.">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 21c-4-1-6-4-6-8V6l6-3 6 3v7c0 4-2 7-6 8z"/>
           <path d="M12 9v6M9 12h6"/>
         </svg>
         <span class="acao-nome">Curar</span>
         <span class="acao-custo acao-clique">clique</span>
+      </button>
+
+      <button class="acao hidden" id="build-quartel-btn"
+              title="Levanta o quartel no pátio — dele saem soldados e dragões.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 11 12 5l9 6"/><path d="M5 11v9h14v-9"/>
+          <path d="M9 20v-5h2v5M13 20v-5h2v5"/>
+        </svg>
+        <span class="acao-nome">Quartel</span>
+        <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
+          <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-quartel">120</b></span>
+      </button>
+
+      <!-- FORMACAO DE GENTE. Um botao por receita, e os cinco vivem no
+           mesmo lugar do rodape: qual aparece depende do predio que esta
+           selecionado, e o custo e escrito pelo codigo a partir de
+           FORMACAO — a tabela e uma so, e a tela le dela. -->
+      <button class="acao hidden formar" id="formar-0">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>
+        </svg>
+        <span class="acao-nome" id="formar-0-nome">—</span>
+        <span class="acao-custo" id="formar-0-custo"></span>
+      </button>
+      <button class="acao hidden formar" id="formar-1">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>
+          <path d="M17 3 21 7"/>
+        </svg>
+        <span class="acao-nome" id="formar-1-nome">—</span>
+        <span class="acao-custo" id="formar-1-custo"></span>
+      </button>
+      <button class="acao hidden" id="cancelar-formar-btn"
+              title="Cancela a formação em curso e devolve o que foi pago.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>
+        </svg>
+        <span class="acao-nome">Cancelar</span>
+        <span class="acao-custo" id="formar-andamento">—</span>
       </button>
 
       <button class="acao hidden" id="postura-ataque-btn"
@@ -511,6 +568,73 @@
   const CUSTO_TORRE = 100;
   const CUSTO_MURALHA = 40;
   const CUSTO_CONSERTO_TORRE = 60;
+  const CUSTO_QUARTEL = 120;
+
+  // ------------------------------------------------------------------
+  // RACAO E FOME. O alimento deixou de ser um placar: ele E COMIDO.
+  //
+  // Cada pessoa viva do lado tira RACAO da despensa por milissegundo de
+  // simulacao. Sao 0,024 por segundo por boca: com as 65 pessoas do fortim,
+  // 1,6 de alimento por segundo. As 200 do paiol inicial duram uns dois
+  // minutos parado — e a coluna de assalto chega aos 48s. Quer dizer: da
+  // para atravessar o primeiro choque sem mandar ninguem ao servico, e nao
+  // da para atravessar a batalha inteira.
+  //
+  // Um trabalhador traz de 16 a 28 por viagem, e a viagem leva de cinco a
+  // dez segundos com a caminhada. Dois ou tres no servico sustentam o
+  // fortim; menos que isso, a despensa desce.
+  //
+  // DESPENSA VAZIA TIRA VIDA. Nao e "desempenho pior": e fome, e mata. A
+  // 1 de vida por segundo, um trabalhador de 40 cai em 40 segundos e um
+  // dragao de 100 em cem — tempo de sobra para quem percebe o aviso no HUD
+  // mandar alguem colher. Quem nao percebe perde o fortim pela barriga, e
+  // e essa a regra pedida.
+  const RACAO = 0.000024;      // alimento por pessoa por ms de simulacao
+  const FOME_DANO = 0.0010;    // vida por ms com a despensa em zero
+  // A fogueira da aldeia queima lenha como as do abarracamento. Uma so,
+  // entao o gasto e o de uma.
+  const ALDEIA_INICIAL = { alimento: 170, madeira: 70 };
+
+  // ------------------------------------------------------------------
+  // CENTROS DE VIDA E FORMACAO DE GENTE.
+  //
+  // Os dois lados ganharam de onde sair gente nova, e cada um a seu modo:
+  //
+  //   OCA-GRANDE     a casa comunal da aldeia. Com alimento sai mais um
+  //                  indio de maos; com alimento E madeira, um arqueiro —
+  //                  o arco e a flecha sao madeira trabalhada, e e por isso
+  //                  que ele custa as duas coisas.
+  //   CASA DO COMANDO  a casa do comandante, dentro da paliçada. Dela sai
+  //                  trabalhador: gente para o servico, nunca tropa.
+  //   QUARTEL        NAO existe de saida: um trabalhador o levanta, e por
+  //                  120 de madeira. So dele sai tropa paga — soldado e
+  //                  dragao —, e o dragao custa quase o dobro do soldado
+  //                  porque e ele e o cavalo.
+  //
+  // `tempo` e o tanto de simulacao que a formacao leva. Sao numeros longos
+  // de proposito: formar gente no meio do assalto tem de ser uma aposta,
+  // nao um botao de emergencia.
+  const FORMACAO = {
+    'oca-grande':   [
+      { kind: 'kaingang',          alimento: 55, madeira:  0, tempo:  9000 },
+      { kind: 'kaingang-arqueiro', alimento: 65, madeira: 30, tempo: 12000 }
+    ],
+    'casa-comando': [
+      { kind: 'trabalhador',       alimento: 50, madeira:  0, tempo:  9000 }
+    ],
+    quartel: [
+      { kind: 'soldado',           alimento: 60, madeira: 25, tempo: 14000 },
+      { kind: 'dragao',            alimento: 85, madeira: 45, tempo: 19000 }
+    ]
+  };
+  // Predios: ocupam chao, apanham, podem cair — e nao comem. Um predio na
+  // lista de bocas faria a despensa pagar racao para uma casa.
+  const ESTRUTURAS = ['torre', 'oca-grande', 'casa-comando', 'quartel'];
+  // O quanto um trabalhador anda atras de servico. Sem teto, com as frentes
+  // abertas aos dois lados (ver procurarTrabalho), o pessoal do fortim
+  // atravessava os 3400 do mapa para cortar uma arvore ao pe da aldeia e
+  // voltava sem nada, de fome, no meio do caminho.
+  const ALCANCE_TRABALHO = 1500;
 
   // CATEQUESE. O capelao Chagas Lima tenta trazer para o lado do fortim
   // quem vive na aldeia — e o que a fonte descreve que ele fazia, e o que
@@ -892,6 +1016,14 @@
     // 7 de letalidade (arco e flecha), rapido (2), resistencia 6, velocidade 7
     'kaingang-arqueiro': { hp: 60,  atk: 7,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
+    // PREDIOS. Nao atacam (atk 0, alcance 0) e nao andam. Sao unidades e
+    // nao cenario porque precisam das tres coisas que so unidade tem:
+    // apanhar, ser selecionado e aparecer no rodape com as proprias ordens.
+    // A resistencia e alta — derrubar o centro de vida do inimigo tem de
+    // ser uma campanha, nao um atropelo.
+    'oca-grande':        { hp: 420, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
+    'casa-comando':      { hp: 460, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
+    quartel:             { hp: 520, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
     aldeao:              { hp: 40,  atk: 0,  range: 0, speed: 0.034, cooldown: 99999 },
     // Mais devagar que a tropa: quem carrega tora e cesto nao atravessa o
@@ -1116,15 +1248,18 @@
         // Catequese armada: o proximo clique escolhe quem o padre vai
         // abordar. So gente da aldeia que trabalha — civil, nunca.
         if (this.curando){
-          const paje = this.units.find(u => u.kind === 'paje' && u.alive
-                                         && this.selectedIds.indexOf(u.id) !== -1);
-          const alvo = paje ? this.unitAt(px, py, o => this.podeSerCurado(o, paje)) : null;
+          const tratador = this.units.find(u => (u.kind === 'paje' || u.kind === 'padre')
+                                             && u.alive && u.team === config.side
+                                             && this.selectedIds.indexOf(u.id) !== -1);
+          const alvo = tratador ? this.unitAt(px, py, o => this.podeSerCurado(o, tratador)) : null;
           this.curando = false;
-          if (alvo && paje && paje.descanso <= 0){
-            paje.curarId = alvo.id;
-            paje.tentativa = 0;
-            paje.dest = null;
-            paje.ordenado = true;
+          if (alvo && tratador && tratador.descanso <= 0){
+            tratador.curarId = alvo.id;
+            tratador.tentativa = 0;
+            tratador.dest = null;
+            tratador.ordenado = true;
+            // pegar o doente cancela a conversa: uma coisa de cada vez
+            tratador.converterId = null;
           }
           this.atualizarBotoes();
           return;
@@ -1152,8 +1287,12 @@
           return;
         }
 
-        const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden);
-        const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0);
+        const clickedEnemy = this.unitAt(px, py, u => u.team !== config.side && u.alive && !u.hidden)
+          || this.unitAt(px, py, u => u.team !== config.side && u.alive && FORMACAO[u.kind], 44);
+        // Gente primeiro, predio depois: quem esta parado na frente da casa
+        // tem de poder ser selecionado sem desviar do prédio.
+        const clickedMine = this.unitAt(px, py, u => u.team === config.side && u.alive && u.speed !== 0)
+          || this.unitAt(px, py, u => u.team === config.side && u.alive && FORMACAO[u.kind], 44);
         const clickedResource = this.resourceAt(px, py);
         const clickedCenario = clickedResource ? null : this.cenarioAt(px, py);
 
@@ -1247,8 +1386,14 @@
       return Math.abs(px - cx) < 24 && py < cy + 12 && py > cy - topo - 14;
     }
 
-    unitAt(px, py, filter){
-      let found = null, bestD = 16;
+    /**
+     * A unidade sob o ponteiro. `raio` em pixels de tela; 16 e a medida de
+     * uma pessoa. Os PREDIOS pedem mais: uma casa ocupa uns noventa pixels
+     * de largura na tela, e exigir o clique a dezesseis do centro faria a
+     * Casa do Comando parecer nao responder a clique nenhum.
+     */
+    unitAt(px, py, filter, raio){
+      let found = null, bestD = raio || 16;
       this.units.forEach(u => {
         if (!filter(u)) return;
         const s = this.worldToScreen(u.x, u.y);
@@ -1418,6 +1563,9 @@
         kaingang:           [t('s06.tipo.kaingang', 'Kaingang'),          t('s06.arma.maos', 'Mãos')],
         'kaingang-arqueiro':[t('s06.tipo.arqueiro', 'Kaingang arqueiro'), t('s06.arma.arco', 'Arco e flecha')],
         torre:              [t('s06.tipo.torre', 'Torre de vigia'),       t('s06.arma.guarda', 'Guarda da torre')],
+        'oca-grande':       [t('s06.tipo.ocaGrande', 'Oca-grande'), null],
+        'casa-comando':     [t('s06.tipo.casaComando', 'Casa do Comando'), null],
+        quartel:            [t('s06.tipo.quartel', 'Quartel'), null],
         trabalhador:        [t('s06.tipo.trabalhador', 'Trabalhador'), null],
         aldeao:             [t('s06.tipo.aldeao', 'Aldeão'), null],
         padre:              [t('s06.tipo.padre', 'Capelão'), null],
@@ -1468,6 +1616,16 @@
           item(t('s06.ficha.letalidade', 'Letalidade'), u.atk);
           item(t('s06.ficha.alcance', 'Alcance'), Math.round(u.range));
           item(t('s06.ficha.cadencia', 'Cadência'), (u.cooldown / 1000).toFixed(1) + ' s');
+        } else if (FORMACAO[u.kind]){
+          const r = FORMACAO[u.kind];
+          item(t('s06.ficha.papel', 'Função'), t('s06.ficha.predio', 'forma gente'));
+          item(t('s06.ficha.formaQue', 'Forma'),
+               r.map(o => this.fichaDe({ kind: o.kind })[0]).join(', '));
+          if (u.formando){
+            item(t('s06.ficha.formando', 'Formando'),
+                 this.fichaDe({ kind: u.formando.kind })[0]
+                 + ' — ' + Math.max(0, u.formando.restante / 1000).toFixed(0) + ' s');
+          }
         } else if (u.kind !== 'torre'){
           item(t('s06.ficha.papel', 'Função'), t('s06.ficha.naoCombate', 'não combate'));
         }
@@ -1514,14 +1672,15 @@
       }
       if (!padre && this.catequizando) this.catequizando = false;
 
-      // --- paje
-      const paje = sel.find(u => u.kind === 'paje');
-      const btCura = mostra('curar-btn', !!paje);
+      // --- quem trata: o kuja E o capelao. O botao e o mesmo.
+      const tratador = sel.find(u => (u.kind === 'paje' || u.kind === 'padre')
+                                  && u.team === config.side);
+      const btCura = mostra('curar-btn', !!tratador);
       if (btCura){
-        btCura.disabled = !paje || paje.descanso > 0;
+        btCura.disabled = !tratador || tratador.descanso > 0;
         btCura.classList.toggle('armado', !!this.curando);
       }
-      if (!paje && this.curando) this.curando = false;
+      if (!tratador && this.curando) this.curando = false;
 
       // --- trabalhador
       const comTrabalhador = this.trabalhadoresSelecionados().length > 0;
@@ -1529,6 +1688,7 @@
       const btMuro = mostra('repair-wall-btn', comTrabalhador);
       const btTorreConserto = mostra('repair-tower-btn', comTrabalhador);
       const btRoca = mostra('plant-btn', comTrabalhador);
+      const btQuartel = mostra('build-quartel-btn', comTrabalhador && !this.quartelBuilt);
       if (!comTrabalhador && this.plantando) this.plantando = false;
       if (comTrabalhador){
         if (btTorre) btTorre.disabled = this.secondTowerBuilt || this.wood < CUSTO_TORRE;
@@ -1536,11 +1696,44 @@
           this.wallSegments.every(s2 => !s2.breached && s2.hp >= s2.maxHp);
         if (btTorreConserto) btTorreConserto.disabled = this.wood < CUSTO_CONSERTO_TORRE
           || !this.torreMaisBatida();
+        if (btQuartel) btQuartel.disabled = this.wood < CUSTO_QUARTEL;
         if (btRoca){
           btRoca.disabled = this.sementes < CUSTO_SEMENTE;
           btRoca.classList.toggle('armado', !!this.plantando);
           if (btRoca.disabled && this.plantando) this.plantando = false;
         }
+      }
+
+      // --- CENTROS DE VIDA E QUARTEL: as receitas do predio selecionado.
+      //
+      // A tela le FORMACAO; nao ha lista de botoes escrita a mao. Trocar um
+      // custo na tabela troca o que aparece aqui, e nao ha como as duas
+      // discordarem.
+      const predio = sel.find(u => FORMACAO[u.kind] && u.team === config.side);
+      const receitas = predio ? FORMACAO[predio.kind] : [];
+      for (let i = 0; i < 2; i++){
+        const bt = mostra('formar-' + i, i < receitas.length);
+        if (!bt || i >= receitas.length) continue;
+        const r = receitas[i];
+        const nome = document.getElementById('formar-' + i + '-nome');
+        const custo = document.getElementById('formar-' + i + '-custo');
+        if (nome) nome.textContent = this.fichaDe({ kind: r.kind })[0];
+        if (custo){
+          custo.textContent = r.madeira > 0
+            ? '🌽' + r.alimento + '  🪵' + r.madeira
+            : '🌽' + r.alimento;
+        }
+        bt.disabled = !!predio.formando
+          || this.alimentoDe(predio.team) < r.alimento
+          || this.madeiraDe(predio.team) < r.madeira;
+        bt.dataset.kind = r.kind;
+      }
+      const btCancelar = mostra('cancelar-formar-btn', !!(predio && predio.formando));
+      if (btCancelar && predio && predio.formando){
+        const f = predio.formando;
+        const falta = Math.max(0, f.restante / 1000);
+        const el = document.getElementById('formar-andamento');
+        if (el) el.textContent = falta.toFixed(0) + ' s';
       }
 
       // --- postura, so para quem luta do lado do jogador
@@ -1735,6 +1928,11 @@
         { x: fx + fw * 0.62, y: fy + fh * 0.40 },
         { x: fx + fw * 0.50, y: fy + fh * 0.56 }
       ];
+      // CASA DO COMANDO, na metade de tras do pateo, longe da face do
+      // portao. O quartel ainda NAO existe: o ponto fica reservado, e so
+      // vira prédio quando um trabalhador o levanta.
+      this.casaComando = { x: fx + fw * 0.34, y: fy + fh * 0.72 };
+      this.quartelSpot = { x: fx + fw * 0.60, y: fy + fh * 0.82 };
       this.fieldEntry = { x: fx - 400, y: fy + fh / 2 };
       this.fortBounds = { x: fx, y: fy, w: fw, h: fh };
       this.gateHalfW = gateW / 2;
@@ -2276,12 +2474,19 @@
       // ---------------------------------------------------------------
       this.aldeia = { x: 420, y: WORLD_H * 0.5 };
       const ax = this.aldeia.x, ay = this.aldeia.y;
+      // O CENTRO DA ALDEIA E A OCA-GRANDE. O ponto (ax, ay) ja era para
+      // onde o kaingang levava o que colhia — `pontoDeEntrega` devolve a
+      // aldeia —, mas nao havia nada la: a carga sumia no chao. Agora ha
+      // casa, e ela e o mesmo prédio de onde sai gente nova.
+      this.ocaGrande = { x: ax, y: ay };
+      // A fogueira saiu do centro para abrir lugar a casa comunal. Fica na
+      // face leste do terreiro, que e o lado por onde o fortim vem.
+      this.fogueiraAldeia = { x: ax + 128, y: ay + 92 };
       this.ocas = [];
       for (let i = 0; i < ALDEIA.ocas; i++){
         const ang = (i / ALDEIA.ocas) * Math.PI * 2 + 0.4;
-        this.ocas.push({ x: ax + Math.cos(ang) * 105, y: ay + Math.sin(ang) * 58, variante: i });
+        this.ocas.push({ x: ax + Math.cos(ang) * 150, y: ay + Math.sin(ang) * 82, variante: i });
       }
-      this.fogueiraAldeia = { x: ax, y: ay };
       // o riacho da pesca, a leste da aldeia
       // RIO SINUOSO, de ponta a ponta do mapa, com uma LAGOA ao norte do
       // fortim. Era um riacho reto de 600 unidades ao lado da aldeia; agora
@@ -2400,6 +2605,14 @@
       };
       [[-190, -150], [-230, 90], [-120, 220]].forEach(([dx, dy]) => porAldeia('fruta', dx, dy, 260));
       [[-330, -60], [-280, 250], [-150, -290]].forEach(([dx, dy]) => porAldeia('caca', dx, dy, 340));
+      // CORTE DE MADEIRA DA ALDEIA. Nao existia: as frentes da aldeia eram
+      // so fruta, caca e pesca, e a lenha kaingang nao tinha de onde vir.
+      // Enquanto a madeira do kaingang ia para o monte do fortim isso nao
+      // aparecia; agora que a aldeia tem monte proprio, queima nele a sua
+      // fogueira e paga nele o arco do arqueiro, uma aldeia sem corte de
+      // lenha e uma aldeia que seca em tres minutos e nunca mais forma um
+      // arqueiro. Ficam a oeste e ao sul, do lado de la da aldeia.
+      [[-300, -220], [-360, 120], [-240, 330]].forEach(([dx, dy]) => porAldeia('madeira', dx, dy, 420));
       // PESCA — na MARGEM, nunca dentro da agua.
       //
       // Os pontos eram postos por deslocamento fixo, de quando o riacho era
@@ -2475,7 +2688,12 @@
      * exatamente o que este jogo nao vai pedir.
      */
     entraNaBatalha(u){
-      return NAO_COMBATE.indexOf(u.kind) === -1 && !u.daAldeia;
+      // A TORRE CONTINUA CONTANDO, como sempre contou: ela atira, e o
+      // desfecho da batalha e lido dessa contagem. Os centros de vida e o
+      // quartel NAO — sao casas. Somando-os, o fortim com todo mundo morto
+      // e a Casa do Comando de pe ainda diria que tem um combatente, e a
+      // batalha nunca acabaria.
+      return NAO_COMBATE.indexOf(u.kind) === -1 && !FORMACAO[u.kind] && !u.daAldeia;
     }
 
     /** Onde este lado guarda o que colhe: o paiol do fortim, ou a aldeia. */
@@ -2488,18 +2706,36 @@
       this.resources.forEach(r => {
         if (r.amount <= 0) return;
         if (r.maduro !== undefined && r.maduro < 0.6) return;   // roca ainda verde
-        // Cada lado colhe no seu: as frentes da aldeia sao dela, as do
-        // fortim sao do fortim. Ninguem atravessa o mapa para pescar no
-        // riacho do outro.
-        const daAldeia = !!r.daAldeia;
-        if (daAldeia !== (u.team === 'kaingang')) return;
+        // DISPUTA PELO MATO.
+        //
+        // Cada lado so enxergava as proprias frentes: as da aldeia eram
+        // dela, as do fortim eram do fortim, e uma araucaria derrubada do
+        // cenario no meio do mapa so servia ao colonial. Nao havia disputa
+        // nenhuma — havia dois jogos de paciencia lado a lado.
+        //
+        // Agora o mato e um so: quem chegar primeiro leva, e a frente que
+        // um esgota o outro nao colhe. O que continua valendo e a
+        // PREFERENCIA pelo que esta perto de casa, por duas vias:
+        //
+        //   - um teto de distancia (ALCANCE_TRABALHO). Sem ele, o fortim
+        //     mandava gente atravessar os 3400 do mapa para cortar lenha ao
+        //     pe da aldeia, e a viagem durava mais que a fome.
+        //   - uma penalidade no custo para a frente MARCADA do outro lado:
+        //     o pesqueiro da aldeia e o da lagoa continuam sendo, cada um,
+        //     o quintal de quem mora ali.
+        //
+        // O que sobra no meio — arvore promovida, caca, frutifera sem dono
+        // — e contestado de verdade, e e onde a disputa acontece.
+        const dist = Math.hypot(r.x - u.x, r.y - u.y);
+        if (dist > ALCANCE_TRABALHO) return;
+        const meu = (!!r.daAldeia) === (u.team === 'kaingang');
         // frente do outro lado da paliçada fechada: nao da para ir nem voltar
         if (!this.alcancavel(u, r.x, r.y)) return;
         // quantos ja estao nesta frente: espalha a mao de obra em vez de
         // amontoar todo mundo na arvore mais perto
         let ocupados = 0;
         this.units.forEach(o => { if (o.alive && o.gatherNodeId === r.id) ocupados++; });
-        const custo = Math.hypot(r.x - u.x, r.y - u.y) + ocupados * 260;
+        const custo = dist + ocupados * 260 + (meu ? 0 : 620);
         if (custo < melhorCusto){ melhorCusto = custo; melhor = r; }
       });
       if (melhor){
@@ -2585,8 +2821,16 @@
       this.wood = this.h.madeiraInicial;
       this.food = this.h.alimentoInicial;
       this.sementes = this.h.sementesIniciais;
-      this.foodKaingang = 0;
+      // A ALDEIA TEM DESPENSA PROPRIA, e agora ela tem DUAS: alimento e
+      // MADEIRA. Antes so o alimento era contado do lado kaingang, e a
+      // madeira que os seus cortavam ia para o monte do fortim — o que
+      // dava, alem do absurdo, um lado que nunca podia pagar nada.
+      this.foodKaingang = ALDEIA_INICIAL.alimento;
+      this.woodKaingang = ALDEIA_INICIAL.madeira;
+      // Fome: por lado, para o HUD e para o dano. Ver consumirAlimento().
+      this.fome = { colonial: false, kaingang: false };
       this.secondTowerBuilt = false;
+      this.quartelBuilt = false;
       this.secondTowerSpot = { x: b.x + 30, y: b.y + b.h - 30 };
 
       const dentro = (p) => ({
@@ -2611,6 +2855,21 @@
       // o paiol tambem ocupa chao — ninguem atravessa o predio
       this.cenario.push({ id: 90003, tipo: 'estrutura', x: this.paiol.x, y: this.paiol.y, h: 0, raio: RAIO_PAIOL, variante: 0 });
       this.cenario.push({ id: 90004, tipo: 'estrutura', x: this.capela.x, y: this.capela.y, h: 0, raio: 26, variante: 0 });
+      // --- CASA DO COMANDO: o centro de vida colonial. Entra como unidade
+      // (ver KIND_STATS) para poder apanhar, ser selecionada e mostrar as
+      // proprias ordens no rodape — o cenario nao faz nenhuma das tres.
+      this.units.push(this.fazerPredio(id++, 'colonial', 'casa-comando',
+                                       this.casaComando.x, this.casaComando.y));
+      this.cenario.push({ id: 90005, tipo: 'estrutura', x: this.casaComando.x,
+                          y: this.casaComando.y, h: 0, raio: 26, variante: 0 });
+      // --- OCA-GRANDE: o mesmo do outro lado. Fica no centro da aldeia,
+      // que e onde a carga do kaingang ja era entregue.
+      if (this.aldeia){
+        this.units.push(this.fazerPredio(id++, 'kaingang', 'oca-grande',
+                                         this.ocaGrande.x, this.ocaGrande.y));
+        this.cenario.push({ id: 90006, tipo: 'estrutura', x: this.ocaGrande.x,
+                            y: this.ocaGrande.y, h: 0, raio: 30, variante: 0 });
+      }
       // as barracas ocupam chao; as fogueiras tambem, ninguem passa por cima
       this.barracas.forEach((b2, i) => this.cenario.push({ id: 91000 + i, tipo: 'estrutura',
         x: b2.x, y: b2.y, h: 0, raio: 17, variante: 0 }));
@@ -3171,6 +3430,11 @@
      */
     stepPadre(u, dt){
       if (u.descanso > 0) u.descanso -= dt;
+      // O CAPELAO TAMBEM TRATA. Chagas Lima nao era so quem catequizava:
+      // quem cuidava dos feridos no fortim era ele, e nao havia outro. A
+      // regra e a mesma do kuja — ver tratarFerido —, e a cura tem
+      // prioridade sobre a catequese: um ferido nao espera conversa.
+      if (u.curarId != null && this.tratarFerido(u, dt)) return;
       const alvo = u.converterId != null
         ? this.units.find(o => o.id === u.converterId && o.alive) : null;
       if (alvo){
@@ -3204,31 +3468,40 @@
      * ninguem da morte, e isso e de proposito: ressurreicao viraria uma
      * mecanica de jogo de fantasia em cima de uma figura real.
      */
-    stepPaje(u, dt){
-      if (u.descanso > 0) u.descanso -= dt;
+    /**
+     * UM TRATAMENTO, DOIS TRATADORES. O corpo da cura era metodo privado do
+     * kuja; agora o capelao trata pelas mesmas regras, entao ele saiu para
+     * ca. Devolve true quando o tratador esta ocupado com isto e o passo
+     * dele acaba aqui.
+     */
+    tratarFerido(u, dt){
       const alvo = u.curarId != null
         ? this.units.find(o => o.id === u.curarId && o.alive) : null;
-      if (alvo){
-        if (alvo.hp >= alvo.maxHp){ u.curarId = null; u.tentativa = 0; return; }
-        const d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
-        if (d > CURA.alcance){
-          u.tentativa = 0;
-          if (!this.moveToward(u, alvo, dt)) u.curarId = null;   // sem caminho
-          return;
-        }
-        // quem esta sendo tratado para de andar, como quem e abordado pelo
-        // capelao — e o que torna o tratamento visivel no tabuleiro
-        alvo.dest = null;
-        u.tentativa = (u.tentativa || 0) + dt;
-        if (u.tentativa >= CURA.tempo){
-          u.tentativa = 0;
-          u.curarId = null;
-          u.descanso = CURA.descanso;
-          alvo.hp = Math.min(alvo.maxHp, alvo.hp + alvo.maxHp * CURA.quanto);
-          this.avisoCura = { em: this.elapsed, x: alvo.x, y: alvo.y };
-        }
-        return;
+      if (!alvo) return false;
+      if (alvo.hp >= alvo.maxHp){ u.curarId = null; u.tentativa = 0; return true; }
+      const d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
+      if (d > CURA.alcance){
+        u.tentativa = 0;
+        if (!this.moveToward(u, alvo, dt)) u.curarId = null;   // sem caminho
+        return true;
       }
+      // quem esta sendo tratado para de andar, como quem e abordado pelo
+      // capelao — e o que torna o tratamento visivel no tabuleiro
+      alvo.dest = null;
+      u.tentativa = (u.tentativa || 0) + dt;
+      if (u.tentativa >= CURA.tempo){
+        u.tentativa = 0;
+        u.curarId = null;
+        u.descanso = CURA.descanso;
+        alvo.hp = Math.min(alvo.maxHp, alvo.hp + alvo.maxHp * CURA.quanto);
+        this.avisoCura = { em: this.elapsed, x: alvo.x, y: alvo.y };
+      }
+      return true;
+    }
+
+    stepPaje(u, dt){
+      if (u.descanso > 0) u.descanso -= dt;
+      if (this.tratarFerido(u, dt)) return;
       if (u.dest){
         if (Math.hypot(u.dest.x - u.x, u.dest.y - u.y) < 9){ u.dest = null; return; }
         this.moveToward(u, u.dest, dt);
@@ -3377,13 +3650,19 @@
 
     /** true se o paje esta tratando desta pessoa e ja chegou perto. */
     pajeTratando(u){
-      const p2 = this.units.find(o => o.kind === 'paje' && o.alive && o.curarId === u.id);
+      const p2 = this.units.find(o => (o.kind === 'paje' || o.kind === 'padre')
+                                   && o.alive && o.curarId === u.id);
       return !!p2 && Math.hypot(p2.x - u.x, p2.y - u.y) < 90;
     }
 
-    /** Quem pode ser tratado: gente do lado do paje, viva e ferida. */
-    podeSerCurado(u, paje){
-      return u && u.alive && u.team === paje.team && u.hp < u.maxHp && u.kind !== 'torre';
+    /**
+     * Quem pode ser tratado: gente do lado de quem trata, viva e ferida.
+     * Predio nao se trata com erva nem com reza — muralha, torre, casa e
+     * quartel se consertam com madeira, e isso e outro botao.
+     */
+    podeSerCurado(u, tratador){
+      return u && u.alive && u.team === tratador.team && u.hp < u.maxHp
+          && u.kind !== 'torre' && !FORMACAO[u.kind];
     }
 
     /**
@@ -3478,9 +3757,13 @@
         if (d < RAIO_ENTREGA){
           // Cada lado guarda no seu: o paiol do fortim e a aldeia sao
           // despensas separadas, e o HUD mostra a do lado do jogador.
-          if (u.carryType === 'wood') this.wood += u.carrying;
-          else if (u.team === 'kaingang') this.foodKaingang += u.carrying;
-          else this.food += u.carrying;
+          if (u.team === 'kaingang'){
+            if (u.carryType === 'wood') this.woodKaingang += u.carrying;
+            else this.foodKaingang += u.carrying;
+          } else {
+            if (u.carryType === 'wood') this.wood += u.carrying;
+            else this.food += u.carrying;
+          }
           u.carrying = 0; u.carryType = null;
           const node = this.resources.find(r => r.id === u.gatherNodeId);
           // a frente acabou enquanto ele levava a carga: procura outra
@@ -3529,7 +3812,15 @@
       // decisoes da partida — inclusive porque tira gente de dentro da
       // paliçada. Quem vive na ALDEIA continua procurando sozinho: aquilo e
       // a rotina de um lugar onde se mora, nao a mao de obra do jogador.
-      if (u.team === 'colonial'){
+      //
+      // MAS SO ESPERA QUEM TEM DE QUEM ESPERAR. A regra vale para os
+      // trabalhadores DO JOGADOR: sao os dele, e mandar um ao servico e uma
+      // decisao sua. Quando o fortim e da maquina, nao ha quem mande — e
+      // com a racao sendo comida desde o primeiro segundo, quinze
+      // trabalhadores parados junto ao portao faziam o paiol secar e a
+      // guarnicao inteira morrer de fome sem que o assalto encostasse na
+      // paliçada. Fortim da maquina trabalha sozinho.
+      if (u.team === 'colonial' && config.side === 'colonial'){
         // sem ordem, junta-se perto do portao em vez de ficar espalhado
         const espera = { x: this.fortGate.x + 70, y: this.fortGate.y };
         if (Math.hypot(espera.x - u.x, espera.y - u.y) > 60) this.moveToward(u, espera, dt);
@@ -3587,6 +3878,8 @@
         return;
       }
       if (u.arrivalDelay > 0){ u.arrivalDelay -= dt; return; }
+      // Predio: nao anda, nao atira, nao procura alvo. So forma gente.
+      if (FORMACAO[u.kind]){ this.stepPredio(u, dt); return; }
       if (u.kind === 'padre'){ this.stepPadre(u, dt); return; }
       if (u.kind === 'paje'){ this.stepPaje(u, dt); return; }
       if (CIVIS.indexOf(u.kind) !== -1){ this.stepCivil(u, dt); return; }
@@ -3822,6 +4115,17 @@
       if (this.fogueiras && this.wood > 0){
         this.wood = Math.max(0, this.wood - FOGUEIRA_CONSUMO * dtSim * this.fogueiras.length);
       }
+      // A fogueira da aldeia queima a lenha DA ALDEIA. Ela ardia de graca
+      // enquanto o kaingang nao tinha monte proprio; agora tem, e a conta
+      // e a mesma que a do abarracamento.
+      if (this.fogueiraAldeia && this.woodKaingang > 0){
+        this.woodKaingang = Math.max(0, this.woodKaingang - FOGUEIRA_CONSUMO * dtSim);
+      }
+      // A racao sai da despensa antes de mais nada, e a fome cobra logo
+      // em seguida — antes do passo das unidades, para que quem morre de
+      // fome neste quadro ja nao ande nele.
+      this.consumirAlimento(dtSim);
+      this.iaProducao(dtSim);
 
       // Os lobos atravessam o campo e voltam pela outra ponta. Na beira do
       // rio eles VOLTAM em vez de entrar na agua — e aí o desenho espelha
@@ -3842,10 +4146,22 @@
       this.units.forEach(u => this.stepUnit(u, dtSim));
       this.separarUnidades();
 
-      document.getElementById('v-wood').textContent = Math.floor(this.wood);
+      // O HUD MOSTRA A DESPENSA DE QUEM JOGA, E SO ELA.
+      //
+      // O alimento ja era o do lado; a madeira nao era: jogando de
+      // kaingang, o numero de lenha que aparecia era o do PAIOL DO FORTIM —
+      // o estoque do inimigo, no lugar do proprio. A semente e do fortim e
+      // so dele: quem ataca nao planta roca, e o chip sai da barra.
+      const meuLado = config.side;
+      document.getElementById('v-wood').textContent = Math.floor(this.madeiraDe(meuLado));
+      document.getElementById('v-food').textContent = Math.floor(this.alimentoDe(meuLado));
       document.getElementById('v-seed').textContent = Math.floor(this.sementes);
-      document.getElementById('v-food').textContent = Math.floor(
-        config.side === 'kaingang' ? this.foodKaingang : this.food);
+      const chipSem = document.getElementById('chip-semente');
+      if (chipSem) chipSem.classList.toggle('hidden', meuLado !== 'colonial');
+      // FOME: o chip do alimento acende quando a despensa seca. E o unico
+      // aviso que o jogador tem antes de a gente comecar a cair.
+      const chipAli = document.getElementById('chip-alimento');
+      if (chipAli) chipAli.classList.toggle('em-fome', !!this.fome[meuLado]);
       this.atualizarBotoes();
 
       // Combatentes e trabalhadores contam separado: sao 15 pessoas que
@@ -3894,6 +4210,203 @@
       // rapido o bastante. A cada 6 quadros ja acompanha a camera sem custo.
       this.quadro = (this.quadro || 0) + 1;
       if (this.quadro % 6 === 0) this.drawMinimapa();
+    }
+
+    // ==================================================================
+    // ECONOMIA: DESPENSA, RACAO, FOME E FORMACAO DE GENTE
+    // ==================================================================
+
+    /** Quanto alimento este lado tem guardado. */
+    alimentoDe(team){ return team === 'kaingang' ? this.foodKaingang : this.food; }
+    /** Quanta madeira este lado tem guardada. */
+    madeiraDe(team){ return team === 'kaingang' ? this.woodKaingang : this.wood; }
+
+    /**
+     * Tira alimento e madeira da despensa do lado, se houver. Devolve false
+     * e NAO tira nada quando falta qualquer um dos dois — pagar metade de
+     * uma encomenda seria perder o recurso sem receber nada.
+     */
+    pagar(team, alimento, madeira){
+      if (this.alimentoDe(team) < alimento || this.madeiraDe(team) < madeira) return false;
+      if (team === 'kaingang'){ this.foodKaingang -= alimento; this.woodKaingang -= madeira; }
+      else { this.food -= alimento; this.wood -= madeira; }
+      return true;
+    }
+
+    /** Quem come: gente. Predio nao come. Ver ESTRUTURAS. */
+    comeRacao(u){ return u.alive && ESTRUTURAS.indexOf(u.kind) === -1; }
+
+    /**
+     * A RACAO DO DIA, e a fome quando ela acaba.
+     *
+     * Cada lado paga RACAO por boca viva, por milissegundo de simulacao.
+     * Quando a despensa chega a zero e ainda falta pagar, o lado entra em
+     * FOME: toda a sua gente perde vida enquanto a despensa estiver seca.
+     *
+     * A fome NAO poupa ninguem — nem o capelao, nem o kuja, nem a
+     * populacao civil da aldeia. Poupar uns e nao outros seria inventar uma
+     * regra que a situacao nao tem: quem nao come, passa fome.
+     *
+     * O que a fome NAO faz e matar de uma vez. O dano e lento de proposito:
+     * o HUD acende, ha tempo de mandar gente ao servico, e a despensa que
+     * volta a encher interrompe o dano no mesmo quadro.
+     */
+    consumirAlimento(dt){
+      const bocas = { colonial: 0, kaingang: 0 };
+      this.units.forEach(u => { if (this.comeRacao(u)) bocas[u.team] = (bocas[u.team] || 0) + 1; });
+      ['colonial', 'kaingang'].forEach(lado => {
+        const conta = bocas[lado] * RACAO * dt;
+        const tem = this.alimentoDe(lado);
+        const sobra = tem - conta;
+        if (lado === 'kaingang') this.foodKaingang = Math.max(0, sobra);
+        else this.food = Math.max(0, sobra);
+        this.fome[lado] = conta > 0 && sobra <= 0;
+      });
+      if (!this.fome.colonial && !this.fome.kaingang) return;
+      const perda = FOME_DANO * dt;
+      this.units.forEach(u => {
+        if (!this.comeRacao(u) || !this.fome[u.team]) return;
+        u.hp -= perda;
+        if (u.hp <= 0){
+          u.hp = 0; u.alive = false; u.targetId = null; u.dest = null;
+          this.mortosDeFome = (this.mortosDeFome || 0) + 1;
+        }
+      });
+    }
+
+    /** Um predio pronto para entrar na partida, com a fila vazia. */
+    fazerPredio(id, team, kind, x, y){
+      const u = makeUnit(id, team, kind, x, y, { ...KIND_STATS[kind], guarda: Infinity });
+      u.formando = null;   // { kind, restante, total }
+      u.saidas = 0;        // quantos ja sairam: espalha a porta de saida
+      return u;
+    }
+
+    /**
+     * Encomenda uma pessoa a um predio. Paga na hora — o recurso sai da
+     * despensa quando a encomenda entra, nao quando ela fica pronta, senao
+     * daria para encomendar dez com o alimento de uma.
+     */
+    encomendar(predio, kind){
+      if (!predio || !predio.alive || predio.formando) return false;
+      const receita = (FORMACAO[predio.kind] || []).find(r => r.kind === kind);
+      if (!receita) return false;
+      if (!this.pagar(predio.team, receita.alimento, receita.madeira)) return false;
+      predio.formando = { kind: kind, restante: receita.tempo, total: receita.tempo };
+      return true;
+    }
+
+    /** Cancela a encomenda e DEVOLVE o que foi pago. */
+    cancelarEncomenda(predio){
+      if (!predio || !predio.formando) return;
+      const receita = (FORMACAO[predio.kind] || []).find(r => r.kind === predio.formando.kind);
+      if (receita){
+        if (predio.team === 'kaingang'){
+          this.foodKaingang += receita.alimento; this.woodKaingang += receita.madeira;
+        } else { this.food += receita.alimento; this.wood += receita.madeira; }
+      }
+      predio.formando = null;
+    }
+
+    /** O ponto livre mais proximo de (x, y): empurra para fora de obstaculo. */
+    pontoLivre(x, y){
+      let px = x, py = y;
+      for (let t = 0; t < 12; t++){
+        const o = this.bloqueado(px, py, RAIO_UNIDADE);
+        if (!o) break;
+        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 1;
+        px = o.x + (dx / d) * (o.raio + 11);
+        py = o.y + (dy / d) * (o.raio + 11);
+      }
+      return { x: Phaser.Math.Clamp(px, 40, WORLD_W - 40), y: Phaser.Math.Clamp(py, 40, WORLD_H - 40) };
+    }
+
+    /** O predio entrega quem estava formando. */
+    stepPredio(u, dt){
+      if (!u.formando) return;
+      u.formando.restante -= dt;
+      if (u.formando.restante > 0) return;
+      const kind = u.formando.kind;
+      u.formando = null;
+      // A PORTA GIRA. Sem isto o quinto trabalhador nascia em cima do
+      // primeiro e a separacao de unidades gastava o quadro seguinte
+      // desempilhando cinco pessoas no mesmo ponto.
+      const ang = (u.saidas++) * 1.1 + 0.6;
+      const p = this.pontoLivre(u.x + Math.cos(ang) * 52, u.y + Math.sin(ang) * 34);
+      const base = KIND_STATS[kind];
+      const stats = { ...base };
+      if (u.team === 'colonial' && COMBATENTES.colonial.indexOf(kind) !== -1){
+        stats.guarda = this.h.guarda;
+      } else if (u.team === 'kaingang' && COMBATENTES.kaingang.indexOf(kind) !== -1){
+        stats.guarda = config.side === 'kaingang' ? GUARDA_FORTIM : Infinity;
+      } else {
+        stats.guarda = Infinity;
+        if (kind === 'trabalhador' || kind === 'kaingang'){
+          stats.hp = Math.round(base.hp * (u.team === 'colonial' ? this.h.firmeza : 1));
+        }
+      }
+      const nextId = Math.max(0, ...this.units.map(o => o.id)) + 1;
+      const novo = makeUnit(nextId, u.team, kind, p.x, p.y, stats);
+      if (u.team === 'kaingang' && kind === 'kaingang') novo.daAldeia = true;
+      // TROPA FORMADA PELA MAQUINA MARCHA. Parada no terreiro ela so
+      // engordaria a contagem do HUD sem nunca entrar na batalha — e o
+      // lado da maquina pareceria estar juntando gente sem fazer nada.
+      if (u.team !== config.side && COMBATENTES[u.team].indexOf(kind) !== -1){
+        const alvo = u.team === 'kaingang'
+          ? { x: this.fortGate.x - 150, y: this.fortGate.y }
+          : { x: this.aldeia.x + 180, y: this.aldeia.y };
+        novo.dest = this.pontoLivre(alvo.x, alvo.y);
+        novo.ordenado = true;
+      }
+      this.units.push(novo);
+      this.nasceu = { em: this.elapsed, x: p.x, y: p.y };
+    }
+
+    /**
+     * O LADO DA MAQUINA TAMBEM FORMA GENTE.
+     *
+     * Sem isto a producao seria uma vantagem so do jogador: ele dobraria a
+     * tropa enquanto o outro lado gastaria a que tem. A maquina so
+     * encomenda com FOLGA — o dobro do custo na despensa —, para nunca se
+     * deixar sem racao por causa de uma encomenda.
+     */
+    iaProducao(dt){
+      this.iaProdCd = (this.iaProdCd || 0) - dt;
+      if (this.iaProdCd > 0) return;
+      this.iaProdCd = 3000;
+      this.units.forEach(u => {
+        if (!u.alive || u.team === config.side || !FORMACAO[u.kind] || u.formando) return;
+        if (this.fome[u.team]) return;           // com fome nao se forma gente
+        // do mais caro para o mais barato: tropa antes de mais um trabalhador
+        const opcoes = FORMACAO[u.kind].slice().reverse();
+        for (let i = 0; i < opcoes.length; i++){
+          const r = opcoes[i];
+          if (this.alimentoDe(u.team) < r.alimento * 2) continue;
+          if (this.madeiraDe(u.team) < r.madeira * 2) continue;
+          if (this.encomendar(u, r.kind)) return;
+        }
+      });
+    }
+
+    /**
+     * O QUARTEL. Nao existe de saida: um trabalhador o levanta, no ponto
+     * reservado do pateo, por CUSTO_QUARTEL de madeira. So dele sai tropa
+     * paga — soldado e dragao.
+     *
+     * Ele sobe inteiro no clique, como a segunda torre: mandar o
+     * trabalhador ate la e esperar a obra seria outra mecanica (fila de
+     * construcao, obra a meio) e nao e o que se pediu.
+     */
+    buildQuartel(){
+      if (this.quartelBuilt || this.wood < CUSTO_QUARTEL) return;
+      this.wood -= CUSTO_QUARTEL;
+      this.quartelBuilt = true;
+      const nextId = Math.max(0, ...this.units.map(u => u.id)) + 1;
+      this.units.push(this.fazerPredio(nextId, 'colonial', 'quartel',
+                                       this.quartelSpot.x, this.quartelSpot.y));
+      this.cenario.push({ id: 90007, tipo: 'estrutura', x: this.quartelSpot.x,
+                          y: this.quartelSpot.y, h: 0, raio: 28, variante: 0 });
+      this.indexarCenario();
     }
 
     buildSecondTower(){
@@ -4197,7 +4710,11 @@
               if (!offScreen(so, 70)) A5.drawOca(g, so.x, so.y, 0.92, o.variante);
             });
           const sf = baseProject(this.fogueiraAldeia.x, this.fogueiraAldeia.y);
-          if (!offScreen(sf, 60)) A5.drawFogueira(g, sf.x, sf.y, 0.8, 1, this.elapsed, 3);
+          // a fogueira da aldeia apaga quando a lenha da aldeia acaba, como
+          // as do abarracamento apagam quando o paiol seca
+          if (!offScreen(sf, 60)){
+            A5.drawFogueira(g, sf.x, sf.y, 0.8, this.woodKaingang > 0 ? 1 : 0, this.elapsed, 3);
+          }
         }
       }
 
@@ -4244,6 +4761,47 @@
         const isMine = u.team === config.side;
         const s = baseProject(u.x, u.y);
         if (offScreen(s, 40)) return;
+
+        // PREDIOS. Entram aqui, e nao na camada de fundo com o paiol e a
+        // capela, porque sao unidades: a lista ordenada por x+y e o que
+        // decide se uma pessoa passa na frente ou por tras da casa. Pintados
+        // no fundo, a Casa do Comando apareceria por baixo de quem estivesse
+        // a dez passos atras dela.
+        if (FORMACAO[u.kind]){
+          const A6 = Guarapuava.art;
+          if (u.kind === 'oca-grande') A6.drawOcaGrande(g, s.x, s.y, 0.92);
+          else if (u.kind === 'casa-comando') A6.drawCasaComando(g, s.x, s.y, 0.80);
+          else A6.drawQuartel(g, s.x, s.y, 0.78);
+
+          // o prédio PEGA FOGO conforme apanha, como a torre
+          const danoP = 1 - Math.max(0, u.hp / u.maxHp);
+          if (danoP > 0.15){
+            A6.drawFogo(g, s.x, s.y - 30, 0.95, danoP, this.elapsed, u.id);
+          }
+
+          if (isMine && this.selectedIds.includes(u.id)){
+            g.lineStyle(1.6, 0xe0bb6f, 0.9);
+            g.strokeEllipse(s.x, s.y + 2, 46, 20);
+          }
+
+          // barra de vida, e — quando ha encomenda — a barra da formacao
+          // logo abaixo dela. Duas barras curtas dizem mais que um numero
+          // no rodape: da para ver de longe qual casa esta trabalhando.
+          const bwP = 38;
+          g.fillStyle(0x000000, 0.5);
+          g.fillRect(s.x - bwP / 2, s.y - 74, bwP, 3.6);
+          const pctP = Math.max(0, u.hp / u.maxHp);
+          g.fillStyle(pctP > 0.5 ? 0x5c7a3d : pctP > 0.25 ? 0xb8862f : 0x963826, 1);
+          g.fillRect(s.x - bwP / 2, s.y - 74, bwP * pctP, 3.6);
+          if (u.formando){
+            const f = 1 - Math.max(0, u.formando.restante / u.formando.total);
+            g.fillStyle(0x000000, 0.5);
+            g.fillRect(s.x - bwP / 2, s.y - 68, bwP, 3);
+            g.fillStyle(0xe0bb6f, 1);
+            g.fillRect(s.x - bwP / 2, s.y - 68, bwP * f, 3);
+          }
+          return;
+        }
 
         if (u.kind === 'torre'){
           // Torre de vigia com a estrutura da cena do Primeiro Encontro —
@@ -4523,6 +5081,28 @@
   document.getElementById('repair-tower-btn').addEventListener('click', () => {
     if (activeScene) activeScene.repairTower();
   });
+  document.getElementById('build-quartel-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.buildQuartel();
+  });
+  // Os dois botoes de formacao dizem O QUE encomendar pelo data-kind que
+  // atualizarBotoes escreveu neles — nao ha um ouvinte por tipo de gente.
+  ['formar-0', 'formar-1'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (ev) => {
+      if (!activeScene) return;
+      const kind = ev.currentTarget.dataset.kind;
+      const predio = activeScene.units.find(u => u.alive && FORMACAO[u.kind]
+        && u.team === config.side && activeScene.selectedIds.indexOf(u.id) !== -1);
+      if (predio && kind) activeScene.encomendar(predio, kind);
+      activeScene.atualizarBotoes();
+    });
+  });
+  document.getElementById('cancelar-formar-btn').addEventListener('click', () => {
+    if (!activeScene) return;
+    const predio = activeScene.units.find(u => u.alive && FORMACAO[u.kind]
+      && u.team === config.side && activeScene.selectedIds.indexOf(u.id) !== -1);
+    if (predio) activeScene.cancelarEncomenda(predio);
+    activeScene.atualizarBotoes();
+  });
   document.getElementById('curar-btn').addEventListener('click', () => {
     if (!activeScene) return;
     activeScene.curando = !activeScene.curando;
@@ -4610,6 +5190,13 @@
     '#repair-tower-btn': 's06.dica.consertarTorre#title',
     '#plant-btn .acao-nome': 's06.acao.roca',
     '#plant-btn': 's06.dica.plantarRoca#title',
+    '#build-quartel-btn .acao-nome': 's06.acao.quartel',
+    '#build-quartel-btn': 's06.dica.quartel#title',
+    '#cancelar-formar-btn .acao-nome': 's06.acao.cancelar',
+    '#cancelar-formar-btn': 's06.dica.cancelar#title',
+    '#chip-madeira': 's06.dica.madeira#title',
+    '#chip-alimento': 's06.dica.alimento#title',
+    '#chip-semente': 's06.dica.semente#title',
     '#curar-btn .acao-nome': 's06.acao.curar',
     '#curar-btn': 's06.dica.curar#title',
     '#curar-btn .acao-clique': 's06.acao.clique',

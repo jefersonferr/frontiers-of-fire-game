@@ -1739,14 +1739,36 @@
     g.lineTo(x, baseY + d - h); g.lineTo(x + w, baseY - h);
     g.closePath(); g.fillPath();
 
-    // porta em arco, na quina da frente
+    // PORTA EM ARCO, NO MEIO DA FACHADA.
+    //
+    // Ela ficava centrada em x, e x é a QUINA: o vértice onde as duas
+    // faces visíveis se encontram. A porta saía partida ao meio pela
+    // aresta, metade em cada parede — lia como um vão aberto na esquina do
+    // prédio, e não como entrada.
+    //
+    // A fachada é a parede que fica embaixo da empena da FRENTE, isto é a
+    // face que vai da quina de baixo (x, baseY+d) à quina da direita
+    // (x+w, baseY). Andando por ela em t, o ponto do chão é
+    // (x + w·t, baseY + d − d·t) — e a porta ocupa o meio desse trecho,
+    // com a mesma inclinação da parede.
+    var porta = function (t) { return { x: x + w * t, y: baseY + d - d * t }; };
+    var pA = porta(0.34), pB = porta(0.66);
+    var hPorta = h * 0.56, flecha = h * 0.17;
     g.fillStyle(0x3a2a18, 1);
     g.beginPath();
-    g.moveTo(x - w * 0.16, baseY + d * 0.84);
-    g.lineTo(x + w * 0.16, baseY + d * 0.84);
-    g.lineTo(x + w * 0.16, baseY + d * 0.84 - h * 0.5);
-    g.lineTo(x, baseY + d * 0.84 - h * 0.66);
-    g.lineTo(x - w * 0.16, baseY + d * 0.84 - h * 0.5);
+    g.moveTo(pA.x, pA.y);
+    g.lineTo(pB.x, pB.y);
+    g.lineTo(pB.x, pB.y - hPorta);
+    g.lineTo((pA.x + pB.x) / 2, (pA.y + pB.y) / 2 - hPorta - flecha);
+    g.lineTo(pA.x, pA.y - hPorta);
+    g.closePath(); g.fillPath();
+    // soleira de pedra, rente ao chão
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(pA.x - 2 * S, pA.y + 1.4 * S);
+    g.lineTo(pB.x + 2 * S, pB.y + 1.4 * S);
+    g.lineTo(pB.x + 2 * S, pB.y - 1.2 * S);
+    g.lineTo(pA.x - 2 * S, pA.y - 1.2 * S);
     g.closePath(); g.fillPath();
 
     // telhado de telha, duas águas, com a cumeeira em cima — ver
@@ -1755,14 +1777,257 @@
     var cumeeira = telhadoDuasAguas(g, x, topo, w, d, 32 * S, 6 * S, S,
                                     0x9c5b34, 0x7d4527, 0x5c3119, 0xc4bba6);
 
-    // cruz, fincada no meio da cumeeira
-    var cm = cumeeira.meio;
+    // CRUZ, NA PONTA DA FRENTE DA CUMEEIRA — sobre a empena da fachada,
+    // que é onde ela fica numa capela e onde quem chega pela porta a vê.
+    // Estava em `cumeeira.meio`, o meio do telhado: de longe lia como uma
+    // haste espetada no meio das telhas, sem relação com a frente do
+    // prédio. `c2` é a ponta da cumeeira sobre a mesma face em que a porta
+    // agora está — porta embaixo, cruz em cima, no mesmo eixo.
+    var cm = cumeeira.c2;
     g.lineStyle(2 * S, 0x4a3320, 1);
-    g.beginPath(); g.moveTo(cm.x, cm.y); g.lineTo(cm.x, cm.y - 14 * S); g.strokePath();
+    g.beginPath(); g.moveTo(cm.x, cm.y); g.lineTo(cm.x, cm.y - 15 * S); g.strokePath();
     g.beginPath();
-    g.moveTo(cm.x - 4.5 * S, cm.y - 9 * S);
-    g.lineTo(cm.x + 4.5 * S, cm.y - 9 * S);
+    g.moveTo(cm.x - 4.5 * S, cm.y - 10 * S);
+    g.lineTo(cm.x + 4.5 * S, cm.y - 10 * S);
     g.strokePath();
+  }
+
+  /**
+   * OCA-GRANDE — a casa comunal da aldeia, e o centro de vida kaingang.
+   *
+   * Não é a `drawOca` numa escala maior: é outra construção. A oca comum é
+   * uma meia-cúpula de palha para uma família; esta é COMPRIDA, com duas
+   * cumeeiras de vara aparecendo, entrada de gente em pé e um jirau de
+   * secagem encostado. A diferença de forma é o que faz o jogador achar o
+   * prédio no meio da aldeia sem precisar de rótulo.
+   *
+   * `pronta` de 0 a 1 escurece a palha enquanto a casa está formando gente
+   * — o sinal de que há trabalho em curso ali dentro.
+   */
+  function drawOcaGrande(g, x, baseY, S) {
+    S = S || 1;
+    var w = 62 * S, h = 46 * S;
+    g.fillStyle(0x000000, 0.24);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.2, w * 0.8);
+
+    // o corpo é uma abóbada COMPRIDA: dois meios-cilindros de palha, um
+    // recuado, para a casa ter profundidade em vez de virar um monte
+    g.fillStyle(0x6d5930, 1);
+    g.fillEllipse(x + w * 0.22, baseY - h * 0.26, w * 1.9, h * 1.35);
+    g.fillStyle(0x836c3c, 1);
+    g.fillEllipse(x, baseY - h * 0.34, w * 1.76, h * 1.28);
+    g.fillStyle(0x977c45, 1);
+    g.fillEllipse(x - w * 0.16, baseY - h * 0.40, w * 1.34, h * 1.12);
+
+    // fiadas de palha, acompanhando a curva
+    g.lineStyle(1.0 * S, 0x574522, 0.42);
+    for (var i = 1; i <= 4; i++) {
+      g.beginPath();
+      g.arc(x, baseY - h * 0.30, w * 0.80 * (i / 4.2), Math.PI * 1.02, Math.PI * 1.98);
+      g.strokePath();
+    }
+
+    // ENTRADA DE GENTE EM PÉ. Na oca comum a entrada é baixa, de agachar;
+    // aqui é alta, e é a leitura imediata de que a casa é outra.
+    g.fillStyle(0x241d13, 0.95);
+    g.beginPath();
+    g.moveTo(x - 10 * S, baseY);
+    g.lineTo(x + 10 * S, baseY);
+    g.lineTo(x + 10 * S, baseY - 17 * S);
+    g.lineTo(x, baseY - 23 * S);
+    g.lineTo(x - 10 * S, baseY - 17 * S);
+    g.closePath(); g.fillPath();
+    // esteios da entrada
+    g.lineStyle(2.2 * S, 0x4a3a22, 0.95);
+    g.beginPath(); g.moveTo(x - 10 * S, baseY); g.lineTo(x - 10 * S, baseY - 17 * S); g.strokePath();
+    g.beginPath(); g.moveTo(x + 10 * S, baseY); g.lineTo(x + 10 * S, baseY - 17 * S); g.strokePath();
+
+    // AS VARAS DA ARMAÇÃO saindo pela crista. Elas nascem NA palha e sobem
+    // pouco: desenhadas soltas acima da cúpula, liam como gravetos caídos
+    // em cima do telhado. O pé de cada uma fica sobre a elipse da abóbada,
+    // que passa por (x + 1,34·w·cos θ, baseY − 0,40·h + 1,12·h·sen θ / 2).
+    g.lineStyle(1.3 * S, 0x46321e, 0.9);
+    [-2.55, -2.05, -1.55, -1.05, -0.6].forEach(function (ang) {
+      var px = x - w * 0.16 + Math.cos(ang) * w * 0.67;
+      var py = baseY - h * 0.40 + Math.sin(ang) * h * 0.56;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(px + 3 * S, py - 8 * S);
+      g.strokePath();
+    });
+
+    // JIRAU: o estrado de varas onde se seca o que se traz do mato —
+    // encostado na casa, do lado direito, e não solto no terreiro. É o que
+    // diz, sem texto, que esta casa é onde a aldeia guarda o sustento.
+    var jx = x + w * 1.28, jy = baseY + 1 * S;
+    g.lineStyle(1.7 * S, 0x6b5230, 1);
+    [-9, -3, 3, 9].forEach(function (dx) {
+      g.beginPath(); g.moveTo(jx + dx * S, jy); g.lineTo(jx + dx * S, jy - 15 * S); g.strokePath();
+    });
+    g.fillStyle(0x8a6d40, 1);
+    g.fillRect(jx - 12 * S, jy - 18 * S, 26 * S, 3.4 * S);
+    g.lineStyle(0.8 * S, 0x5c4728, 0.7);
+    for (var v2 = 1; v2 <= 4; v2++) {
+      g.beginPath();
+      g.moveTo(jx - 12 * S + (26 * S) * (v2 / 5), jy - 18 * S);
+      g.lineTo(jx - 12 * S + (26 * S) * (v2 / 5), jy - 14.6 * S);
+      g.strokePath();
+    }
+    g.fillStyle(0x9c7f4e, 0.95);
+    g.fillEllipse(jx - 5 * S, jy - 20 * S, 10 * S, 4.2 * S);
+    g.fillEllipse(jx + 6 * S, jy - 20 * S, 8 * S, 3.6 * S);
+  }
+
+  /**
+   * CASA DO COMANDO — a casa do comandante, dentro da paliçada, e o centro
+   * de vida do lado colonial.
+   *
+   * Taipa caiada como a capela, mas MAIS BAIXA E MAIS LARGA, com varanda de
+   * esteios na frente e uma janela ao lado da porta. Sem cruz e sem
+   * campanário: a capela continua sendo a construção alta do pátio, e as
+   * duas não podem ser confundidas de longe.
+   */
+  function drawCasaComando(g, x, baseY, S) {
+    S = S || 1;
+    var w = 44 * S, d = w * 0.5, h = 26 * S;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1, d * 2.1);
+
+    // embasamento de pedra
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d); g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d); g.lineTo(x - w, baseY);
+    g.closePath(); g.fillPath();
+
+    // paredes de taipa: a face da esquerda pega luz, a da direita fica na
+    // sombra — mesma convenção da capela e do paiol
+    g.fillStyle(0xcfc0a2, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x - w, baseY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0xa89878, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x + w, baseY - h);
+    g.closePath(); g.fillPath();
+
+    // porta e janela na fachada — a face que vai da quina da frente
+    // (x, baseY+d) à quina da direita (x+w, baseY), a mesma em que a
+    // capela abre a sua. Ver drawCapela: centrar em x poria as duas em
+    // cima da aresta.
+    var face = function (t) { return { x: x + w * t, y: baseY + d - d * t }; };
+    var pA = face(0.26), pB = face(0.50);
+    g.fillStyle(0x3a2a18, 1);
+    g.beginPath();
+    g.moveTo(pA.x, pA.y); g.lineTo(pB.x, pB.y);
+    g.lineTo(pB.x, pB.y - h * 0.66); g.lineTo(pA.x, pA.y - h * 0.66);
+    g.closePath(); g.fillPath();
+    var jA = face(0.66), jB = face(0.86);
+    g.fillStyle(0x4a3a26, 1);
+    g.beginPath();
+    g.moveTo(jA.x, jA.y - h * 0.26); g.lineTo(jB.x, jB.y - h * 0.26);
+    g.lineTo(jB.x, jB.y - h * 0.60); g.lineTo(jA.x, jA.y - h * 0.60);
+    g.closePath(); g.fillPath();
+
+    // degrau de pedra na soleira
+    g.fillStyle(0x7d7466, 1);
+    g.beginPath();
+    g.moveTo(pA.x - 2 * S, pA.y + 2 * S); g.lineTo(pB.x + 2 * S, pB.y + 2 * S);
+    g.lineTo(pB.x + 2 * S, pB.y - 1.6 * S); g.lineTo(pA.x - 2 * S, pA.y - 1.6 * S);
+    g.closePath(); g.fillPath();
+
+    // telhado de telha, mais raso que o da capela
+    var cum = telhadoDuasAguas(g, x, baseY - h, w, d, 24 * S, 7 * S, S,
+                               0x9c5b34, 0x7d4527, 0x5c3119, 0xc4bba6);
+
+    // CHAMINÉ. É o que separa a casa do comandante de um galpão: ali se
+    // cozinha e se mora. Fica na água da frente, entre a cumeeira e o
+    // beiral, e não em cima da cumeeira — chaminé montada na linha de topo
+    // não existe em telhado de duas águas.
+    var chx = cum.c1.x + (cum.c2.x - cum.c1.x) * 0.26 - 9 * S;
+    var chy = cum.c1.y + (cum.c2.y - cum.c1.y) * 0.26 + 6 * S;
+    g.fillStyle(0xb8ac93, 1);
+    g.fillRect(chx - 4 * S, chy - 15 * S, 8 * S, 15 * S);
+    g.fillStyle(0x8f8470, 1);
+    g.fillRect(chx - 4 * S, chy - 17 * S, 8 * S, 2.6 * S);
+  }
+
+  /**
+   * QUARTEL — o alojamento da tropa paga, levantado em partida.
+   *
+   * Comprido e baixo, de tábua e não de taipa: é construção de campanha,
+   * feita depressa com a madeira que o fortim tem. Três portas na fachada,
+   * uma por camarata, e o cavalete de armas encostado na parede — que é o
+   * que diz de onde saem soldado e dragão.
+   */
+  function drawQuartel(g, x, baseY, S) {
+    S = S || 1;
+    var w = 52 * S, d = w * 0.46, h = 24 * S;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1, d * 2.2);
+
+    // soco de pedra solta
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d); g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d); g.lineTo(x - w, baseY);
+    g.closePath(); g.fillPath();
+
+    // paredes de tábua
+    g.fillStyle(0x8a6f4a, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x - w, baseY - h);
+    g.closePath(); g.fillPath();
+    g.fillStyle(0x6d5738, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY); g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h); g.lineTo(x + w, baseY - h);
+    g.closePath(); g.fillPath();
+    // juntas das tábuas, no rumo das duas faces
+    g.lineStyle(0.8 * S, 0x4f3d25, 0.45);
+    for (var k = 1; k <= 5; k++) {
+      var t = k / 6;
+      g.beginPath();
+      g.moveTo(x - w + w * t, baseY + d * t);
+      g.lineTo(x - w + w * t, baseY + d * t - h);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x + w * t, baseY + d - d * t);
+      g.lineTo(x + w * t, baseY + d - d * t - h);
+      g.strokePath();
+    }
+
+    // TRÊS PORTAS na fachada — uma por camarata. Mesma face da capela e da
+    // Casa do Comando, pelo mesmo motivo: a quina não é parede.
+    var face = function (t) { return { x: x + w * t, y: baseY + d - d * t }; };
+    g.fillStyle(0x2f2316, 1);
+    [0.16, 0.46, 0.76].forEach(function (t0) {
+      var a = face(t0), b = face(t0 + 0.14);
+      g.beginPath();
+      g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+      g.lineTo(b.x, b.y - h * 0.62); g.lineTo(a.x, a.y - h * 0.62);
+      g.closePath(); g.fillPath();
+    });
+
+    // telhado raso de sapé
+    telhadoDuasAguas(g, x, baseY - h, w, d, 21 * S, 8 * S, S,
+                     0x7d6a3c, 0x635430, 0x463a20, 0x7a6144);
+
+    // CAVALETE DE ARMAS encostado na ponta esquerda: três hastes cruzadas
+    // em pé. É o sinal de quartel, e não de depósito.
+    var ax = x - w * 0.92, ay = baseY + 2 * S;
+    g.lineStyle(1.5 * S, 0x4a3a22, 1);
+    [-5, 0, 5].forEach(function (dx) {
+      g.beginPath();
+      g.moveTo(ax + dx * S, ay);
+      g.lineTo(ax - dx * 0.5 * S, ay - 20 * S);
+      g.strokePath();
+    });
+    g.fillStyle(0x3a2f1e, 1);
+    g.fillEllipse(ax, ay - 21 * S, 7 * S, 3 * S);
   }
 
   /**
@@ -1948,6 +2213,9 @@
     drawFogueira: drawFogueira,
     drawBarraca: drawBarraca,
     drawOca: drawOca,
+    drawOcaGrande: drawOcaGrande,
+    drawCasaComando: drawCasaComando,
+    drawQuartel: drawQuartel,
     drawPesca: drawPesca,
     drawRiacho: drawRiacho,
     drawLagoa: drawLagoa,
