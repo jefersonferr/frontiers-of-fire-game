@@ -349,6 +349,18 @@
           <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-quartel">120</b></span>
       </button>
 
+      <button class="acao hidden" id="build-oca-btn"
+              title="Levanta uma oca nova no terreiro — dela sai mais gente para a aldeia.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 18a9 6 0 0 1 18 0z"/><path d="M10 18v-4h4v4"/>
+          <path d="M7 9l1.5-2M16.5 9.4L15 7.4"/>
+        </svg>
+        <span class="acao-nome">Oca</span>
+        <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
+          <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-oca">45</b></span>
+      </button>
+
       <!-- FORMACAO DE GENTE. Um botao por receita, e os cinco vivem no
            mesmo lugar do rodape: qual aparece depende do predio que esta
            selecionado, e o custo e escrito pelo codigo a partir de
@@ -566,13 +578,26 @@
   // uma coisa disputando o mesmo monte de que sai a torre e o conserto.
   // Medido: a 0,0016 por milissegundo as duas fogueiras comiam 3,2 de madeira
   // por segundo — as 100 da segunda torre viravam fumaca em meio minuto, e
-  // nao sobrava nada para construir. A 0,0004 sao 0,8 por segundo: pesa no
-  // orcamento sem inviabiliza-lo.
-  const FOGUEIRA_CONSUMO = 0.0004;   // madeira por milissegundo de simulacao
+  // nao sobrava nada para construir. A 0,0004 sao 0,8 por segundo.
+  //
+  // E 0,8 por segundo TAMBEM inviabilizava, so que devagar: medido, as
+  // duas fogueiras zeravam as 55 madeiras iniciais do fortim em 69
+  // segundos, e a da aldeia zerava a dela em 100. Como ninguem cortava
+  // lenha (ver procurarTrabalho), a madeira dos dois lados era uma conta
+  // que so descia. A 0,00012 sao 0,24 por segundo no fortim e 0,12 na
+  // aldeia — numa batalha de cinco minutos, 72 e 36: pesa no orcamento,
+  // que era a intencao, sem ser o orcamento inteiro.
+  const FOGUEIRA_CONSUMO = 0.00012;   // madeira por milissegundo de simulacao
   const CUSTO_TORRE = 100;
   const CUSTO_MURALHA = 40;
   const CUSTO_CONSERTO_TORRE = 60;
   const CUSTO_QUARTEL = 120;
+  // OCA NOVA. Custa madeira como tudo o que se levanta — varas e palha —,
+  // e bem menos que o quartel: e uma casa de familia, nao um alojamento de
+  // tropa. Quatro e o teto, que e o que cabe no anel de fora do terreiro
+  // sem a aldeia virar um amontoado.
+  const CUSTO_OCA = 45;
+  const MAX_OCAS_NOVAS = 4;
 
   // ------------------------------------------------------------------
   // RACAO E FOME. O alimento deixou de ser um placar: ele E COMIDO.
@@ -597,7 +622,7 @@
   const FOME_DANO = 0.0010;    // vida por ms com a despensa em zero
   // A fogueira da aldeia queima lenha como as do abarracamento. Uma so,
   // entao o gasto e o de uma.
-  const ALDEIA_INICIAL = { alimento: 170, madeira: 70 };
+  const ALDEIA_INICIAL = { alimento: 170, madeira: 120 };
 
   // ------------------------------------------------------------------
   // CENTROS DE VIDA E FORMACAO DE GENTE.
@@ -623,6 +648,15 @@
       { kind: 'kaingang',          alimento: 55, madeira:  0, tempo:  9000 },
       { kind: 'kaingang-arqueiro', alimento: 65, madeira: 30, tempo: 12000 }
     ],
+    // A OCA NOVA e a contraparte do quartel: nao existe de saida, um
+    // coletor a levanta, e ela forma gente. So indio de maos — arco e
+    // flecha sao trabalho da casa comunal, nao de uma casa de familia — e
+    // mais barato e mais rapido que na oca-grande, que e o que faz valer a
+    // pena levantar a segunda e a terceira em vez de enfileirar tudo numa
+    // casa so.
+    oca: [
+      { kind: 'kaingang',          alimento: 45, madeira:  0, tempo:  8000 }
+    ],
     'casa-comando': [
       { kind: 'trabalhador',       alimento: 50, madeira:  0, tempo:  9000 }
     ],
@@ -633,7 +667,7 @@
   };
   // Predios: ocupam chao, apanham, podem cair — e nao comem. Um predio na
   // lista de bocas faria a despensa pagar racao para uma casa.
-  const ESTRUTURAS = ['torre', 'oca-grande', 'casa-comando', 'quartel'];
+  const ESTRUTURAS = ['torre', 'oca-grande', 'oca', 'casa-comando', 'quartel'];
   // O quanto um trabalhador anda atras de servico. Sem teto, com as frentes
   // abertas aos dois lados (ver procurarTrabalho), o pessoal do fortim
   // atravessava os 3400 do mapa para cortar uma arvore ao pe da aldeia e
@@ -656,6 +690,21 @@
   // Pesqueiro aberto no clique sobre a agua. Rende menos que os seis
   // semeados (320): e um ponto escolhido na hora, nao um pesqueiro de uso.
   const PESCA_NOVA = 260;
+
+  // RESERVA: abaixo disto, quem procura servico vai atras do que FALTA.
+  //
+  // Sem isto o mato era escolhido so por distancia, e o resultado medido
+  // era que ninguem cortava lenha NUNCA: os quinze trabalhadores do fortim
+  // iam todos para as duas rocas de dentro da paliçada (as mais perto) e os
+  // quatro coletores da aldeia para fruta e caca. Zero em madeira, nos dois
+  // lados — e a madeira so descia, queimada pelas fogueiras.
+  //
+  // Agora a frente que rende o que esta faltando leva um desconto de
+  // URGENCIA no custo, grande o bastante para vencer a distancia dentro do
+  // alcance de trabalho. Quando os dois estao acima da reserva, a escolha
+  // volta a ser so por distancia, como era.
+  const RESERVA = { madeira: 100, alimento: 120 };
+  const URGENCIA = 700;
 
   // CATEQUESE. O capelao Chagas Lima tenta trazer para o lado do fortim
   // quem vive na aldeia — e o que a fonte descreve que ele fazia, e o que
@@ -866,7 +915,13 @@
       // nao para plantar o campo inteiro.
       sementesIniciais: Math.max(4, Math.round(4 + suprimento / 6)),
       // Decisao 4 — suprimento cortado e lenha que nao chegou.
-      madeiraInicial: Math.round((100 - corte) * 1.1),
+      //
+      // Era (100 - corte) x 1,1: 55 no caso medio. Com a segunda torre a
+      // 100 e o quartel a 120, o fortim comecava sem poder levantar NADA, e
+      // as fogueiras comiam as 55 antes de o primeiro assalto chegar. A
+      // Decisao 4 continua mandando na faixa — de 30 a 210 —, so que agora
+      // a faixa comeca acima do custo de uma obra.
+      madeiraInicial: Math.round(30 + (100 - corte) * 1.8),
       // Decisao 1 e 3 — tropa tensa guarda pior o posto: sai atras do
       // inimigo em vez de segurar a linha.
       guarda: Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100 * 0.7)),
@@ -1043,6 +1098,8 @@
     // A resistencia e alta — derrubar o centro de vida do inimigo tem de
     // ser uma campanha, nao um atropelo.
     'oca-grande':        { hp: 420, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
+    // Casa de familia: menos da metade da casa comunal.
+    oca:                 { hp: 190, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     'casa-comando':      { hp: 460, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     quartel:             { hp: 520, atk: 0,  range: 0, speed: 0, cooldown: 99999 },
     // Nao combatem: atk 0 e cooldown alto o bastante para nunca atacar.
@@ -1602,6 +1659,12 @@
                                  && (u.kind === 'trabalhador' || u.kind === 'aldeao'));
     }
 
+    /** Coletores da aldeia selecionados — quem levanta oca. */
+    coletoresSelecionados(){
+      return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
+                                 && u.team === 'kaingang' && u.daAldeia);
+    }
+
     /**
      * Manda plantar uma roca de milho no ponto escolhido. O trabalhador mais
      * proximo vai ate la, gasta o tempo de plantar e deixa a roca no chao;
@@ -1665,6 +1728,7 @@
         'kaingang-arqueiro':[t('s06.tipo.arqueiro', 'Kaingang arqueiro'), t('s06.arma.arco', 'Arco e flecha')],
         torre:              [t('s06.tipo.torre', 'Torre de vigia'),       t('s06.arma.guarda', 'Guarda da torre')],
         'oca-grande':       [t('s06.tipo.ocaGrande', 'Oca-grande'), null],
+        oca:                [t('s06.tipo.oca', 'Oca'), null],
         'casa-comando':     [t('s06.tipo.casaComando', 'Casa do Comando'), null],
         quartel:            [t('s06.tipo.quartel', 'Quartel'), null],
         trabalhador:        [t('s06.tipo.trabalhador', 'Trabalhador'), null],
@@ -1804,6 +1868,12 @@
           if (btRoca.disabled && this.plantando) this.plantando = false;
         }
       }
+
+      // --- coletor da aldeia: levanta oca
+      const comColetor = config.side === 'kaingang' && this.coletoresSelecionados().length > 0;
+      const semVaga = !(this.ocaSpots || []).some(o => !o.usado);
+      const btOca = mostra('build-oca-btn', comColetor && !semVaga);
+      if (btOca) btOca.disabled = this.woodKaingang < CUSTO_OCA;
 
       // --- CENTROS DE VIDA E QUARTEL: as receitas do predio selecionado.
       //
@@ -2639,6 +2709,16 @@
         const ang = (i / ALDEIA.ocas) * Math.PI * 2 + 0.4;
         this.ocas.push({ x: ax + Math.cos(ang) * 150, y: ay + Math.sin(ang) * 82, variante: i });
       }
+      // ANEL DE FORA: os lugares reservados para as OCAS NOVAS, por dentro
+      // do mato e por fora das cinco que ja estao de pe. Desencontrados das
+      // primeiras (meia casa de deslocamento no angulo) para a aldeia
+      // crescer como aldeia, em vez de virar duas circunferencias
+      // concentricas de casas alinhadas.
+      this.ocaSpots = [];
+      for (let i = 0; i < MAX_OCAS_NOVAS; i++){
+        const ang = ((i + 0.5) / MAX_OCAS_NOVAS) * Math.PI * 2 + 0.4;
+        this.ocaSpots.push({ x: ax + Math.cos(ang) * 252, y: ay + Math.sin(ang) * 140, usado: false });
+      }
       // o riacho da pesca, a leste da aldeia
       // RIO SINUOSO, de ponta a ponta do mapa, com uma LAGOA ao norte do
       // fortim. Era um riacho reto de 600 unidades ao lado da aldeia; agora
@@ -2887,7 +2967,12 @@
         // amontoar todo mundo na arvore mais perto
         let ocupados = 0;
         this.units.forEach(o => { if (o.alive && o.gatherNodeId === r.id) ocupados++; });
-        const custo = dist + ocupados * 260 + (meu ? 0 : 620);
+        // O QUE FALTA VEM PRIMEIRO. Ver RESERVA.
+        const rende = (TRABALHO[r.tipo] || TRABALHO.madeira).rende;
+        const faltando = rende === 'wood'
+          ? this.madeiraDe(u.team) < RESERVA.madeira
+          : this.alimentoDe(u.team) < RESERVA.alimento;
+        const custo = dist + ocupados * 260 + (meu ? 0 : 620) - (faltando ? URGENCIA : 0);
         if (custo < melhorCusto){ melhorCusto = custo; melhor = r; }
       });
       if (melhor){
@@ -4560,6 +4645,37 @@
       this.indexarCenario();
     }
 
+    /**
+     * OCA NOVA. A contraparte kaingang do quartel: nao existe de saida, um
+     * COLETOR a levanta — quem tem maos de trabalho na aldeia —, e ela
+     * passa a formar gente.
+     *
+     * As cinco ocas do comeco continuam sendo CENARIO, e isso e proposital,
+     * nao um meio-termo: elas ja estao cheias. As mulheres, as criancas e
+     * os quatro coletores que a partida comeca tendo sairam delas. A casa
+     * que se levanta e o lugar que se abre para gente que ainda nao existe
+     * — e e por isso que ela, e so ela, forma. Quem olha o tabuleiro
+     * distingue as duas sem rotulo: a oca levantada tem barra de vida em
+     * cima, e a de cenario nao.
+     *
+     * Sobe inteira no clique, como a segunda torre e o quartel.
+     */
+    buildOca(){
+      if (this.woodKaingang < CUSTO_OCA) return;
+      const spot = (this.ocaSpots || []).find(o => !o.usado);
+      if (!spot) return;
+      const p = this.pontoLivre(spot.x, spot.y);
+      this.woodKaingang -= CUSTO_OCA;
+      spot.usado = true;
+      const nextId = Math.max(0, ...this.units.map(u => u.id)) + 1;
+      const u = this.fazerPredio(nextId, 'kaingang', 'oca', p.x, p.y);
+      u.variante = this.ocasNovas = (this.ocasNovas || 0) + 1;
+      this.units.push(u);
+      this.cenario.push({ id: 94000 + this.ocasNovas, tipo: 'estrutura',
+                          x: p.x, y: p.y, h: 0, raio: 22, variante: 0 });
+      this.indexarCenario();
+    }
+
     buildSecondTower(){
       if (this.secondTowerBuilt || this.wood < 100) return;
       this.wood -= 100;
@@ -4921,6 +5037,7 @@
         if (FORMACAO[u.kind]){
           const A6 = Guarapuava.art;
           if (u.kind === 'oca-grande') A6.drawOcaGrande(g, s.x, s.y, 0.92);
+          else if (u.kind === 'oca') A6.drawOca(g, s.x, s.y, 1.02, u.variante || 0);
           else if (u.kind === 'casa-comando') A6.drawCasaComando(g, s.x, s.y, 0.80);
           else A6.drawQuartel(g, s.x, s.y, 0.78);
 
@@ -5235,6 +5352,9 @@
   document.getElementById('build-quartel-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildQuartel();
   });
+  document.getElementById('build-oca-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.buildOca();
+  });
   // Os dois botoes de formacao dizem O QUE encomendar pelo data-kind que
   // atualizarBotoes escreveu neles — nao ha um ouvinte por tipo de gente.
   ['formar-0', 'formar-1'].forEach(id => {
@@ -5346,6 +5466,8 @@
     '#plant-btn': 's06.dica.plantarRoca#title',
     '#build-quartel-btn .acao-nome': 's06.acao.quartel',
     '#build-quartel-btn': 's06.dica.quartel#title',
+    '#build-oca-btn .acao-nome': 's06.acao.oca',
+    '#build-oca-btn': 's06.dica.oca#title',
     '#cancelar-formar-btn .acao-nome': 's06.acao.cancelar',
     '#cancelar-formar-btn': 's06.dica.cancelar#title',
     '#chip-madeira': 's06.dica.madeira#title',

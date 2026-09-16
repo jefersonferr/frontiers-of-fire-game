@@ -871,6 +871,7 @@
         catequizar: 'Catechise',
         curar: 'Heal',
         quartel: 'Barracks',
+        oca: 'Oca',
         cancelar: 'Cancel',
         atacar: 'Attack',
         esperar: 'Hold',
@@ -887,6 +888,7 @@
         // "Oca-grande" fica no original: e a casa comunal kaingang, e
         // "great hut" nao nomeia a mesma coisa. O ingles ganha a glosa.
         ocaGrande: 'Oca-grande (great house)',
+        oca: 'Oca (dwelling)',
         casaComando: 'Commander\u2019s house', quartel: 'Barracks'
       },
       arma: {
@@ -926,6 +928,7 @@
         curar: 'Click one of your own who is wounded — the pajé or the chaplain walks there ' +
           'and treats them.',
         quartel: 'Raises the barracks in the yard — soldiers and dragoons come out of it.',
+        oca: 'Raises a new oca on the village ground — more people for the village come out of it.',
         cancelar: 'Cancels the training under way and gives back what was paid.',
         madeira: 'Wood in your store',
         alimento: 'Food in your store — when it runs out, your people starve',
