@@ -6,6 +6,10 @@ node_modules/
 # de cenas/ e src/. Nunca editar la, nunca versionar.
 dist/
 
+# Saida de build do modulo Java (sim-java). O codigo-fonte entra no git; o
+# target/ nao, como o dist/ tambem nao entra.
+sim-java/target/
+
 # Capturas de tela dos testes de navegador. Os scripts de teste vivem no
 # scratchpad da sessao, fora do repositorio; quando um deles perde o caminho
 # de saida, o Playwright escreve em ./undefined/ aqui dentro.
