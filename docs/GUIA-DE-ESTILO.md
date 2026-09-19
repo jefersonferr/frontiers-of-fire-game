@@ -865,6 +865,126 @@ madeira a turma não tem como ir buscá-la: medido, com o portão fechado e a
 madeira em 40, os quinze continuam na roça. É a mesma regra de sempre — a
 paliçada é a restrição, e abrir o portão é a decisão.
 
+### A batalha de meia hora, e o que a fazia durar três minutos
+
+O pedido foi: a batalha tem de **poder durar até trinta minutos, com
+estratégia decidindo o desfecho**. O que havia era outra coisa. Medido no
+navegador — pelo harness que dirige `scene.update()` em laço com o desenho
+desligado, a 31× o tempo real —, jogando de colonial **sem dar ordem
+nenhuma**:
+
+| corrida | duração | desfecho | paiol secou | 1º morto de fome |
+| --- | --- | --- | --- | --- |
+| 1 | 235,7 s | derrota | 214,4 s | 221,6 s |
+| 2 | 275,8 s | derrota | 205,3 s | 206,5 s |
+| 3 | 144,5 s | derrota | — | — |
+
+**Média de 3,6 minutos, derrota nas três, 0 meus vivos contra 10 a 14
+deles.** Não dava tempo de estratégia nenhuma; dava tempo de assistir.
+
+Quatro números mudaram:
+
+| | era | é | por quê |
+| --- | --- | --- | --- |
+| `RACAO` | 0,000024 | **0,000008** | 0,408 /s com 51 bocas; meia hora custa 734 de alimento contra os ~4900 das frentes |
+| `FOME_DANO` | 0,0010 | **0,00025** | trabalhador de 40 cai em 160 s, não 40 |
+| `FOGUEIRA_CONSUMO` | 0,00012 | **0,00004** | 144 de madeira em meia hora, não 432 |
+| madeira inicial | 120 | **210** | ver abaixo — foi esta que mudou o jogo |
+
+#### A fome deixou de ser sentença, mas não deixou de matar
+
+A 1 de vida por segundo, o jogador via o chip acender e já tinha perdido
+gente antes de a primeira viagem de coleta voltar. A 0,25 há **160 s** entre
+o aviso e o primeiro caixão para um trabalhador, 240 para um soldado e 400
+para um dragão — e é nessa janela que a decisão cabe. Quem ignorar continua
+perdendo gente.
+
+#### A medição que mudou o desenho: o quartel que nunca saía
+
+Baixar o consumo, sozinho, **encurtou** a partida: 180 s de média contra
+218,7, ainda derrota nas três, agora com 0 mortos de fome e 150 de alimento
+sobrando no paiol. Isso provou que **a fome nunca foi o que acabava com a
+batalha — o combate era**.
+
+Então a partida foi medida *jogada*, com uma estratégia mínima roteirizada:
+manda todo mundo ao serviço, abre o portão quando não há inimigo perto,
+levanta a segunda torre, conserta muralha e torre, e forma tropa. Duas
+corridas, as duas com **`quartel: false`**, as duas em derrota.
+
+O motivo estava na conta: com **120** de madeira inicial, a segunda torre
+(100) consumia tudo e o quartel (120) nunca saía. **Sem quartel não há
+reposição de tropa, e sem reposição a partida só pode terminar de um jeito.**
+
+Com **210** — `60 + (100 − corte) × 3,0`, e a Decisão 4 continua mandando na
+faixa, agora de 60 a 360 — dá para a torre **e** o quartel, e a ordem das
+obras vira decisão em vez de conta de padeiro. Medido com a mesma estratégia:
+
+| | duração | desfecho | quartel |
+| --- | --- | --- | --- |
+| 1 | 15,6 min | derrota | ✅ |
+| 2 | **17,5 min** | **vitória** | ✅ |
+| 3 | 11,9 min | **vitória** | ✅ |
+| 4 | 2,4 min | derrota | ✅ |
+
+**De 3,6 para 11,8 minutos de média, e de nenhuma vitória para metade
+delas.** Jogando ocioso continua sendo derrota, que é o que tem de ser: quem
+perde agora perde no combate, não de barriga.
+
+#### Com reserva: os trinta minutos chegam, e aparece outro defeito
+
+O roteiro acima **gasta até zerar** e mata de 17 a 27 da própria gente de
+fome. Refeito com uma reserva simples — só encomenda se sobrar 180 de
+alimento e 60 de madeira depois de pagar:
+
+| | duração | desfecho | mortos de fome |
+| --- | --- | --- | --- |
+| 1 | 29,4 min | derrota | **0** |
+| 2 | **30,5 min** | derrota | **0** |
+| 3 | 24,2 min | derrota | **0** |
+| 4 | 23,3 min | derrota | **0** |
+
+**Média de 26,8 minutos, máximo de 30,5, e nenhuma morte de fome.** O teto
+pedido foi alcançado, e a fome saiu inteiramente da conta de quem guarda
+reserva.
+
+**Mas os trinta minutos não são de batalha.** Os marcos da primeira corrida:
+
+| t | meus | deles | alimento | madeira |
+| --- | --- | --- | --- | --- |
+| 0 s | 37 | 35 | 200 | 110 |
+| 120 s | 23 | 16 | 550 | 50 |
+| 240 s | 10 | 10 | 179 | 5 |
+| 360 s | **2** | **19** | 170 | 0 |
+| 480 s | 2 | 19 | 162 | 0 |
+| 720 s | 2 | 19 | 146 | 0 |
+| 840 s | 2 | 19 | 139 | 0 |
+
+**A partir dos 6 minutos o placar congela em 2 × 19 e fica assim por 24
+minutos.** Os dois que sobram são as torres — elas contam como combatentes
+porque atiram —, e dezenove atacantes não conseguem derrubá-las nem
+desistir. É batalha de seis minutos com vinte e quatro de impasse, e isso é
+pior do que a partida curta que havia antes: antes acabava, agora arrasta.
+
+**O próximo defeito a atacar, portanto, não é constante nenhuma: é o que
+acontece quando um lado fica só com estruturas.** Ou a torre para de contar
+como combatente para efeito de desfecho — e aí o fortim cai quando a última
+pessoa cai —, ou o assalto precisa saber derrubar torre. Enquanto isso não
+existir, o número "30 minutos" está medido mas não é honesto chamá-lo de
+partida de meia hora.
+
+E uma tensão de desenho que a medição expôs, e que é boa: **guardar reserva
+troca vitória por sobrevida.** O roteiro guloso venceu 2 de 4 em 11,8
+minutos; o com reserva venceu 0 de 4 em 26,8. Quem gasta tudo em tropa ganha
+ou morre rápido; quem guarda dura e não ganha. Isso é escolha de jogador, e
+é exatamente o tipo de coisa que se queria que existisse.
+
+**O método também é o registro.** Toda linha destas tabelas saiu do harness
+headless, não de estimativa — e é a primeira vez neste projeto que uma
+mudança de equilíbrio foi decidida por desfecho medido em vez de por taxa
+medida. A diferença apareceu logo: a primeira hipótese (baixar o consumo)
+estava certa no diagnóstico do jogador e **errada na causa**, e só a medição
+de desfecho mostrou que o gargalo era a madeira das obras.
+
 ### A disputa pelo mato
 
 Cada lado só enxergava as próprias frentes: as da aldeia eram dela, as do
