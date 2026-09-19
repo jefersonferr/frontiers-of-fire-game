@@ -22,13 +22,13 @@ public final class Constantes {
   // ------------------------------------------------------------------
 
   /** Alimento que cada pessoa viva tira da despensa por ms de simulação. */
-  public static final double RACAO = 0.000024;
+  public static final double RACAO = 0.000008;
 
   /** Vida perdida por ms, por pessoa, enquanto a despensa está seca. */
-  public static final double FOME_DANO = 0.0010;
+  public static final double FOME_DANO = 0.00025;
 
   /** Madeira que UMA fogueira queima por ms de simulação. */
-  public static final double FOGUEIRA_CONSUMO = 0.00012;
+  public static final double FOGUEIRA_CONSUMO = 0.00004;
 
   // ------------------------------------------------------------------
   // ESTOQUES E CUSTOS
@@ -100,9 +100,9 @@ public final class Constantes {
     return Math.round(suprimento * 4);
   }
 
-  /** {@code madeiraInicial: Math.round(30 + (100 - corte) * 1.8)} */
+  /** {@code madeiraInicial: Math.round(60 + (100 - corte) * 3.0)} */
   public static double madeiraInicial(double corte) {
-    return Math.round(30 + (100 - corte) * 1.8);
+    return Math.round(60 + (100 - corte) * 3.0);
   }
 
   /** {@code sementesIniciais: Math.max(4, Math.round(4 + suprimento / 6))} */
