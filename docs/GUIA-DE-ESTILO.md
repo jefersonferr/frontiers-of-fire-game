@@ -930,13 +930,53 @@ obras vira decisão em vez de conta de padeiro. Medido com a mesma estratégia:
 delas.** Jogando ocioso continua sendo derrota, que é o que tem de ser: quem
 perde agora perde no combate, não de barriga.
 
-#### O que ainda não chega aos trinta
+#### Com reserva: os trinta minutos chegam, e aparece outro defeito
 
-Nas corridas longas o roteiro **gasta até zerar** e mata de 17 a 27 da
-própria gente de fome — alimento e madeira em 0 a partir dos 4 minutos. Isso
-é o bot, não o jogo: ele encomenda tropa em todo tique em que pode pagar.
-Quem joga guarda reserva, e o teto de trinta minutos depende disso mais do
-que de qualquer constante.
+O roteiro acima **gasta até zerar** e mata de 17 a 27 da própria gente de
+fome. Refeito com uma reserva simples — só encomenda se sobrar 180 de
+alimento e 60 de madeira depois de pagar:
+
+| | duração | desfecho | mortos de fome |
+| --- | --- | --- | --- |
+| 1 | 29,4 min | derrota | **0** |
+| 2 | **30,5 min** | derrota | **0** |
+| 3 | 24,2 min | derrota | **0** |
+| 4 | 23,3 min | derrota | **0** |
+
+**Média de 26,8 minutos, máximo de 30,5, e nenhuma morte de fome.** O teto
+pedido foi alcançado, e a fome saiu inteiramente da conta de quem guarda
+reserva.
+
+**Mas os trinta minutos não são de batalha.** Os marcos da primeira corrida:
+
+| t | meus | deles | alimento | madeira |
+| --- | --- | --- | --- | --- |
+| 0 s | 37 | 35 | 200 | 110 |
+| 120 s | 23 | 16 | 550 | 50 |
+| 240 s | 10 | 10 | 179 | 5 |
+| 360 s | **2** | **19** | 170 | 0 |
+| 480 s | 2 | 19 | 162 | 0 |
+| 720 s | 2 | 19 | 146 | 0 |
+| 840 s | 2 | 19 | 139 | 0 |
+
+**A partir dos 6 minutos o placar congela em 2 × 19 e fica assim por 24
+minutos.** Os dois que sobram são as torres — elas contam como combatentes
+porque atiram —, e dezenove atacantes não conseguem derrubá-las nem
+desistir. É batalha de seis minutos com vinte e quatro de impasse, e isso é
+pior do que a partida curta que havia antes: antes acabava, agora arrasta.
+
+**O próximo defeito a atacar, portanto, não é constante nenhuma: é o que
+acontece quando um lado fica só com estruturas.** Ou a torre para de contar
+como combatente para efeito de desfecho — e aí o fortim cai quando a última
+pessoa cai —, ou o assalto precisa saber derrubar torre. Enquanto isso não
+existir, o número "30 minutos" está medido mas não é honesto chamá-lo de
+partida de meia hora.
+
+E uma tensão de desenho que a medição expôs, e que é boa: **guardar reserva
+troca vitória por sobrevida.** O roteiro guloso venceu 2 de 4 em 11,8
+minutos; o com reserva venceu 0 de 4 em 26,8. Quem gasta tudo em tropa ganha
+ou morre rápido; quem guarda dura e não ganha. Isso é escolha de jogador, e
+é exatamente o tipo de coisa que se queria que existisse.
 
 **O método também é o registro.** Toda linha destas tabelas saiu do harness
 headless, não de estimativa — e é a primeira vez neste projeto que uma
