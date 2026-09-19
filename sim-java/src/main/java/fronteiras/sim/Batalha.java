@@ -45,6 +45,16 @@ public final class Batalha {
   private final List<Unidade> nascidos = new ArrayList<>();
   private final Map<Lado, Despensa> despensas = new EnumMap<>(Lado.class);
   private final Map<Lado, Integer> fogueiras = new EnumMap<>(Lado.class);
+  private final List<Frente> frentes = Geometria.semear();
+
+  /**
+   * O PORTÃO COMEÇA FECHADO, como no jogo — e é a maior restrição da
+   * economia colonial: toda a lenha do fortim está FORA da paliçada, e com
+   * o portão fechado as únicas frentes alcançáveis são as duas roças de
+   * dentro. Medido no navegador: com a madeira em 40 e o portão fechado, os
+   * quinze trabalhadores continuam na roça.
+   */
+  private boolean portaoAberto;
 
   private double decorridoMs;
   private int proximoId;
@@ -87,6 +97,14 @@ public final class Batalha {
   public List<Unidade> unidades() { return List.copyOf(unidades); }
 
   public Despensa despensa(Lado lado) { return despensas.get(lado); }
+  public List<Frente> frentes() { return List.copyOf(frentes); }
+  public boolean portaoAberto() { return portaoAberto; }
+  public void abrirPortao(boolean aberto) { this.portaoAberto = aberto; }
+
+  public Frente frente(int id) {
+    for (Frente f : frentes) if (f.id() == id) return f;
+    return null;
+  }
   public int mortosDeFome(Lado lado) { return mortosDeFome.get(lado); }
 
   /** Quantas bocas vivas este lado tem — quem come, não quem luta. */
@@ -140,6 +158,10 @@ public final class Batalha {
       d.queimarFogueiras(fogueiras.get(lado), dt);
       d.consumirRacao(bocas(lado), dt);
       if (d.emFome()) passarFome(lado, dt);
+    }
+
+    for (Unidade u : unidades) {
+      if (u.viva() && u.coleta()) passoColeta(u, dt);
     }
 
     // OS NASCIDOS ENTRAM DEPOIS DA VARREDURA. Adicionar à lista no meio do
@@ -197,6 +219,167 @@ public final class Batalha {
     }
     nascidos.add(novo);
   }
+
+  // ------------------------------------------------------------------
+  // COLETA: ida, colheita e volta
+  // ------------------------------------------------------------------
+
+  /**
+   * O QUANTO DO PASSO NOMINAL SE APROVEITA NUM LUGAR.
+   *
+   * <p>Esta é a única aproximação deliberada do motor, e ela é calibrada,
+   * não chutada. No jogo o movimento passa por desvio de obstáculo e por
+   * {@code separarUnidades}, que empurra todo mundo a cada quadro; o efeito
+   * foi cronometrado no navegador, num percurso conhecido:
+   *
+   * <ul>
+   *   <li><b>dentro do pátio</b>: trabalhador a 0,044 (44/s nominal) fez
+   *       17,2/s — <b>39%</b>. São quinze trabalhadores e cinquenta de
+   *       tropa num quadrado de 470.</li>
+   *   <li><b>em campo aberto</b>: coletor a 0,092 (92/s nominal) fez
+   *       82,5/s no terreiro da aldeia — <b>90%</b>. O que sobra são os
+   *       desvios de árvore e pedra.</li>
+   * </ul>
+   *
+   * <p>Modelar a separação de verdade é O(n²) e fica para quando o motor
+   * precisar de posição exata — no porte para desktop. Enquanto o que se
+   * quer é a TAXA de entrega, um fator medido dá o mesmo resultado por um
+   * centésimo do custo. {@code ColetaTest} confere a taxa que isto produz
+   * contra a que foi medida no jogo.
+   */
+  public static final double EFICIENCIA_PATEO = 0.39;
+  public static final double EFICIENCIA_CAMPO = 0.90;
+
+  private double eficiencia(double x, double y) {
+    return Geometria.dentroDoForte(x, y) ? EFICIENCIA_PATEO : EFICIENCIA_CAMPO;
+  }
+
+  /** Onde este lado guarda o que colhe: o paiol do fortim, ou a aldeia. */
+  private double[] pontoDeEntrega(Lado lado) {
+    return lado == Lado.KAINGANG
+        ? new double[] { Geometria.ALDEIA_X, Geometria.ALDEIA_Y }
+        : new double[] { Geometria.PAIOL_X, Geometria.PAIOL_Y };
+  }
+
+  /**
+   * Dá para ir e voltar desta frente?
+   *
+   * <p>Para o kaingang, sempre. Para o colonial, a paliçada manda: com o
+   * portão fechado só as frentes de DENTRO do fortim são alcançáveis. É a
+   * regra do jogo, e é o que faz abrir o portão ser uma decisão — toda a
+   * lenha colonial está do lado de fora.
+   */
+  private boolean alcancavel(Unidade u, Frente f) {
+    if (u.lado() == Lado.KAINGANG) return true;
+    if (portaoAberto) return true;
+    return Geometria.dentroDoForte(f.x(), f.y());
+  }
+
+  /**
+   * A FRENTE QUE ESTA PESSOA ESCOLHE. É o {@code procurarTrabalho} do jogo,
+   * com a mesma conta de custo:
+   *
+   * <pre>
+   *   custo = distância
+   *         + 260 por quem já está nela      (espalha a mão de obra)
+   *         + 620 se for do outro lado       (o quintal de quem mora ali)
+   *         − 700 se render o que FALTA      (ver RESERVA)
+   * </pre>
+   *
+   * <p>E um teto de {@code ALCANCE_TRABALHO}: sem ele o fortim mandava
+   * gente atravessar os 3400 do mapa, e a viagem durava mais que a fome.
+   */
+  public boolean procurarTrabalho(Unidade u) {
+    Frente melhor = null;
+    double melhorCusto = Double.MAX_VALUE;
+    Despensa d = despensas.get(u.lado());
+
+    for (Frente f : frentes) {
+      if (f.acabou()) continue;
+      double dist = f.distanciaDe(u.x(), u.y());
+      if (dist > Constantes.ALCANCE_TRABALHO) continue;
+      if (!alcancavel(u, f)) continue;
+
+      int ocupados = 0;
+      for (Unidade o : unidades) {
+        if (o.viva() && o.frenteId() == f.id()) ocupados++;
+      }
+      boolean meu = f.daAldeia() == (u.lado() == Lado.KAINGANG);
+      double custo = dist + ocupados * 260 + (meu ? 0 : 620)
+                   - (d.falta(f.tipo().rende()) ? Constantes.URGENCIA : 0);
+      if (custo < melhorCusto) { melhorCusto = custo; melhor = f; }
+    }
+    if (melhor == null) return false;
+    u.mandarPara(melhor.id());
+    return true;
+  }
+
+  /**
+   * QUEM PROCURA SERVIÇO SOZINHO.
+   *
+   * <p>O trabalhador do fortim espera ordem <b>do jogador</b>: mandar quem
+   * colhe o quê, e quando, é uma das decisões da partida. Mas quando o
+   * fortim é da máquina não há quem mande — e com a ração sendo comida
+   * desde o primeiro segundo, quinze parados junto ao portão faziam a
+   * guarnição morrer de fome sem que o assalto encostasse na paliçada.
+   *
+   * <p>Quem vive na aldeia procura sozinho sempre: aquilo é a rotina de um
+   * lugar onde se mora, não a mão de obra do jogador.
+   */
+  private boolean trabalhaSozinho(Unidade u) {
+    if (u.daAldeia()) return true;
+    if (u.lado() == Lado.COLONIAL) return config.lado() != Lado.COLONIAL;
+    return false;
+  }
+
+  /** O ciclo: procurar, ir, encher os braços, voltar, entregar. */
+  private void passoColeta(Unidade u, double dtMs) {
+    // voltando carregado
+    if (u.carga() > 0) {
+      double[] casa = pontoDeEntrega(u.lado());
+      double falta = u.andarPara(casa[0], casa[1], dtMs, eficiencia(u.x(), u.y()));
+      if (falta <= Geometria.RAIO_ENTREGA) {
+        Despensa d = despensas.get(u.lado());
+        if (u.cargaTipo() == Despensa.Rendimento.MADEIRA) d.guardarMadeira(u.carga());
+        else d.guardarAlimento(u.carga());
+        colhido.merge(u.lado(), u.carga(), Double::sum);
+        u.descarregar();
+        Frente f = frente(u.frenteId());
+        if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); }
+      }
+      return;
+    }
+
+    // sem frente: procura, se for de procurar sozinho
+    if (u.frenteId() < 0) {
+      if (!trabalhaSozinho(u)) return;
+      u.buscaCd -= dtMs;
+      if (u.buscaCd <= 0) { u.buscaCd = 700; procurarTrabalho(u); }
+      return;
+    }
+
+    Frente f = frente(u.frenteId());
+    if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); return; }
+
+    double dist = f.distanciaDe(u.x(), u.y());
+    if (dist > f.tipo().alcance()) {
+      u.andarPara(f.x(), f.y(), dtMs, eficiencia(u.x(), u.y()));
+      return;
+    }
+
+    // na frente: enche os braços
+    u.encherOsBracos(dtMs);
+    if (u.tempoNaFrente() >= f.tipo().tempoMs()) {
+      double levou = f.tirar(f.tipo().porViagem());
+      if (levou <= 0) { u.largarFrente(); procurarTrabalho(u); return; }
+      u.carregar(levou, f.tipo().rende());
+    }
+  }
+
+  /** Quanto cada lado já trouxe do mato, desde o início. */
+  public double colhido(Lado lado) { return colhido.getOrDefault(lado, 0.0); }
+
+  private final Map<Lado, Double> colhido = new EnumMap<>(Lado.class);
 
   // ------------------------------------------------------------------
   // encomendas

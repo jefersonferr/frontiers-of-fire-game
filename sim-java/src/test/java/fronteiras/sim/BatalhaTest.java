@@ -161,24 +161,32 @@ class BatalhaTest {
   }
 
   @Test
-  @DisplayName("sem ninguém colhendo, os dois lados chegam à fome")
+  @DisplayName("o fortim do jogador, sem ordem nenhuma, chega à fome")
   void aFomeChega() {
     var b = new Batalha(Config.padrao(1810L));
     assertFalse(b.despensa(Lado.COLONIAL).emFome(), "no início há paiol");
     assertFalse(b.despensa(Lado.KAINGANG).emFome(), "e há o que a aldeia guardou");
 
-    b.rodarAte(400);
-    assertTrue(b.despensa(Lado.COLONIAL).emFome(), "o paiol seca");
-    assertTrue(b.mortosDeFome(Lado.KAINGANG) > 0, "e a fome cobra");
+    b.rodarAte(600);
+    // A conta é em MORTOS, não em `emFome`: quando o último que come morre,
+    // a ração do passo vira zero e o sinal apaga sozinho — correto, e
+    // péssimo para asserção, porque some justamente no fim.
+    assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,
+        "sem ordem do jogador ninguém colhe, e o paiol não se enche sozinho");
   }
 
   /**
-   * A ASSIMETRIA DA FOME, e por que ela NÃO é uma conclusão sobre o jogo.
+   * A ASSIMETRIA DA FOME SUMIU, e ela era mesmo artefato.
    *
-   * <p>Rodando sem ninguém colher, a aldeia acaba primeiro: ela guarda 170
-   * contra as 200 do paiol, e a gente dela é mais frágil — o índio de mãos
-   * tem 40 de vida e o arqueiro 60, contra 60 do soldado e 100 do dragão.
-   * Com o mesmo dano por segundo, morre antes quem tem menos vida.
+   * <p>Na fatia 1 este teste afirmava o contrário: sem coleta modelada, a
+   * aldeia colapsava perto dos 199 s, e ficou registrado por escrito que
+   * isso era <b>artefato da fatia que faltava</b>, não desequilíbrio do
+   * jogo — porque no jogo os quatro coletores da aldeia procuram serviço
+   * sozinhos. A fatia 2 modelou a coleta, e a previsão se confirmou: a
+   * aldeia passou a se sustentar.
+   *
+   * <p>Fica como está, invertido, porque é a prova de que o aviso estava
+   * certo — e do que um teste bem escrito faz quando o modelo cresce.
    *
    * <p><b>Isto é artefato da fatia que falta, não desequilíbrio do jogo.</b>
    * No jogo os quatro coletores da aldeia procuram serviço sozinhos, e é
@@ -187,13 +195,13 @@ class BatalhaTest {
    * errada não seja tirada dele.
    */
   @Test
-  @DisplayName("sem coleta, a aldeia acaba antes — e isso é a fatia que falta")
+  @DisplayName("com coleta, a aldeia se sustenta — a assimetria era artefato")
   void assimetriaEhArtefato() {
     var b = new Batalha(Config.padrao(1810L));
-    assertEquals(Batalha.Desfecho.KAINGANG_ACABOU, b.rodarAte(400),
-        "sem coleta modelada, quem tem menos despensa e menos vida cai antes");
-    assertTrue(b.decorridoS() < 300, "e cai antes dos 300 s");
-    assertEquals(0, b.mortosDeFome(Lado.COLONIAL),
-        "o fortim ainda não perdeu ninguém quando a aldeia acaba");
+    b.rodarAte(400);
+    assertEquals(0, b.mortosDeFome(Lado.KAINGANG),
+        "os quatro coletores sustentam a aldeia, como o aviso da fatia 1 previa");
+    assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,
+        "quem passa fome agora é o fortim do jogador, que espera ordem");
   }
 }
