@@ -250,7 +250,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>. <strong>A sua gente come</strong>: o alimento da despensa desce sozinho, e com ela vazia todos começam a perder vida — o chip do milho acende antes disso. Os dois lados colhem do mesmo mato, e a frente que um esgota o outro não colhe. Clique no seu <strong>centro de vida</strong> — a Casa do Comando, no pátio, ou a oca-grande, no meio da aldeia — para formar gente nova; do lado do fortim um trabalhador ainda levanta o <strong>quartel</strong>, e só dele saem soldados e dragões. O <strong>capelão também trata feridos</strong>, como o pajé.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>. <strong>A sua gente come</strong>: o alimento da despensa desce sozinho, e com ela vazia todos começam a perder vida — o chip do milho acende antes disso. Os dois lados colhem do mesmo mato, e a frente que um esgota o outro não colhe. Clique no seu <strong>centro de vida</strong> — a Casa do Comando, no pátio, ou a oca-grande, no meio da aldeia — para formar gente nova; do lado do fortim um trabalhador ainda levanta o <strong>quartel</strong>, e só dele saem soldados e dragões. O <strong>capelão também trata feridos</strong>, como o pajé. Na <strong>araucária</strong> há uma escolha, e ela fica no console de quem vai executar: <strong>Pinhão</strong> colhe alimento e deixa a árvore de pé — dá para derrubá-la depois, quando a safra acabar —, e <strong>Madeira</strong> derruba de uma vez e perde o pinhão para sempre. O padrão é pinhão. Clique num <strong>lobo-guará</strong> com quem coleta selecionado e ele vira caça.
   </div>
 
   <!-- RODAPE DA UNIDADE. Uma faixa so, ao pe da tela, com a FICHA de quem
@@ -347,6 +347,29 @@
         <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
           <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
           <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-quartel">120</b></span>
+      </button>
+
+      <!-- O MODO DA ARVORE. Dois botoes, e nao um alternador, porque o
+           jogador precisa ver QUAL esta marcado antes de clicar na arvore —
+           um botao que troca de rotulo obriga a lembrar do estado. -->
+      <button class="acao hidden" id="modo-pinhao-btn"
+              title="Ao clicar numa araucária, colhe o pinhão: alimento, e a árvore fica de pé.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21c-3 0-5-2-5-5 0-4 5-11 5-11s5 7 5 11c0 3-2 5-5 5z"/>
+          <path d="M9 13h6M9.5 16h5"/>
+        </svg>
+        <span class="acao-nome">Pinhão</span>
+        <span class="acao-custo acao-clique">alimento</span>
+      </button>
+
+      <button class="acao hidden" id="modo-madeira-btn"
+              title="Ao clicar numa araucária, derruba a árvore: madeira, e a árvore acaba.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20 14 10"/><path d="M13 5l6 6-3 3-6-6z"/>
+          <path d="M3 21h8"/>
+        </svg>
+        <span class="acao-nome">Madeira</span>
+        <span class="acao-custo acao-clique">derruba</span>
       </button>
 
       <button class="acao hidden" id="build-oca-btn"
@@ -525,16 +548,35 @@
     fruta:    { rende: 'food', porViagem: 16, tempo:  850, alcance: 16, rotulo: 'colhendo frutas' },
     caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
     plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' },
-    pesca:    { rende: 'food', porViagem: 24, tempo: 1500, alcance: 22, rotulo: 'pescando' }
+    pesca:    { rende: 'food', porViagem: 24, tempo: 1500, alcance: 22, rotulo: 'pescando' },
+    // PINHAO: a semente da araucaria. Rende menos por viagem que a caca e
+    // mais que a fruta, e demora um pouco mais que colher fruta — sobe-se
+    // no pinheiro ou espera-se a pinha cair. O que o torna diferente de
+    // tudo o mais e a ESCOLHA que ele impoe: ver COLHEITA.
+    pinhao:   { rende: 'food', porViagem: 20, tempo: 1200, alcance: 18, rotulo: 'colhendo pinhão' }
   };
 
   // O que cada especie do cenario rende quando um trabalhador e mandado
   // nela. Arbusto e pedra nao rendem nada: continuam obstaculo e paisagem.
+  // A ARAUCARIA TEM DOIS DESTINOS, E SAO EXCLUDENTES NO TEMPO.
+  //
+  // Cortada, ela da 260 de madeira e ACABA — some do mapa. Colhida, ela da
+  // 150 de pinhao e FICA DE PE, e quando a safra dela se esgota ainda e
+  // possivel derruba-la pela madeira. Quer dizer: cortar e uma decisao sem
+  // volta, colher nao e. E por isso que a ordem importa e que a escolha
+  // vale um botao no console, em vez de ser sorteada pelo jogo.
+  //
+  // Pinhao so de araucaria. O `pinheiro` deste cenario e outra arvore e da
+  // so madeira; a pinha e semente de Araucaria angustifolia.
   const COLHEITA = {
-    araucaria: { frente: 'madeira', quanto: 260 },
+    araucaria: { frente: 'madeira', quanto: 260,
+                 pinhao: { frente: 'pinhao', quanto: 150 } },
     pinheiro:  { frente: 'madeira', quanto: 200 },
     frutifera: { frente: 'fruta',   quanto: 150 }
   };
+
+  // O que um lobo-guara rende quando e cacado. Ver cacarLobo().
+  const LOBO_RENDE = 300;
 
   // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
   // simulacao ate a espiga dar; antes disso o pe esta no chao e nao se
@@ -1411,6 +1453,7 @@
           || this.unitAt(px, py, u => u.team === config.side && u.alive && FORMACAO[u.kind], 44);
         const clickedResource = this.resourceAt(px, py);
         const clickedCenario = clickedResource ? null : this.cenarioAt(px, py);
+        const clickedLobo = (clickedResource || clickedCenario) ? null : this.loboAt(px, py);
 
         if (clickedMine){
           // CTRL SOMA, ALT E EM LOTE.
@@ -1454,13 +1497,20 @@
             // Ordem explicita: pode perseguir para fora do posto.
             u.ordenado = true;
           });
+        } else if (clickedLobo && sel.some(u => COLETAM.indexOf(u.kind) !== -1)){
+          // Lobo-guara clicado com quem coleta: vira caca.
+          this.cacarLobo(clickedLobo, sel.filter(u => COLETAM.indexOf(u.kind) !== -1
+                                                   && u.team === config.side && u.alive));
         } else if ((clickedResource || clickedCenario) && sel.some(u => COLETAM.indexOf(u.kind) !== -1)){
-          // Arvore do cenario vira frente de trabalho no clique: araucaria e
-          // pinheiro dao madeira, frutifera da comida.
-          const alvo = clickedResource || this.promoverCenario(clickedCenario);
+          // Arvore do cenario vira frente de trabalho no clique. A araucaria
+          // tem DOIS destinos, e quem decide e o modo marcado no console de
+          // quem recebe a ordem — pinhao (alimento) por padrao, madeira se
+          // o jogador trocar. Ver COLHEITA e o botao de modo no rodape.
+          const coletores = sel.filter(u => COLETAM.indexOf(u.kind) !== -1);
+          const modo = coletores.length ? this.modoDe(coletores[0]) : 'pinhao';
+          const alvo = clickedResource || this.promoverCenario(clickedCenario, modo);
           if (alvo){
-            sel.forEach(u => {
-              if (COLETAM.indexOf(u.kind) === -1) return;
+            coletores.forEach(u => {
               u.gatherNodeId = alvo.id; u.carrying = 0; u.dest = null; u.targetId = null;
               u.ordenado = true;
             });
@@ -1690,6 +1740,32 @@
                                  && (u.kind === 'trabalhador' || u.kind === 'aldeao'));
     }
 
+    /**
+     * O MODO DE ARVORE desta pessoa: `pinhao` ou `madeira`.
+     *
+     * Fica na UNIDADE, e nao na cena, porque e ordem de quem vai executar:
+     * da para mandar dois trabalhadores ao pinhao e um terceiro a lenha sem
+     * ficar trocando um botao global entre um clique e outro.
+     *
+     * O padrao e PINHAO — alimento. Quem so clica em arvore sem abrir o
+     * console recebe comida, que e o recurso que mata quando falta.
+     */
+    modoDe(u){
+      return u.modoArvore || 'pinhao';
+    }
+
+    /** Marca o modo em todos os coletores selecionados. */
+    marcarModoArvore(modo){
+      let n = 0;
+      this.units.forEach(u => {
+        if (!u.alive || this.selectedIds.indexOf(u.id) === -1) return;
+        if (COLETAM.indexOf(u.kind) === -1 || u.team !== config.side) return;
+        u.modoArvore = modo;
+        n++;
+      });
+      if (n) this.atualizarBotoes();
+    }
+
     /** Coletores da aldeia selecionados — quem levanta oca. */
     coletoresSelecionados(){
       return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
@@ -1826,6 +1902,11 @@
           item(t('s06.ficha.papel', 'Função'), t('s06.ficha.naoCombate', 'não combate'));
         }
         if (u.speed > 0) item(t('s06.ficha.passo', 'Passo'), (u.speed * 1000).toFixed(0));
+        if (COLETAM.indexOf(u.kind) !== -1 && u.team === config.side){
+          item(t('s06.ficha.naArvore', 'Na araucária'),
+               this.modoDe(u) === 'pinhao' ? t('s06.ficha.pinhao', 'colhe pinhão')
+                                           : t('s06.ficha.derruba', 'derruba'));
+        }
         if (u.carrying > 0) item(t('s06.ficha.carrega', 'Carrega'), Math.round(u.carrying));
       }
       const meusQueLutam = sel.filter(o => o.team === config.side && o.atk > 0 && o.speed > 0);
@@ -1898,6 +1979,17 @@
           btRoca.classList.toggle('armado', !!this.plantando);
           if (btRoca.disabled && this.plantando) this.plantando = false;
         }
+      }
+
+      // --- modo da arvore: para quem coleta, dos dois lados
+      const coletoresSel = sel.filter(u => COLETAM.indexOf(u.kind) !== -1
+                                        && u.team === config.side);
+      const btPinhao = mostra('modo-pinhao-btn', coletoresSel.length > 0);
+      const btMadeira = mostra('modo-madeira-btn', coletoresSel.length > 0);
+      if (coletoresSel.length){
+        const emPinhao = coletoresSel.filter(u => this.modoDe(u) === 'pinhao').length;
+        if (btPinhao) btPinhao.classList.toggle('armado', emPinhao === coletoresSel.length);
+        if (btMadeira) btMadeira.classList.toggle('armado', emPinhao === 0);
       }
 
       // --- coletor da aldeia: levanta oca
@@ -2045,18 +2137,71 @@
      * fundo) e entra em `resources`, onde ja existe todo o ciclo de
      * consumir, encolher e acabar.
      */
-    promoverCenario(o){
-      const regra = COLHEITA[o.tipo];
-      if (!regra) return null;
+    promoverCenario(o, modo){
+      const base = COLHEITA[o.tipo];
+      if (!base) return null;
+      // MODO PINHAO: so a araucaria tem, e e o padrao de quem coleta.
+      const regra = (modo === 'pinhao' && base.pinhao) ? base.pinhao : base;
       const i = this.cenario.indexOf(o);
       if (i === -1) return null;
-      this.cenario.splice(i, 1);
-      this.indexarCenario();
-      this.pintarCenario();
+
+      // A ARVORE SO SAI DO MAPA QUANDO E DERRUBADA. Colher pinhao nao
+      // derruba pinheiro: a arvore continua no cenario, continua barrando
+      // passagem e continua desenhada, e quando a safra acaba ela volta a
+      // ser clicavel — aí para a madeira, se o jogador quiser. E o que faz
+      // a escolha ter ordem: colher primeiro e cortar depois rende as duas
+      // coisas; cortar primeiro perde o pinhao para sempre.
+      const derruba = regra.frente !== 'pinhao';
+      if (derruba){
+        this.cenario.splice(i, 1);
+        this.indexarCenario();
+        this.pintarCenario();
+      }
       const r = { id: this.proxRecursoId++, tipo: regra.frente, x: o.x, y: o.y,
                   amount: regra.quanto, maxAmount: regra.quanto, variante: o.variante,
-                  alturaOriginal: o.h };
+                  alturaOriginal: o.h, deCenario: derruba ? null : o.id };
       this.resources.push(r);
+      return r;
+    }
+
+    /**
+     * O LOBO-GUARA SOB O PONTEIRO, se houver. Ele nao e unidade — e bicho
+     * passando, desenhado a parte —, entao tem o proprio apanhador.
+     */
+    loboAt(px, py){
+      let achado = null, melhor = 26;
+      (this.lobos || []).forEach(l => {
+        const s = this.worldToScreen(l.x, l.y);
+        const d = Math.hypot(s.x - px, (s.y - 10) - py);
+        if (d < melhor){ melhor = d; achado = l; }
+      });
+      return achado;
+    }
+
+    /**
+     * CACAR O LOBO. Ele sai do bando e vira uma frente de caca no lugar
+     * onde estava — dali em diante e o ciclo de sempre: ir, abater, trazer.
+     *
+     * O bicho parar no lugar em vez de fugir e simplificacao assumida: o
+     * jogo nao tem perseguicao, e uma caca que corre exigiria uma. O que se
+     * ganha e a decisao de mandar gente para longe do fortim atras de uma
+     * presa grande, que e o ponto.
+     */
+    cacarLobo(lobo, coletores){
+      const i = (this.lobos || []).indexOf(lobo);
+      if (i === -1 || !coletores.length) return null;
+      this.lobos.splice(i, 1);
+      const daAldeia = this.aldeia
+        && Math.hypot(lobo.x - this.aldeia.x, lobo.y - this.aldeia.y)
+           < Math.hypot(lobo.x - this.paiol.x, lobo.y - this.paiol.y);
+      const r = { id: this.proxRecursoId++, tipo: 'caca', x: lobo.x, y: lobo.y,
+                  amount: LOBO_RENDE, maxAmount: LOBO_RENDE,
+                  variante: this.proxRecursoId % 6, daAldeia: !!daAldeia };
+      this.resources.push(r);
+      coletores.forEach(u => {
+        u.gatherNodeId = r.id; u.carrying = 0;
+        u.dest = null; u.targetId = null; u.ordenado = true;
+      });
       return r;
     }
 
@@ -2305,15 +2450,28 @@
       // Araucarias MAIORES: elas sao a assinatura da paisagem dos campos de
       // Guarapuava, e um pinheiro de 52 pixels ao lado de uma torre de 100
       // nao passa a escala de uma arvore adulta.
+      // A ARAUCARIA PESA MAIS DESDE QUE ELA DECIDE. Enquanto toda arvore so
+      // dava madeira, a proporcao entre as especies era paisagem; agora a
+      // araucaria e a unica que oferece a escolha entre pinhao e lenha, e
+      // quantas delas ha no mapa e quanta estrategia ha para guardar.
       const especies = [
-        { kind: 'araucaria', peso: 38, hMin: 46, hMax: 84, raio: 13 },
-        { kind: 'pinheiro',  peso: 24, hMin: 30, hMax: 54, raio: 10 },
-        { kind: 'arbusto',   peso: 26, hMin: 12, hMax: 22, raio: 6 }
+        { kind: 'araucaria', peso: 46, hMin: 46, hMax: 84, raio: 13 },
+        { kind: 'pinheiro',  peso: 22, hMin: 30, hMax: 54, raio: 10 },
+        { kind: 'arbusto',   peso: 22, hMin: 12, hMax: 22, raio: 6 },
+        // frutiferas no cenario: existiam em COLHEITA e nao existiam no
+        // mapa — so as seis semeadas como frente. Agora ha mata frutifera
+        // para promover no clique, como ha araucaria.
+        { kind: 'frutifera', peso: 10, hMin: 22, hMax: 38, raio: 8 }
       ];
       const total = especies.reduce((a, e) => a + e.peso, 0);
 
+      // De 340 para 560. Com a araucaria decidindo entre alimento e madeira,
+      // o mapa precisa ter arvore o bastante para a decisao se repetir — e
+      // para guardar valer a pena. Medido: o custo de desenho nao mudou,
+      // porque a camada de cenario ja e podada para o que cabe na camera
+      // (ver "Cenario podado para a camera").
       let id = 0;
-      for (let i = 0; i < 340; i++){
+      for (let i = 0; i < 560; i++){
         const x = rng(i * 2.3 + 1) * WORLD_W;
         const y = rng(i * 3.7 + 2) * WORLD_H;
         if (!longeDoFortim(x, y, 40)) continue;
@@ -2950,6 +3108,15 @@
      * zero. Pior: chegaria, se o jogo mandasse o jogador ir mata-los, que e
      * exatamente o que este jogo nao vai pedir.
      */
+    /**
+     * Quem DECIDE o desfecho: gente que luta, e so ela. A torre entra em
+     * `entraNaBatalha` (ela atira, e o HUD tem de conta-la) mas fica de
+     * fora daqui — ver o comentario no fim de update().
+     */
+    decideDesfecho(u){
+      return this.entraNaBatalha(u) && u.kind !== 'torre';
+    }
+
     entraNaBatalha(u){
       // A TORRE CONTINUA CONTANDO, como sempre contou: ela atira, e o
       // desfecho da batalha e lido dessa contagem. Os centros de vida e o
@@ -4458,12 +4625,27 @@
       // atacantes inteiros a caminho. O HUD continua mostrando os avistados
       // — e a informacao certa para quem joga —, mas quem decide o fim e a
       // contagem de vivos.
+      // A TORRE NAO DECIDE O DESFECHO, e isso foi medido.
+      //
+      // Ela conta como combatente no HUD — ela atira, e o jogador precisa
+      // ve-la na conta. Mas contava tambem para o FIM da batalha, e o
+      // resultado, medido em quatro corridas de meia hora: a partir dos 6
+      // minutos o placar congelava em 2 meus contra 19 deles e ficava assim
+      // por 24 minutos. Os dois eram as torres. Dezenove atacantes nao
+      // conseguiam derruba-las nem desistir, e a partida arrastava sem
+      // ninguem jogar — pior que a partida curta que havia antes, porque
+      // aquela pelo menos acabava.
+      //
+      // Agora o fortim cai quando cai a ultima PESSOA. A torre continua de
+      // pe, continua atirando ate ser derrubada, e continua no HUD; ela so
+      // nao segura mais a batalha sozinha.
+      const meusQueDecidem = meus.filter(u => this.decideDesfecho(u)).length;
       const inimigosVivos = this.units.filter(u => u.team !== config.side && u.alive
-                                                 && this.entraNaBatalha(u)).length;
+                                                 && this.decideDesfecho(u)).length;
       const jaApareceu = this.units.some(u => u.team === 'kaingang' && !u.hidden
-                                            && this.entraNaBatalha(u));
-      if (jaApareceu && (mine === 0 || inimigosVivos === 0) && this.elapsed > 400){
-        this.result = mine > 0 ? 'vitoria' : 'derrota';
+                                            && this.decideDesfecho(u));
+      if (jaApareceu && (meusQueDecidem === 0 || inimigosVivos === 0) && this.elapsed > 400){
+        this.result = meusQueDecidem > 0 ? 'vitoria' : 'derrota';
         onBattleEnd(this.result);
       }
 
@@ -4828,6 +5010,7 @@
       this.resources.forEach(r => {
         if (r.amount <= 0 || !this.isExplored(r.x, r.y)) return;
         cx.fillStyle = r.tipo === 'madeira' ? '#6b4f30'
+                     : r.tipo === 'pinhao'   ? '#93702f'
                      : r.tipo === 'fruta'    ? '#c4562c'
                      : r.tipo === 'caca'     ? '#a88a52'
                      :                         '#9ab84e';
@@ -4972,6 +5155,25 @@
           A.drawVegetacao(g, 'araucaria', s2.x, s2.y, 46 * (0.55 + pct * 0.45), 0.55 + pct * 0.45, r.variante);
         } else if (r.tipo === 'fruta'){
           A.drawVegetacao(g, 'frutifera', s2.x, s2.y, 34, 0.95, r.variante, pct);
+        } else if (r.tipo === 'pinhao'){
+          // A ARVORE NAO E DESENHADA AQUI: ela continua no cenario, de pe, e
+          // ja foi pintada na camada de fundo. O que se ve nesta frente e a
+          // colheita ao pe dela — pinhas no chao, rareando conforme se
+          // colhe —, que e o sinal de que aquela araucaria esta em safra.
+          const npinhas = Math.max(1, Math.round(pct * 5));
+          for (let k = 0; k < npinhas; k++){
+            const a = k * 1.9 + (r.id % 7);
+            const px2 = s2.x + Math.cos(a) * (7 + k * 2.4);
+            const py2 = s2.y + Math.sin(a) * (3.4 + k * 1.1);
+            g.fillStyle(0x000000, 0.18);
+            g.fillEllipse(px2, py2 + 2.4, 9, 3.4);
+            g.fillStyle(0x7a5a2c, 1);
+            g.fillEllipse(px2, py2, 8.4, 6.2);
+            g.fillStyle(0x93702f, 1);
+            g.fillEllipse(px2 - 1.2, py2 - 1.4, 5.4, 3.6);
+            g.lineStyle(0.8, 0x4f3a1c, 0.7);
+            g.beginPath(); g.moveTo(px2 - 3.4, py2); g.lineTo(px2 + 3.4, py2); g.strokePath();
+          }
         } else if (r.tipo === 'caca'){
           // touceira alta com um vulto de caca ao lado
           A.drawVegetacao(g, 'arbusto', s2.x, s2.y, 20, 0.9, r.variante);
@@ -5386,6 +5588,12 @@
   document.getElementById('build-oca-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildOca();
   });
+  document.getElementById('modo-pinhao-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.marcarModoArvore('pinhao');
+  });
+  document.getElementById('modo-madeira-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.marcarModoArvore('madeira');
+  });
   // Os dois botoes de formacao dizem O QUE encomendar pelo data-kind que
   // atualizarBotoes escreveu neles — nao ha um ouvinte por tipo de gente.
   ['formar-0', 'formar-1'].forEach(id => {
@@ -5499,6 +5707,12 @@
     '#build-quartel-btn': 's06.dica.quartel#title',
     '#build-oca-btn .acao-nome': 's06.acao.oca',
     '#build-oca-btn': 's06.dica.oca#title',
+    '#modo-pinhao-btn .acao-nome': 's06.acao.pinhao',
+    '#modo-pinhao-btn': 's06.dica.pinhao#title',
+    '#modo-pinhao-btn .acao-clique': 's06.acao.alimento',
+    '#modo-madeira-btn .acao-nome': 's06.acao.madeira',
+    '#modo-madeira-btn': 's06.dica.derrubar#title',
+    '#modo-madeira-btn .acao-clique': 's06.acao.derruba',
     '#cancelar-formar-btn .acao-nome': 's06.acao.cancelar',
     '#cancelar-formar-btn': 's06.dica.cancelar#title',
     '#chip-madeira': 's06.dica.madeira#title',

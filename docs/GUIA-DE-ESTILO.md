@@ -985,6 +985,180 @@ medida. A diferença apareceu logo: a primeira hipótese (baixar o consumo)
 estava certa no diagnóstico do jogador e **errada na causa**, e só a medição
 de desfecho mostrou que o gargalo era a madeira das obras.
 
+### A torre parou de decidir, e a araucária virou escolha
+
+Cinco mudanças num pedido só, e todas puxam a mesma corda: **dar ao jogador
+mais de uma maneira de comer, e fazer a decisão custar alguma coisa.**
+
+#### 1. A torre atira, mas não decide mais
+
+O defeito registrado na seção anterior — placar congelado em 2 × 19 por vinte
+e quatro minutos, sendo os dois as torres — está corrigido, e a correção é de
+uma linha:
+
+```js
+decideDesfecho(u){
+  return this.entraNaBatalha(u) && u.kind !== 'torre';
+}
+```
+
+`entraNaBatalha` **continua contando a torre**: ela atira, e o HUD tem de
+mostrá-la. Quem mudou foi a leitura do fim da batalha, que agora usa
+`decideDesfecho`. **O fortim cai quando cai a última pessoa.** A torre fica
+de pé, continua atirando até ser derrubada e continua no chip — só não segura
+mais a partida sozinha.
+
+Medido com o mesmo roteiro de reserva de antes, **doze corridas**:
+
+| duração | 2,4 | 2,4 | 2,5 | 2,6 | 2,7 | **6,2** | 21,2 | 21,4 | 22,3 | 23,5 | 24,8 | **35,2** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desfecho | D | D | D | D | D | **V** | D | D | D | D | D | **V** |
+
+**Mínimo 2,4 min, máximo 35,2, mediana 13,7, duas vitórias em doze.** O
+impasse das torres acabou — e o que ele escondia apareceu: a partida que
+parecia de meia hora era, de verdade, de dois a seis minutos de combate com o
+resto de espera. A duração agora é **bimodal**: ou o fortim arria em dois ou
+três minutos, ou segura e passa dos vinte.
+
+#### E o que o conserto revelou: há um segundo impasse, e é outro bicho
+
+A cauda longa não é mais torre — e nem sempre é combate. Medido numa corrida
+de 24,8 min, amostrando de três em três minutos a partir do momento em que o
+fortim cai a quatro vivos:
+
+| t | meus | vida minha | deles | a 260 do meu |
+| --- | --- | --- | --- | --- |
+| 169 s | 4 | 400 | 11 | 9 |
+| 349 s | 4 | **400** | 25 | 24 |
+| 709 s | 4 | **400** | 25 | 25 |
+| 1069 s | 4 | **400** | 28 | 27 |
+| 1429 s | 4 | **400** | 37 | 36 |
+
+**Vinte e um minutos, quatro dragões, e nem um ponto de vida perdido dos dois
+lados** — enquanto o lado de lá *cresce* de 11 para 37, porque continua
+formando gente.
+
+A causa saiu de uma sonda direta, parando uma partida aos 600 s de impasse:
+os dragões estão **dentro da paliçada, com o portão fechado**, e dos
+atacantes **só um está à vista, a 535 de distância**. Todo o resto segue
+`hidden` — são os atacantes da névoa de guerra, que só entram em ação quando
+a célula onde estão é revelada. Com a guarnição morta ou trancada, **ninguém
+revela mais nada**, e o assalto que nunca apareceu nunca aparecerá. Do outro
+lado vale a regra que este guia já registra: *"as unidades do jogador nunca
+avançam sozinhas"*. Ninguém anda, ninguém atira, e a partida espera.
+
+**Mas não é sempre assim, e é isso que torna o defeito difícil.** Outra
+corrida longa, de 21,4 min, troca dano o tempo todo — 400 de vida minha aos
+221 s, 300 aos 401, 252 aos 941, 203 aos 1121, com o lado de lá indo de 7
+para 14 —, e uma terceira, de **35,2 min, termina em vitória**. Quer dizer:
+há partida longa que é batalha e há partida longa que é sala de espera, e
+hoje elas não se distinguem de fora.
+
+**Então o impasse das torres era um sintoma, não a doença.** Tirar a torre da
+conta do desfecho estava certo — ela atirava e não podia decidir sozinha uma
+batalha —, e era o que estava pedido; mas o que segura algumas partidas de pé
+é a névoa de guerra travando o assalto, e isso é conserto de outra natureza:
+ou o atacante escondido tem prazo para aparecer, ou a névoa deixa de valer
+para quem já está em assalto. **Fica anotado como a próxima coisa a atacar, e
+não foi tocado aqui.**
+
+#### 2. A araucária tem dois destinos, e são excludentes no tempo
+
+```js
+const COLHEITA = {
+  araucaria: { frente: 'madeira', quanto: 260,
+               pinhao: { frente: 'pinhao', quanto: 150 } },
+  pinheiro:  { frente: 'madeira', quanto: 200 },
+  frutifera: { frente: 'fruta',   quanto: 150 }
+};
+```
+
+Mandar gente numa araucária já valia madeira. Agora vale **pinhão** — 150 de
+alimento, `porViagem: 20`, `tempo: 1200` — ou **madeira** — 260 —, e a
+diferença entre os dois não é só o número:
+
+- **colher pinhão não derruba a árvore.** Ela continua no cenário, continua
+  obstáculo, e a safra do ano que vem continua existindo;
+- **derrubar é sem volta.** A árvore sai de `this.cenario`, e com ela o
+  pinhão de sempre.
+
+Daí a regra de ouro que o jogo não escreve em lugar nenhum e a medição
+confirma: **colher primeiro e cortar depois rende as duas coisas; cortar
+primeiro perde o pinhão para sempre.** Medido — a mesma araucária, pinhão
+antes e machado depois: `pinhao/150` e em seguida `madeira/260`, e só então a
+árvore sumiu do cenário (773 → 772). Colhendo só o pinhão o cenário não se
+mexeu (773 → 773).
+
+Em `promoverCenario(o, modo)` isso são três linhas:
+
+```js
+const regra = (modo === 'pinhao' && base.pinhao) ? base.pinhao : base;
+const derruba = regra.frente !== 'pinhao';
+if (derruba){ this.cenario.splice(i, 1); this.indexarCenario(); this.pintarCenario(); }
+```
+
+**Pinhão só de araucária.** O `pinheiro` deste cenário é outra árvore e dá só
+madeira: a pinha é semente de *Araucaria angustifolia*, e misturar as duas
+seria errar uma coisa que qualquer pessoa da região sabe.
+
+#### 3. A escolha é do jogador, e mora no console — não no clique
+
+O pedido foi explícito: **o jogador marca a opção no console do personagem
+antes de mandá-lo para a árvore.** Não é um menu que aparece no clique nem um
+sorteio do jogo.
+
+São **dois botões, não um alternador**: `#modo-pinhao-btn` e
+`#modo-madeira-btn`. Um alternador só diria o que *vai* mudar; dois botões
+dizem, pela classe `.armado`, o que está armado agora. Aparecem sempre que há
+coletor seu selecionado, dos dois lados — o pinhão é do português como é do
+kaingang.
+
+O modo é **por unidade** (`u.modoArvore`), não da cena: dá para deixar dois
+coletores no pinhão e um terceiro no machado e mandar cada um na sua árvore.
+`modoDe(u)` devolve `u.modoArvore || 'pinhao'` — **o padrão é alimento**, que
+é o recurso que mata quando falta. Quem nunca abrir o console recebe comida.
+
+Uma consequência de desenho que vale registrar: **uma árvore tem um destino
+só.** Quando o clique manda vários coletores de uma vez, quem decide é o modo
+do primeiro deles — a frente promovida é uma, e não pode ser lenha e pinhão
+ao mesmo tempo. Para separar os destinos, separam-se as ordens.
+
+A ficha da unidade ganhou a linha correspondente — *"Na araucária: colhe
+pinhão"* ou *"derruba"* —, para que o estado esteja escrito e não só pintado
+num botão.
+
+#### 4. O lobo-guará virou caça
+
+Os três lobos que passeavam pelo campo eram paisagem: não eram unidade, não
+eram alvo, não rendiam nada. Com quem coleta selecionado, o clique no bicho
+agora vale **300 de alimento** — mais que a caça semeada (340 é o valor das
+frentes de caça, e o lobo fica logo abaixo) e muito mais que uma frutífera.
+
+```js
+cacarLobo(lobo, coletores){ /* tira do bando, vira frente de caça no lugar */ }
+```
+
+Ele sai de `this.lobos` e vira uma frente `caca` no ponto onde estava. Como
+os lobos andam pelo campo aberto, longe das duas bases, a caçada é uma
+decisão de mandar gente para longe de casa atrás de uma presa grande — que é
+exatamente o tipo de aposta que se queria que existisse.
+
+**O bicho parar em vez de fugir é simplificação assumida**, e está anotada no
+código: o jogo não tem perseguição, e uma caça que corre exigiria uma.
+
+#### 5. Mais árvores, para a decisão se repetir
+
+De **340 para 560** itens de cenário, e a frutífera entrou na roleta de
+espécies — ela existia em `COLHEITA` e **não existia no mapa**: as únicas
+frutíferas eram as seis semeadas como frente. Medido no mapa gerado:
+
+| araucárias | pinheiros | frutíferas | arbustos | pedras | lobos |
+| --- | --- | --- | --- | --- | --- |
+| 230 | 114 | 53 | 113 | 59 | 3 |
+
+O custo de desenho não mudou, porque a camada de cenário já é podada para o
+que cabe na câmera (ver *"Cenário podado para a câmera"*).
+
 ### A disputa pelo mato
 
 Cada lado só enxergava as próprias frentes: as da aldeia eram dela, as do
@@ -1880,6 +2054,17 @@ direto do disco enxergam — os dois scripts de build copiam as pastas.
   planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
   a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
   mato em volta é plausível e não é fonte.
+- **O lobo-guará como caça não está documentado.** As fontes que este guia
+  reúne descrevem outra caça no planalto; que os Kaingang ou a guarnição
+  caçassem lobo-guará para comer é invenção de jogo, feita porque o bicho já
+  estava desenhado no campo e porque uma presa grande longe de casa é uma
+  decisão boa. Os 300 de alimento são balanceamento. E o lobo **parar no
+  lugar em vez de fugir** é simplificação assumida: o jogo não tem
+  perseguição.
+- **O assalto trava quando ninguém revela a névoa.** Medido: quatro dragões
+  dentro da paliçada e trinta e seis atacantes `hidden` em volta, vinte e um
+  minutos sem um ponto de dano dos dois lados. É o próximo defeito de
+  equilíbrio, e é de desenho, não de constante.
 - A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
   jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
   em volta tem lastro no que este guia já reúne; a taxa não tem.
