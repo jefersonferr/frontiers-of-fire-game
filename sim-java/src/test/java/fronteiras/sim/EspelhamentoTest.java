@@ -176,14 +176,14 @@ class EspelhamentoTest {
   void estoquesIniciais() {
     assertTrue(js.contains("Math.round(suprimento * 4)"),
         "a fórmula do alimento inicial mudou no JS");
-    assertTrue(js.contains("Math.round(30 + (100 - corte) * 1.8)"),
+    assertTrue(js.contains("Math.round(60 + (100 - corte) * 3.0)"),
         "a fórmula da madeira inicial mudou no JS");
     assertTrue(js.contains("Math.max(4, Math.round(4 + suprimento / 6))"),
         "a fórmula da semente inicial mudou no JS");
 
     // e o caso padrão, que é o que o motor usa: todo medidor em 50
     assertEquals(200, Constantes.alimentoInicial(50), 1e-9);
-    assertEquals(120, Constantes.madeiraInicial(50), 1e-9);
+    assertEquals(210, Constantes.madeiraInicial(50), 1e-9);
     assertEquals(12, Constantes.sementesIniciais(50));
   }
 

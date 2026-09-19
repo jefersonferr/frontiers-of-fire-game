@@ -585,9 +585,14 @@
   // segundos, e a da aldeia zerava a dela em 100. Como ninguem cortava
   // lenha (ver procurarTrabalho), a madeira dos dois lados era uma conta
   // que so descia. A 0,00012 sao 0,24 por segundo no fortim e 0,12 na
-  // aldeia — numa batalha de cinco minutos, 72 e 36: pesa no orcamento,
-  // que era a intencao, sem ser o orcamento inteiro.
-  const FOGUEIRA_CONSUMO = 0.00012;   // madeira por milissegundo de simulacao
+  // aldeia — numa batalha de cinco minutos, 72 e 36.
+  //
+  // So que a batalha passou a poder durar MEIA HORA (ver RACAO), e a essa
+  // taxa as duas fogueiras do abarracamento queimariam 432 de madeira numa
+  // partida inteira — mais que o dobro do que ha para construir com. A
+  // 0,00004 sao 0,08 por segundo no fortim e 0,04 na aldeia: 144 e 72 em
+  // meia hora, e as 120 iniciais duram 25 minutos paradas.
+  const FOGUEIRA_CONSUMO = 0.00004;   // madeira por milissegundo de simulacao
   const CUSTO_TORRE = 100;
   const CUSTO_MURALHA = 40;
   const CUSTO_CONSERTO_TORRE = 60;
@@ -618,8 +623,27 @@
   // dragao de 100 em cem — tempo de sobra para quem percebe o aviso no HUD
   // mandar alguem colher. Quem nao percebe perde o fortim pela barriga, e
   // e essa a regra pedida.
-  const RACAO = 0.000024;      // alimento por pessoa por ms de simulacao
-  const FOME_DANO = 0.0010;    // vida por ms com a despensa em zero
+  //
+  // A BATALHA TEM DE PODER DURAR MEIA HORA, e a racao de 0,000024 nao
+  // deixava. Medido no navegador, jogando de colonial sem dar ordem
+  // nenhuma: tres corridas de 144, 236 e 276 segundos — media de 3,6
+  // minutos, derrota nas tres. O paiol secava aos 205-214 s e a gente
+  // comecava a cair de fome logo depois. Nao dava tempo de estrategia
+  // nenhuma: dava tempo de assistir.
+  //
+  // A 0,000008 sao 0,408 por segundo com as 51 bocas do fortim. As 200 do
+  // paiol duram 8,2 minutos parado, e a batalha inteira de meia hora custa
+  // 734 de alimento — contra os ~4900 que as frentes do lado colonial
+  // guardam. Quer dizer: com meia duzia de gente no servico a despensa
+  // nunca mais e o problema, e sem ninguem no servico ela ainda cobra.
+  const RACAO = 0.000008;      // alimento por pessoa por ms de simulacao
+  // E A FOME DEIXA DE SER SENTENCA IMEDIATA. A 0,0010 um trabalhador de 40
+  // de vida caia em 40 segundos — o jogador via o chip acender e ja tinha
+  // perdido gente antes de a primeira viagem voltar. A 0,00025 ele leva
+  // 160 s, o soldado de 60 leva 240 e o dragao de 100 leva 400: ha uma
+  // janela larga entre o aviso e o primeiro caixao, que e onde a decisao
+  // cabe. Continua matando quem ignorar.
+  const FOME_DANO = 0.00025;   // vida por ms com a despensa em zero
   // A fogueira da aldeia queima lenha como as do abarracamento. Uma so,
   // entao o gasto e o de uma.
   const ALDEIA_INICIAL = { alimento: 170, madeira: 120 };
@@ -916,12 +940,19 @@
       sementesIniciais: Math.max(4, Math.round(4 + suprimento / 6)),
       // Decisao 4 — suprimento cortado e lenha que nao chegou.
       //
-      // Era (100 - corte) x 1,1: 55 no caso medio. Com a segunda torre a
-      // 100 e o quartel a 120, o fortim comecava sem poder levantar NADA, e
-      // as fogueiras comiam as 55 antes de o primeiro assalto chegar. A
-      // Decisao 4 continua mandando na faixa — de 30 a 210 —, so que agora
-      // a faixa comeca acima do custo de uma obra.
-      madeiraInicial: Math.round(30 + (100 - corte) * 1.8),
+      // Era (100 - corte) x 1,1: 55 no caso medio, e o fortim comecava sem
+      // poder levantar NADA. Passou a 30 + (100-corte) x 1,8 = 120, que
+      // cobre UMA obra — e aí apareceu o defeito seguinte, medido: numa
+      // partida jogada, a segunda torre (100) consumia as 120 e o QUARTEL
+      // (120) nunca saia. Sem quartel nao ha reposicao de tropa, e sem
+      // reposicao a partida so pode terminar de um jeito. Duas corridas
+      // jogadas, as duas com `quartel: false` e as duas em derrota.
+      //
+      // A 60 + (100-corte) x 3,0 sao 210 no caso medio: da para a torre E o
+      // quartel, que e o que faz a ordem das obras ser uma DECISAO em vez
+      // de uma conta de padeiro. A Decisao 4 continua mandando na faixa, de
+      // 60 a 360.
+      madeiraInicial: Math.round(60 + (100 - corte) * 3.0),
       // Decisao 1 e 3 — tropa tensa guarda pior o posto: sai atras do
       // inimigo em vez de segurar a linha.
       guarda: Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100 * 0.7)),

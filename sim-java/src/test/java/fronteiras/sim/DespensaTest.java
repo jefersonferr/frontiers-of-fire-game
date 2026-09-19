@@ -19,23 +19,26 @@ class DespensaTest {
   private static final double PASSO = Batalha.PASSO_MS;
 
   @Test
-  @DisplayName("51 bocas comem 1,224 por segundo — o mesmo medido no navegador")
+  @DisplayName("51 bocas comem 0,408 por segundo")
   void taxaDeRacao() {
+    // Era 1,224/s, com RACAO em 0,000024. A ração caiu a um terço para a
+    // batalha poder durar meia hora: sem isso o paiol secava em 2,7 minutos
+    // e a partida inteira durava 3,6. Ver o commit do equilíbrio.
     Despensa d = new Despensa(1000, 0, 0);
     double antes = d.alimento();
     for (int i = 0; i < 60; i++) d.consumirRacao(51, PASSO);
     double porSegundo = antes - d.alimento();
-    assertEquals(1.224, porSegundo, 0.001,
-        "a ração de 51 bocas tem de dar 1,224/s, como no navegador");
+    assertEquals(0.408, porSegundo, 0.001,
+        "51 bocas x 0,000008 x 1000 = 0,408 por segundo");
     assertFalse(d.emFome(), "com 1000 na despensa não há fome");
   }
 
   @Test
   @DisplayName("a despensa seca acende a fome, e a cheia apaga no mesmo passo")
   void fomeLigaEDesliga() {
-    // No navegador, pondo a despensa em 0,3 com o fortim cheio, o chip da
-    // fome acendeu em 0,3 s. A conta: 51 bocas comem 0,0204 por passo, logo
-    // 0,3 dura ~15 passos, que é 0,25 s. É essa a janela que se confere.
+    // O que se confere é que a despensa seca em fração de segundo e o
+    // sinal acende junto. Com a ração a um terço, 51 bocas comem 0,0068
+    // por passo, então 0,3 dura 44 passos — 0,73 s.
     Despensa d = new Despensa(0.3, 0, 0);
     int passos = 0;
     while (!d.emFome() && passos < 600) {
@@ -43,8 +46,8 @@ class DespensaTest {
       passos++;
     }
     assertTrue(d.emFome(), "com 0,3 de alimento e 51 bocas, seca em fração de segundo");
-    assertEquals(0.3, passos * PASSO / 1000.0, 0.15,
-        "e seca em ~0,3 s, como o chip acendeu no navegador");
+    assertEquals(0.75, passos * PASSO / 1000.0, 0.2,
+        "0,3 de alimento a 0,0068 por passo dura 44 passos, que é 0,73 s");
     assertEquals(0, d.alimento(), 1e-9, "a despensa não fica negativa");
 
     d.guardarAlimento(400);
@@ -53,7 +56,7 @@ class DespensaTest {
   }
 
   @Test
-  @DisplayName("um trabalhador de 40 de vida cai em 40,2 s de fome")
+  @DisplayName("um trabalhador de 40 de vida cai em 160 s de fome")
   void relogioDaFome() {
     Unidade trab = new Unidade(0, Lado.COLONIAL, Tipo.TRABALHADOR, 0, 0);
     double perdaPorPasso = Constantes.FOME_DANO * PASSO;
@@ -64,12 +67,16 @@ class DespensaTest {
     }
     double segundos = passos * PASSO / 1000.0;
     assertFalse(trab.viva(), "a fome mata");
-    assertEquals(40.2, segundos, 0.2,
-        "40 de vida a 1 por segundo cai em ~40,2 s, como medido no navegador");
+    // Era 40,2 s, com FOME_DANO em 0,0010. A 0,00025 são 0,25 de vida por
+    // segundo: o trabalhador leva 160 s, o soldado de 60 leva 240 e o
+    // dragão de 100 leva 400. A janela entre o aviso e o primeiro caixão é
+    // onde a decisão do jogador cabe — antes não cabia nada.
+    assertEquals(160.0, segundos, 0.5,
+        "40 de vida a 0,25 por segundo cai em 160 s");
   }
 
   @Test
-  @DisplayName("uma fogueira queima 0,12 por segundo; duas, 0,24")
+  @DisplayName("uma fogueira queima 0,04 por segundo; duas, 0,08")
   void queimaDeLenha() {
     Despensa uma = new Despensa(0, 1000, 0);
     Despensa duas = new Despensa(0, 1000, 0);
@@ -77,8 +84,10 @@ class DespensaTest {
       uma.queimarFogueiras(1, PASSO);
       duas.queimarFogueiras(2, PASSO);
     }
-    assertEquals(0.12, 1000 - uma.madeira(), 0.001, "a fogueira da aldeia");
-    assertEquals(0.24, 1000 - duas.madeira(), 0.001, "as duas do abarracamento");
+    // Era 0,12 e 0,24. A taxa antiga queimaria 432 de madeira numa partida
+    // de meia hora — mais que o dobro do que há para construir com.
+    assertEquals(0.04, 1000 - uma.madeira(), 0.001, "a fogueira da aldeia");
+    assertEquals(0.08, 1000 - duas.madeira(), 0.001, "as duas do abarracamento");
   }
 
   @Test

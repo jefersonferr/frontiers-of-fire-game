@@ -167,7 +167,9 @@ class BatalhaTest {
     assertFalse(b.despensa(Lado.COLONIAL).emFome(), "no início há paiol");
     assertFalse(b.despensa(Lado.KAINGANG).emFome(), "e há o que a aldeia guardou");
 
-    b.rodarAte(600);
+    // O relógio ficou muito mais longo: o paiol seca aos 490 s (200 / 0,408)
+    // e o primeiro cai 160 s depois. Era 163 s e 40 s.
+    b.rodarAte(900);
     // A conta é em MORTOS, não em `emFome`: quando o último que come morre,
     // a ração do passo vira zero e o sinal apaga sozinho — correto, e
     // péssimo para asserção, porque some justamente no fim.
@@ -198,7 +200,7 @@ class BatalhaTest {
   @DisplayName("com coleta, a aldeia se sustenta — a assimetria era artefato")
   void assimetriaEhArtefato() {
     var b = new Batalha(Config.padrao(1810L));
-    b.rodarAte(400);
+    b.rodarAte(900);
     assertEquals(0, b.mortosDeFome(Lado.KAINGANG),
         "os quatro coletores sustentam a aldeia, como o aviso da fatia 1 previa");
     assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,

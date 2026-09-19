@@ -165,7 +165,7 @@ class ColetaTest {
   @DisplayName("o fortim do JOGADOR continua esperando ordem, e por isso passa fome")
   void fortimDoJogadorEspera() {
     var b = new Batalha(Config.padrao(1810L));   // jogador colonial
-    rodar(b, 300);
+    rodar(b, 900);   // o paiol seca aos 490 s, e o primeiro cai 160 s depois
 
     long trabalhando = b.unidades().stream()
         .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0).count();
