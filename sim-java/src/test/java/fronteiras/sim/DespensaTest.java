@@ -19,14 +19,16 @@ class DespensaTest {
   private static final double PASSO = Batalha.PASSO_MS;
 
   @Test
-  @DisplayName("51 bocas comem 1,224 por segundo — o mesmo medido no navegador")
+  @DisplayName("51 bocas comem 0,408 por segundo — o mesmo medido no navegador")
   void taxaDeRacao() {
     Despensa d = new Despensa(1000, 0, 0);
     double antes = d.alimento();
     for (int i = 0; i < 60; i++) d.consumirRacao(51, PASSO);
     double porSegundo = antes - d.alimento();
-    assertEquals(1.224, porSegundo, 0.001,
-        "a ração de 51 bocas tem de dar 1,224/s, como no navegador");
+    // Era 1,224 com a RACAO antiga. O rebalanceio da batalha de meia hora
+    // dividiu a ração por três, e a medição no navegador acompanhou.
+    assertEquals(0.408, porSegundo, 0.001,
+        "a ração de 51 bocas tem de dar 0,408/s, como no navegador");
     assertFalse(d.emFome(), "com 1000 na despensa não há fome");
   }
 
@@ -43,8 +45,8 @@ class DespensaTest {
       passos++;
     }
     assertTrue(d.emFome(), "com 0,3 de alimento e 51 bocas, seca em fração de segundo");
-    assertEquals(0.3, passos * PASSO / 1000.0, 0.15,
-        "e seca em ~0,3 s, como o chip acendeu no navegador");
+    assertEquals(0.75, passos * PASSO / 1000.0, 0.15,
+        "e seca em ~0,75 s: três vezes o que levava com a ração antiga");
     assertEquals(0, d.alimento(), 1e-9, "a despensa não fica negativa");
 
     d.guardarAlimento(400);
@@ -64,12 +66,14 @@ class DespensaTest {
     }
     double segundos = passos * PASSO / 1000.0;
     assertFalse(trab.viva(), "a fome mata");
-    assertEquals(40.2, segundos, 0.2,
-        "40 de vida a 1 por segundo cai em ~40,2 s, como medido no navegador");
+    // Era 40,2 s. FOME_DANO caiu a um quarto para que houvesse janela de
+    // decisão entre o aviso e o primeiro caixão — ver "A ração, e a fome".
+    assertEquals(160.0, segundos, 0.5,
+        "40 de vida a 0,25 por segundo cai em ~160 s");
   }
 
   @Test
-  @DisplayName("uma fogueira queima 0,12 por segundo; duas, 0,24")
+  @DisplayName("uma fogueira queima 0,04 por segundo; duas, 0,08")
   void queimaDeLenha() {
     Despensa uma = new Despensa(0, 1000, 0);
     Despensa duas = new Despensa(0, 1000, 0);
@@ -77,8 +81,8 @@ class DespensaTest {
       uma.queimarFogueiras(1, PASSO);
       duas.queimarFogueiras(2, PASSO);
     }
-    assertEquals(0.12, 1000 - uma.madeira(), 0.001, "a fogueira da aldeia");
-    assertEquals(0.24, 1000 - duas.madeira(), 0.001, "as duas do abarracamento");
+    assertEquals(0.04, 1000 - uma.madeira(), 0.001, "a fogueira da aldeia");
+    assertEquals(0.08, 1000 - duas.madeira(), 0.001, "as duas do abarracamento");
   }
 
   @Test
