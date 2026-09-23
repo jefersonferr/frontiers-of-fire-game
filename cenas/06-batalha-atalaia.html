@@ -250,7 +250,7 @@
   </div>
 
   <div class="instructions hidden" id="instructions">
-    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>. <strong>A sua gente come</strong>: o alimento da despensa desce sozinho, e com ela vazia todos começam a perder vida — o chip do milho acende antes disso. Os dois lados colhem do mesmo mato, e a frente que um esgota o outro não colhe. Clique no seu <strong>centro de vida</strong> — a Casa do Comando, no pátio, ou a oca-grande, no meio da aldeia — para formar gente nova; do lado do fortim um trabalhador ainda levanta o <strong>quartel</strong>, e só dele saem soldados e dragões. O <strong>capelão também trata feridos</strong>, como o pajé.
+    Clique numa unidade sua (ou arraste pra selecionar várias) e clique num ponto vazio pra mover ou num inimigo pra atacar. <strong>Ctrl+clique</strong> vai juntando unidades ao grupo; <strong>Alt+clique, duplo clique ou a tecla T</strong> seleciona todos do mesmo tipo, no mapa inteiro. Com um trabalhador selecionado, clique numa árvore pra ele cortar madeira, numa frutífera pra colher, numa caça pra caçar, no rio ou na lagoa pra pescar, ou use <strong>Plantar roça</strong> e clique onde plantar. <strong>Os trabalhadores esperam ordem</strong> — sem ela, esperam junto ao portão. Com o padre selecionado, <strong>Catequizar</strong> e um clique em quem vive na aldeia. Clique no portão para abri-lo ou fechá-lo — os dragões só servem para fora da paliçada. Botão direito desmarca tudo. Árvores e pedras barram a passagem: contorne. <strong>O rio e a lagoa não se atravessam a nado</strong> — só pelos vaus, onde as pedras aparecem no leito. Chegue perto da borda da tela ou use as <strong>setas do teclado</strong> pra rolar o mapa. <strong>Barra de espaço</strong> pausa e continua. Com alguém selecionado, o rodapé mostra a ficha e as ordens possíveis; guerreiro tem dois modos, <strong>atacar ao ver</strong> e <strong>esperar ordem</strong>. <strong>A sua gente come</strong>: o alimento da despensa desce sozinho, e com ela vazia todos começam a perder vida — o chip do milho acende antes disso. Os dois lados colhem do mesmo mato, e a frente que um esgota o outro não colhe. Clique no seu <strong>centro de vida</strong> — a Casa do Comando, no pátio, ou a oca-grande, no meio da aldeia — para formar gente nova; do lado do fortim um trabalhador ainda levanta o <strong>quartel</strong>, e só dele saem soldados e dragões. O <strong>capelão também trata feridos</strong>, como o pajé. Na <strong>araucária</strong> há uma escolha, e ela fica no console de quem vai executar: <strong>Pinhão</strong> colhe alimento e deixa a árvore de pé — dá para derrubá-la depois, quando a safra acabar —, e <strong>Madeira</strong> derruba de uma vez e perde o pinhão para sempre. O padrão é pinhão. Clique num <strong>lobo-guará</strong> com quem coleta selecionado e ele vira caça.
   </div>
 
   <!-- RODAPE DA UNIDADE. Uma faixa so, ao pe da tela, com a FICHA de quem
@@ -347,6 +347,29 @@
         <span class="acao-custo"><svg class="ic-mad" viewBox="0 0 24 24" aria-hidden="true">
           <ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12M6 17h12"/>
           <ellipse cx="18" cy="12" rx="3" ry="5"/></svg><b id="custo-quartel">120</b></span>
+      </button>
+
+      <!-- O MODO DA ARVORE. Dois botoes, e nao um alternador, porque o
+           jogador precisa ver QUAL esta marcado antes de clicar na arvore —
+           um botao que troca de rotulo obriga a lembrar do estado. -->
+      <button class="acao hidden" id="modo-pinhao-btn"
+              title="Ao clicar numa araucária, colhe o pinhão: alimento, e a árvore fica de pé.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21c-3 0-5-2-5-5 0-4 5-11 5-11s5 7 5 11c0 3-2 5-5 5z"/>
+          <path d="M9 13h6M9.5 16h5"/>
+        </svg>
+        <span class="acao-nome">Pinhão</span>
+        <span class="acao-custo acao-clique">alimento</span>
+      </button>
+
+      <button class="acao hidden" id="modo-madeira-btn"
+              title="Ao clicar numa araucária, derruba a árvore: madeira, e a árvore acaba.">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20 14 10"/><path d="M13 5l6 6-3 3-6-6z"/>
+          <path d="M3 21h8"/>
+        </svg>
+        <span class="acao-nome">Madeira</span>
+        <span class="acao-custo acao-clique">derruba</span>
       </button>
 
       <button class="acao hidden" id="build-oca-btn"
@@ -498,11 +521,24 @@
   // e: morador da povoacao, nao tropa paga.
   const EFETIVO = {
     colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 },
-    kaingang: { kaingang: 12, 'kaingang-arqueiro': 23 }
+    // A COLUNA DE ASSALTO TEM 35 COMO SEMPRE TEVE — o que mudou foi a
+    // composicao. Era 12 de mao e 23 arqueiros, e o duelo da paliçada
+    // estava perdido antes de comecar: o arqueiro tem alcance 92 contra os
+    // 78 do soldado e 11,7 de dano por segundo contra 8,3, e os 14 dragoes
+    // do fortim (alcance 24) nao respondem por cima da cerca. Medido, com o
+    // mesmo roteiro: 0 vitorias em 26 corridas, em sete arranjos de efetivo
+    // diferentes. Ver "Rebalanceio pelo efetivo" no guia.
+    kaingang: { kaingang: 20, 'kaingang-arqueiro': 15 }
   };
   // Gente da aldeia que nao entra na conta de combatentes e nao escala com a
   // dificuldade: e populacao, nao efetivo.
-  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 4 };
+  // COLETORES DE 4 PARA 2. Esta foi a mudanca que fez aparecer vitoria, e a
+  // medicao diz por que: o fortim MATA MAIS do que perde (37 a 42 baixas
+  // kaingang contra as suas 35) e mesmo assim cai, porque a aldeia poe 15 a
+  // 30 combatentes novos em campo enquanto o fortim poe ZERO — o quartel
+  // dele e travado pela madeira, e a madeira acaba. Quem sustenta essa
+  // reposicao sao os coletores da aldeia.
+  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 2 };
   const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre', 'paje'];
   // Populacao civil da aldeia. Nao combate, nao carrega carga e NAO E ALVO:
@@ -525,16 +561,35 @@
     fruta:    { rende: 'food', porViagem: 16, tempo:  850, alcance: 16, rotulo: 'colhendo frutas' },
     caca:     { rende: 'food', porViagem: 28, tempo: 1700, alcance: 20, rotulo: 'caçando' },
     plantio:  { rende: 'food', porViagem: 18, tempo: 1300, alcance: 16, rotulo: 'na roça' },
-    pesca:    { rende: 'food', porViagem: 24, tempo: 1500, alcance: 22, rotulo: 'pescando' }
+    pesca:    { rende: 'food', porViagem: 24, tempo: 1500, alcance: 22, rotulo: 'pescando' },
+    // PINHAO: a semente da araucaria. Rende menos por viagem que a caca e
+    // mais que a fruta, e demora um pouco mais que colher fruta — sobe-se
+    // no pinheiro ou espera-se a pinha cair. O que o torna diferente de
+    // tudo o mais e a ESCOLHA que ele impoe: ver COLHEITA.
+    pinhao:   { rende: 'food', porViagem: 20, tempo: 1200, alcance: 18, rotulo: 'colhendo pinhão' }
   };
 
   // O que cada especie do cenario rende quando um trabalhador e mandado
   // nela. Arbusto e pedra nao rendem nada: continuam obstaculo e paisagem.
+  // A ARAUCARIA TEM DOIS DESTINOS, E SAO EXCLUDENTES NO TEMPO.
+  //
+  // Cortada, ela da 260 de madeira e ACABA — some do mapa. Colhida, ela da
+  // 150 de pinhao e FICA DE PE, e quando a safra dela se esgota ainda e
+  // possivel derruba-la pela madeira. Quer dizer: cortar e uma decisao sem
+  // volta, colher nao e. E por isso que a ordem importa e que a escolha
+  // vale um botao no console, em vez de ser sorteada pelo jogo.
+  //
+  // Pinhao so de araucaria. O `pinheiro` deste cenario e outra arvore e da
+  // so madeira; a pinha e semente de Araucaria angustifolia.
   const COLHEITA = {
-    araucaria: { frente: 'madeira', quanto: 260 },
+    araucaria: { frente: 'madeira', quanto: 260,
+                 pinhao: { frente: 'pinhao', quanto: 150 } },
     pinheiro:  { frente: 'madeira', quanto: 200 },
     frutifera: { frente: 'fruta',   quanto: 150 }
   };
+
+  // O que um lobo-guara rende quando e cacado. Ver cacarLobo().
+  const LOBO_RENDE = 300;
 
   // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
   // simulacao ate a espiga dar; antes disso o pe esta no chao e nao se
@@ -785,6 +840,32 @@
   // posto, e ninguem podia dar esse passo.
   const REACAO_EXTRA = 130;
   const REACAO_TEMPO = 7000;
+
+  // ---------------------------------------------------------------------
+  // O ASSALTO NAO PODE FICAR PRESO NA NEVOA. Tres reguas, e todas existem
+  // porque a medicao mostrou partidas de vinte minutos em que os dois lados
+  // ficavam parados sem trocar um golpe. Ver "O assalto que a nevoa
+  // travava" no guia de estilo.
+  // ---------------------------------------------------------------------
+  // 1. ALARME DA PALICADA: indio a menos disto da cerca nao passa
+  //    despercebido, e a vigia acende o fortim e o campo em volta.
+  const ALARME_PERTO = 210;
+  const ALARME_RAIO  = 560;
+  // 2. IMPACIENCIA: tanto tempo sem um golpe trocado entre os dois lados e
+  //    a diretriz muda — quem esperava ser avistado marcha.
+  const IMPACIENCIA = 75000;
+  // 3. PRAZO DA MARCHA: ninguem fica invisivel para sempre. Passado isto
+  //    depois da hora de sair, o atacante aparece onde estiver.
+  const MARCHA_PRAZO = 150000;
+  // Chegou ao ponto de reuniao. Era 6 — mais apertado que o proprio raio da
+  // pessoa —, e quem tivesse o ponto marcado dentro de um tronco nunca
+  // chegava e nunca aparecia. Com 560 arvores no mapa isso deixou de ser
+  // raro e virou o defeito.
+  const CHEGOU_MARCHA = 26;
+  // 4. QUEM NAO CONSEGUE NEM CHEGAR NEM ACERTAR CORTA A CERCA. Tanto tempo
+  //    com alvo marcado e sem encostar um golpe nele e sinal de que o
+  //    caminho nao existe — e a paliçada e o caminho.
+  const SEM_ACERTAR = 12000;
 
   // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador. Os 15
   // trabalhadores nao escalam: sao a contagem historica de quem sustentava
@@ -1411,6 +1492,7 @@
           || this.unitAt(px, py, u => u.team === config.side && u.alive && FORMACAO[u.kind], 44);
         const clickedResource = this.resourceAt(px, py);
         const clickedCenario = clickedResource ? null : this.cenarioAt(px, py);
+        const clickedLobo = (clickedResource || clickedCenario) ? null : this.loboAt(px, py);
 
         if (clickedMine){
           // CTRL SOMA, ALT E EM LOTE.
@@ -1454,13 +1536,20 @@
             // Ordem explicita: pode perseguir para fora do posto.
             u.ordenado = true;
           });
+        } else if (clickedLobo && sel.some(u => COLETAM.indexOf(u.kind) !== -1)){
+          // Lobo-guara clicado com quem coleta: vira caca.
+          this.cacarLobo(clickedLobo, sel.filter(u => COLETAM.indexOf(u.kind) !== -1
+                                                   && u.team === config.side && u.alive));
         } else if ((clickedResource || clickedCenario) && sel.some(u => COLETAM.indexOf(u.kind) !== -1)){
-          // Arvore do cenario vira frente de trabalho no clique: araucaria e
-          // pinheiro dao madeira, frutifera da comida.
-          const alvo = clickedResource || this.promoverCenario(clickedCenario);
+          // Arvore do cenario vira frente de trabalho no clique. A araucaria
+          // tem DOIS destinos, e quem decide e o modo marcado no console de
+          // quem recebe a ordem — pinhao (alimento) por padrao, madeira se
+          // o jogador trocar. Ver COLHEITA e o botao de modo no rodape.
+          const coletores = sel.filter(u => COLETAM.indexOf(u.kind) !== -1);
+          const modo = coletores.length ? this.modoDe(coletores[0]) : 'pinhao';
+          const alvo = clickedResource || this.promoverCenario(clickedCenario, modo);
           if (alvo){
-            sel.forEach(u => {
-              if (COLETAM.indexOf(u.kind) === -1) return;
+            coletores.forEach(u => {
               u.gatherNodeId = alvo.id; u.carrying = 0; u.dest = null; u.targetId = null;
               u.ordenado = true;
             });
@@ -1690,6 +1779,32 @@
                                  && (u.kind === 'trabalhador' || u.kind === 'aldeao'));
     }
 
+    /**
+     * O MODO DE ARVORE desta pessoa: `pinhao` ou `madeira`.
+     *
+     * Fica na UNIDADE, e nao na cena, porque e ordem de quem vai executar:
+     * da para mandar dois trabalhadores ao pinhao e um terceiro a lenha sem
+     * ficar trocando um botao global entre um clique e outro.
+     *
+     * O padrao e PINHAO — alimento. Quem so clica em arvore sem abrir o
+     * console recebe comida, que e o recurso que mata quando falta.
+     */
+    modoDe(u){
+      return u.modoArvore || 'pinhao';
+    }
+
+    /** Marca o modo em todos os coletores selecionados. */
+    marcarModoArvore(modo){
+      let n = 0;
+      this.units.forEach(u => {
+        if (!u.alive || this.selectedIds.indexOf(u.id) === -1) return;
+        if (COLETAM.indexOf(u.kind) === -1 || u.team !== config.side) return;
+        u.modoArvore = modo;
+        n++;
+      });
+      if (n) this.atualizarBotoes();
+    }
+
     /** Coletores da aldeia selecionados — quem levanta oca. */
     coletoresSelecionados(){
       return this.units.filter(u => u.alive && this.selectedIds.indexOf(u.id) !== -1
@@ -1826,6 +1941,11 @@
           item(t('s06.ficha.papel', 'Função'), t('s06.ficha.naoCombate', 'não combate'));
         }
         if (u.speed > 0) item(t('s06.ficha.passo', 'Passo'), (u.speed * 1000).toFixed(0));
+        if (COLETAM.indexOf(u.kind) !== -1 && u.team === config.side){
+          item(t('s06.ficha.naArvore', 'Na araucária'),
+               this.modoDe(u) === 'pinhao' ? t('s06.ficha.pinhao', 'colhe pinhão')
+                                           : t('s06.ficha.derruba', 'derruba'));
+        }
         if (u.carrying > 0) item(t('s06.ficha.carrega', 'Carrega'), Math.round(u.carrying));
       }
       const meusQueLutam = sel.filter(o => o.team === config.side && o.atk > 0 && o.speed > 0);
@@ -1898,6 +2018,17 @@
           btRoca.classList.toggle('armado', !!this.plantando);
           if (btRoca.disabled && this.plantando) this.plantando = false;
         }
+      }
+
+      // --- modo da arvore: para quem coleta, dos dois lados
+      const coletoresSel = sel.filter(u => COLETAM.indexOf(u.kind) !== -1
+                                        && u.team === config.side);
+      const btPinhao = mostra('modo-pinhao-btn', coletoresSel.length > 0);
+      const btMadeira = mostra('modo-madeira-btn', coletoresSel.length > 0);
+      if (coletoresSel.length){
+        const emPinhao = coletoresSel.filter(u => this.modoDe(u) === 'pinhao').length;
+        if (btPinhao) btPinhao.classList.toggle('armado', emPinhao === coletoresSel.length);
+        if (btMadeira) btMadeira.classList.toggle('armado', emPinhao === 0);
       }
 
       // --- coletor da aldeia: levanta oca
@@ -2045,18 +2176,71 @@
      * fundo) e entra em `resources`, onde ja existe todo o ciclo de
      * consumir, encolher e acabar.
      */
-    promoverCenario(o){
-      const regra = COLHEITA[o.tipo];
-      if (!regra) return null;
+    promoverCenario(o, modo){
+      const base = COLHEITA[o.tipo];
+      if (!base) return null;
+      // MODO PINHAO: so a araucaria tem, e e o padrao de quem coleta.
+      const regra = (modo === 'pinhao' && base.pinhao) ? base.pinhao : base;
       const i = this.cenario.indexOf(o);
       if (i === -1) return null;
-      this.cenario.splice(i, 1);
-      this.indexarCenario();
-      this.pintarCenario();
+
+      // A ARVORE SO SAI DO MAPA QUANDO E DERRUBADA. Colher pinhao nao
+      // derruba pinheiro: a arvore continua no cenario, continua barrando
+      // passagem e continua desenhada, e quando a safra acaba ela volta a
+      // ser clicavel — aí para a madeira, se o jogador quiser. E o que faz
+      // a escolha ter ordem: colher primeiro e cortar depois rende as duas
+      // coisas; cortar primeiro perde o pinhao para sempre.
+      const derruba = regra.frente !== 'pinhao';
+      if (derruba){
+        this.cenario.splice(i, 1);
+        this.indexarCenario();
+        this.pintarCenario();
+      }
       const r = { id: this.proxRecursoId++, tipo: regra.frente, x: o.x, y: o.y,
                   amount: regra.quanto, maxAmount: regra.quanto, variante: o.variante,
-                  alturaOriginal: o.h };
+                  alturaOriginal: o.h, deCenario: derruba ? null : o.id };
       this.resources.push(r);
+      return r;
+    }
+
+    /**
+     * O LOBO-GUARA SOB O PONTEIRO, se houver. Ele nao e unidade — e bicho
+     * passando, desenhado a parte —, entao tem o proprio apanhador.
+     */
+    loboAt(px, py){
+      let achado = null, melhor = 26;
+      (this.lobos || []).forEach(l => {
+        const s = this.worldToScreen(l.x, l.y);
+        const d = Math.hypot(s.x - px, (s.y - 10) - py);
+        if (d < melhor){ melhor = d; achado = l; }
+      });
+      return achado;
+    }
+
+    /**
+     * CACAR O LOBO. Ele sai do bando e vira uma frente de caca no lugar
+     * onde estava — dali em diante e o ciclo de sempre: ir, abater, trazer.
+     *
+     * O bicho parar no lugar em vez de fugir e simplificacao assumida: o
+     * jogo nao tem perseguicao, e uma caca que corre exigiria uma. O que se
+     * ganha e a decisao de mandar gente para longe do fortim atras de uma
+     * presa grande, que e o ponto.
+     */
+    cacarLobo(lobo, coletores){
+      const i = (this.lobos || []).indexOf(lobo);
+      if (i === -1 || !coletores.length) return null;
+      this.lobos.splice(i, 1);
+      const daAldeia = this.aldeia
+        && Math.hypot(lobo.x - this.aldeia.x, lobo.y - this.aldeia.y)
+           < Math.hypot(lobo.x - this.paiol.x, lobo.y - this.paiol.y);
+      const r = { id: this.proxRecursoId++, tipo: 'caca', x: lobo.x, y: lobo.y,
+                  amount: LOBO_RENDE, maxAmount: LOBO_RENDE,
+                  variante: this.proxRecursoId % 6, daAldeia: !!daAldeia };
+      this.resources.push(r);
+      coletores.forEach(u => {
+        u.gatherNodeId = r.id; u.carrying = 0;
+        u.dest = null; u.targetId = null; u.ordenado = true;
+      });
       return r;
     }
 
@@ -2305,15 +2489,28 @@
       // Araucarias MAIORES: elas sao a assinatura da paisagem dos campos de
       // Guarapuava, e um pinheiro de 52 pixels ao lado de uma torre de 100
       // nao passa a escala de uma arvore adulta.
+      // A ARAUCARIA PESA MAIS DESDE QUE ELA DECIDE. Enquanto toda arvore so
+      // dava madeira, a proporcao entre as especies era paisagem; agora a
+      // araucaria e a unica que oferece a escolha entre pinhao e lenha, e
+      // quantas delas ha no mapa e quanta estrategia ha para guardar.
       const especies = [
-        { kind: 'araucaria', peso: 38, hMin: 46, hMax: 84, raio: 13 },
-        { kind: 'pinheiro',  peso: 24, hMin: 30, hMax: 54, raio: 10 },
-        { kind: 'arbusto',   peso: 26, hMin: 12, hMax: 22, raio: 6 }
+        { kind: 'araucaria', peso: 46, hMin: 46, hMax: 84, raio: 13 },
+        { kind: 'pinheiro',  peso: 22, hMin: 30, hMax: 54, raio: 10 },
+        { kind: 'arbusto',   peso: 22, hMin: 12, hMax: 22, raio: 6 },
+        // frutiferas no cenario: existiam em COLHEITA e nao existiam no
+        // mapa — so as seis semeadas como frente. Agora ha mata frutifera
+        // para promover no clique, como ha araucaria.
+        { kind: 'frutifera', peso: 10, hMin: 22, hMax: 38, raio: 8 }
       ];
       const total = especies.reduce((a, e) => a + e.peso, 0);
 
+      // De 340 para 560. Com a araucaria decidindo entre alimento e madeira,
+      // o mapa precisa ter arvore o bastante para a decisao se repetir — e
+      // para guardar valer a pena. Medido: o custo de desenho nao mudou,
+      // porque a camada de cenario ja e podada para o que cabe na camera
+      // (ver "Cenario podado para a camera").
       let id = 0;
-      for (let i = 0; i < 340; i++){
+      for (let i = 0; i < 560; i++){
         const x = rng(i * 2.3 + 1) * WORLD_W;
         const y = rng(i * 3.7 + 2) * WORLD_H;
         if (!longeDoFortim(x, y, 40)) continue;
@@ -2950,6 +3147,15 @@
      * zero. Pior: chegaria, se o jogo mandasse o jogador ir mata-los, que e
      * exatamente o que este jogo nao vai pedir.
      */
+    /**
+     * Quem DECIDE o desfecho: gente que luta, e so ela. A torre entra em
+     * `entraNaBatalha` (ela atira, e o HUD tem de conta-la) mas fica de
+     * fora daqui — ver o comentario no fim de update().
+     */
+    decideDesfecho(u){
+      return this.entraNaBatalha(u) && u.kind !== 'torre';
+    }
+
     entraNaBatalha(u){
       // A TORRE CONTINUA CONTANDO, como sempre contou: ela atira, e o
       // desfecho da batalha e lido dessa contagem. Os centros de vida e o
@@ -3040,6 +3246,87 @@
     isExplored(x, y){
       const c = this.FOG_CELL;
       return this.exploredCells.has(Math.floor(x / c) + ',' + Math.floor(y / c));
+    }
+
+    /** Distancia de um ponto ate a borda do fortim (0 se estiver dentro). */
+    distanciaAoFortim(x, y){
+      const b = this.fortBounds;
+      const dx = Math.max(b.x - x, 0, x - (b.x + b.w));
+      const dy = Math.max(b.y - y, 0, y - (b.y + b.h));
+      return Math.hypot(dx, dy);
+    }
+
+    /**
+     * ALARME DA PALICADA.
+     *
+     * Um indio a menos de ALARME_PERTO da cerca nao passa despercebido: a
+     * vigia acende o fortim inteiro e o campo em volta, e todo atacante que
+     * estivesse ali escondido entra em acao no mesmo quadro.
+     *
+     * Antes disto a revelacao dependia de alguem andar ate a celula exata
+     * onde o atacante estava parado. Com a guarnicao guardando o posto —
+     * que e o que ela deve fazer — ninguem ia, e dava para ter trinta e seis
+     * atacantes encostados na paliçada sem que o fortim soubesse de um.
+     *
+     * So vale defendendo. Jogando do lado de la a nevoa e do kaingang, e
+     * acender o fortim de graca seria dar ao atacante a vista que ele tem
+     * de conquistar.
+     */
+    alarmeDaPalicada(){
+      if (config.side !== 'colonial') return;
+      // Uma vez dado, esta dado: a celula revelada nao volta a escurecer, e
+      // o disco em volta do fortim e sempre o mesmo. Repetir a varredura a
+      // sessenta quadros por segundo nao revelaria uma celula nova.
+      if (this.alarmeDado) return;
+      const perto = this.units.some(u => u.alive && u.team === 'kaingang'
+        && COMBATENTES.kaingang.indexOf(u.kind) !== -1
+        && this.distanciaAoFortim(u.x, u.y) < ALARME_PERTO);
+      if (!perto) return;
+      const b = this.fortBounds;
+      this.revealAround(b.x + b.w / 2, b.y + b.h / 2,
+                        Math.hypot(b.w, b.h) / 2 + ALARME_RAIO);
+      this.alarmeDado = true;
+    }
+
+    /**
+     * A DIRETRIZ MUDA QUANDO NINGUEM ATACA.
+     *
+     * Passados IMPACIENCIA sem um golpe trocado entre os dois lados — nem
+     * gente, nem paliçada —, quem ataca para de esperar ser avistado e
+     * marcha. A conta so comeca depois da hora da ultima onda
+     * (`assaltoPronto`), senao a ordem cairia antes de o assalto ter saido.
+     */
+    impacienciaDoAssalto(){
+      if (this.result) return;
+      const desde = Math.max(this.ultimoCombate || 0, this.assaltoPronto || 0);
+      if (this.elapsed - desde < IMPACIENCIA) return;
+      this.ultimoCombate = this.elapsed;          // uma ordem por janela
+      this.ordenarAssalto();
+    }
+
+    /**
+     * ORDEM DE ASSALTO: tira da nevoa quem estava escondido e manda todo
+     * combatente da maquina sobre a base do jogador. Quem ja esta trocando
+     * golpes com alguem fica onde esta — a ordem e para quem parou.
+     */
+    ordenarAssalto(){
+      const alvo = config.side === 'colonial'
+        ? this.fortGate
+        : (this.aldeia || this.fortGate);
+      let n = 0;
+      this.units.forEach(u => {
+        if (!u.alive || u.team === config.side || u.speed === 0) return;
+        if (COMBATENTES[u.team].indexOf(u.kind) === -1) return;
+        if (u.hidden){ u.hidden = false; u.avancarPara = null; }
+        if (u.targetId != null) return;
+        u.dest = this.pontoLivre(alvo.x + (Math.random() - 0.5) * 240,
+                                 alvo.y + (Math.random() - 0.5) * 170);
+        u.ordenado = true;
+        u.postura = 'ataque';
+        n++;
+      });
+      this.ordensDeAssalto = (this.ordensDeAssalto || 0) + 1;
+      return n;
     }
 
     // ---------------------------------------------------------------------
@@ -3311,6 +3598,7 @@
                         // Quem ataca sob comando do jogo avanca sobre o mapa;
                         // a coluna do jogador guarda o lugar onde esta.
                         guarda: souEuAtacando ? GUARDA_FORTIM : Infinity };
+        this.assaltoPronto = Math.max(this.assaltoPronto || 0, stats.avanco);
         const u = makeUnit(id++, 'kaingang', kind, p.x, p.y, stats);
         u.grupo = isca ? 'isca' : ('onda' + onda);
         if (!souEuAtacando){
@@ -3322,9 +3610,16 @@
           // coluna espalhada obriga a defesa a cobrir uma frente larga.
           const espalhaAng = (i * 2.39996);            // angulo de ouro: distribui sem alinhar
           const espalhaR = 40 + (i % 5) * 26;
-          u.avancarPara = { x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
-                            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
-                                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) };
+          // O PONTO DE REUNIAO TAMBEM SAI DE CIMA DO MATO. Ele nao passava
+          // por `foraDeObstaculo` — so o ponto de nascimento passava —, e um
+          // ponto marcado dentro de um tronco nunca era alcancado: o
+          // atacante ficava rodando ao lado dele, escondido, para sempre.
+          u.avancarPara = foraDeObstaculo({
+            x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
+            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
+                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) });
+          // Prazo para essa marcha acabar de um jeito ou de outro.
+          u.marchaAte = stats.avanco + MARCHA_PRAZO;
         }
         this.units.push(u);
       };
@@ -3383,6 +3678,7 @@
       if (u.cd <= 0){
         const bonus = this.reducaoDeDano(u, tgt);
         tgt.hp -= u.atk * (1 - bonus);
+        this.ultimoCombate = this.elapsed;
         u.cd = u.cooldown;
         if (tgt.alive){
           // quem apanhou guarda quem bateu, mesmo que ja esteja ocupado com
@@ -4126,14 +4422,23 @@
      * revelacao do update, sem nenhum tratamento especial aqui.
      */
     avancarEscondido(u, dt){
-      if (u.speed === 0 || !u.avancarPara) return;
+      if (u.speed === 0) return;
       if (u.avanco > 0){ u.avanco -= dt; return; }
+      // PRAZO DA MARCHA. Ninguem fica invisivel para sempre. Medido antes
+      // disto: trinta e seis atacantes `hidden` em volta do fortim e vinte
+      // e um minutos sem um ponto de dano dos dois lados, porque o ponto de
+      // reuniao de cada um caira dentro de uma arvore e a chegada nunca
+      // acontecia. Agora a marcha tem hora de acabar.
+      if (u.marchaAte != null && this.elapsed > u.marchaAte){
+        u.avancarPara = null; u.hidden = false; return;
+      }
+      if (!u.avancarPara){ u.hidden = false; return; }
       const d = Math.hypot(u.avancarPara.x - u.x, u.avancarPara.y - u.y);
       // Chegou diante do portao: quem esta ali nao passa despercebido, com
       // ou sem nevoa. Sem isto a coluna podia ficar parada a poucos passos
       // da paliçada, esperando uma revelacao que talvez nunca viesse — o
       // mesmo impasse de antes, so que mais perto.
-      if (d < 6){ u.avancarPara = null; u.hidden = false; return; }
+      if (d < CHEGOU_MARCHA){ u.avancarPara = null; u.hidden = false; return; }
       this.moveToward(u, u.avancarPara, dt);
     }
 
@@ -4177,6 +4482,10 @@
         const tgt = this.units.find(o => o.id === u.targetId);
         if (!tgt || !tgt.alive){ u.targetId = null; return; }
         const d = Math.hypot(tgt.x - u.x, tgt.y - u.y);
+        // Relogio de quem tem alvo e nao acerta. Zera a cada golpe em GENTE
+        // — e nao a cada lasca tirada da cerca, senao derrubar um trecho
+        // viraria um comeca-e-para.
+        u.semAcertar = (u.semAcertar || 0) + dt;
         const sameSide = this.isInsideFort(u.x, u.y) === this.isInsideFort(tgt.x, tgt.y);
         // A paliçada corta a linha de tiro dos DOIS lados. Antes valia so
         // para o soldado: os 25 soldados da guarnicao ficavam sem poder
@@ -4212,13 +4521,36 @@
           const moved = this.moveToward(u, alvoMov, dt);
           // Sem caminho ate o alvo e do lado de fora: derruba o trecho. E
           // servico de quem chega junto — a flecha quase nao machuca esteio.
-          if (!moved && !this.isInsideFort(u.x, u.y)){
+          // SO O ATACANTE DERRUBA A PALIÇADA. Sem o time na condicao, um
+          // soldado do fortim preso do lado de fora, com alvo la dentro,
+          // punha o machado na propria cerca.
+          //
+          // `travado` e a segunda porta, e e a que fechou o impasse do
+          // ultimo sobrevivente: com um so defensor vivo la dentro, os
+          // atacantes marcavam alvo, andavam em volta sem nunca perder o
+          // caminho — `moved` continuava verdadeiro — e nunca chegavam ao
+          // alcance. Medido: dezoito minutos, um vivo com 64 de vida e
+          // vinte atacantes em volta, sem um ponto de dano.
+          const travado = (u.semAcertar || 0) > SEM_ACERTAR;
+          if ((!moved || travado) && u.team === 'kaingang' && !this.isInsideFort(u.x, u.y)){
             const seg = this.trechoParaDerrubar(u);
             if (seg){
+              const junto = Math.abs(u.x - seg.x) < 90
+                         && u.y > seg.y0 - 40 && u.y < seg.y1 + 40;
+              // Travado e longe da cerca: vai ate ela. Derrubar trecho a
+              // distancia seria machado por telepatia — e `trechoParaDerrubar`
+              // devolve o trecho mais proximo em Y, que pode estar a mil
+              // unidades de quem esta parado no mato.
+              if (!junto && travado){
+                this.moveToward(u, { x: seg.x + (u.x < seg.x ? -36 : 36),
+                                     y: Phaser.Math.Clamp(u.y, seg.y0 + 10, seg.y1 - 10) }, dt);
+                return;
+              }
               u.cd -= dt;
               if (u.cd <= 0){
                 const fator = deMao ? DANO_NA_MURALHA.mao : DANO_NA_MURALHA.arco;
                 seg.hp = Math.max(0, seg.hp - u.atk * fator);
+                this.ultimoCombate = this.elapsed;
                 u.cd = u.cooldown;
                 if (seg.hp <= 0){ seg.breached = true; this.escolherTrechoAlvo(); }
               }
@@ -4229,6 +4561,8 @@
           if (u.cd <= 0){
             const bonus = this.reducaoDeDano(u, tgt);
             tgt.hp -= u.atk * (1 - bonus);
+            this.ultimoCombate = this.elapsed;
+            u.semAcertar = 0;
             u.cd = u.cooldown;
             if (tgt.alive){
           // quem apanhou guarda quem bateu, mesmo que ja esteja ocupado com
@@ -4286,7 +4620,7 @@
         if (this.foraDaGuarda(u, o.x, o.y, u.range)) return;
         bestD = d; nearest = o;
       });
-      if (nearest){ u.targetId = nearest.id; u.ordenado = false; }
+      if (nearest){ u.targetId = nearest.id; u.ordenado = false; u.semAcertar = 0; }
     }
 
     // rolagem de câmera pela borda da tela, ao estilo Age of Empires
@@ -4356,14 +4690,20 @@
       // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
       this.units.forEach(u => {
         if (u.team !== config.side || !u.alive) return;
-        const base = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        // UM POUCO MAIS DE VISTA: 240/165/120 viraram 300/205/150, um quarto
+        // a mais. O mapa triplicou de area quando o mundo cresceu e o alcance
+        // da vigia nao acompanhou — quem defendia enxergava um palmo adiante
+        // do nariz num campo de 3400 de largura.
+        const base = u.kind === 'torre' ? 300 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 150 : 205;
         // Decisao 2: quem soube ler a primeira visita enxerga mais longe.
         const radius = base * (u.team === 'colonial' ? this.h.visao : 1);
         this.revealAround(u.x, u.y, radius);
       });
+      this.alarmeDaPalicada();
       this.units.forEach(u => {
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
+      this.impacienciaDoAssalto();
 
       // a roca plantada cresce com o tempo de SIMULACAO, entao a dificuldade
       // tambem muda o tanto que se espera pela colheita
@@ -4458,12 +4798,27 @@
       // atacantes inteiros a caminho. O HUD continua mostrando os avistados
       // — e a informacao certa para quem joga —, mas quem decide o fim e a
       // contagem de vivos.
+      // A TORRE NAO DECIDE O DESFECHO, e isso foi medido.
+      //
+      // Ela conta como combatente no HUD — ela atira, e o jogador precisa
+      // ve-la na conta. Mas contava tambem para o FIM da batalha, e o
+      // resultado, medido em quatro corridas de meia hora: a partir dos 6
+      // minutos o placar congelava em 2 meus contra 19 deles e ficava assim
+      // por 24 minutos. Os dois eram as torres. Dezenove atacantes nao
+      // conseguiam derruba-las nem desistir, e a partida arrastava sem
+      // ninguem jogar — pior que a partida curta que havia antes, porque
+      // aquela pelo menos acabava.
+      //
+      // Agora o fortim cai quando cai a ultima PESSOA. A torre continua de
+      // pe, continua atirando ate ser derrubada, e continua no HUD; ela so
+      // nao segura mais a batalha sozinha.
+      const meusQueDecidem = meus.filter(u => this.decideDesfecho(u)).length;
       const inimigosVivos = this.units.filter(u => u.team !== config.side && u.alive
-                                                 && this.entraNaBatalha(u)).length;
+                                                 && this.decideDesfecho(u)).length;
       const jaApareceu = this.units.some(u => u.team === 'kaingang' && !u.hidden
-                                            && this.entraNaBatalha(u));
-      if (jaApareceu && (mine === 0 || inimigosVivos === 0) && this.elapsed > 400){
-        this.result = mine > 0 ? 'vitoria' : 'derrota';
+                                            && this.decideDesfecho(u));
+      if (jaApareceu && (meusQueDecidem === 0 || inimigosVivos === 0) && this.elapsed > 400){
+        this.result = meusQueDecidem > 0 ? 'vitoria' : 'derrota';
         onBattleEnd(this.result);
       }
 
@@ -4828,6 +5183,7 @@
       this.resources.forEach(r => {
         if (r.amount <= 0 || !this.isExplored(r.x, r.y)) return;
         cx.fillStyle = r.tipo === 'madeira' ? '#6b4f30'
+                     : r.tipo === 'pinhao'   ? '#93702f'
                      : r.tipo === 'fruta'    ? '#c4562c'
                      : r.tipo === 'caca'     ? '#a88a52'
                      :                         '#9ab84e';
@@ -4972,6 +5328,25 @@
           A.drawVegetacao(g, 'araucaria', s2.x, s2.y, 46 * (0.55 + pct * 0.45), 0.55 + pct * 0.45, r.variante);
         } else if (r.tipo === 'fruta'){
           A.drawVegetacao(g, 'frutifera', s2.x, s2.y, 34, 0.95, r.variante, pct);
+        } else if (r.tipo === 'pinhao'){
+          // A ARVORE NAO E DESENHADA AQUI: ela continua no cenario, de pe, e
+          // ja foi pintada na camada de fundo. O que se ve nesta frente e a
+          // colheita ao pe dela — pinhas no chao, rareando conforme se
+          // colhe —, que e o sinal de que aquela araucaria esta em safra.
+          const npinhas = Math.max(1, Math.round(pct * 5));
+          for (let k = 0; k < npinhas; k++){
+            const a = k * 1.9 + (r.id % 7);
+            const px2 = s2.x + Math.cos(a) * (7 + k * 2.4);
+            const py2 = s2.y + Math.sin(a) * (3.4 + k * 1.1);
+            g.fillStyle(0x000000, 0.18);
+            g.fillEllipse(px2, py2 + 2.4, 9, 3.4);
+            g.fillStyle(0x7a5a2c, 1);
+            g.fillEllipse(px2, py2, 8.4, 6.2);
+            g.fillStyle(0x93702f, 1);
+            g.fillEllipse(px2 - 1.2, py2 - 1.4, 5.4, 3.6);
+            g.lineStyle(0.8, 0x4f3a1c, 0.7);
+            g.beginPath(); g.moveTo(px2 - 3.4, py2); g.lineTo(px2 + 3.4, py2); g.strokePath();
+          }
         } else if (r.tipo === 'caca'){
           // touceira alta com um vulto de caca ao lado
           A.drawVegetacao(g, 'arbusto', s2.x, s2.y, 20, 0.9, r.variante);
@@ -5386,6 +5761,12 @@
   document.getElementById('build-oca-btn').addEventListener('click', () => {
     if (activeScene) activeScene.buildOca();
   });
+  document.getElementById('modo-pinhao-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.marcarModoArvore('pinhao');
+  });
+  document.getElementById('modo-madeira-btn').addEventListener('click', () => {
+    if (activeScene) activeScene.marcarModoArvore('madeira');
+  });
   // Os dois botoes de formacao dizem O QUE encomendar pelo data-kind que
   // atualizarBotoes escreveu neles — nao ha um ouvinte por tipo de gente.
   ['formar-0', 'formar-1'].forEach(id => {
@@ -5499,6 +5880,12 @@
     '#build-quartel-btn': 's06.dica.quartel#title',
     '#build-oca-btn .acao-nome': 's06.acao.oca',
     '#build-oca-btn': 's06.dica.oca#title',
+    '#modo-pinhao-btn .acao-nome': 's06.acao.pinhao',
+    '#modo-pinhao-btn': 's06.dica.pinhao#title',
+    '#modo-pinhao-btn .acao-clique': 's06.acao.alimento',
+    '#modo-madeira-btn .acao-nome': 's06.acao.madeira',
+    '#modo-madeira-btn': 's06.dica.derrubar#title',
+    '#modo-madeira-btn .acao-clique': 's06.acao.derruba',
     '#cancelar-formar-btn .acao-nome': 's06.acao.cancelar',
     '#cancelar-formar-btn': 's06.dica.cancelar#title',
     '#chip-madeira': 's06.dica.madeira#title',

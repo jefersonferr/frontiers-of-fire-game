@@ -257,12 +257,25 @@ de fonte:
 - Presentes no ataque de 29 de agosto de 1810: estima-se **no máximo 60
   pessoas**.
 
-O que o jogo usa, na tabela `EFETIVO` no topo da cena 06: **25 soldados +
-10 milicianos** (35 combatentes) e **15 trabalhadores** que não combatem, do
-lado colonial; **23 no corpo a corpo + 12 arqueiros** (35 combatentes) do
-lado Kaingang. Isso soma 50 no fortim — o briefing citava 60 como teto de
-gente presente, e ficou o detalhamento, que é o número específico e o que
-casa com "força de ataque comparável aos 35 soldados + milicianos".
+O que o jogo usa, na tabela `EFETIVO` no topo da cena 06 — **e este
+parágrafo já esteve errado**: dizia 25 soldados + 10 milicianos de um lado e
+23 de mão + 12 arqueiros do outro, números de antes de o dragão existir e com
+os dois tipos Kaingang trocados de lugar. O que está no código, e foi
+conferido linha a linha:
+
+| lado | composição | combatentes |
+| --- | --- | --- |
+| colonial | 15 soldados + 6 milicianos + 14 dragões | **35** |
+| colonial | 15 trabalhadores (não combatem, não contam no desfecho) | — |
+| Kaingang | **20 de mão + 15 arqueiros** | **35** |
+
+Isso soma 50 no fortim — o briefing citava 60 como teto de gente presente, e
+ficou o detalhamento, que é o número específico e o que casa com "força de
+ataque comparável" entre os dois lados.
+
+A composição Kaingang já foi 12 de mão + 23 arqueiros, e a aldeia já teve
+**4** coletores em vez de 2. As duas mudaram por medição, não por gosto — ver
+*"Rebalanceio pelo efetivo, e o que a varredura mostrou"*.
 
 **Dificuldade** mexe só no efetivo combatente do lado do jogador: fácil
 +20%, médio igual, difícil −20%. Os 15 trabalhadores não escalam — são a
@@ -297,9 +310,8 @@ existir** — dela se enxerga e se atira por cima da cerca, o que é o sentido
 da elevação sobre quatro esteios que a fonte descreve.
 
 A regra valia só para o soldado, e o resultado era uma paliçada que
-atrapalhava apenas quem estava atrás dela: os 25 soldados da guarnição não
-podiam atirar de dentro, enquanto os 12 arqueiros os alvejavam de fora sem
-estorvo nenhum. O fortim caía em toda partida.
+atrapalhava apenas quem estava atrás dela: a guarnição não podia atirar de
+dentro, enquanto os arqueiros a alvejavam de fora sem estorvo nenhum. O fortim caía em toda partida.
 
 ### Os atacantes marcham, mesmo escondidos
 
@@ -521,6 +533,12 @@ madeiras da segunda torre por volta dos **19 s**. A isca aparece perto dos
 **26 s** e as duas ondas depois, até perto de um minuto — o primeiro inimigo
 à vista fica em torno dos **40 s**. Antes era 24 s, e dava para construir
 apenas quem já soubesse e fosse direto.
+
+**Remedido depois de a vigia enxergar mais longe** (240/165/120 → 300/205/150,
+ver *"O assalto que a névoa travava"*): primeiro atacante à vista entre
+**35,1 e 43,0 s**, média **39,0**, e o primeiro golpe entre 35,1 e 41,1 s. O
+ritmo continua sendo o `avanco` das ondas, não o alcance da vista — que é como
+tem de ser, senão mexer na vigia mexeria no respiro da abertura.
 
 ### O desfecho conta quem está VIVO, não quem está à vista
 
@@ -984,6 +1002,498 @@ mudança de equilíbrio foi decidida por desfecho medido em vez de por taxa
 medida. A diferença apareceu logo: a primeira hipótese (baixar o consumo)
 estava certa no diagnóstico do jogador e **errada na causa**, e só a medição
 de desfecho mostrou que o gargalo era a madeira das obras.
+
+### A torre parou de decidir, e a araucária virou escolha
+
+Cinco mudanças num pedido só, e todas puxam a mesma corda: **dar ao jogador
+mais de uma maneira de comer, e fazer a decisão custar alguma coisa.**
+
+#### 1. A torre atira, mas não decide mais
+
+O defeito registrado na seção anterior — placar congelado em 2 × 19 por vinte
+e quatro minutos, sendo os dois as torres — está corrigido, e a correção é de
+uma linha:
+
+```js
+decideDesfecho(u){
+  return this.entraNaBatalha(u) && u.kind !== 'torre';
+}
+```
+
+`entraNaBatalha` **continua contando a torre**: ela atira, e o HUD tem de
+mostrá-la. Quem mudou foi a leitura do fim da batalha, que agora usa
+`decideDesfecho`. **O fortim cai quando cai a última pessoa.** A torre fica
+de pé, continua atirando até ser derrubada e continua no chip — só não segura
+mais a partida sozinha.
+
+Medido com o mesmo roteiro de reserva de antes, **doze corridas**:
+
+| duração | 2,4 | 2,4 | 2,5 | 2,6 | 2,7 | **6,2** | 21,2 | 21,4 | 22,3 | 23,5 | 24,8 | **35,2** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desfecho | D | D | D | D | D | **V** | D | D | D | D | D | **V** |
+
+**Mínimo 2,4 min, máximo 35,2, mediana 13,7, duas vitórias em doze.** O
+impasse das torres acabou — e o que ele escondia apareceu: a partida que
+parecia de meia hora era, de verdade, de dois a seis minutos de combate com o
+resto de espera. A duração agora é **bimodal**: ou o fortim arria em dois ou
+três minutos, ou segura e passa dos vinte.
+
+#### E o que o conserto revelou: há um segundo impasse, e é outro bicho
+
+A cauda longa não é mais torre — e nem sempre é combate. Medido numa corrida
+de 24,8 min, amostrando de três em três minutos a partir do momento em que o
+fortim cai a quatro vivos:
+
+| t | meus | vida minha | deles | a 260 do meu |
+| --- | --- | --- | --- | --- |
+| 169 s | 4 | 400 | 11 | 9 |
+| 349 s | 4 | **400** | 25 | 24 |
+| 709 s | 4 | **400** | 25 | 25 |
+| 1069 s | 4 | **400** | 28 | 27 |
+| 1429 s | 4 | **400** | 37 | 36 |
+
+**Vinte e um minutos, quatro dragões, e nem um ponto de vida perdido dos dois
+lados** — enquanto o lado de lá *cresce* de 11 para 37, porque continua
+formando gente.
+
+A causa saiu de uma sonda direta, parando uma partida aos 600 s de impasse:
+os dragões estão **dentro da paliçada, com o portão fechado**, e dos
+atacantes **só um está à vista, a 535 de distância**. Todo o resto segue
+`hidden` — são os atacantes da névoa de guerra, que só entram em ação quando
+a célula onde estão é revelada. Com a guarnição morta ou trancada, **ninguém
+revela mais nada**, e o assalto que nunca apareceu nunca aparecerá. Do outro
+lado vale a regra que este guia já registra: *"as unidades do jogador nunca
+avançam sozinhas"*. Ninguém anda, ninguém atira, e a partida espera.
+
+**Mas não é sempre assim, e é isso que torna o defeito difícil.** Outra
+corrida longa, de 21,4 min, troca dano o tempo todo — 400 de vida minha aos
+221 s, 300 aos 401, 252 aos 941, 203 aos 1121, com o lado de lá indo de 7
+para 14 —, e uma terceira, de **35,2 min, termina em vitória**. Quer dizer:
+há partida longa que é batalha e há partida longa que é sala de espera, e
+hoje elas não se distinguem de fora.
+
+**Então o impasse das torres era um sintoma, não a doença.** Tirar a torre da
+conta do desfecho estava certo — ela atirava e não podia decidir sozinha uma
+batalha —, e era o que estava pedido; mas o que segura algumas partidas de pé
+é a névoa de guerra travando o assalto, e isso é conserto de outra natureza:
+ou o atacante escondido tem prazo para aparecer, ou a névoa deixa de valer
+para quem já está em assalto. **Fica anotado como a próxima coisa a atacar, e
+não foi tocado aqui** — está consertado na seção seguinte.
+
+#### 2. A araucária tem dois destinos, e são excludentes no tempo
+
+```js
+const COLHEITA = {
+  araucaria: { frente: 'madeira', quanto: 260,
+               pinhao: { frente: 'pinhao', quanto: 150 } },
+  pinheiro:  { frente: 'madeira', quanto: 200 },
+  frutifera: { frente: 'fruta',   quanto: 150 }
+};
+```
+
+Mandar gente numa araucária já valia madeira. Agora vale **pinhão** — 150 de
+alimento, `porViagem: 20`, `tempo: 1200` — ou **madeira** — 260 —, e a
+diferença entre os dois não é só o número:
+
+- **colher pinhão não derruba a árvore.** Ela continua no cenário, continua
+  obstáculo, e a safra do ano que vem continua existindo;
+- **derrubar é sem volta.** A árvore sai de `this.cenario`, e com ela o
+  pinhão de sempre.
+
+Daí a regra de ouro que o jogo não escreve em lugar nenhum e a medição
+confirma: **colher primeiro e cortar depois rende as duas coisas; cortar
+primeiro perde o pinhão para sempre.** Medido — a mesma araucária, pinhão
+antes e machado depois: `pinhao/150` e em seguida `madeira/260`, e só então a
+árvore sumiu do cenário (773 → 772). Colhendo só o pinhão o cenário não se
+mexeu (773 → 773).
+
+Em `promoverCenario(o, modo)` isso são três linhas:
+
+```js
+const regra = (modo === 'pinhao' && base.pinhao) ? base.pinhao : base;
+const derruba = regra.frente !== 'pinhao';
+if (derruba){ this.cenario.splice(i, 1); this.indexarCenario(); this.pintarCenario(); }
+```
+
+**Pinhão só de araucária.** O `pinheiro` deste cenário é outra árvore e dá só
+madeira: a pinha é semente de *Araucaria angustifolia*, e misturar as duas
+seria errar uma coisa que qualquer pessoa da região sabe.
+
+#### 3. A escolha é do jogador, e mora no console — não no clique
+
+O pedido foi explícito: **o jogador marca a opção no console do personagem
+antes de mandá-lo para a árvore.** Não é um menu que aparece no clique nem um
+sorteio do jogo.
+
+São **dois botões, não um alternador**: `#modo-pinhao-btn` e
+`#modo-madeira-btn`. Um alternador só diria o que *vai* mudar; dois botões
+dizem, pela classe `.armado`, o que está armado agora. Aparecem sempre que há
+coletor seu selecionado, dos dois lados — o pinhão é do português como é do
+kaingang.
+
+O modo é **por unidade** (`u.modoArvore`), não da cena: dá para deixar dois
+coletores no pinhão e um terceiro no machado e mandar cada um na sua árvore.
+`modoDe(u)` devolve `u.modoArvore || 'pinhao'` — **o padrão é alimento**, que
+é o recurso que mata quando falta. Quem nunca abrir o console recebe comida.
+
+Uma consequência de desenho que vale registrar: **uma árvore tem um destino
+só.** Quando o clique manda vários coletores de uma vez, quem decide é o modo
+do primeiro deles — a frente promovida é uma, e não pode ser lenha e pinhão
+ao mesmo tempo. Para separar os destinos, separam-se as ordens.
+
+A ficha da unidade ganhou a linha correspondente — *"Na araucária: colhe
+pinhão"* ou *"derruba"* —, para que o estado esteja escrito e não só pintado
+num botão.
+
+#### 4. O lobo-guará virou caça
+
+Os três lobos que passeavam pelo campo eram paisagem: não eram unidade, não
+eram alvo, não rendiam nada. Com quem coleta selecionado, o clique no bicho
+agora vale **300 de alimento** — mais que a caça semeada (340 é o valor das
+frentes de caça, e o lobo fica logo abaixo) e muito mais que uma frutífera.
+
+```js
+cacarLobo(lobo, coletores){ /* tira do bando, vira frente de caça no lugar */ }
+```
+
+Ele sai de `this.lobos` e vira uma frente `caca` no ponto onde estava. Como
+os lobos andam pelo campo aberto, longe das duas bases, a caçada é uma
+decisão de mandar gente para longe de casa atrás de uma presa grande — que é
+exatamente o tipo de aposta que se queria que existisse.
+
+**O bicho parar em vez de fugir é simplificação assumida**, e está anotada no
+código: o jogo não tem perseguição, e uma caça que corre exigiria uma.
+
+#### 5. Mais árvores, para a decisão se repetir
+
+De **340 para 560** itens de cenário, e a frutífera entrou na roleta de
+espécies — ela existia em `COLHEITA` e **não existia no mapa**: as únicas
+frutíferas eram as seis semeadas como frente. Medido no mapa gerado:
+
+| araucárias | pinheiros | frutíferas | arbustos | pedras | lobos |
+| --- | --- | --- | --- | --- | --- |
+| 230 | 114 | 53 | 113 | 59 | 3 |
+
+O custo de desenho não mudou, porque a camada de cenário já é podada para o
+que cabe na câmera (ver *"Cenário podado para a câmera"*).
+
+### O assalto que a névoa travava
+
+A seção anterior deixou o defeito medido e não consertado: **vinte e um
+minutos com quatro dragões e trinta e seis atacantes por perto, e nem um
+ponto de dano dos dois lados.** Este é o conserto, e são seis reguinhas — cinco que tiram o assalto da
+névoa, e uma sexta que precisou existir porque as cinco não bastaram.
+
+#### A causa, que não era a névoa sozinha
+
+A névoa explicava por que os atacantes não apareciam. Não explicava por que
+eles nunca chegavam ao ponto de onde apareceriam. A marcha de aproximação
+terminava assim:
+
+```js
+if (d < 6){ u.avancarPara = null; u.hidden = false; return; }
+```
+
+**Seis unidades de mundo** — menos que o raio da própria pessoa. E o ponto de
+reunião de cada atacante era calculado assim:
+
+```js
+u.avancarPara = { x: destino.x + Math.cos(espalhaAng) * espalhaR + …, y: … };
+```
+
+…sem passar por `foraDeObstaculo`, que só era aplicado ao ponto de
+**nascimento**. Quer dizer: **quem tivesse o ponto de reunião caído dentro de
+um tronco ficava rodando ao lado dele para sempre, escondido.** Enquanto o
+mapa tinha 340 itens de cenário isso era raro. Com 560 virou o defeito.
+
+#### 1. O ponto de reunião sai de cima do mato, e chegar ficou possível
+
+`foraDeObstaculo` passou a valer também para `avancarPara`, e o raio de
+chegada foi de **6 para 26** (`CHEGOU_MARCHA`) — mais que o raio da pessoa,
+que é o mínimo para "cheguei" querer dizer alguma coisa.
+
+#### 2. Prazo da marcha: ninguém fica invisível para sempre
+
+```js
+u.marchaAte = stats.avanco + MARCHA_PRAZO;   // 150 s depois da hora de sair
+```
+
+Passado o prazo, o atacante **aparece onde estiver**, com ou sem ponto de
+reunião alcançado. É a rede embaixo do trapézio: se amanhã outra coisa
+quebrar a marcha, a partida não trava — o assalto sai feio, mas sai.
+
+#### 3. Alarme da paliçada: índio na cerca acende o fortim
+
+> *"Se um índio se aproximar da paliçada, todo o fortim sai da névoa."*
+
+`alarmeDaPalicada()` — um combatente kaingang a menos de **210** da cerca faz
+a vigia acender o fortim e **560 unidades de campo em volta** dele. Todo
+atacante que estivesse ali escondido entra em ação no mesmo quadro.
+
+Antes, a revelação dependia de alguém do fortim **andar até a célula exata**
+onde o atacante estava parado. Com a guarnição guardando o posto — que é o
+que ela deve fazer — ninguém ia. Dava para ter trinta e seis atacantes
+encostados na paliçada sem que o fortim soubesse de um.
+
+Duas decisões de desenho aqui:
+
+- **Só vale defendendo** (`config.side === 'colonial'`). Jogando do lado de
+  lá a névoa é do kaingang, e acender o fortim de graça seria dar ao atacante
+  a vista que ele tem de conquistar.
+- **Uma vez dado, está dado.** A célula revelada não volta a escurecer e o
+  disco em volta do fortim é sempre o mesmo, então repetir a varredura
+  sessenta vezes por segundo não revelaria nada de novo.
+
+Medido: cobaia a **150** da cerca sai da névoa no quadro seguinte; outra a
+**1200** continua escondida; as células reveladas vão de **53 para 310**.
+
+#### 4. A diretriz muda quando ninguém ataca
+
+> *"Caso o inimigo fique muito tempo sem atacar, mude a diretriz e, com o
+> inimigo se aproximando, ele vai atacar."*
+
+`this.ultimoCombate` passou a ser marcado nos **três** pontos onde há dano —
+tiro de torre, golpe em gente e machado na paliçada. Passados **75 s**
+(`IMPACIENCIA`) sem nenhum dos três, `ordenarAssalto()` tira da névoa quem
+estava escondido e manda todo combatente da máquina sobre a base do jogador,
+com `postura` de ataque.
+
+A conta **só começa depois da hora da última onda** (`assaltoPronto`, o maior
+`avanco` distribuído no nascimento). Sem isso a ordem cairia antes de o
+assalto ter saído, e o respiro de 96 s que este guia documenta em *"Tempo até
+o primeiro contato"* iria pelo ralo.
+
+Quem já está trocando golpes com alguém fica onde está: a ordem é para quem
+parou.
+
+Medido, com a coluna presa de propósito: aos **74 s**, nenhuma ordem e 39
+escondidos; aos **76 s**, uma ordem, **0 escondidos**, 39 com destino e 39 em
+postura de ataque.
+
+#### 5. Um pouco mais de vista
+
+De **240/165/120** para **300/205/150** — torre, combatente e não-combatente,
+um quarto a mais para cada um. O mundo triplicou de área quando o mapa
+cresceu e o alcance da vigia não acompanhou: quem defendia enxergava um palmo
+adiante do nariz num campo de 3400 de largura. A Decisão 2 continua
+multiplicando por cima disso.
+
+#### 6. Quem não consegue nem chegar nem acertar corta a cerca
+
+As cinco reguinhas acima tiraram os atacantes da névoa. **Não tiraram o
+impasse.** Remedindo, um em cada quatro ainda travava — e agora com o fortim
+reduzido a **um** sobrevivente:
+
+| t | meus | vida minha | deles | a 260 do meu |
+| --- | --- | --- | --- | --- |
+| 250 s | 4 | 236 | 6 | 4 |
+| 430 s | **1** | **64** | 10 | 10 |
+| 970 s | **1** | **64** | 20 | 17 |
+| 1510 s | **1** | **64** | 21 | 20 |
+
+**Dezoito minutos, um defensor com 64 de vida, vinte atacantes à vista e
+nenhum golpe.** Os atacantes tinham alvo marcado — `foraDaGuarda` não os
+prende, porque a guarda deles é infinita —, mas o único caminho para o
+machado era este:
+
+```js
+if (!moved && !this.isInsideFort(u.x, u.y)){ /* derruba o trecho */ }
+```
+
+**`!moved`.** Quer dizer: só quem fica *completamente* sem caminho corta a
+paliçada. Quem tem caminho — e andando em volta da cerca, contornando árvore,
+`moveToward` devolve `true` quase sempre — anda a vida inteira sem nunca
+chegar ao alcance, e nunca põe a mão no esteio.
+
+A regra nova é um relógio por unidade:
+
+```js
+u.semAcertar = (u.semAcertar || 0) + dt;      // com alvo marcado
+…
+const travado = (u.semAcertar || 0) > SEM_ACERTAR;   // 12 s
+if ((!moved || travado) && u.team === 'kaingang' && !this.isInsideFort(u.x, u.y)){
+```
+
+Doze segundos com alvo marcado e sem encostar um golpe nele **é** a definição
+prática de "o caminho não existe". Aí a paliçada vira o caminho.
+
+Três cuidados, e cada um cobre um jeito de a regra sair errada:
+
+- **`u.team === 'kaingang'`.** Sem isso, um soldado do fortim preso do lado
+  de fora com alvo lá dentro punha o machado na própria cerca. O buraco já
+  existia na condição antiga; ficou fechado agora.
+- **O relógio zera no golpe em gente, não na lasca tirada da cerca.** Zerando
+  nas duas, derrubar um trecho viraria um começa-e-para de doze em doze
+  segundos.
+- **Travado e longe da cerca, vai até ela primeiro.** `trechoParaDerrubar`
+  devolve o trecho mais próximo *em Y*, que pode estar a mil unidades de quem
+  está parado no mato; sem a caminhada, a regra seria machado por telepatia.
+
+#### O que as seis reguinhas fizeram, medido
+
+Mesmo roteiro de reserva de sempre. Primeiro com as cinco primeiras regras,
+seis corridas:
+
+| | duração | desfecho | ordens de assalto | escondidos no fim |
+| --- | --- | --- | --- | --- |
+| 1 | 3,4 min | derrota | 0 | **0** |
+| 2 | 6,0 min | derrota | 0 | **0** |
+| 3 | 15,1 min | derrota | **3** | **0** |
+| 4 | 14,7 min | derrota | **1** | **0** |
+| 5 | 2,5 min | derrota | 0 | **0** |
+| 6 | 4,0 min | derrota | 0 | **0** |
+
+**Nenhum atacante sobrou escondido em nenhuma das seis**, contra as corridas
+anteriores em que trinta e seis ficavam parados no mato, e o máximo caiu de
+35,2 para 15,1 minutos. Mas a amostragem da cauda mostrou que **uma em cada
+quatro ainda congelava** — foi ela que trouxe a sexta regra.
+
+Depois da sexta, oito corridas, medindo também **o maior silêncio**: o
+intervalo mais longo da partida inteira sem um golpe trocado entre os dois
+lados.
+
+| | duração | desfecho | ordens | maior silêncio | escondidos no fim |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 9,4 min | derrota | 1 | 75 s | 0 |
+| 2 | 6,9 min | derrota | 0 | 40 s | 0 |
+| 3 | 3,5 min | derrota | 0 | 40 s | 0 |
+| 4 | 3,8 min | derrota | 0 | 41 s | 0 |
+| 5 | 5,9 min | derrota | 0 | 34 s | 0 |
+| 6 | 3,4 min | derrota | 0 | 40 s | 0 |
+| 7 | 2,2 min | derrota | 0 | 40 s | 0 |
+| 8 | 5,8 min | derrota | 0 | 40 s | 0 |
+
+**O maior silêncio de oito partidas inteiras foi de 75 segundos** — que é
+exatamente a janela da `IMPACIENCIA`, ou seja: o pior caso agora é o teto que
+a regra promete, e não um número que a partida descobre sozinha. Contra
+**vinte e um minutos** de silêncio antes de tudo isto. Nenhum atacante
+escondido sobrou em nenhuma das oito.
+
+**O tempo até o primeiro contato não mudou**, que era o risco de mexer na
+vista: o primeiro atacante à vista fica entre **35,1 e 43,0 s** (média 39,0) e
+o primeiro golpe entre 35,1 e 41,1 s. Continua sendo o `avanco` das ondas que
+manda no ritmo, não o alcance da vigia — que é como tem de ser.
+
+#### O preço, dito com todas as letras
+
+**Oito derrotas em oito, e a média caiu para 5,1 minutos.** Antes de o assalto
+funcionar, o mesmo roteiro dava duas vitórias em doze e médias muito maiores —
+só que aquelas médias eram, em boa parte, tempo morto: placar congelado, gente
+parada, ninguém jogando. **O que se perdeu foi tempo morto; o que apareceu foi
+um assalto que chega.**
+
+Isso é uma troca, e é honesto chamá-la assim: um fortim que antes sobrevivia
+porque o inimigo não vinha agora precisa segurar um inimigo que vem.
+
+**No fácil também foram quatro derrotas em quatro** (2,8 / 2,8 / 11,4 / 3,1
+min), o que diz que o cursor de dificuldade, sozinho, não compensa a
+diferença. Se o fortim ficar difícil demais, **o lugar de mexer é o efetivo, a
+Decisão 4 ou o fator de `DIFICULDADE` — não a névoa**, que agora está fazendo
+o que deve.
+
+Doze corridas de um roteiro simples também não provam que o fortim ficou
+impossível: o roteiro é um bot de reserva, que não caça lobo, não colhe
+pinhão, não escolhe o trecho de muralha que vai consertar e não posiciona
+ninguém. Fica **medido e dito**, para quem for mexer no equilíbrio depois não
+precisar descobrir de novo.
+
+### Rebalanceio pelo efetivo, e o que a varredura mostrou
+
+Com o assalto consertado, o fortim passou a perder sempre. O pedido foi
+rebalancear **pelo efetivo** — e a primeira coisa que a medição fez foi
+derrubar a hipótese mais óbvia.
+
+#### Sete arranjos, vinte e seis corridas, nenhuma vitória
+
+Mesmo roteiro de reserva, `EFETIVO` trocado na entrega da página:
+
+| arranjo | efetivo inicial | vitórias | duração min/méd/máx |
+| --- | --- | --- | --- |
+| base | 35 × 35 | **0/6** | 2,3 / 3,9 / 6,1 |
+| coluna kaingang 30 | 35 × 30 | **0/4** | 2,6 / 4,0 / 5,6 |
+| coluna kaingang 26 | 35 × 26 | **0/4** | 3,1 / 4,4 / 6,8 |
+| kaingang 30 + fortim 40 | 40 × 30 | **0/4** | 3,2 / 6,2 / 13,5 |
+| fortim 22/6/7 (mesmo 35) | 35 × 35 | **0/4** | 2,8 / 4,2 / 5,8 |
+| kaingang 20/15 (mesmo 35) | 35 × 35 | **0/4** | 6,3 / **7,2** / 8,4 |
+| os dois acima juntos | 35 × 35 | **0/4** | 3,7 / 5,1 / 6,6 |
+
+**Cortar um quarto da coluna de assalto não muda o desfecho. Dar cinco
+combatentes a mais ao fortim também não.** O tamanho não era o problema.
+
+#### O que era: o fortim mata mais e perde assim mesmo
+
+Uma sonda de três corridas, contando baixas, brechas e nascimentos:
+
+| | duração | brechas ao fim | 1ª brecha | baixas kaingang | baixas do fortim | nascidos kaingang | combatentes novos do fortim |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5,8 min | 1 de 4 | 96 s | **41** | 35 | **30** | **0** |
+| 2 | 2,8 min | **0** | 78 s | **37** | 35 | 15 | **0** |
+| 3 | 3,5 min | **0** | 80 s | **42** | 35 | 19 | **0** |
+
+Três coisas de uma vez:
+
+- **A paliçada aguenta.** Em duas das três corridas ela termina inteira; na
+  outra, uma brecha em quatro trechos. O conserto de muralha do jogador dá
+  conta. A cerca não era o furo.
+- **O fortim ganha a troca de golpes**: 37 a 42 baixas kaingang contra as
+  suas 35.
+- **E perde a guerra de reposição, por zero a trinta.** A aldeia põe 15 a 30
+  combatentes novos em campo. O fortim põe **nenhum** — os 17 a 22 que nascem
+  nele são trabalhadores da Casa do Comando. O quartel é travado pela
+  madeira, e a madeira acaba.
+
+Quer dizer: **o desequilíbrio não estava no choque, estava na reposição.** E
+quem sustenta a reposição da aldeia são os coletores dela.
+
+#### As duas mudanças, e por que são de efetivo
+
+```js
+kaingang: { kaingang: 20, 'kaingang-arqueiro': 15 }   // era 12 / 23
+const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 2 };  // era 4
+```
+
+**A coluna continua com 35** — mudou a composição. O arqueiro tem alcance
+**92** contra os **78** do soldado e **11,7** de dano por segundo contra
+**8,3**, com a mesma vida; e os 14 dragões do fortim, de alcance **24**, não
+respondem por cima da cerca. Com 23 arqueiros contra 21 armas de alcance, o
+duelo da paliçada estava perdido antes de começar. Com 15, deixa de estar — e
+foi o arranjo que mais alongou a batalha na varredura (média de 7,2 contra
+3,9 da base).
+
+**Duas mãos a menos na aldeia** é a mudança que fez aparecer vitória. Não é
+arbitrária: é o número que a sonda apontou, porque é dele que sai a reposição
+que decidia a partida.
+
+#### Medido de novo, com as duas mudanças no lugar
+
+Catorze corridas do mesmo roteiro de reserva — oito com o arranjo aplicado
+pela varredura e seis já no arquivo de verdade:
+
+| duração (min) | 2,5 | 2,6 | 2,6 | 2,7 | 3,0 | 3,1 | 3,2 | 3,3 | 3,7 | 4,4 | 9,0 | 9,3 | 9,7 | 12,0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desfecho | V | D | V | V | V | V | D | V | V | V | D | V | D | D |
+
+**Nove vitórias em catorze, contra zero em vinte e seis.** Duração de 2,5 a
+12,0 minutos, mediana perto de 3,5. O maior silêncio continuou entre 34 e 41
+segundos em todas elas, e nenhum atacante sobrou escondido: o conserto da
+névoa não foi desfeito pelo rebalanceio.
+
+**Duas ressalvas, ditas agora para não serem descobertas depois:**
+
+- **Pode ter passado do ponto.** 64% de vitória para um bot de reserva que
+  não caça lobo, não colhe pinhão e não posiciona ninguém é generoso. O
+  primeiro dial a girar, se ficar fácil demais, é `ALDEIA.coletores` de 2 de
+  volta para **3** — medido em duas corridas (uma derrota de 6,2 min, uma
+  vitória de 3,5), amostra pequena demais para decidir, mas é o botão certo.
+- **Menos coletores é menos aldeia para quem joga do lado kaingang.** São
+  duas mãos a menos para mandar ao serviço. É o custo desta escolha, e está
+  registrado.
+
+**O que continua sem resolver, e não é de efetivo:** o quartel do fortim é
+travado pela madeira e, com o roteiro de reserva, **nunca forma um
+combatente**. Enquanto for assim, o fortim entra em toda batalha com a tropa
+que tem e nada mais — e quem mexer nisso vai mexer na economia, não na tabela
+de efetivo.
 
 ### A disputa pelo mato
 
@@ -1998,10 +2508,13 @@ cura.
   planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
   a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
   mato em volta é plausível e não é fonte.
-- O **núcleo em Java** modela hoje só a economia. Toda conclusão de
-  equilíbrio que dependa de combate, caminho ou coleta continua sem base —
-  e o que ele já diz sobre a assimetria da fome entre os dois lados é
-  artefato da fatia que falta, não desequilíbrio do jogo.
+- **O lobo-guará como caça não está documentado.** As fontes que este guia
+  reúne descrevem outra caça no planalto; que os Kaingang ou a guarnição
+  caçassem lobo-guará para comer é invenção de jogo, feita porque o bicho já
+  estava desenhado no campo e porque uma presa grande longe de casa é uma
+  decisão boa. Os 300 de alimento são balanceamento. E o lobo **parar no
+  lugar em vez de fugir** é simplificação assumida: o jogo não tem
+  perseguição.
 - A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
   jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
   em volta tem lastro no que este guia já reúne; a taxa não tem.

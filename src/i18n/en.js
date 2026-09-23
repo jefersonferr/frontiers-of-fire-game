@@ -861,7 +861,11 @@
         'yard, or the oca-grande in the middle of the village — to raise new people; on the ' +
         'stockade side a worker can also put up the <strong>barracks</strong>, and only from ' +
         'it do soldiers and dragoons come. The <strong>chaplain treats the wounded</strong> ' +
-        'too, as the paj\u00e9 does.',
+        'too, as the paj\u00e9 does. On an <strong>araucaria</strong> there is a choice, and it ' +
+        'lives in the console of whoever will carry it out: <strong>Pinhão</strong> gathers food ' +
+        'and leaves the tree standing — you can fell it later, once the crop runs out — and ' +
+        '<strong>Timber</strong> fells it at once and loses the pinhão for good. Pinhão is the ' +
+        'default. Click a <strong>maned wolf</strong> with a gatherer selected and it becomes game.',
       // Rodape da unidade: rotulo curto sob o icone, e a ficha.
       acao: {
         torre: '2nd tower',
@@ -872,6 +876,12 @@
         curar: 'Heal',
         quartel: 'Barracks',
         oca: 'Oca',
+        // "Pinhão" fica no original: e a semente da araucaria, e "pine nut"
+        // nomeia outra coisa no ingles corrente.
+        pinhao: 'Pinhão',
+        madeira: 'Timber',
+        alimento: 'food',
+        derruba: 'fells it',
         cancelar: 'Cancel',
         atacar: 'Attack',
         esperar: 'Hold',
@@ -900,7 +910,8 @@
         letalidade: 'Lethality', alcance: 'Reach', cadencia: 'Rate',
         papel: 'Role', naoCombate: 'does not fight', passo: 'Pace',
         carrega: 'Carrying', postura: 'Stance',
-        predio: 'raises people', formaQue: 'Raises', formando: 'In training'
+        predio: 'raises people', formaQue: 'Raises', formando: 'In training',
+        naArvore: 'On an araucaria', pinhao: 'gathers pinhão', derruba: 'fells it'
       },
       postura: {
         ataque: 'attacks on sight', espera: 'holds for orders', mista: 'split'
@@ -929,6 +940,8 @@
           'and treats them.',
         quartel: 'Raises the barracks in the yard — soldiers and dragoons come out of it.',
         oca: 'Raises a new oca on the village ground — more people for the village come out of it.',
+        pinhao: 'On an araucaria, gathers the pinhão: food, and the tree stays standing.',
+        derrubar: 'On an araucaria, fells the tree: timber, and the pinhão is lost for good.',
         cancelar: 'Cancels the training under way and gives back what was paid.',
         madeira: 'Wood in your store',
         alimento: 'Food in your store — when it runs out, your people starve',
