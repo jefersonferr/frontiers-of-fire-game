@@ -521,11 +521,24 @@
   // e: morador da povoacao, nao tropa paga.
   const EFETIVO = {
     colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 },
-    kaingang: { kaingang: 12, 'kaingang-arqueiro': 23 }
+    // A COLUNA DE ASSALTO TEM 35 COMO SEMPRE TEVE — o que mudou foi a
+    // composicao. Era 12 de mao e 23 arqueiros, e o duelo da paliçada
+    // estava perdido antes de comecar: o arqueiro tem alcance 92 contra os
+    // 78 do soldado e 11,7 de dano por segundo contra 8,3, e os 14 dragoes
+    // do fortim (alcance 24) nao respondem por cima da cerca. Medido, com o
+    // mesmo roteiro: 0 vitorias em 26 corridas, em sete arranjos de efetivo
+    // diferentes. Ver "Rebalanceio pelo efetivo" no guia.
+    kaingang: { kaingang: 20, 'kaingang-arqueiro': 15 }
   };
   // Gente da aldeia que nao entra na conta de combatentes e nao escala com a
   // dificuldade: e populacao, nao efetivo.
-  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 4 };
+  // COLETORES DE 4 PARA 2. Esta foi a mudanca que fez aparecer vitoria, e a
+  // medicao diz por que: o fortim MATA MAIS do que perde (37 a 42 baixas
+  // kaingang contra as suas 35) e mesmo assim cai, porque a aldeia poe 15 a
+  // 30 combatentes novos em campo enquanto o fortim poe ZERO — o quartel
+  // dele e travado pela madeira, e a madeira acaba. Quem sustenta essa
+  // reposicao sao os coletores da aldeia.
+  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 2 };
   const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre', 'paje'];
   // Populacao civil da aldeia. Nao combate, nao carrega carga e NAO E ALVO:

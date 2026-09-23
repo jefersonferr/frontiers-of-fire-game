@@ -257,12 +257,25 @@ de fonte:
 - Presentes no ataque de 29 de agosto de 1810: estima-se **no máximo 60
   pessoas**.
 
-O que o jogo usa, na tabela `EFETIVO` no topo da cena 06: **25 soldados +
-10 milicianos** (35 combatentes) e **15 trabalhadores** que não combatem, do
-lado colonial; **23 no corpo a corpo + 12 arqueiros** (35 combatentes) do
-lado Kaingang. Isso soma 50 no fortim — o briefing citava 60 como teto de
-gente presente, e ficou o detalhamento, que é o número específico e o que
-casa com "força de ataque comparável aos 35 soldados + milicianos".
+O que o jogo usa, na tabela `EFETIVO` no topo da cena 06 — **e este
+parágrafo já esteve errado**: dizia 25 soldados + 10 milicianos de um lado e
+23 de mão + 12 arqueiros do outro, números de antes de o dragão existir e com
+os dois tipos Kaingang trocados de lugar. O que está no código, e foi
+conferido linha a linha:
+
+| lado | composição | combatentes |
+| --- | --- | --- |
+| colonial | 15 soldados + 6 milicianos + 14 dragões | **35** |
+| colonial | 15 trabalhadores (não combatem, não contam no desfecho) | — |
+| Kaingang | **20 de mão + 15 arqueiros** | **35** |
+
+Isso soma 50 no fortim — o briefing citava 60 como teto de gente presente, e
+ficou o detalhamento, que é o número específico e o que casa com "força de
+ataque comparável" entre os dois lados.
+
+A composição Kaingang já foi 12 de mão + 23 arqueiros, e a aldeia já teve
+**4** coletores em vez de 2. As duas mudaram por medição, não por gosto — ver
+*"Rebalanceio pelo efetivo, e o que a varredura mostrou"*.
 
 **Dificuldade** mexe só no efetivo combatente do lado do jogador: fácil
 +20%, médio igual, difícil −20%. Os 15 trabalhadores não escalam — são a
@@ -297,9 +310,8 @@ existir** — dela se enxerga e se atira por cima da cerca, o que é o sentido
 da elevação sobre quatro esteios que a fonte descreve.
 
 A regra valia só para o soldado, e o resultado era uma paliçada que
-atrapalhava apenas quem estava atrás dela: os 25 soldados da guarnição não
-podiam atirar de dentro, enquanto os 12 arqueiros os alvejavam de fora sem
-estorvo nenhum. O fortim caía em toda partida.
+atrapalhava apenas quem estava atrás dela: a guarnição não podia atirar de
+dentro, enquanto os arqueiros a alvejavam de fora sem estorvo nenhum. O fortim caía em toda partida.
 
 ### Os atacantes marcham, mesmo escondidos
 
@@ -1384,6 +1396,104 @@ impossível: o roteiro é um bot de reserva, que não caça lobo, não colhe
 pinhão, não escolhe o trecho de muralha que vai consertar e não posiciona
 ninguém. Fica **medido e dito**, para quem for mexer no equilíbrio depois não
 precisar descobrir de novo.
+
+### Rebalanceio pelo efetivo, e o que a varredura mostrou
+
+Com o assalto consertado, o fortim passou a perder sempre. O pedido foi
+rebalancear **pelo efetivo** — e a primeira coisa que a medição fez foi
+derrubar a hipótese mais óbvia.
+
+#### Sete arranjos, vinte e seis corridas, nenhuma vitória
+
+Mesmo roteiro de reserva, `EFETIVO` trocado na entrega da página:
+
+| arranjo | efetivo inicial | vitórias | duração min/méd/máx |
+| --- | --- | --- | --- |
+| base | 35 × 35 | **0/6** | 2,3 / 3,9 / 6,1 |
+| coluna kaingang 30 | 35 × 30 | **0/4** | 2,6 / 4,0 / 5,6 |
+| coluna kaingang 26 | 35 × 26 | **0/4** | 3,1 / 4,4 / 6,8 |
+| kaingang 30 + fortim 40 | 40 × 30 | **0/4** | 3,2 / 6,2 / 13,5 |
+| fortim 22/6/7 (mesmo 35) | 35 × 35 | **0/4** | 2,8 / 4,2 / 5,8 |
+| kaingang 20/15 (mesmo 35) | 35 × 35 | **0/4** | 6,3 / **7,2** / 8,4 |
+| os dois acima juntos | 35 × 35 | **0/4** | 3,7 / 5,1 / 6,6 |
+
+**Cortar um quarto da coluna de assalto não muda o desfecho. Dar cinco
+combatentes a mais ao fortim também não.** O tamanho não era o problema.
+
+#### O que era: o fortim mata mais e perde assim mesmo
+
+Uma sonda de três corridas, contando baixas, brechas e nascimentos:
+
+| | duração | brechas ao fim | 1ª brecha | baixas kaingang | baixas do fortim | nascidos kaingang | combatentes novos do fortim |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5,8 min | 1 de 4 | 96 s | **41** | 35 | **30** | **0** |
+| 2 | 2,8 min | **0** | 78 s | **37** | 35 | 15 | **0** |
+| 3 | 3,5 min | **0** | 80 s | **42** | 35 | 19 | **0** |
+
+Três coisas de uma vez:
+
+- **A paliçada aguenta.** Em duas das três corridas ela termina inteira; na
+  outra, uma brecha em quatro trechos. O conserto de muralha do jogador dá
+  conta. A cerca não era o furo.
+- **O fortim ganha a troca de golpes**: 37 a 42 baixas kaingang contra as
+  suas 35.
+- **E perde a guerra de reposição, por zero a trinta.** A aldeia põe 15 a 30
+  combatentes novos em campo. O fortim põe **nenhum** — os 17 a 22 que nascem
+  nele são trabalhadores da Casa do Comando. O quartel é travado pela
+  madeira, e a madeira acaba.
+
+Quer dizer: **o desequilíbrio não estava no choque, estava na reposição.** E
+quem sustenta a reposição da aldeia são os coletores dela.
+
+#### As duas mudanças, e por que são de efetivo
+
+```js
+kaingang: { kaingang: 20, 'kaingang-arqueiro': 15 }   // era 12 / 23
+const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 2 };  // era 4
+```
+
+**A coluna continua com 35** — mudou a composição. O arqueiro tem alcance
+**92** contra os **78** do soldado e **11,7** de dano por segundo contra
+**8,3**, com a mesma vida; e os 14 dragões do fortim, de alcance **24**, não
+respondem por cima da cerca. Com 23 arqueiros contra 21 armas de alcance, o
+duelo da paliçada estava perdido antes de começar. Com 15, deixa de estar — e
+foi o arranjo que mais alongou a batalha na varredura (média de 7,2 contra
+3,9 da base).
+
+**Duas mãos a menos na aldeia** é a mudança que fez aparecer vitória. Não é
+arbitrária: é o número que a sonda apontou, porque é dele que sai a reposição
+que decidia a partida.
+
+#### Medido de novo, com as duas mudanças no lugar
+
+Catorze corridas do mesmo roteiro de reserva — oito com o arranjo aplicado
+pela varredura e seis já no arquivo de verdade:
+
+| duração (min) | 2,5 | 2,6 | 2,6 | 2,7 | 3,0 | 3,1 | 3,2 | 3,3 | 3,7 | 4,4 | 9,0 | 9,3 | 9,7 | 12,0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desfecho | V | D | V | V | V | V | D | V | V | V | D | V | D | D |
+
+**Nove vitórias em catorze, contra zero em vinte e seis.** Duração de 2,5 a
+12,0 minutos, mediana perto de 3,5. O maior silêncio continuou entre 34 e 41
+segundos em todas elas, e nenhum atacante sobrou escondido: o conserto da
+névoa não foi desfeito pelo rebalanceio.
+
+**Duas ressalvas, ditas agora para não serem descobertas depois:**
+
+- **Pode ter passado do ponto.** 64% de vitória para um bot de reserva que
+  não caça lobo, não colhe pinhão e não posiciona ninguém é generoso. O
+  primeiro dial a girar, se ficar fácil demais, é `ALDEIA.coletores` de 2 de
+  volta para **3** — medido em duas corridas (uma derrota de 6,2 min, uma
+  vitória de 3,5), amostra pequena demais para decidir, mas é o botão certo.
+- **Menos coletores é menos aldeia para quem joga do lado kaingang.** São
+  duas mãos a menos para mandar ao serviço. É o custo desta escolha, e está
+  registrado.
+
+**O que continua sem resolver, e não é de efetivo:** o quartel do fortim é
+travado pela madeira e, com o roteiro de reserva, **nunca forma um
+combatente**. Enquanto for assim, o fortim entra em toda batalha com a tropa
+que tem e nada mais — e quem mexer nisso vai mexer na economia, não na tabela
+de efetivo.
 
 ### A disputa pelo mato
 
