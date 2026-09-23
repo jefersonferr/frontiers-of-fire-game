@@ -1,0 +1,112 @@
+package fronteiras.sim;
+
+/**
+ * OS NÚMEROS DO JOGO, NUM LUGAR SÓ.
+ *
+ * <p>Esta classe é uma cópia — e cópia de número é a coisa que mais
+ * apodrece num projeto. A defesa é o {@code ConstantesEspelhamTest}, que lê
+ * {@code cenas/06-batalha-atalaia.html} e falha se algum valor daqui
+ * discordar do que o jogo usa. Mexer num número no JS sem mexer aqui quebra
+ * o build, que é exatamente o que se quer.
+ *
+ * <p>Por isso a regra: <b>todo valor daqui tem de existir com o mesmo nome
+ * no JS</b>. Número que só o Java conhece não é constante do jogo, é
+ * decisão do motor, e mora na classe que a usa.
+ */
+public final class Constantes {
+
+  private Constantes() {}
+
+  // ------------------------------------------------------------------
+  // RAÇÃO E FOME
+  // ------------------------------------------------------------------
+
+  /** Alimento que cada pessoa viva tira da despensa por ms de simulação. */
+  public static final double RACAO = 0.000024;
+
+  /** Vida perdida por ms, por pessoa, enquanto a despensa está seca. */
+  public static final double FOME_DANO = 0.0010;
+
+  /** Madeira que UMA fogueira queima por ms de simulação. */
+  public static final double FOGUEIRA_CONSUMO = 0.00012;
+
+  // ------------------------------------------------------------------
+  // ESTOQUES E CUSTOS
+  // ------------------------------------------------------------------
+
+  public static final double ALDEIA_INICIAL_ALIMENTO = 170;
+  public static final double ALDEIA_INICIAL_MADEIRA = 120;
+
+  public static final int CUSTO_TORRE = 100;
+  public static final int CUSTO_MURALHA = 40;
+  public static final int CUSTO_CONSERTO_TORRE = 60;
+  public static final int CUSTO_QUARTEL = 120;
+  public static final int CUSTO_OCA = 45;
+  public static final int CUSTO_SEMENTE = 4;
+  public static final int MAX_OCAS_NOVAS = 4;
+
+  // ------------------------------------------------------------------
+  // ESCOLHA DE FRENTE DE TRABALHO
+  // ------------------------------------------------------------------
+
+  /** Abaixo disto, quem procura serviço vai atrás do que falta. */
+  public static final double RESERVA_MADEIRA = 100;
+  public static final double RESERVA_ALIMENTO = 120;
+
+  /** Desconto no custo da frente que rende o que está faltando. */
+  public static final double URGENCIA = 700;
+
+  /** O quanto se anda atrás de serviço, em unidades de mundo. */
+  public static final double ALCANCE_TRABALHO = 1500;
+
+  /**
+   * Passo de quem COLETA NA ALDEIA.
+   *
+   * <p>A planilha dá 0,077 ao índio de mãos, e esse número vale para a
+   * coluna de assalto. Quem vive na aldeia e trabalha nela anda um pouco
+   * mais: conhece o mato em volta e não está marchando para lugar nenhum.
+   */
+  public static final double ALDEIA_PASSO = 0.092;
+
+  /** Rendimento de um pesqueiro aberto no clique sobre a água. */
+  public static final int PESCA_NOVA = 260;
+
+  // ------------------------------------------------------------------
+  // POPULAÇÃO DA ALDEIA
+  // ------------------------------------------------------------------
+
+  public static final int ALDEIA_MULHER = 6;
+  public static final int ALDEIA_CRIANCA = 5;
+  public static final int ALDEIA_OCAS = 5;
+  public static final int ALDEIA_COLETORES = 4;
+
+  // ------------------------------------------------------------------
+  // MUNDO
+  // ------------------------------------------------------------------
+
+  public static final int WORLD_W = 3400;
+  public static final int WORLD_H = 2000;
+
+  // ------------------------------------------------------------------
+  // HERANÇA DAS DECISÕES 1 A 5
+  //
+  // O jogo deriva os estoques iniciais dos medidores das cenas
+  // narrativas. Sem partida jogada, todo medidor vale 50 — e é esse o
+  // caso que o motor toma como padrão. As fórmulas estão em heranca().
+  // ------------------------------------------------------------------
+
+  /** {@code alimentoInicial: Math.round(suprimento * 4)} */
+  public static double alimentoInicial(double suprimento) {
+    return Math.round(suprimento * 4);
+  }
+
+  /** {@code madeiraInicial: Math.round(30 + (100 - corte) * 1.8)} */
+  public static double madeiraInicial(double corte) {
+    return Math.round(30 + (100 - corte) * 1.8);
+  }
+
+  /** {@code sementesIniciais: Math.max(4, Math.round(4 + suprimento / 6))} */
+  public static int sementesIniciais(double suprimento) {
+    return (int) Math.max(4, Math.round(4 + suprimento / 6));
+  }
+}
