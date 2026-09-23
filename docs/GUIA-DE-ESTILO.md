@@ -1478,16 +1478,43 @@ pela varredura e seis já no arquivo de verdade:
 segundos em todas elas, e nenhum atacante sobrou escondido: o conserto da
 névoa não foi desfeito pelo rebalanceio.
 
-**Duas ressalvas, ditas agora para não serem descobertas depois:**
+Mas **64% de vitória para um bot de reserva** que não caça lobo, não colhe
+pinhão e não posiciona ninguém é generoso — e duas mãos a menos na aldeia é
+metade do serviço para quem joga daquele lado. Por isso o dial voltou uma
+casa.
 
-- **Pode ter passado do ponto.** 64% de vitória para um bot de reserva que
-  não caça lobo, não colhe pinhão e não posiciona ninguém é generoso. O
-  primeiro dial a girar, se ficar fácil demais, é `ALDEIA.coletores` de 2 de
-  volta para **3** — medido em duas corridas (uma derrota de 6,2 min, uma
-  vitória de 3,5), amostra pequena demais para decidir, mas é o botão certo.
-- **Menos coletores é menos aldeia para quem joga do lado kaingang.** São
-  duas mãos a menos para mandar ao serviço. É o custo desta escolha, e está
-  registrado.
+#### O dial girado: coletores em 3
+
+`ALDEIA.coletores` ficou em **3**, e a diferença de uma única mão é grande.
+Doze corridas com 3 (dez no arquivo de verdade, duas na varredura):
+
+| duração (min) | 3,0 | 3,0 | 3,2 | 3,5 | 3,8 | 4,0 | 4,0 | 6,2 | 7,6 | 8,8 | 8,9 | 9,2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| desfecho | V | D | D | V | D | V | D | D | D | D | D | D |
+
+Os três números lado a lado:
+
+| coletores | vitórias | duração min / méd / máx |
+| --- | --- | --- |
+| **4** (como era) | **0 em 26**, em sete arranjos de efetivo | 2,3 / 4,4 / 13,5 |
+| **2** | 9 em 14 — **64%** | 2,5 / 4,6 / 12,0 |
+| **3** (o que ficou) | 3 em 12 — **25%** | 3,0 / 5,5 / 9,2 |
+
+**Uma mão a menos na aldeia vale 39 pontos de taxa de vitória.** É o número
+mais sensível que este guia já registrou, e diz o quanto a partida se decide
+na reposição e não no choque — que é exatamente o que a sonda de baixas tinha
+mostrado.
+
+Ficou em **3** porque é o arranjo em que o fortim **pode** vencer sem que
+vencer seja o normal, as partidas são as mais longas das três (média de 5,5
+contra 4,6) e a aldeia perde uma mão em vez de duas. O maior silêncio
+continuou em 40 s e nenhum atacante sobrou escondido em nenhuma das doze: o
+conserto da névoa segue de pé.
+
+**Uma ressalva honesta:** 25% é pouco, e pode estar duro demais para um
+jogador mediano. O que a medição garante é que **não é impossível** e que o
+dial está identificado — mas quem joga de verdade caça lobo, colhe pinhão e
+posiciona gente, e o bot não faz nada disso.
 
 **O que continua sem resolver, e não é de efetivo:** o quartel do fortim é
 travado pela madeira e, com o roteiro de reserva, **nunca forma um

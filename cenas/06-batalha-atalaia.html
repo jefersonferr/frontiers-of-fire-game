@@ -532,13 +532,18 @@
   };
   // Gente da aldeia que nao entra na conta de combatentes e nao escala com a
   // dificuldade: e populacao, nao efetivo.
-  // COLETORES DE 4 PARA 2. Esta foi a mudanca que fez aparecer vitoria, e a
+  // COLETORES DE 4 PARA 3. Mexer aqui foi o que fez aparecer vitoria, e a
   // medicao diz por que: o fortim MATA MAIS do que perde (37 a 42 baixas
   // kaingang contra as suas 35) e mesmo assim cai, porque a aldeia poe 15 a
   // 30 combatentes novos em campo enquanto o fortim poe ZERO — o quartel
   // dele e travado pela madeira, e a madeira acaba. Quem sustenta essa
   // reposicao sao os coletores da aldeia.
-  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 2 };
+  //
+  // Passou por 2 antes de parar em 3: com 2 o roteiro de reserva vencia 9 em
+  // 14, generoso demais para um bot que nao caca lobo nem colhe pinhao, e a
+  // aldeia ficava com metade das maos para quem joga daquele lado. Ver
+  // "Rebalanceio pelo efetivo" no guia.
+  const ALDEIA = { mulher: 6, crianca: 5, ocas: 5, coletores: 3 };
   const COMBATENTES = { colonial: ['soldado', 'miliciano', 'dragao'], kaingang: ['kaingang', 'kaingang-arqueiro'] };
   const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre', 'paje'];
   // Populacao civil da aldeia. Nao combate, nao carrega carga e NAO E ALVO:
