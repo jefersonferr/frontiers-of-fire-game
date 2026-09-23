@@ -5,7 +5,7 @@
     <property name="sun.jnu.encoding" value="ANSI_X3.4-1968"/>
     <property name="javax.net.ssl.trustStorePassword" value="changeit"/>
     <property name="java.class.path" value="/home/user/frontiers-of-fire-game/sim-java/target/test-classes:/home/user/frontiers-of-fire-game/sim-java/target/classes:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.3/junit-jupiter-5.11.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.3/junit-jupiter-api-5.11.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.11.3/junit-platform-commons-1.11.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.3/junit-jupiter-params-5.11.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.3/junit-jupiter-engine-5.11.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.11.3/junit-platform-engine-1.11.3.jar:"/>
-    <property name="https.proxyPort" value="40457"/>
+    <property name="https.proxyPort" value="46487"/>
     <property name="java.vm.vendor" value="Ubuntu"/>
     <property name="sun.arch.data.model" value="64"/>
     <property name="java.vendor.url" value="https://ubuntu.com/"/>
@@ -14,7 +14,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="US"/>
     <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
-    <property name="sun.java.command" value="/home/user/frontiers-of-fire-game/sim-java/target/surefire/surefirebooter-20260919015505979_3.jar /home/user/frontiers-of-fire-game/sim-java/target/surefire 2026-09-19T01-55-05_882-jvmRun1 surefire-20260919015505979_1tmp surefire_0-20260919015505979_2tmp"/>
+    <property name="sun.java.command" value="/home/user/frontiers-of-fire-game/sim-java/target/surefire/surefirebooter-20260923022423603_3.jar /home/user/frontiers-of-fire-game/sim-java/target/surefire 2026-09-23T02-24-23_529-jvmRun1 surefire-20260923022423603_1tmp surefire_0-20260923022423603_2tmp"/>
     <property name="http.nonProxyHosts" value="localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/home/user/frontiers-of-fire-game/sim-java/target/test-classes:/home/user/frontiers-of-fire-game/sim-java/target/classes:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.3/junit-jupiter-5.11.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.3/junit-jupiter-api-5.11.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.11.3/junit-platform-commons-1.11.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.3/junit-jupiter-params-5.11.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.3/junit-jupiter-engine-5.11.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.11.3/junit-platform-engine-1.11.3.jar:"/>
@@ -33,7 +33,7 @@
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="jdk.http.auth.proxying.disabledSchemes" value=""/>
-    <property name="surefire.real.class.path" value="/home/user/frontiers-of-fire-game/sim-java/target/surefire/surefirebooter-20260919015505979_3.jar"/>
+    <property name="surefire.real.class.path" value="/home/user/frontiers-of-fire-game/sim-java/target/surefire/surefirebooter-20260923022423603_3.jar"/>
     <property name="javax.net.ssl.trustStore" value="/root/.ccr/java-truststore.p12"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.10+7-Ubuntu-124.04"/>
@@ -61,10 +61,10 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="efetivosEDificuldades" classname="fronteiras.sim.EspelhamentoTest" time="0.008"/>
-  <testcase name="estoquesIniciais" classname="fronteiras.sim.EspelhamentoTest" time="0.001"/>
-  <testcase name="receitas" classname="fronteiras.sim.EspelhamentoTest" time="0.041"/>
-  <testcase name="objetosDeConfiguracao" classname="fronteiras.sim.EspelhamentoTest" time="0.038"/>
-  <testcase name="atributosDeUnidade" classname="fronteiras.sim.EspelhamentoTest" time="0.049"/>
+  <testcase name="efetivosEDificuldades" classname="fronteiras.sim.EspelhamentoTest" time="0.025"/>
+  <testcase name="estoquesIniciais" classname="fronteiras.sim.EspelhamentoTest" time="0.002"/>
+  <testcase name="receitas" classname="fronteiras.sim.EspelhamentoTest" time="0.018"/>
+  <testcase name="objetosDeConfiguracao" classname="fronteiras.sim.EspelhamentoTest" time="0.028"/>
+  <testcase name="atributosDeUnidade" classname="fronteiras.sim.EspelhamentoTest" time="0.047"/>
   <testcase name="escalares" classname="fronteiras.sim.EspelhamentoTest" time="0.013"/>
 </testsuite>

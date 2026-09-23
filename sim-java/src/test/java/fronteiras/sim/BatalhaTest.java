@@ -167,7 +167,11 @@ class BatalhaTest {
     assertFalse(b.despensa(Lado.COLONIAL).emFome(), "no início há paiol");
     assertFalse(b.despensa(Lado.KAINGANG).emFome(), "e há o que a aldeia guardou");
 
-    b.rodarAte(400);
+    // A janela era de 400 s. Com a ração dividida por três e o dano de
+    // fome por quatro — ver "A batalha de meia hora" no guia —, o paiol de
+    // 200 com 51 bocas a 0,408/s leva ~490 s só para seca, e o primeiro
+    // caixão vem 160 s depois disso.
+    b.rodarAte(1400);
     assertTrue(b.despensa(Lado.COLONIAL).emFome(), "o paiol seca");
     assertTrue(b.mortosDeFome(Lado.KAINGANG) > 0, "e a fome cobra");
   }
@@ -190,10 +194,16 @@ class BatalhaTest {
   @DisplayName("sem coleta, a aldeia acaba antes — e isso é a fatia que falta")
   void assimetriaEhArtefato() {
     var b = new Batalha(Config.padrao(1810L));
-    assertEquals(Batalha.Desfecho.KAINGANG_ACABOU, b.rodarAte(400),
+    assertEquals(Batalha.Desfecho.KAINGANG_ACABOU, b.rodarAte(1400),
         "sem coleta modelada, quem tem menos despensa e menos vida cai antes");
-    assertTrue(b.decorridoS() < 300, "e cai antes dos 300 s");
-    assertEquals(0, b.mortosDeFome(Lado.COLONIAL),
-        "o fortim ainda não perdeu ninguém quando a aldeia acaba");
+    assertTrue(b.decorridoS() < 1200, "e cai antes dos 1200 s");
+    // Esta linha já exigiu que o fortim estivesse INTEIRO quando a aldeia
+    // acaba. Com a ração e o dano de fome rebalanceados, a fome demora tanto
+    // que, quando a aldeia cai, o fortim também já enterrou gente. O que
+    // continua verdadeiro — e é o que o teste existe para fixar — é a ORDEM:
+    // a aldeia sofre primeiro e mais, porque guarda menos e tem gente mais
+    // frágil.
+    assertTrue(b.mortosDeFome(Lado.KAINGANG) > b.mortosDeFome(Lado.COLONIAL),
+        "a aldeia perde mais para a fome que o fortim, que é a assimetria do teste");
   }
 }

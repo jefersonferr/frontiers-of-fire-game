@@ -176,14 +176,14 @@ class EspelhamentoTest {
   void estoquesIniciais() {
     assertTrue(js.contains("Math.round(suprimento * 4)"),
         "a fórmula do alimento inicial mudou no JS");
-    assertTrue(js.contains("Math.round(30 + (100 - corte) * 1.8)"),
+    assertTrue(js.contains("Math.round(60 + (100 - corte) * 3.0)"),
         "a fórmula da madeira inicial mudou no JS");
     assertTrue(js.contains("Math.max(4, Math.round(4 + suprimento / 6))"),
         "a fórmula da semente inicial mudou no JS");
 
     // e o caso padrão, que é o que o motor usa: todo medidor em 50
     assertEquals(200, Constantes.alimentoInicial(50), 1e-9);
-    assertEquals(120, Constantes.madeiraInicial(50), 1e-9);
+    assertEquals(210, Constantes.madeiraInicial(50), 1e-9);
     assertEquals(12, Constantes.sementesIniciais(50));
   }
 
@@ -192,7 +192,7 @@ class EspelhamentoTest {
   void efetivosEDificuldades() {
     assertTrue(js.contains("colonial: { soldado: 15, miliciano: 6, dragao: 14, trabalhador: 15 }"),
         "o efetivo colonial mudou no JS");
-    assertTrue(js.contains("kaingang: { kaingang: 12, 'kaingang-arqueiro': 23 }"),
+    assertTrue(js.contains("kaingang: { kaingang: 20, 'kaingang-arqueiro': 15 }"),
         "o efetivo kaingang mudou no JS");
     for (Config.Dificuldade d : Config.Dificuldade.values()) {
       Matcher m = Pattern.compile(
