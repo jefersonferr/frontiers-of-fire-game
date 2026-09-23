@@ -31,6 +31,21 @@ public final class Unidade {
   /** Quantos já saíram por esta porta — gira o ângulo de saída. */
   private int saidas;
 
+  // --- coleta -------------------------------------------------------
+  /** A frente em que esta pessoa está trabalhando, ou -1. */
+  private int frenteId = -1;
+  /** O que ela carrega de volta, e de que espécie. */
+  private double carga;
+  private Despensa.Rendimento cargaTipo;
+  /** Quanto tempo já passou enchendo os braços nesta viagem. */
+  private double tempoNaFrente;
+  /**
+   * Espaçamento da busca por serviço. Varrer todas as frentes a cada quadro,
+   * com a aldeia inteira ociosa, é trabalho para nada — no jogo é a mesma
+   * folga de 700 ms.
+   */
+  double buscaCd;
+
   public Unidade(int id, Lado lado, Tipo tipo, double x, double y) {
     this(id, lado, tipo, x, y, tipo.vida());
   }
@@ -57,7 +72,56 @@ public final class Unidade {
   public Encomenda encomenda() { return encomenda; }
   public int saidas() { return saidas; }
 
+  public int frenteId() { return frenteId; }
+  public double carga() { return carga; }
+  public Despensa.Rendimento cargaTipo() { return cargaTipo; }
+  public double tempoNaFrente() { return tempoNaFrente; }
+
+  public void mandarPara(int frenteId) {
+    this.frenteId = frenteId;
+    this.tempoNaFrente = 0;
+  }
+
+  public void largarFrente() {
+    this.frenteId = -1;
+    this.tempoNaFrente = 0;
+  }
+
+  public void encherOsBracos(double dtMs) { this.tempoNaFrente += dtMs; }
+
+  public void carregar(double quanto, Despensa.Rendimento tipo) {
+    this.carga = quanto;
+    this.cargaTipo = tipo;
+    this.tempoNaFrente = 0;
+  }
+
+  public void descarregar() {
+    this.carga = 0;
+    this.cargaTipo = null;
+  }
+
+  /** Sabe coletar? É o {@code COLETAM} do jogo. */
+  public boolean coleta() {
+    return tipo == Tipo.TRABALHADOR || tipo == Tipo.ALDEAO || tipo == Tipo.KAINGANG;
+  }
+
   public void posicionar(double x, double y) { this.x = x; this.y = y; }
+
+  /**
+   * Anda em direção a (ax, ay) o que couber no passo, e devolve a distância
+   * que ainda falta. {@code eficiencia} é o quanto do passo nominal se
+   * aproveita ali — ver {@code Batalha.eficiencia}.
+   */
+  public double andarPara(double ax, double ay, double dtMs, double eficiencia) {
+    double dx = ax - x, dy = ay - y;
+    double d = Math.hypot(dx, dy);
+    if (d < 1e-9) return 0;
+    double anda = passo() * eficiencia * dtMs;
+    if (anda >= d) { x = ax; y = ay; return 0; }
+    x += dx / d * anda;
+    y += dy / d * anda;
+    return d - anda;
+  }
   public void marcarDaAldeia() { this.daAldeia = true; }
   public void encomendar(Encomenda e) { this.encomenda = e; }
   public void limparEncomenda() { this.encomenda = null; }
