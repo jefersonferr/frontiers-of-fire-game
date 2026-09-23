@@ -828,6 +828,32 @@
   const REACAO_EXTRA = 130;
   const REACAO_TEMPO = 7000;
 
+  // ---------------------------------------------------------------------
+  // O ASSALTO NAO PODE FICAR PRESO NA NEVOA. Tres reguas, e todas existem
+  // porque a medicao mostrou partidas de vinte minutos em que os dois lados
+  // ficavam parados sem trocar um golpe. Ver "O assalto que a nevoa
+  // travava" no guia de estilo.
+  // ---------------------------------------------------------------------
+  // 1. ALARME DA PALICADA: indio a menos disto da cerca nao passa
+  //    despercebido, e a vigia acende o fortim e o campo em volta.
+  const ALARME_PERTO = 210;
+  const ALARME_RAIO  = 560;
+  // 2. IMPACIENCIA: tanto tempo sem um golpe trocado entre os dois lados e
+  //    a diretriz muda — quem esperava ser avistado marcha.
+  const IMPACIENCIA = 75000;
+  // 3. PRAZO DA MARCHA: ninguem fica invisivel para sempre. Passado isto
+  //    depois da hora de sair, o atacante aparece onde estiver.
+  const MARCHA_PRAZO = 150000;
+  // Chegou ao ponto de reuniao. Era 6 — mais apertado que o proprio raio da
+  // pessoa —, e quem tivesse o ponto marcado dentro de um tronco nunca
+  // chegava e nunca aparecia. Com 560 arvores no mapa isso deixou de ser
+  // raro e virou o defeito.
+  const CHEGOU_MARCHA = 26;
+  // 4. QUEM NAO CONSEGUE NEM CHEGAR NEM ACERTAR CORTA A CERCA. Tanto tempo
+  //    com alvo marcado e sem encostar um golpe nele e sinal de que o
+  //    caminho nao existe — e a paliçada e o caminho.
+  const SEM_ACERTAR = 12000;
+
   // A dificuldade mexe so no efetivo COMBATENTE do lado do jogador. Os 15
   // trabalhadores nao escalam: sao a contagem historica de quem sustentava
   // a tropa, nao forca de combate.
@@ -3209,6 +3235,87 @@
       return this.exploredCells.has(Math.floor(x / c) + ',' + Math.floor(y / c));
     }
 
+    /** Distancia de um ponto ate a borda do fortim (0 se estiver dentro). */
+    distanciaAoFortim(x, y){
+      const b = this.fortBounds;
+      const dx = Math.max(b.x - x, 0, x - (b.x + b.w));
+      const dy = Math.max(b.y - y, 0, y - (b.y + b.h));
+      return Math.hypot(dx, dy);
+    }
+
+    /**
+     * ALARME DA PALICADA.
+     *
+     * Um indio a menos de ALARME_PERTO da cerca nao passa despercebido: a
+     * vigia acende o fortim inteiro e o campo em volta, e todo atacante que
+     * estivesse ali escondido entra em acao no mesmo quadro.
+     *
+     * Antes disto a revelacao dependia de alguem andar ate a celula exata
+     * onde o atacante estava parado. Com a guarnicao guardando o posto —
+     * que e o que ela deve fazer — ninguem ia, e dava para ter trinta e seis
+     * atacantes encostados na paliçada sem que o fortim soubesse de um.
+     *
+     * So vale defendendo. Jogando do lado de la a nevoa e do kaingang, e
+     * acender o fortim de graca seria dar ao atacante a vista que ele tem
+     * de conquistar.
+     */
+    alarmeDaPalicada(){
+      if (config.side !== 'colonial') return;
+      // Uma vez dado, esta dado: a celula revelada nao volta a escurecer, e
+      // o disco em volta do fortim e sempre o mesmo. Repetir a varredura a
+      // sessenta quadros por segundo nao revelaria uma celula nova.
+      if (this.alarmeDado) return;
+      const perto = this.units.some(u => u.alive && u.team === 'kaingang'
+        && COMBATENTES.kaingang.indexOf(u.kind) !== -1
+        && this.distanciaAoFortim(u.x, u.y) < ALARME_PERTO);
+      if (!perto) return;
+      const b = this.fortBounds;
+      this.revealAround(b.x + b.w / 2, b.y + b.h / 2,
+                        Math.hypot(b.w, b.h) / 2 + ALARME_RAIO);
+      this.alarmeDado = true;
+    }
+
+    /**
+     * A DIRETRIZ MUDA QUANDO NINGUEM ATACA.
+     *
+     * Passados IMPACIENCIA sem um golpe trocado entre os dois lados — nem
+     * gente, nem paliçada —, quem ataca para de esperar ser avistado e
+     * marcha. A conta so comeca depois da hora da ultima onda
+     * (`assaltoPronto`), senao a ordem cairia antes de o assalto ter saido.
+     */
+    impacienciaDoAssalto(){
+      if (this.result) return;
+      const desde = Math.max(this.ultimoCombate || 0, this.assaltoPronto || 0);
+      if (this.elapsed - desde < IMPACIENCIA) return;
+      this.ultimoCombate = this.elapsed;          // uma ordem por janela
+      this.ordenarAssalto();
+    }
+
+    /**
+     * ORDEM DE ASSALTO: tira da nevoa quem estava escondido e manda todo
+     * combatente da maquina sobre a base do jogador. Quem ja esta trocando
+     * golpes com alguem fica onde esta — a ordem e para quem parou.
+     */
+    ordenarAssalto(){
+      const alvo = config.side === 'colonial'
+        ? this.fortGate
+        : (this.aldeia || this.fortGate);
+      let n = 0;
+      this.units.forEach(u => {
+        if (!u.alive || u.team === config.side || u.speed === 0) return;
+        if (COMBATENTES[u.team].indexOf(u.kind) === -1) return;
+        if (u.hidden){ u.hidden = false; u.avancarPara = null; }
+        if (u.targetId != null) return;
+        u.dest = this.pontoLivre(alvo.x + (Math.random() - 0.5) * 240,
+                                 alvo.y + (Math.random() - 0.5) * 170);
+        u.ordenado = true;
+        u.postura = 'ataque';
+        n++;
+      });
+      this.ordensDeAssalto = (this.ordensDeAssalto || 0) + 1;
+      return n;
+    }
+
     // ---------------------------------------------------------------------
     // Distribui o efetivo. Ver a tabela EFETIVO no topo do arquivo para os
     // numeros e a ressalva sobre as fontes.
@@ -3478,6 +3585,7 @@
                         // Quem ataca sob comando do jogo avanca sobre o mapa;
                         // a coluna do jogador guarda o lugar onde esta.
                         guarda: souEuAtacando ? GUARDA_FORTIM : Infinity };
+        this.assaltoPronto = Math.max(this.assaltoPronto || 0, stats.avanco);
         const u = makeUnit(id++, 'kaingang', kind, p.x, p.y, stats);
         u.grupo = isca ? 'isca' : ('onda' + onda);
         if (!souEuAtacando){
@@ -3489,9 +3597,16 @@
           // coluna espalhada obriga a defesa a cobrir uma frente larga.
           const espalhaAng = (i * 2.39996);            // angulo de ouro: distribui sem alinhar
           const espalhaR = 40 + (i % 5) * 26;
-          u.avancarPara = { x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
-                            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
-                                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) };
+          // O PONTO DE REUNIAO TAMBEM SAI DE CIMA DO MATO. Ele nao passava
+          // por `foraDeObstaculo` — so o ponto de nascimento passava —, e um
+          // ponto marcado dentro de um tronco nunca era alcancado: o
+          // atacante ficava rodando ao lado dele, escondido, para sempre.
+          u.avancarPara = foraDeObstaculo({
+            x: destino.x + Math.cos(espalhaAng) * espalhaR + (p.x - baseX) * 0.25,
+            y: destino.y + Math.sin(espalhaAng) * espalhaR * 0.7
+                 + (p.y - baseY) * 0.25 + (arco ? 30 : 0) });
+          // Prazo para essa marcha acabar de um jeito ou de outro.
+          u.marchaAte = stats.avanco + MARCHA_PRAZO;
         }
         this.units.push(u);
       };
@@ -3550,6 +3665,7 @@
       if (u.cd <= 0){
         const bonus = this.reducaoDeDano(u, tgt);
         tgt.hp -= u.atk * (1 - bonus);
+        this.ultimoCombate = this.elapsed;
         u.cd = u.cooldown;
         if (tgt.alive){
           // quem apanhou guarda quem bateu, mesmo que ja esteja ocupado com
@@ -4293,14 +4409,23 @@
      * revelacao do update, sem nenhum tratamento especial aqui.
      */
     avancarEscondido(u, dt){
-      if (u.speed === 0 || !u.avancarPara) return;
+      if (u.speed === 0) return;
       if (u.avanco > 0){ u.avanco -= dt; return; }
+      // PRAZO DA MARCHA. Ninguem fica invisivel para sempre. Medido antes
+      // disto: trinta e seis atacantes `hidden` em volta do fortim e vinte
+      // e um minutos sem um ponto de dano dos dois lados, porque o ponto de
+      // reuniao de cada um caira dentro de uma arvore e a chegada nunca
+      // acontecia. Agora a marcha tem hora de acabar.
+      if (u.marchaAte != null && this.elapsed > u.marchaAte){
+        u.avancarPara = null; u.hidden = false; return;
+      }
+      if (!u.avancarPara){ u.hidden = false; return; }
       const d = Math.hypot(u.avancarPara.x - u.x, u.avancarPara.y - u.y);
       // Chegou diante do portao: quem esta ali nao passa despercebido, com
       // ou sem nevoa. Sem isto a coluna podia ficar parada a poucos passos
       // da paliçada, esperando uma revelacao que talvez nunca viesse — o
       // mesmo impasse de antes, so que mais perto.
-      if (d < 6){ u.avancarPara = null; u.hidden = false; return; }
+      if (d < CHEGOU_MARCHA){ u.avancarPara = null; u.hidden = false; return; }
       this.moveToward(u, u.avancarPara, dt);
     }
 
@@ -4344,6 +4469,10 @@
         const tgt = this.units.find(o => o.id === u.targetId);
         if (!tgt || !tgt.alive){ u.targetId = null; return; }
         const d = Math.hypot(tgt.x - u.x, tgt.y - u.y);
+        // Relogio de quem tem alvo e nao acerta. Zera a cada golpe em GENTE
+        // — e nao a cada lasca tirada da cerca, senao derrubar um trecho
+        // viraria um comeca-e-para.
+        u.semAcertar = (u.semAcertar || 0) + dt;
         const sameSide = this.isInsideFort(u.x, u.y) === this.isInsideFort(tgt.x, tgt.y);
         // A paliçada corta a linha de tiro dos DOIS lados. Antes valia so
         // para o soldado: os 25 soldados da guarnicao ficavam sem poder
@@ -4379,13 +4508,36 @@
           const moved = this.moveToward(u, alvoMov, dt);
           // Sem caminho ate o alvo e do lado de fora: derruba o trecho. E
           // servico de quem chega junto — a flecha quase nao machuca esteio.
-          if (!moved && !this.isInsideFort(u.x, u.y)){
+          // SO O ATACANTE DERRUBA A PALIÇADA. Sem o time na condicao, um
+          // soldado do fortim preso do lado de fora, com alvo la dentro,
+          // punha o machado na propria cerca.
+          //
+          // `travado` e a segunda porta, e e a que fechou o impasse do
+          // ultimo sobrevivente: com um so defensor vivo la dentro, os
+          // atacantes marcavam alvo, andavam em volta sem nunca perder o
+          // caminho — `moved` continuava verdadeiro — e nunca chegavam ao
+          // alcance. Medido: dezoito minutos, um vivo com 64 de vida e
+          // vinte atacantes em volta, sem um ponto de dano.
+          const travado = (u.semAcertar || 0) > SEM_ACERTAR;
+          if ((!moved || travado) && u.team === 'kaingang' && !this.isInsideFort(u.x, u.y)){
             const seg = this.trechoParaDerrubar(u);
             if (seg){
+              const junto = Math.abs(u.x - seg.x) < 90
+                         && u.y > seg.y0 - 40 && u.y < seg.y1 + 40;
+              // Travado e longe da cerca: vai ate ela. Derrubar trecho a
+              // distancia seria machado por telepatia — e `trechoParaDerrubar`
+              // devolve o trecho mais proximo em Y, que pode estar a mil
+              // unidades de quem esta parado no mato.
+              if (!junto && travado){
+                this.moveToward(u, { x: seg.x + (u.x < seg.x ? -36 : 36),
+                                     y: Phaser.Math.Clamp(u.y, seg.y0 + 10, seg.y1 - 10) }, dt);
+                return;
+              }
               u.cd -= dt;
               if (u.cd <= 0){
                 const fator = deMao ? DANO_NA_MURALHA.mao : DANO_NA_MURALHA.arco;
                 seg.hp = Math.max(0, seg.hp - u.atk * fator);
+                this.ultimoCombate = this.elapsed;
                 u.cd = u.cooldown;
                 if (seg.hp <= 0){ seg.breached = true; this.escolherTrechoAlvo(); }
               }
@@ -4396,6 +4548,8 @@
           if (u.cd <= 0){
             const bonus = this.reducaoDeDano(u, tgt);
             tgt.hp -= u.atk * (1 - bonus);
+            this.ultimoCombate = this.elapsed;
+            u.semAcertar = 0;
             u.cd = u.cooldown;
             if (tgt.alive){
           // quem apanhou guarda quem bateu, mesmo que ja esteja ocupado com
@@ -4453,7 +4607,7 @@
         if (this.foraDaGuarda(u, o.x, o.y, u.range)) return;
         bestD = d; nearest = o;
       });
-      if (nearest){ u.targetId = nearest.id; u.ordenado = false; }
+      if (nearest){ u.targetId = nearest.id; u.ordenado = false; u.semAcertar = 0; }
     }
 
     // rolagem de câmera pela borda da tela, ao estilo Age of Empires
@@ -4523,14 +4677,20 @@
       // Kaingang escondidos numa célula revelada passam a agir a partir daqui.
       this.units.forEach(u => {
         if (u.team !== config.side || !u.alive) return;
-        const base = u.kind === 'torre' ? 240 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 120 : 165;
+        // UM POUCO MAIS DE VISTA: 240/165/120 viraram 300/205/150, um quarto
+        // a mais. O mapa triplicou de area quando o mundo cresceu e o alcance
+        // da vigia nao acompanhou — quem defendia enxergava um palmo adiante
+        // do nariz num campo de 3400 de largura.
+        const base = u.kind === 'torre' ? 300 : NAO_COMBATE.indexOf(u.kind) !== -1 ? 150 : 205;
         // Decisao 2: quem soube ler a primeira visita enxerga mais longe.
         const radius = base * (u.team === 'colonial' ? this.h.visao : 1);
         this.revealAround(u.x, u.y, radius);
       });
+      this.alarmeDaPalicada();
       this.units.forEach(u => {
         if (u.hidden && this.isExplored(u.x, u.y)) u.hidden = false;
       });
+      this.impacienciaDoAssalto();
 
       // a roca plantada cresce com o tempo de SIMULACAO, entao a dificuldade
       // tambem muda o tanto que se espera pela colheita
