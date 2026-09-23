@@ -2384,7 +2384,125 @@ arquivos ao lado, em caminho relativo (`abertura/...`, `som/...`), que é o
 que tanto um artifact publicado (arquivos de apoio) quanto um `dist/` aberto
 direto do disco enxergam — os dois scripts de build copiam as pastas.
 
-## 8. Pendências conhecidas
+## 8. O núcleo de simulação em Java (`sim-java/`)
+
+**O jogo continua sendo o HTML+Phaser.** Este módulo é outra coisa, e por
+duas razões declaradas: medir o equilíbrio em lote, e ser o núcleo do
+futuro porte para desktop. A segunda razão é o que decide o desenho — ele é
+escrito como núcleo de jogo, não como script de análise.
+
+O que motivou: em toda a história deste projeto os números de balanceamento
+foram ajustados a partir de uma ou duas corridas no navegador, e **nenhuma
+batalha completa jamais havia sido rodada até o fim**. A primeira que rodou
+— pelo harness headless, dirigindo `scene.update()` em laço com o desenho
+desligado — deu derrota com 0 contra 19 jogando de colonial sem dar ordem
+nenhuma, a 31× o tempo real. Ninguém sabia disso.
+
+### Por que Java, e não extrair o núcleo em JS
+
+A alternativa considerada era extrair `src/shared/simulacao.js` puro e rodar
+o medidor sobre ele: uma cópia só dos números, combate real, sem linguagem
+nova. Ela é melhor **para equilíbrio**, e foi dita como tal. O que decidiu
+pelo Java foi o porte para desktop: aí a reescrita é o objetivo, não o
+custo.
+
+O que **não** se fez, e o motivo importa para quem reabrir isto: **Java
+dentro do jogo**. O guia manda scripts clássicos que abram por `file://`
+sem build step, e o jogo é publicado como página estática sem servidor.
+Serviço HTTP mataria as duas formas de distribuir; WebAssembly encosta no
+bloqueio de `fetch` em `file://` e exigiria embutir em base64 com build
+step; e TeaVM emitindo JS puro funcionaria, mas o jogo passaria a rodar
+JavaScript **gerado por máquina** — e este projeto é, em boa medida, um
+texto: 5 mil linhas comentadas explicando cada número, e este guia. Trocar a
+fonte lida por saída de transpilador custa exatamente o que o projeto mais
+protege.
+
+### O guarda-corpo contra a segunda cópia dos números
+
+Este motor **copia** os números do jogo, e cópia de número é a coisa que
+mais apodrece num projeto: alguém mexe num lado, esquece o outro, e daí em
+diante as medições descrevem um jogo que não existe.
+
+`EspelhamentoTest` lê `cenas/06-batalha-atalaia.html` e compara valor por
+valor: as 14 constantes escalares, os objetos `RESERVA` / `ALDEIA_INICIAL` /
+`ALDEIA`, os cinco atributos dos **16** tipos de unidade, as receitas de
+`FORMACAO` prédio por prédio **e na ordem** (a ordem decide qual botão é o
+`formar-0` no rodapé), as três fórmulas de estoque inicial de `heranca()`,
+os efetivos e as três dificuldades.
+
+**Verificado que ele pega:** alterando `RACAO` de 0,000024 para 0,000030 e o
+arqueiro de 65 para 70 de alimento, o build quebrou apontando os dois, com o
+valor de cada lado —
+`RACAO: JS=3.0E-5 Java=2.4E-5` e
+`oca-grande: JS=[...arqueiro/70/30/12000] Java=[...arqueiro/65/30/12000]`.
+
+O que ele **não** cobre: a geometria do mapa (dezenas de coordenadas
+derivadas umas das outras — espelhá-las por leitura de texto daria um teste
+frágil) e o **comportamento**. Ele garante que os números não divergem, não
+que os modelos concordam; a segunda garantia é do harness que roda o próprio
+jogo, e é por isso que os dois existem.
+
+### Três decisões de motor que não são óbvias
+
+- **Passo de tempo FIXO** (60 por segundo). O jogo recebe o `delta` variável
+  do navegador; aqui não, porque com passo variável a mesma semente dá
+  batalhas diferentes em máquinas diferentes — e aí não há lote reproduzível
+  hoje nem replay no desktop depois. Um renderer a 60 ou a 144 quadros
+  acumula o tempo e chama `passo()` o número inteiro de vezes que couber.
+- **A semente é obrigatória** em `Config`. Resultado que não se repete não
+  serve para comparar antes e depois de uma mudança.
+- **O passo não congela depois do desfecho.** A primeira versão retornava
+  sem fazer nada quando o desfecho já estava decidido, e isso é armadilha:
+  qualquer chamador que rodasse `while (decorridoS() < limite)` entrava em
+  laço infinito porque o tempo parava de andar — e foi assim que o relatório
+  do relógio da fome travou. Agora ele registra o desfecho e segue; quem
+  quer parar usa `rodarAte()`.
+
+E uma de honestidade: `desfecho()` diz **quem acabou**, não quem venceu.
+Sem combate modelado, dizer "vitória" seria inventar um resultado que o
+motor não calculou.
+
+### O que a fatia 1 já mostrou
+
+**A ração bate exatamente.** 51 bocas, 1,224 por segundo medido contra
+1,224 previsto, erro de 3·10⁻¹³ — e é o mesmo número cronometrado no
+Chromium, no jogo rodando.
+
+**No fácil a fome chega mais cedo, e mata mais.** Sem ninguém colher:
+
+| dificuldade | paiol seca | 1º morto | mortos em 60 s de fome |
+| --- | --- | --- | --- |
+| fácil | 143,7 s | 183,7 s | **41** |
+| médio | 163,4 s | 203,4 s | 37 |
+| difícil | 189,4 s | 229,4 s | 33 |
+
+O motivo é que o fator de dificuldade multiplica os combatentes **do
+jogador**: no fácil são +7 bocas, e mais bocas comem mais rápido. **O ajuste
+que dá vantagem em combate cobra no relógio da despensa**, e ninguém havia
+notado essa interação. A coluna kaingang seca aos 138,9 s nas três, porque a
+dificuldade só mexe no lado do jogador.
+
+**E uma coisa que NÃO é conclusão sobre o jogo:** sem coleta modelada, a
+aldeia acaba antes do fortim (colapsa perto dos 199 s). Ela guarda 170
+contra as 200 do paiol e a gente dela é mais frágil — 40 de vida no índio de
+mãos e 60 no arqueiro, contra 60 do soldado e 100 do dragão. É **artefato da
+fatia que falta**: no jogo os quatro coletores da aldeia procuram serviço
+sozinhos, e é o que sustenta a despensa dela.
+`BatalhaTest.assimetriaEhArtefato` fixa o comportamento e registra o aviso
+para que a conclusão errada não seja tirada dele.
+
+### Fatia 1 de N
+
+**De pé:** ração e fome nos dois lados, despensas independentes, queima das
+fogueiras, formação de gente (pagamento na entrada, cancelamento com
+devolução, um de cada vez, porta que gira), efetivo inicial com o fator de
+dificuldade só no lado do jogador, e o ritmo no passo de tempo.
+
+**Falta:** caminho e colisão, coleta com viagem, escolha de frente por
+urgência, combate, paliçada, portão, névoa, ondas do assalto, catequese e
+cura.
+
+## 9. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
   de design original tinha três papéis — Chagas Lima, Rocha Loures,
