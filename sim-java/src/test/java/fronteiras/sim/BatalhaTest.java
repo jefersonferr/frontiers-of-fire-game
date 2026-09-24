@@ -190,11 +190,10 @@ class BatalhaTest {
    * <p>Fica como está, invertido, porque é a prova de que o aviso estava
    * certo — e do que um teste bem escrito faz quando o modelo cresce.
    *
-   * <p><b>Isto é artefato da fatia que falta, não desequilíbrio do jogo.</b>
-   * No jogo os quatro coletores da aldeia procuram serviço sozinhos, e é
-   * isso que sustenta a despensa dela; este motor ainda não modela coleta.
-   * O teste existe para fixar o comportamento atual e para que a conclusão
-   * errada não seja tirada dele.
+   * <p>O aviso da fatia 1 ficava aqui, e vale guardar a redação dele:
+   * <i>"Isto é artefato da fatia que falta, não desequilíbrio do jogo. No
+   * jogo os coletores da aldeia procuram serviço sozinhos, e é isso que
+   * sustenta a despensa dela; este motor ainda não modela coleta."</i>
    */
   @Test
   @DisplayName("com coleta, a aldeia se sustenta — a assimetria era artefato")
@@ -202,7 +201,7 @@ class BatalhaTest {
     var b = new Batalha(Config.padrao(1810L));
     b.rodarAte(900);
     assertEquals(0, b.mortosDeFome(Lado.KAINGANG),
-        "os quatro coletores sustentam a aldeia, como o aviso da fatia 1 previa");
+        "os três coletores sustentam a aldeia, como o aviso da fatia 1 previa");
     assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,
         "quem passa fome agora é o fortim do jogador, que espera ordem");
   }

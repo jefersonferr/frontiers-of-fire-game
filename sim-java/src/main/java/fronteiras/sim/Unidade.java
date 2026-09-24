@@ -152,7 +152,7 @@ public final class Unidade {
    * Entra na conta que decide a batalha?
    *
    * <p>A regra é do jogo, e é de UNIDADE, não de tipo: quem vive na aldeia
-   * fica fora mesmo sendo índio de mãos — os quatro coletores são a rotina
+   * fica fora mesmo sendo índio de mãos — os três coletores são a rotina
    * do lugar, não a coluna de assalto. Em {@code Tipo} isso não caberia,
    * porque {@code daAldeia} é de cada um.
    */

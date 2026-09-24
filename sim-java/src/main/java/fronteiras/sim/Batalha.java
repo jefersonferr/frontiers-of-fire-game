@@ -23,15 +23,20 @@ import java.util.Random;
  * acumula o tempo e chama {@code passo()} o número inteiro de vezes que
  * couber.
  *
- * <h2>O que esta fatia AINDA NÃO modela</h2>
+ * <h2>O que este motor AINDA NÃO modela</h2>
  *
- * <p>Esta é a primeira fatia: <b>a economia</b>. Estão de pé a ração, a
- * fome, as fogueiras, as despensas separadas e a formação de gente nos
- * prédios. <b>Não</b> estão: caminho e colisão, coleta com viagem até a
- * frente, combate, paliçada, portão, névoa de guerra e as ondas do assalto.
- * Enquanto isso não existir, {@link #desfecho()} responde apenas pela fome
- * — e é por isso que ele distingue {@code FOME} de {@code INDEFINIDO} em
- * vez de fingir vitória e derrota.
+ * <p>Duas fatias estão de pé. A <b>fatia 1</b> é a economia: ração, fome,
+ * fogueiras, despensas separadas e formação de gente nos prédios. A
+ * <b>fatia 2</b> é a coleta: frentes semeadas no mapa, viagem até a frente
+ * e volta com a carga, escolha por urgência contra a reserva, frente que
+ * esgota, e o portão como condição de alcance — com ele fechado, o fortim
+ * só chega às duas roças de dentro.
+ *
+ * <p><b>Não</b> estão: colisão e desvio de obstáculo, combate, paliçada
+ * como barreira de tiro, névoa de guerra, ondas do assalto, catequese e
+ * cura. Enquanto isso não existir, {@link #desfecho()} responde apenas pela
+ * fome — e é por isso que ele distingue {@code FOME} de {@code INDEFINIDO}
+ * em vez de fingir vitória e derrota.
  */
 public final class Batalha {
 
