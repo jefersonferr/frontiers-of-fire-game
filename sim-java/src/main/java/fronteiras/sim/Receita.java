@@ -22,7 +22,7 @@ public record Receita(Tipo forma, int alimento, int madeira, int tempoMs) {
       // madeira, como o índio de mãos do outro lado. Ver a nota no JS.
       Tipo.CASA_COMANDO, List.of(
           new Receita(Tipo.TRABALHADOR, 50, 0, 9000),
-          new Receita(Tipo.MILICIANO, 90, 0, 16000)),
+          new Receita(Tipo.MILICIANO, 140, 0, 16000)),
       Tipo.QUARTEL, List.of(
           new Receita(Tipo.SOLDADO, 60, 10, 14000),
           new Receita(Tipo.DRAGAO, 85, 45, 19000)));
