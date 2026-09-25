@@ -1613,11 +1613,16 @@ escolhia **do mais caro para o mais barato**, com a justificativa escrita de
 que vale mais na batalha*. O atalho quebrou, porque o miliciano é a opção
 mais cara da Casa do Comando.
 
-| `iaProducao` | fortim da máquina | aldeia da máquina | vitórias do fortim |
+Os tamanhos de amostra diferem por coluna, e estão declarados de propósito:
+a coluna do fortim da máquina sai do lado **kaingang** (n=6 por condição), as
+outras duas do lado **colonial** (n=14). Uma tabela deste guia sem o n é
+exatamente o que induziu a erro duas vezes neste episódio.
+
+| `iaProducao` | fortim da máquina (n=6) | aldeia da máquina (n=14) | vitórias do fortim (n=14) |
 | --- | --- | --- | --- |
 | mais caro primeiro | 9–12 milicianos | força mista | 86% |
 | mais barato primeiro | 0 milicianos | **0 arqueiros**, 14–96 mãos | **100%** |
-| **revezamento** | 11–12 milicianos | **6–22 arqueiros** | **71%** |
+| **revezamento** | 11–13, média **11,7** | **6–22 arqueiros** | **71%** |
 
 A segunda tentativa consertou um lado quebrando o outro: a mesma regra pega a
 **oca-grande**, onde o mais barato é o índio de mãos (55) contra o arqueiro
@@ -1660,9 +1665,21 @@ jogador que mantenha a coleta acompanha. **Nenhum limite foi inventado para a
 produção da máquina**, justamente porque inventar um teto para consertar um
 número lido errado seria piorar o jogo com base no erro.
 
+Com n=6 fechado, o revezamento no lado kaingang dá **11,7 milicianos de
+média** em batalhas de 16,9 min — **0,69/min**, contra os 0,63/min do
+`reverse`. Ou seja: ele **não reduziu** a produção da máquina, e coerentemente,
+porque ali a alavanca nunca foi a ordem. O maior silêncio ficou em 75 s, a
+própria janela da `IMPACIENCIA`: o conserto da névoa segue de pé.
+
 O revezamento fica, então, por mérito próprio: ele se justifica pelo lado
 colonial (71%, e a aldeia com arqueiro de volta), não pela assimetria que não
 existia.
+
+**Nota de método:** as seis corridas do lado kaingang saíram de **dois lotes
+de três**, somados. O ambiente ceifa processos node longos, e a sonda morreu
+na quarta corrida nas duas tentativas — sempre no mesmo ponto. Os lotes rodam
+o mesmo código e a mesma configuração, então somá-los é legítimo; o registro
+fica para quem repetir a medição não estranhar o formato.
 
 ### A disputa pelo mato
 
