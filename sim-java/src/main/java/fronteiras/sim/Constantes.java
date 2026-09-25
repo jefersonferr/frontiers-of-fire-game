@@ -40,7 +40,7 @@ public final class Constantes {
   public static final int CUSTO_TORRE = 100;
   public static final int CUSTO_MURALHA = 40;
   public static final int CUSTO_CONSERTO_TORRE = 60;
-  public static final int CUSTO_QUARTEL = 120;
+  public static final int CUSTO_QUARTEL = 90;
   public static final int CUSTO_OCA = 45;
   public static final int CUSTO_SEMENTE = 4;
   public static final int MAX_OCAS_NOVAS = 4;
