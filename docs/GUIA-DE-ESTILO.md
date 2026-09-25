@@ -1517,11 +1517,152 @@ jogador mediano. O que a medição garante é que **não é impossível** e que 
 dial está identificado — mas quem joga de verdade caça lobo, colhe pinhão e
 posiciona gente, e o bot não faz nada disso.
 
-**O que continua sem resolver, e não é de efetivo:** o quartel do fortim é
-travado pela madeira e, com o roteiro de reserva, **nunca forma um
-combatente**. Enquanto for assim, o fortim entra em toda batalha com a tropa
-que tem e nada mais — e quem mexer nisso vai mexer na economia, não na tabela
-de efetivo.
+**O que ficou para a economia, e não era de efetivo:** o fortim não repunha
+combatente nenhum. Está resolvido na seção seguinte — e o diagnóstico que
+estava escrito aqui, "o quartel é travado pela madeira", **era errado.**
+
+### A economia do quartel, e o recurso que o fortim não tem
+
+O fortim entrava em toda batalha com a tropa que tinha e nada mais: **zero
+combatentes novos** contra os 15 a 30 da aldeia. A explicação registrada
+acima culpava o custo do quartel. Um livro-caixa da madeira, rubrica por
+rubrica, mostrou que não era isso — **o quartel sobe aos 38 s em 3 de 4
+corridas e mesmo assim não forma ninguém.**
+
+| madeira do fortim, por corrida | |
+| --- | --- |
+| estoque inicial | 210 |
+| entrou pela coleta | 396 – 418 |
+| conserto de cerca | **280 – 320** |
+| segunda torre + quartel | 220 |
+| conserto de torre | 60 – 180 |
+| **gasto em tropa** | **0** |
+| estoque do 4º minuto em diante | **0 – 7** |
+
+A madeira que entra é **inteiramente absorvida por manter paliçada e torres
+de pé**, e conserto não pode ceder a vez durante um assalto. Como todo
+combatente do fortim custava madeira, a tropa ficava numa fila que nunca
+andava. Enquanto isso o **alimento sobrava** — 875 aos 60 s —, e a única
+coisa que o fortim podia comprar com alimento era um não-combatente: daí os
+18 a 20 trabalhadores novos e nenhum soldado.
+
+Do outro lado, o índio de mãos custa **55 de alimento e zero madeira**, e sai
+da oca-grande, que existe desde o primeiro segundo. **A assimetria era essa:
+a aldeia pagava reposição no recurso que tem, e o fortim pagava no recurso
+que não tem.**
+
+#### A Casa do Comando arma morador
+
+A correção é dar ao fortim a contraparte do índio de mãos. A Casa do Comando
+passa a formar **miliciano por 140 de alimento e nenhuma madeira**, em 16 s.
+
+Historicamente é a produção mais defensável que o fortim tem: os milicianos
+**são** moradores armados, e o briefing conta ~70 lavradores pobres
+agregados. Armar mais um deles é o que um fortim cercado faz — diferente de
+fabricar tropa paga, que é o que o quartel representa.
+
+O preço é alto de propósito. **Alimento é a ração de sessenta e cinco
+pessoas**: repor gente aproxima a fome, e é aí que a decisão mora. Na
+planilha miliciano e soldado são a mesma coluna, então o que o fortim ganha
+por unidade de alimento é mais que o do outro lado; o que ele perde é tempo
+(16 s contra 9) e despensa.
+
+Duas mudanças menores acompanham, e **nenhuma das duas se provou**: o soldado
+do quartel caiu de 25 para 10 de madeira (mosquete não se faz de tora) e o
+quartel de 120 para 90, para caber junto com a segunda torre nos 210
+iniciais. Ficam porque são coerentes e baratas — mas o quartel gastou madeira
+em tropa em **1 de 14 corridas**, e quem resolveu a reposição foi só a Casa
+do Comando. A madeira continua em zero.
+
+#### A calibração, e por que não foi a taxa de vitória que decidiu
+
+Quatro condições, **n=14 cada**, no mesmo harness:
+
+| custo do miliciano | vitórias do fortim | dur. média | dur. máx | > 15 min | combatentes novos |
+| --- | --- | --- | --- | --- | --- |
+| **base** (sem miliciano) | 6/14 — 43% | 7,5 | 40,1 | 1 | **0,2** (0–2) |
+| 90 | 10/14 — 71% | 9,4 | 39,6 | 3 | 5,7 (4–7) |
+| **140** (o que ficou) | 12/14 — 86% | **6,5** | **16,9** | **1** | 4,4 (4–5) |
+| 200 | 10/14 — 71% | 8,3 | 27,0 | 2 | 4,0 (4–4) |
+
+**A taxa de vitória não decidiu nada.** 71%, 86% e 71% ficam a cerca de um
+erro-padrão um do outro com n=14, e a sequência é não-monotônica — assinatura
+de ruído, não de dial. O que os três custos mostram juntos é só que qualquer
+um deles tira a reposição do zero.
+
+140 foi escolhido por duas razões que os dados sustentam:
+
+- **A cauda de duração.** É a média mais curta de todas as condições, a base
+  incluída, e a única que corta as corridas de ~40 min: máximo de 16,9. Este
+  guia já registrou que partida que arrasta é pior que partida curta.
+- **O dial continua vivo.** Em 200 o número de milicianos é *exatamente 4* em
+  todas as 14 corridas — a produção deixa de responder à batalha e passa a
+  ser só a sobra inicial de alimento. Em 140 varia 4–5; em 90, 4–7. Dial
+  morto é pior que dial caro.
+
+**Atenção ao comparar com a seção anterior:** a base **neste** harness é
+**43%**, não os 25% do rebalanceio por efetivo. A diferença é de harness —
+este roteiro tem piso de trabalhadores e outra política de portão. O 86% e o
+25% **não são comparáveis**, e nenhum dos dois deve ser lido contra o outro.
+
+#### O efeito colateral na máquina, e as três tentativas de `iaProducao`
+
+A mudança pega os dois lados: `iaProducao`, que faz a máquina formar gente,
+escolhia **do mais caro para o mais barato**, com a justificativa escrita de
+"tropa antes de mais um trabalhador" — o custo servia de atalho para dizer *o
+que vale mais na batalha*. O atalho quebrou, porque o miliciano é a opção
+mais cara da Casa do Comando.
+
+| `iaProducao` | fortim da máquina | aldeia da máquina | vitórias do fortim |
+| --- | --- | --- | --- |
+| mais caro primeiro | 9–12 milicianos | força mista | 86% |
+| mais barato primeiro | 0 milicianos | **0 arqueiros**, 14–96 mãos | **100%** |
+| **revezamento** | 11–12 milicianos | **6–22 arqueiros** | **71%** |
+
+A segunda tentativa consertou um lado quebrando o outro: a mesma regra pega a
+**oca-grande**, onde o mais barato é o índio de mãos (55) contra o arqueiro
+(95 somado). O arqueiro alcança **92** e o índio de mãos **18** — trocar um
+pelo outro desarma o assalto, e o fortim foi a 100%. Catorze em catorze não é
+jogo.
+
+O defeito é comum às duas: **uma regra de ordem sempre elege o mesmo
+extremo**, e "não priorize o mais caro" não significa "priorize o mais
+barato" — são a mesma falha vista de lados opostos. A máquina fica previsível
+de um jeito que não se parece com jogar.
+
+Então ela **reveza**: nenhuma opção é prioritária, cada prédio alterna entre
+as que cabem na despensa, e a vez é **por prédio** (`u.vez`), para dois
+prédios do mesmo lado não sincronizarem. O teto de folga — o dobro do custo —
+continua valendo, então a opção cara sai da roda sozinha quando a despensa
+aperta, sem precisar de regra para isso.
+
+#### A assimetria que eu aleguei e que a medição desmentiu
+
+Ficou escrito, durante o trabalho, que a máquina punha 9–12 milicianos contra
+os 4–5 do jogador e que isso era *"a máquina jogando melhor do que o jogador
+pode jogar"*. **Normalizando pela duração da batalha, a afirmação cai:**
+
+| | milicianos | duração média | **por minuto** |
+| --- | --- | --- | --- |
+| fortim da máquina | 9–12 | 15,8 min | **0,63/min** |
+| fortim do jogador | 5–6 | 5,9 min | **1,38/min** |
+
+O jogador repõe **mais que o dobro por minuto**. Os 9–12 vinham de as
+batalhas daquele lado durarem 16 minutos contra 6 — foram contagens absolutas
+de partidas de duração diferente comparadas entre si, que é erro elementar. O
+revezamento, coerentemente, não mexeu naquele número (11–12, 0,71/min).
+
+Sobra um fato menor e verdadeiro: o jogador **satura em 5–6** — na corrida de
+22,9 min ele fez 5 — porque o roteiro guarda 180 de reserva e a sobra inicial
+acaba, enquanto a máquina continua produzindo. Numa batalha longa ela passa
+na frente em contagem absoluta. Mas isso é **teto do bot, não do jogo**: um
+jogador que mantenha a coleta acompanha. **Nenhum limite foi inventado para a
+produção da máquina**, justamente porque inventar um teto para consertar um
+número lido errado seria piorar o jogo com base no erro.
+
+O revezamento fica, então, por mérito próprio: ele se justifica pelo lado
+colonial (71%, e a aldeia com arqueiro de volta), não pela assimetria que não
+existia.
 
 ### A disputa pelo mato
 
@@ -2555,7 +2696,10 @@ tiro, névoa, ondas do assalto, catequese e cura.
   documentado.** O fortim tinha comandante e tropa paga; que houvesse uma
   casa do comandante e um alojamento próprios, e onde ficavam no pátio, é
   suposição de jogo. O custo em alimento e madeira de cada tipo de gente é
-  balanceamento, não fonte.
+  balanceamento, não fonte — inclusive os **140 de alimento do miliciano**.
+  Que a Casa do Comando *arme morador* tem lastro no que este guia reúne (os
+  milicianos são moradores armados, e o briefing conta ~70 agregados); que
+  isso se faça de uma casa, num prazo de 16 s e por esse preço, é mecânica.
 - O passo de **`0.092`** de quem coleta na aldeia é decisão de jogo: a
   planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
   a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
