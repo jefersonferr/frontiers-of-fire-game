@@ -156,7 +156,7 @@ class ColetaTest {
     rodar(b, 300);
 
     assertEquals(0, b.mortosDeFome(Lado.KAINGANG),
-        "os quatro coletores sustentam a aldeia por cinco minutos");
+        "os três coletores sustentam a aldeia por cinco minutos");
     assertTrue(b.despensa(Lado.KAINGANG).alimento() > 0,
         "e a despensa dela não zera");
   }

@@ -848,7 +848,8 @@ medido, e são três coisas somadas:
 O terceiro item é o que importa: **ninguém cortava lenha nunca**. As frentes
 eram escolhidas só por distância, e as mais próximas nunca são as de
 madeira — os quinze trabalhadores iam todos para as duas roças de dentro da
-paliçada, e os quatro coletores para a fruta e a caça ao lado da aldeia. A
+paliçada, e os coletores da aldeia (quatro, na época desta medição) para a
+fruta e a caça ao lado dela. A
 madeira era uma conta que só descia, e o custo de uma segunda torre (100)
 era maior que o estoque inicial (55): o fortim começava sem poder levantar
 nada.
@@ -1544,8 +1545,8 @@ Medido no mapa gerado: das 35 frentes semeadas, **19 só o fortim alcança, 12
 só a aldeia, 3 os dois, e 1 nenhum** — e sobram **226 árvores no cenário**
 que qualquer um dos lados promove a frente de trabalho no clique. É aí que a
 disputa acontece de verdade. Com as frentes da aldeia esgotadas à mão, os
-quatro coletores dela atravessaram para frentes não marcadas, a mais próxima
-a 1315 do terreiro.
+coletores dela — quatro, na época desta medição — atravessaram para frentes
+não marcadas, a mais próxima a 1315 do terreiro.
 
 ### Os centros de vida, e de onde sai gente nova
 
@@ -1605,7 +1606,7 @@ casa só.
 
 **As cinco ocas do começo continuam sendo cenário**, e isso é proposital e
 não um meio-termo: elas já estão cheias. As mulheres, as crianças e os
-quatro coletores que a partida começa tendo saíram delas. A casa que se
+três coletores que a partida começa tendo saíram delas. A casa que se
 levanta é o lugar que se abre para gente que ainda não existe — e é por isso
 que ela, e só ela, forma. Quem olha o tabuleiro distingue as duas sem
 rótulo: **a oca levantada tem barra de vida em cima, e a de cenário não.**
@@ -1831,11 +1832,16 @@ vezes), mas porque o terreiro da aldeia é aberto e o pátio do fortim tem
 sessenta e cinco pessoas dentro de um quadrado de 470. O que come o passo
 colonial é `separarUnidades`, não `speed`.
 
-Na entrega, quatro coletores: de **9,35 para 11,39 de alimento por segundo**
-(+22%). Vale reparar na assimetria que isso escancara — **quatro** coletores
-da aldeia entregam quase o mesmo que **quinze** trabalhadores do fortim
-(10,33). O fortim compensa em número o que perde em pátio cheio, e quem joga
-de colonial tem de mandar muito mais gente ao serviço para o mesmo prato.
+Na entrega, com os **quatro** coletores da época desta medição: de **9,35
+para 11,39 de alimento por segundo** (+22%). Vale reparar na assimetria que
+isso escancara — quatro coletores da aldeia entregavam quase o mesmo que
+**quinze** trabalhadores do fortim (10,33). O fortim compensa em número o que
+perde em pátio cheio, e quem joga de colonial tem de mandar muito mais gente
+ao serviço para o mesmo prato.
+
+**A aldeia tem três coletores desde o rebalanceio**, não quatro (ver *O dial
+girado*). A assimetria não desaparece — três contra quinze ainda é
+desproporção —, mas o número acima é o de quatro, e não foi remedido.
 
 ### O indicador da base: muralha de um lado, aldeia do outro
 
@@ -2482,25 +2488,44 @@ que dá vantagem em combate cobra no relógio da despensa**, e ninguém havia
 notado essa interação. A coluna kaingang seca aos 138,9 s nas três, porque a
 dificuldade só mexe no lado do jogador.
 
-**E uma coisa que NÃO é conclusão sobre o jogo:** sem coleta modelada, a
-aldeia acaba antes do fortim (colapsa perto dos 199 s). Ela guarda 170
-contra as 200 do paiol e a gente dela é mais frágil — 40 de vida no índio de
-mãos e 60 no arqueiro, contra 60 do soldado e 100 do dragão. É **artefato da
-fatia que falta**: no jogo os quatro coletores da aldeia procuram serviço
-sozinhos, e é o que sustenta a despensa dela.
-`BatalhaTest.assimetriaEhArtefato` fixa o comportamento e registra o aviso
-para que a conclusão errada não seja tirada dele.
+**E uma coisa que NÃO era conclusão sobre o jogo:** na fatia 1, sem coleta
+modelada, a aldeia acabava antes do fortim (colapsava perto dos 199 s). Ela
+guarda 170 contra as 200 do paiol e a gente dela é mais frágil — 40 de vida
+no índio de mãos e 60 no arqueiro, contra 60 do soldado e 100 do dragão.
+Ficou registrado por escrito que era **artefato da fatia que faltava**, não
+desequilíbrio do jogo, porque no jogo os coletores da aldeia procuram serviço
+sozinhos.
 
-### Fatia 1 de N
+### O que a fatia 2 mostrou: o aviso estava certo
 
-**De pé:** ração e fome nos dois lados, despensas independentes, queima das
-fogueiras, formação de gente (pagamento na entrada, cancelamento com
-devolução, um de cada vez, porta que gira), efetivo inicial com o fator de
-dificuldade só no lado do jogador, e o ritmo no passo de tempo.
+**A previsão se confirmou.** Modelada a coleta, a aldeia passou a se
+sustentar — zero mortos de fome em 900 s —, e quem passa fome é o **fortim do
+jogador**, que espera ordem para mandar alguém ao serviço.
+`BatalhaTest.assimetriaEhArtefato` continua no lugar, agora **invertido**, e
+fica assim de propósito: é a prova de que o aviso estava certo, e do que um
+teste bem escrito faz quando o modelo cresce.
 
-**Falta:** caminho e colisão, coleta com viagem, escolha de frente por
-urgência, combate, paliçada, portão, névoa, ondas do assalto, catequese e
-cura.
+É o argumento inteiro a favor de escrever o aviso em vez de só corrigir o
+número. Um teste que apenas fixasse "a aldeia colapsa aos 199 s" teria sido
+apagado na fatia seguinte sem deixar rastro; um que diz *por que* aquilo é
+artefato vira, na fatia seguinte, a confirmação da hipótese.
+
+### Fatia 2 de N
+
+**De pé — fatia 1, a economia:** ração e fome nos dois lados, despensas
+independentes, queima das fogueiras, formação de gente (pagamento na entrada,
+cancelamento com devolução, um de cada vez, porta que gira), efetivo inicial
+com o fator de dificuldade só no lado do jogador, e o ritmo no passo de
+tempo.
+
+**De pé — fatia 2, a coleta:** as frentes semeadas no mapa nos dois lados, a
+viagem até a frente e a volta com a carga, a escolha por urgência contra a
+reserva, a frente que esgota (e quem estava nela procurando outra), e o
+**portão como condição de alcance** — fechado, o fortim só chega às duas
+roças de dentro da paliçada.
+
+**Falta:** colisão e desvio de obstáculo, combate, paliçada como barreira de
+tiro, névoa, ondas do assalto, catequese e cura.
 
 ## 9. Pendências conhecidas
 

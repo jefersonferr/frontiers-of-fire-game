@@ -72,19 +72,24 @@ comportamento (escolha de frente, caminho, combate, catequese, cura). Ele
 garante que os **números** não divergem, não que os **modelos** concordam —
 a segunda garantia é do harness que roda o próprio jogo.
 
-## Estado: fatia 1 de N — a economia
+## Estado: fatia 2 de N — a economia e a coleta
 
-**Está de pé:** ração e fome nos dois lados, despensas independentes,
-queima das fogueiras, formação de gente nos prédios (pagamento na entrada,
-cancelamento com devolução, um de cada vez, porta que gira), efetivo inicial
-com o fator de dificuldade aplicado só ao lado do jogador, e o ritmo da
-dificuldade no passo de tempo.
+**Está de pé — fatia 1, a economia:** ração e fome nos dois lados,
+despensas independentes, queima das fogueiras, formação de gente nos prédios
+(pagamento na entrada, cancelamento com devolução, um de cada vez, porta que
+gira), efetivo inicial com o fator de dificuldade aplicado só ao lado do
+jogador, e o ritmo da dificuldade no passo de tempo.
 
-**Não está:** caminho e colisão, coleta com viagem até a frente, escolha de
-frente por urgência, combate, paliçada, portão, névoa de guerra, ondas do
-assalto, catequese e cura. Enquanto isso não existir, `desfecho()` diz
-**quem acabou**, não quem venceu — dizer "vitória" seria inventar um
-resultado que este motor não calculou.
+**Está de pé — fatia 2, a coleta:** as frentes semeadas no mapa nos dois
+lados, a viagem até a frente e a volta com a carga, a escolha de frente por
+urgência contra a reserva, a frente que esgota (e quem estava nela procurando
+outra), e o portão como condição de alcance — fechado, o fortim só chega às
+duas roças de dentro da paliçada.
+
+**Não está:** colisão e desvio de obstáculo, combate, paliçada como barreira
+de tiro, névoa de guerra, ondas do assalto, catequese e cura. Enquanto isso
+não existir, `desfecho()` diz **quem acabou**, não quem venceu — dizer
+"vitória" seria inventar um resultado que este motor não calculou.
 
 ### Duas coisas medidas que a fatia atual já mostra
 
@@ -99,13 +104,17 @@ fator de dificuldade multiplica os combatentes **do jogador**: no fácil são
 interação, e ela é real no jogo — o ajuste que dá vantagem em combate cobra
 no relógio da despensa.
 
-### E uma que NÃO é conclusão sobre o jogo
+### E uma que NÃO era conclusão sobre o jogo — e a fatia 2 provou que não era
 
-Rodando sem ninguém colher, a aldeia acaba antes do fortim (a coluna
-kaingang colapsa perto dos 199 s). Ela guarda 170 contra as 200 do paiol, e
-a gente dela é mais frágil — 40 de vida no índio de mãos e 60 no arqueiro,
-contra 60 do soldado e 100 do dragão. **Isso é artefato da fatia que falta,
-não desequilíbrio:** no jogo, os quatro coletores da aldeia procuram serviço
-sozinhos, e é o que sustenta a despensa dela. `BatalhaTest.assimetriaEhArtefato`
-fixa o comportamento atual e registra o aviso para que a conclusão errada
-não seja tirada dele.
+Na fatia 1, rodando sem ninguém colher, a aldeia acabava antes do fortim (a
+coluna kaingang colapsava perto dos 199 s). Ela guarda 170 contra as 200 do
+paiol, e a gente dela é mais frágil — 40 de vida no índio de mãos e 60 no
+arqueiro, contra 60 do soldado e 100 do dragão. Ficou registrado por escrito
+que aquilo era **artefato da fatia que faltava, não desequilíbrio**, porque
+no jogo os coletores da aldeia procuram serviço sozinhos.
+
+**A fatia 2 modelou a coleta, e a previsão se confirmou:** a aldeia passou a
+se sustentar, e quem passa fome é o fortim do jogador, que espera ordem.
+`BatalhaTest.assimetriaEhArtefato` continua no lugar, agora **invertido** —
+fica assim de propósito, porque é a prova de que o aviso estava certo, e do
+que um teste bem escrito faz quando o modelo cresce.
