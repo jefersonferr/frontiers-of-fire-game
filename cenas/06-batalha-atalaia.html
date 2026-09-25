@@ -5034,6 +5034,30 @@
      * tropa enquanto o outro lado gastaria a que tem. A maquina so
      * encomenda com FOLGA — o dobro do custo na despensa —, para nunca se
      * deixar sem racao por causa de uma encomenda.
+     *
+     * DO MAIS BARATO PARA O MAIS CARO, e nao o contrario.
+     *
+     * Era ao contrario, e a justificativa escrita era "tropa antes de mais
+     * um trabalhador": o custo servia de atalho para dizer "o que vale mais
+     * na batalha". O atalho quebrou quando a Casa do Comando passou a armar
+     * morador. O miliciano e a opcao mais CARA dela, entao a maquina passou
+     * a encomendar miliciano sempre — e o fortim da maquina, cujos
+     * trabalhadores procuram servico sozinhos, nunca fica sem alimento.
+     * Medido, jogando de kaingang: o fortim punha 9 a 12 milicianos em
+     * campo onde antes punha ZERO, contra os 4 a 5 que o jogador consegue
+     * no mesmo papel com o roteiro de reserva. Nao e dificuldade, e
+     * assimetria — a maquina jogando melhor que o jogador pode jogar.
+     *
+     * Do mais barato para o mais caro a maquina forma o corpo simples: o
+     * trabalhador na Casa do Comando, o indio de maos na oca. E o mesmo que
+     * ela fazia antes de o miliciano existir, e deixa a reposicao de
+     * combatente do fortim como o que ela e — DECISAO DE JOGADOR, paga em
+     * alimento que tambem e racao.
+     *
+     * A ordem sai de uma CONTA, nao da ordem da tabela: somar alimento e
+     * madeira e ordenar. Depender do arranjo de FORMACAO seria deixar a
+     * regra escrita em lugar nenhum, e a proxima linha inserida ali mudaria
+     * o comportamento da maquina sem ninguem perceber.
      */
     iaProducao(dt){
       this.iaProdCd = (this.iaProdCd || 0) - dt;
@@ -5042,8 +5066,8 @@
       this.units.forEach(u => {
         if (!u.alive || u.team === config.side || !FORMACAO[u.kind] || u.formando) return;
         if (this.fome[u.team]) return;           // com fome nao se forma gente
-        // do mais caro para o mais barato: tropa antes de mais um trabalhador
-        const opcoes = FORMACAO[u.kind].slice().reverse();
+        const opcoes = FORMACAO[u.kind].slice()
+          .sort((a, b) => (a.alimento + a.madeira) - (b.alimento + b.madeira));
         for (let i = 0; i < opcoes.length; i++){
           const r = opcoes[i];
           if (this.alimentoDe(u.team) < r.alimento * 2) continue;
