@@ -656,7 +656,12 @@
   const CUSTO_TORRE = 100;
   const CUSTO_MURALHA = 40;
   const CUSTO_CONSERTO_TORRE = 60;
-  const CUSTO_QUARTEL = 120;
+  // 90, e nao 120: com 210 de madeira inicial, a segunda torre (100) e o
+  // quartel (90) cabem JUNTOS, com folga de 20. Em 120 os dois somavam 220
+  // e nao cabiam — a ordem das obras nao era decisao, era conta de padeiro,
+  // e quem levantasse a torre primeiro ficava sem quartel ate a coleta
+  // render, que e tarde.
+  const CUSTO_QUARTEL = 90;
   // OCA NOVA. Custa madeira como tudo o que se levanta — varas e palha —,
   // e bem menos que o quartel: e uma casa de familia, nao um alojamento de
   // tropa. Quatro e o teto, que e o que cabe no anel de fora do terreiro
@@ -741,11 +746,44 @@
     oca: [
       { kind: 'kaingang',          alimento: 45, madeira:  0, tempo:  8000 }
     ],
+    // A CASA DO COMANDO ARMA MORADOR, e nao so forma trabalhador.
+    //
+    // Era o defeito medido: o fortim nao repunha combatente nenhum. A
+    // razao nao era o custo do quartel — ele sobe aos 38 s na maioria das
+    // corridas. Era que TODO combatente do fortim custava MADEIRA, e a
+    // madeira inteira do fortim vai para manter a paliçada e as torres de
+    // pe: 280 a 360 em conserto de cerca contra 400 de entrada, com o
+    // estoque rente a zero do quarto minuto em diante. Tropa ficava atras
+    // do conserto numa fila que nunca andava, e conserto nao pode ceder a
+    // vez durante um assalto.
+    //
+    // Do outro lado o indio de maos custa 55 de alimento e ZERO de
+    // madeira, e sai da oca-grande, que existe desde o primeiro segundo.
+    // Era essa a assimetria: a aldeia paga reposicao no recurso que tem, e
+    // o fortim pagava no recurso que nao tem — com 875 de alimento no
+    // paiol aos 60 s, sobrando.
+    //
+    // O miliciano e a contraparte certa do indio de maos: morador armado,
+    // nao tropa paga. O briefing conta ~70 lavradores pobres agregados, e
+    // armar mais um deles e o que um fortim cercado faz. Custa ALIMENTO, e
+    // caro — 140, contra 55 do outro lado —, porque o alimento e a racao de
+    // sessenta e cinco pessoas: repor gente aqui aproxima a fome, e essa e
+    // a decisao. Na planilha miliciano e soldado sao a mesma coluna, entao
+    // o que o fortim ganha por alimento e mais que o do outro lado; o que
+    // ele perde e tempo (16 s contra 9) e despensa.
     'casa-comando': [
-      { kind: 'trabalhador',       alimento: 50, madeira:  0, tempo:  9000 }
+      { kind: 'trabalhador',       alimento: 50, madeira:  0, tempo:  9000 },
+      { kind: 'miliciano',         alimento: 140, madeira:  0, tempo: 16000 }
     ],
+    // O QUARTEL continua sendo a casa da TROPA PAGA, e agora e upgrade em
+    // vez de unica porta: soldado mais rapido e mais barato que o miliciano
+    // da Casa do Comando, e o dragao, que so sai daqui. Os 25 de madeira do
+    // soldado cairam para 10 — mosquete nao se faz de tora, e o custo em
+    // madeira era exatamente o que punha a tropa atras do conserto da
+    // cerca. O dragao guarda os seus 45: arreio, sela e o premio de ser a
+    // unica unidade que resolve do lado de fora.
     quartel: [
-      { kind: 'soldado',           alimento: 60, madeira: 25, tempo: 14000 },
+      { kind: 'soldado',           alimento: 60, madeira: 10, tempo: 14000 },
       { kind: 'dragao',            alimento: 85, madeira: 45, tempo: 19000 }
     ]
   };
@@ -4996,6 +5034,44 @@
      * tropa enquanto o outro lado gastaria a que tem. A maquina so
      * encomenda com FOLGA — o dobro do custo na despensa —, para nunca se
      * deixar sem racao por causa de uma encomenda.
+     *
+     * NENHUMA OPCAO E PRIORITARIA: a maquina REVEZA entre as que cabem na
+     * despensa.
+     *
+     * Aqui houve duas versoes erradas, e as duas erravam do mesmo jeito —
+     * elegendo um extremo e ficando nele.
+     *
+     * 1. DO MAIS CARO PARA O MAIS BARATO, que era o original. A
+     *    justificativa escrita era "tropa antes de mais um trabalhador": o
+     *    custo servia de atalho para dizer "o que vale mais na batalha". O
+     *    atalho quebrou quando a Casa do Comando passou a armar morador. O
+     *    miliciano e a opcao mais cara dela, e o fortim da maquina nunca
+     *    fica sem alimento (os trabalhadores dele procuram servico
+     *    sozinhos), entao a maquina passou a encomendar miliciano SEMPRE.
+     *    Medido, jogando de kaingang: 9 a 12 milicianos em campo onde antes
+     *    havia ZERO, contra os 4 a 5 que o jogador consegue no mesmo papel.
+     *    Nao e dificuldade, e a maquina jogando melhor do que o jogador
+     *    pode jogar.
+     *
+     * 2. DO MAIS BARATO PARA O MAIS CARO, a correcao obvia — e ela conserta
+     *    um lado quebrando o outro. O fortim da maquina de fato voltou a
+     *    zero miliciano (6 de 6 corridas), mas a ALDEIA da maquina passou a
+     *    formar so indio de maos: ZERO arqueiros em 14 corridas, contra 14
+     *    a 96 indios de maos. O arqueiro alcanca 92 e o indio de maos 18 —
+     *    trocar um pelo outro e desarmar o assalto. O lado colonial foi de
+     *    86% para 100% de vitorias, o que nao e jogo.
+     *
+     * O defeito comum as duas: uma regra de ORDEM sempre elege o mesmo
+     * extremo, e a maquina vira previsivel de um jeito que nao se parece com
+     * jogar. Revezando, a Casa do Comando alterna trabalhador e miliciano —
+     * o que aproxima a reposicao da maquina da que o jogador consegue — e a
+     * oca-grande volta a alternar indio de maos e arqueiro, que e a forca
+     * mista que o assalto precisa ter.
+     *
+     * A vez e POR PREDIO (u.vez), nao global: dois predios do mesmo lado
+     * nao ficam sincronizados formando a mesma coisa. E o teto de folga (o
+     * dobro do custo) continua valendo, entao a opcao cara sai da roda
+     * sozinha quando a despensa apertar, sem precisar de regra para isso.
      */
     iaProducao(dt){
       this.iaProdCd = (this.iaProdCd || 0) - dt;
@@ -5004,13 +5080,14 @@
       this.units.forEach(u => {
         if (!u.alive || u.team === config.side || !FORMACAO[u.kind] || u.formando) return;
         if (this.fome[u.team]) return;           // com fome nao se forma gente
-        // do mais caro para o mais barato: tropa antes de mais um trabalhador
-        const opcoes = FORMACAO[u.kind].slice().reverse();
+        const opcoes = FORMACAO[u.kind];
+        u.vez = u.vez || 0;
         for (let i = 0; i < opcoes.length; i++){
-          const r = opcoes[i];
+          const k = (u.vez + i) % opcoes.length;
+          const r = opcoes[k];
           if (this.alimentoDe(u.team) < r.alimento * 2) continue;
           if (this.madeiraDe(u.team) < r.madeira * 2) continue;
-          if (this.encomendar(u, r.kind)) return;
+          if (this.encomendar(u, r.kind)){ u.vez = (k + 1) % opcoes.length; return; }
         }
       });
     }
