@@ -594,6 +594,15 @@
   };
 
   // O que um lobo-guara rende quando e cacado. Ver cacarLobo().
+  //
+  // A CACA DO LOBO-GUARA E DOCUMENTADA (Marcondes, 1998): cacado pela
+  // carne, e a pele usada para dormir — as familias kaingang dormiam em
+  // roda, com os pes voltados para o fogo, sobre palha de milho ou peles de
+  // lobo-guara (p. 39 e 45). O mesmo livro registra os Guarani vindo cacar o
+  // guara na Serra do Capivaruçu, hoje Serra da Esperanca (p. 20).
+  //
+  // O NUMERO, esse, continua sendo balanceamento: 300 fica logo abaixo dos
+  // 340 de uma frente de caca semeada. A fonte comprova a caca, nao o valor.
   const LOBO_RENDE = 300;
 
   // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
@@ -2261,8 +2270,15 @@
     }
 
     /**
-     * CACAR O LOBO. Ele sai do bando e vira uma frente de caca no lugar
+     * CACAR O LOBO. Ele sai da lista e vira uma frente de caca no lugar
      * onde estava — dali em diante e o ciclo de sempre: ir, abater, trazer.
+     *
+     * "Sai da lista", e nao "sai do bando": lobo-guara NAO ANDA EM BANDO.
+     * E solitario e onivoro, com dieta muito baseada em frutos. A fonte que
+     * documenta a caca (Marcondes, 1998) diz "matilhas", e nisso ela esta
+     * errada — o projeto segue a fonte no que ela documenta e a corrige no
+     * que a biologia contradiz. Ver os tres lobos em spawnUnits: separados
+     * de proposito, um por latitude, nunca juntos.
      *
      * O bicho parar no lugar em vez de fugir e simplificacao assumida: o
      * jogo nao tem perseguicao, e uma caca que corre exigiria uma. O que se
@@ -3092,6 +3108,13 @@
       // LOBOS-GUARA passeando pelo campo. Nao sao unidades: nao lutam, nao
       // sao alvo e ninguem colide com eles. Sao bicho passando, como o da
       // cena 02 — e usam a mesma funcao de arte.
+      //
+      // TRES, E SEPARADOS — nunca um grupo. O lobo-guara e solitario, e a
+      // distancia entre os tres e a forma de dizer isso sem texto: cada um
+      // numa latitude propria, atravessando o campo sozinho. Um bando seria
+      // erro de fauna, e e o unico ponto em que este projeto CONTRARIA a
+      // fonte que usa para a caca (Marcondes, 1998, fala em "matilhas").
+      //
       // as tres latitudes ficam fora da faixa do fortim de proposito: o
       // bicho nunca nasce dentro do pateo nem rente a cerca
       this.lobos = [

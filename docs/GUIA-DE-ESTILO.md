@@ -217,6 +217,7 @@ O que pegou os erros desta refatoração, e vale repetir:
 - Fabio Pontarolo, *Terra, trabalho e resistência na fronteira agrária* (UNIOESTE, 2019).
 - Artigo da UNOCHAPECÓ sobre cultura material Kaingang (cocar, adornos, pintura corporal Kamé/Kairu).
 - Acervo do Museu Índia Vanuíre (peças catalogadas: arco em miniatura, chocalho ritual).
+- Marcondes (1998) — caça ao lobo-guará pela carne e uso da pele para dormir (p. 39 e 45), os Guarani caçando o guará na Serra do Capivaruçu, hoje Serra da Esperança (p. 20), e a quase extinção do bicho no município já em 1998. Traz também a etimologia *guará* + *puava*, que este guia registra como **tradição concorrente**, não como fato — e fala em "matilhas", onde o projeto a contraria de propósito (ver seção 6). **Falta a referência completa:** autor por extenso, título, edição e ano de publicação.
 
 **Regra geral:** o resultado histórico documentado (os grandes fatos de 1810–1819) nunca muda com a escolha do jogador — só a dinâmica mecânica do jogo (recursos, unidades, terreno, aliados) muda de verdade.
 
@@ -1154,7 +1155,7 @@ agora vale **300 de alimento** — mais que a caça semeada (340 é o valor das
 frentes de caça, e o lobo fica logo abaixo) e muito mais que uma frutífera.
 
 ```js
-cacarLobo(lobo, coletores){ /* tira do bando, vira frente de caça no lugar */ }
+cacarLobo(lobo, coletores){ /* tira da lista, vira frente de caça no lugar */ }
 ```
 
 Ele sai de `this.lobos` e vira uma frente `caca` no ponto onde estava. Como
@@ -1164,6 +1165,38 @@ exatamente o tipo de aposta que se queria que existisse.
 
 **O bicho parar em vez de fugir é simplificação assumida**, e está anotada no
 código: o jogo não tem perseguição, e uma caça que corre exigiria uma.
+
+##### A fonte, e o ponto em que o projeto a contraria
+
+A caça ao lobo-guará **é documentada** — Marcondes (1998):
+
+- **Caçado pela carne, e a pele usada para dormir.** As famílias Kaingang
+  dormiam em roda, com os pés voltados para o fogo, sobre palha de milho ou
+  **peles de lobo-guará** (p. 39 e 45).
+- Os **Guarani** vinham caçar o guará na **Serra do Capivaruçu**, hoje Serra
+  da Esperança (p. 20).
+- Em 1998 o bicho já estava **quase extinto no município**.
+
+Duas coisas que a mesma fonte traz e que **não** entram como fato:
+
+- **A etimologia de "Guarapuava"** — *guará* (lobo) + *puava* (bravo), pela
+  abundância de lobos caçados — é tradição, e **concorre com a versão do
+  próprio Chagas Lima**, que fala de uma ave, não de lobo. Ficam as três
+  registradas como concorrentes; o projeto não escolhe uma.
+- **Chagas Lima teria dormido sobre pele de lobo-guará** para ganhar a
+  confiança dos Kaingang. O relato vem dele mesmo: é memória, não documento
+  neutro.
+
+E **um ponto em que o projeto contraria a fonte de propósito**: ela fala em
+"matilhas", e nisso está errada. O lobo-guará é **solitário e onívoro**, com
+dieta muito baseada em frutos. Os três lobos do mapa ficam **separados, um
+por latitude**, atravessando o campo cada um sozinho — e essa distância é a
+forma de dizer isso sem texto. Seguir a fonte no que ela documenta e corrigi-la
+onde a biologia a contradiz é a regra, e este é o caso que a exercita.
+
+O que **continua sendo mecânica**, com fonte ou sem: os **300 de alimento**
+são balanceamento (a fonte comprova a caça, não o valor), e o bicho parar em
+vez de fugir é a simplificação acima.
 
 #### 5. Mais árvores, para a decisão se repetir
 
@@ -2721,13 +2754,15 @@ tiro, névoa, ondas do assalto, catequese e cura.
   planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
   a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
   mato em volta é plausível e não é fonte.
-- **O lobo-guará como caça não está documentado.** As fontes que este guia
-  reúne descrevem outra caça no planalto; que os Kaingang ou a guarnição
-  caçassem lobo-guará para comer é invenção de jogo, feita porque o bicho já
-  estava desenhado no campo e porque uma presa grande longe de casa é uma
-  decisão boa. Os 300 de alimento são balanceamento. E o lobo **parar no
-  lugar em vez de fugir** é simplificação assumida: o jogo não tem
-  perseguição.
+- ~~O lobo-guará como caça não está documentado.~~ **Resolvido:** Marcondes
+  (1998) documenta a caça pela carne e o uso da pele para dormir (p. 39 e
+  45), e os Guarani caçando o guará na Serra do Capivaruçu (p. 20). Ver *A
+  fonte, e o ponto em que o projeto a contraria*, na seção 6. Seguem sendo
+  mecânica, e não fonte: os **300 de alimento** e o bicho **parar em vez de
+  fugir** (o jogo não tem perseguição).
+- **A pele do lobo-guará ainda não existe no jogo.** A fonte a documenta como
+  item de dormir, e ela caberia como recurso ou item de acampamento — hoje o
+  lobo rende só alimento. É funcionalidade não feita, não pendência de fonte.
 - A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
   jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
   em volta tem lastro no que este guia já reúne; a taxa não tem.
