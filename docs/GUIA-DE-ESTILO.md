@@ -217,7 +217,7 @@ O que pegou os erros desta refatoração, e vale repetir:
 - Fabio Pontarolo, *Terra, trabalho e resistência na fronteira agrária* (UNIOESTE, 2019).
 - Artigo da UNOCHAPECÓ sobre cultura material Kaingang (cocar, adornos, pintura corporal Kamé/Kairu).
 - Acervo do Museu Índia Vanuíre (peças catalogadas: arco em miniatura, chocalho ritual).
-- Marcondes (1998) — caça ao lobo-guará pela carne e uso da pele para dormir (p. 39 e 45), os Guarani caçando o guará na Serra do Capivaruçu, hoje Serra da Esperança (p. 20), e a quase extinção do bicho no município já em 1998. Traz também a etimologia *guará* + *puava*, que este guia registra como **tradição concorrente**, não como fato — e fala em "matilhas", onde o projeto a contraria de propósito (ver seção 6). **Falta a referência completa:** autor por extenso, título, edição e ano de publicação.
+- Marcondes (1998), HIST-16 — além do lobo-guará (abaixo): o nome Kaingang do território, **Coranbang-rê** ("campo grande e claro"); a composição da expedição — **300 pessoas**, sendo 200 soldados, **2 canhões**, 100 povoadores com gado e pessoas escravizadas, 2 padres, prático de medicina, barbeiros, parteira e farinheira; e o **relógio de 72 dias** entre a fundação do fortim (17/06/1810) e o ataque. Também a **destruição do Aldeamento do Atalaia em 1825**, registrada sem atribuir culpa a guerras entre grupos indígenas. E a caça ao lobo-guará pela carne e uso da pele para dormir (p. 39 e 45), os Guarani caçando o guará na Serra do Capivaruçu, hoje Serra da Esperança (p. 20), e a quase extinção do bicho no município já em 1998. Traz também a etimologia *guará* + *puava*, que este guia registra como **tradição concorrente**, não como fato — e fala em "matilhas", onde o projeto a contraria de propósito (ver seção 6). **Falta a referência completa:** autor por extenso, título, edição e ano de publicação.
 
 **Regra geral:** o resultado histórico documentado (os grandes fatos de 1810–1819) nunca muda com a escolha do jogador — só a dinâmica mecânica do jogo (recursos, unidades, terreno, aliados) muda de verdade.
 
@@ -1714,6 +1714,50 @@ na quarta corrida nas duas tentativas — sempre no mesmo ponto. Os lotes rodam
 o mesmo código e a mesma configuração, então somá-los é legítimo; o registro
 fica para quem repetir a medição não estranhar o formato.
 
+### Os dois canhões, e a munição que não se repõe
+
+A expedição trouxe **dois canhões** (Marcondes, 1998), e o ataque teria sido
+respondido com eles e 36 fuzis. O jogo não tinha nenhum: a defesa era
+paliçada, torres e tropa — metade do que a fonte descreve.
+
+Agora o fortim começa com as duas peças, **flanqueando o portão por dentro**,
+que é a face por onde o assalto vem e a única que um alcance de 210 cobre
+inteira. Elas não se constroem nem se compram: chegaram com a coluna, e é o
+que há.
+
+| | torre | canhão |
+| --- | --- | --- |
+| vida | 260 | 200 |
+| dano | 9 | **26** |
+| alcance | 132 | **210** |
+| recarga | 0,7 s | **5,2 s** |
+| **dano por segundo** | **12,9** | 5,0 |
+
+**O canhão não é uma torre melhor.** Ele alcança mais longe e o golpe
+desmancha um grupo, mas rende menos de metade do fogo contínuo dela. O que se
+compra é alcance e o momento, não volume.
+
+#### A munição é contada, e é a pesquisa virando regra
+
+Cada peça tem **24 tiros, e eles não se repõem** (`CANHAO_TIROS`). O motivo
+está na seção 8b: o Brasil de 1810 praticamente não produzia ferro, e pólvora
+e chumbo vinham de fora. **Metal e munição são recurso que se conserva, não
+que se produz** — o fortim entra na batalha com o que trouxe.
+
+Sem esse teto o canhão viraria uma torre de alcance 210 atirando para sempre,
+e a escassez que a fonte descreve não apareceria em lugar nenhum do jogo. Com
+ele, cada tiro é decisão, e a barra de munição embaixo da barra de vida é o
+que conta isso sem texto: **uma peça inteira e sem pólvora não atira.**
+
+Medido na primeira corrida: primeiro tiro aos **32,6 s** — quando o assalto
+chega —, e ao fim de três minutos as duas peças estavam com **6 e 16** tiros.
+O gasto é assimétrico porque a peça mais perto do portão trabalha mais.
+
+**Nem torre nem canhão decidem o desfecho.** Os dois atiram e contam como
+defesa viva, mas deixá-los decidir refaz o impasse já medido de 2 × 19: o
+fortim com todo mundo morto e duas peças de pé ficava vinte e quatro minutos
+parado no mesmo placar.
+
 ### A disputa pelo mato
 
 Cada lado só enxergava as próprias frentes: as da aldeia eram dela, as do
@@ -2717,6 +2761,48 @@ roças de dentro da paliçada.
 
 **Falta:** colisão e desvio de obstáculo, combate, paliçada como barreira de
 tiro, névoa, ondas do assalto, catequese e cura.
+
+## 8b. Divergências de fonte, e pesquisa que ainda não virou mecânica
+
+### D18 — a data do ataque: 28 ou 29 de agosto de 1810
+
+Marcondes (1998) situa o ataque em **28/08/1810**, às 4h, com duração de mais
+de seis horas, respondido com **2 canhões e 36 fuzis**.
+
+A **data canônica do projeto continua 29/08/1810**, que é a do ofício da
+Junta — documento contemporâneo, contra uma obra de 1998. A versão de
+Marcondes fica registrada como **tradição local concorrente**, não como erro
+e não como substituta: as duas convivem aqui pelo mesmo critério que rege as
+três etimologias de "Guarapuava".
+
+O que **não** muda com a divergência é o desfecho: o fortim resistiu, e isso
+é o que a cena 06 declara no fecho, com ou sem a data em disputa.
+
+### Ferro, armas e munição — a pesquisa por trás do canhão
+
+Três achados que explicam por que a **munição do canhão é contada e não se
+repõe** (`CANHAO_TIROS`), e por que o metal, se um dia virar recurso, será um
+recurso que **se conserva e não se produz**:
+
+- **O Brasil de 1810 praticamente não produzia ferro.** As tentativas em
+  Araçoiaba (Sorocaba) fracassaram desde 1598. Naquele mesmo ano a Coroa
+  criou três fábricas reais — Ipanema, Morro do Pilar, Patriótica —, e
+  **Ipanema nunca passou de 30 t/ano**. O ferro da expedição vinha já
+  trabalhado, importado, e era **reforjado** nas ferrarias de São Felipe e do
+  Atalaia.
+- **Armas de pederneira eram artesanais**, com peças não intercambiáveis —
+  cano, fecho e coronha, cada um de um ofício. A principal oficina da colônia
+  era a **Fábrica de Armas da Fortaleza da Conceição** (Rio, 1765), ampliada
+  depois de 1808; o grosso vinha de **Portugal e da Inglaterra**, aliada na
+  guerra contra Napoleão.
+- **Não havia trem no recorte do jogo.** A ferrovia Curitiba–Paranaguá é de
+  1885, e o trem só chegou a Guarapuava em **1954**. Fica registrado como
+  guarda contra anacronismo, não como mecânica.
+
+**O que virou mecânica até agora:** só a munição contada do canhão. O metal
+como recurso, a pederneira/pólvora/chumbo como consumíveis e o espingardeiro
+como especialista raro **continuam sendo pesquisa, não código** — estão aqui
+para quem for mexer na economia saber que o desenho já tem lastro.
 
 ## 9. Pendências conhecidas
 

@@ -892,6 +892,7 @@
       tipo: {
         soldado: 'Soldier', miliciano: 'Militiaman', dragao: 'Mounted dragoon',
         kaingang: 'Kaingang', arqueiro: 'Kaingang archer', torre: 'Watchtower',
+        canhao: 'Cannon',
         trabalhador: 'Worker', aldeao: 'Villager', padre: 'Chaplain',
         paje: 'Pajé (kujà)',
         aldeiaMulher: 'Village woman', aldeiaCrianca: 'Village child',
@@ -903,7 +904,8 @@
       },
       arma: {
         mosquete: 'Musket', espada: 'Sword', maos: 'Bare hands',
-        arco: 'Bow and arrow', guarda: 'Tower watch'
+        arco: 'Bow and arrow', guarda: 'Tower watch',
+        canhao: 'Field piece'
       },
       ficha: {
         misto: 'Mixed selection', tipos: 'Kinds', vida: 'Health', arma: 'Weapon',

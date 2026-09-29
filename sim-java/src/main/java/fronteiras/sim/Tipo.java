@@ -25,6 +25,13 @@ public enum Tipo {
 
   // torre: estrutura que atira
   TORRE("torre", 260, 9, 132, 0, 700),
+  /**
+   * Os dois canhões da expedição. Alcançam mais (210) e batem mais forte
+   * (26) que a torre, mas recarregam em 5,2 s: 5,0 de dano por segundo
+   * contra os 12,9 dela. O que compram é alcance e o golpe que desmancha um
+   * grupo — e têm munição contada, que este motor ainda não modela.
+   */
+  CANHAO("canhao", 200, 26, 210, 0, 5200),
 
   // quem não combate
   TRABALHADOR("trabalhador", 40, 0, 0, 0.044, 99999),
@@ -75,7 +82,7 @@ public enum Tipo {
    * a despensa pagar ração para uma parede.
    */
   public boolean comeRacao() {
-    return this != TORRE && !ehPredio();
+    return this != TORRE && this != CANHAO && !ehPredio();
   }
 
   /** Entra na contagem que decide o desfecho da batalha. */
