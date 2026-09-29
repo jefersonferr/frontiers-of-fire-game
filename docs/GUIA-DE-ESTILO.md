@@ -1749,9 +1749,38 @@ e a escassez que a fonte descreve não apareceria em lugar nenhum do jogo. Com
 ele, cada tiro é decisão, e a barra de munição embaixo da barra de vida é o
 que conta isso sem texto: **uma peça inteira e sem pólvora não atira.**
 
-Medido na primeira corrida: primeiro tiro aos **32,6 s** — quando o assalto
-chega —, e ao fim de três minutos as duas peças estavam com **6 e 16** tiros.
-O gasto é assimétrico porque a peça mais perto do portão trabalha mais.
+Primeiro tiro aos **32,6 s**, quando o assalto chega. O gasto é assimétrico
+entre as duas peças, porque a mais perto do portão trabalha mais.
+
+**Seis tiros, e não 24** — e a varredura é o argumento inteiro, n=14 por
+condição:
+
+| | vitórias do fortim | dur. média | dur. máx | > 15 min | munição |
+| --- | --- | --- | --- | --- | --- |
+| sem canhão | 12/14 — 86% | 9,6 | 35,1 | 3 | — |
+| **6 tiros** | **10/14 — 71%** | **6,0** | **22,2** | **1** | gasta 12/12, **zerou em 14/14** |
+| 12 tiros | 13/14 — 93% | 8,8 | 27,8 | 3 | zerou em 12/14 |
+| 24 tiros | 14/14 — **100%** | **3,0** | 3,1 | 0 | **zerou em 0/14** |
+
+Em 24 a peça **decidia a batalha sozinha**: toda corrida acabava em três
+minutos, a coluna morria na aproximação, e — o pior — **a munição nunca
+acabava**. A regra da escassez existia no código e não acontecia no jogo.
+Escrever uma regra histórica que nunca dispara é pior do que não escrevê-la,
+porque ela dá a impressão de estar representada.
+
+Em **6** ela dispara em **todas as corridas**, e o canhão vira o que deve
+ser: a **abertura** da batalha, não o desfecho. A vantagem do fortim em peças
+é real e finita, e acaba antes do assalto.
+
+Uma leitura honesta do número: 71% contra os 86% sem canhão está **dentro do
+ruído** com n=14 — o canhão não deixou o fortim mais fácil nem mais difícil
+de forma mensurável. O que ele mudou com clareza foi a **forma** da partida:
+média de 6,0 contra 9,6 minutos, e uma corrida longa em vez de três. Ele
+encurta e concentra, sem decidir.
+
+A escolha foi rara neste projeto por ser **monotônica e unânime**: 6 vence
+nos quatro eixos ao mesmo tempo (taxa, média, cauda e munição que morde),
+diferente do custo do miliciano, onde a taxa de vitória não distinguia nada.
 
 **Nem torre nem canhão decidem o desfecho.** Os dois atiram e contam como
 defesa viva, mas deixá-los decidir refaz o impasse já medido de 2 × 19: o

@@ -606,7 +606,23 @@
   // fortim entra na batalha com o que trouxe, e cada tiro e uma decisao. Sem
   // o teto, o canhao viraria uma torre de alcance 210 que atira para sempre,
   // e a escassez que a fonte descreve nao apareceria em lugar nenhum.
-  const CANHAO_TIROS = 24;
+  //
+  // SEIS, e nao 24. Medido, n=14 por condicao:
+  //
+  //   sem canhao   86% de vitoria, 9,6 min de media, 3 corridas acima de 15
+  //   6 tiros      71%,  6,0 min, 1 acima de 15, municao zerada em 14 de 14
+  //   12 tiros     93%,  8,8 min, 3 acima de 15, zerada em 12 de 14
+  //   24 tiros    100%,  3,0 min, 0 acima de 15, zerada em 0 de 14
+  //
+  // Em 24 a peca decidia a batalha sozinha: toda corrida acabava em tres
+  // minutos, a coluna morria na aproximacao, e — pior — a municao NUNCA
+  // acabava. A regra da escassez existia no codigo e nao acontecia no jogo,
+  // que e pior do que nao escreve-la: da a impressao de estar representada.
+  //
+  // Em 6 ela dispara em TODAS as corridas, e o canhao vira o que deve ser:
+  // a ABERTURA da batalha, nao o desfecho. A vantagem do fortim em pecas e
+  // real e finita, e acaba antes do assalto.
+  const CANHAO_TIROS = 6;
 
   // O que um lobo-guara rende quando e cacado. Ver cacarLobo().
   //
