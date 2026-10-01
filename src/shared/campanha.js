@@ -25,18 +25,47 @@
   var CHAVE_ACERVO = 'guarapuava.acervo.v1';
 
   // ------------------------------------------------------------------
-  // As estações do caminho, em coordenadas do MAPA (0 a 1), não do mundo.
+  // AS ESTAÇÕES E A ROTA, LIDAS DA PRÓPRIA ARTE.
   //
-  // Geografia ESTILIZADA e fiel na topologia, como ficou acordado: Curitiba
-  // a leste, a serra no meio, os campos a oeste. Não são coordenadas reais
-  // — não temos fonte para a localização de São Felipe e de Linhares, e
-  // fingir precisão cartográfica seria inventar fonte.
+  // O mapa da campanha é a décima prancha da abertura — o arquivo em
+  // MAPA_IMAGEM, logo abaixo —, desenhada pelo autor, e não um mapa que
+  // este código inventa. Ela já traz as quatro estações, a rota sinuosa, a
+  // Serra da
+  // Esperança, o relevo e as araucárias, com as posições próximas das
+  // reais.
+  //
+  // Os números abaixo foram EXTRAÍDOS da imagem, não estimados no olho:
+  //
+  //   - as estações, por detecção de disco cheio (mancha escura circular
+  //     com anel claro em volta), que separa o marcador do texto e das
+  //     árvores;
+  //   - a rota, por CAMINHO MÍNIMO (Dijkstra) dentro de um corredor entre
+  //     cada par de estações, com custo baixo no escuro. As duas tentativas
+  //     anteriores — seguir a coluna mais escura, e depois filtrar pela
+  //     espessura do traço — subiam para a sombra do relevo no trecho de
+  //     São Felipe a Curityba, onde a rota desce forte. O caminho mínimo
+  //     acha a linha porque ela é a única coisa CONTINUAMENTE escura ligando
+  //     as duas pontas; sombra de montanha não liga nada.
+  //
+  // Tudo em fração de 0 a 1 da imagem, para o desenho não depender do
+  // tamanho em que ela é exibida.
   // ------------------------------------------------------------------
+  var MAPA_IMAGEM = 'abertura/slide-10.webp';
+  var MAPA_PROPORCAO = 1664 / 936;
+
   var ESTACOES = {
-    curitiba:  { x: 0.885, y: 0.300, nome: 'Curitiba' },
-    saoFelipe: { x: 0.660, y: 0.430, nome: 'São Felipe' },
-    linhares:  { x: 0.415, y: 0.590, nome: 'Linhares' },
-    atalaia:   { x: 0.150, y: 0.470, nome: 'Fortim Atalaia' }
+    curitiba:  { x: 0.9531, y: 0.4081, nome: 'Curityba' },
+    saoFelipe: { x: 0.6112, y: 0.1528, nome: 'São Felipe' },
+    linhares:  { x: 0.4261, y: 0.2436, nome: 'Linhares' },
+    atalaia:   { x: 0.0715, y: 0.2938, nome: 'Atalaya' }
+  };
+
+  // A rota de cada trecho, NA ORDEM DA MARCHA (leste para oeste). O
+  // rastreio foi feito ao contrário, que é mais estável, e invertido aqui.
+  var ROTA = {
+    F1: [[0.9531,0.4090], [0.9447,0.4103], [0.9285,0.4110], [0.9123,0.4055], [0.8960,0.4068], [0.8798,0.4081], [0.8636,0.4011], [0.8474,0.3964], [0.8311,0.3991], [0.8149,0.4028], [0.7987,0.4014], [0.7837,0.3764], [0.7710,0.3547], [0.7596,0.3276], [0.7446,0.3045], [0.7350,0.2756], [0.7242,0.2481], [0.7079,0.2327], [0.6917,0.2258], [0.6755,0.2208], [0.6593,0.2043], [0.6430,0.1961], [0.6268,0.1774], [0.6112,0.1547]],
+    F2: [[0.6112,0.1536], [0.6106,0.1537], [0.6022,0.1546], [0.5938,0.1611], [0.5853,0.1720], [0.5769,0.1854], [0.5685,0.1922], [0.5601,0.1953], [0.5517,0.1927], [0.5433,0.1921], [0.5349,0.1968], [0.5264,0.2042], [0.5180,0.2145], [0.5096,0.2286], [0.5012,0.2436], [0.4928,0.2538], [0.4844,0.2584], [0.4760,0.2606], [0.4675,0.2621], [0.4591,0.2628], [0.4507,0.2621], [0.4423,0.2583], [0.4339,0.2506], [0.4261,0.2442]],
+    F3: [[0.4261,0.2440], [0.4219,0.2448], [0.4056,0.2482], [0.3894,0.2612], [0.3732,0.2734], [0.3570,0.2818], [0.3407,0.2965], [0.3257,0.3224], [0.3095,0.3378], [0.2933,0.3450], [0.2770,0.3471], [0.2608,0.3513], [0.2446,0.3643], [0.2284,0.3583], [0.2121,0.3382], [0.1959,0.3248], [0.1797,0.3173], [0.1635,0.3235], [0.1472,0.3226], [0.1310,0.3212], [0.1148,0.3129], [0.0986,0.3088], [0.0823,0.3109], [0.0715,0.2959]]
   };
 
   // ------------------------------------------------------------------
@@ -227,6 +256,9 @@
 
   var API = {
     ESTACOES: ESTACOES,
+    ROTA: ROTA,
+    MAPA_IMAGEM: MAPA_IMAGEM,
+    MAPA_PROPORCAO: MAPA_PROPORCAO,
     FASES: FASES,
     FATOS: FATOS,
 

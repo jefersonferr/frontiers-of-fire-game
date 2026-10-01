@@ -402,7 +402,21 @@
   // mapa nao guarda geografia propria, so a converte para o viewBox.
   // ---------------------------------------------------------------------
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var LARG = 1000, ALT = 540;
+
+  // ---------------------------------------------------------------------
+  // O MAPA E A PRANCHA DA ABERTURA, com uma camada por cima.
+  //
+  // A decima prancha ja e o mapa da expedicao, desenhada a mao, com as
+  // quatro estacoes, a rota, a Serra da Esperanca e o relevo em posicoes
+  // proximas das reais. Desenhar outro mapa em SVG ao lado dela seria
+  // inventar uma segunda geografia para o mesmo jogo — e a minha era pior.
+  //
+  // O que o codigo poe por cima e so o que MUDA: o trecho ja percorrido,
+  // realcado sobre o traco que a arte ja tem, e o marcador da expedicao.
+  // As coordenadas vem do campanha.js, extraidas da propria imagem.
+  // ---------------------------------------------------------------------
+  var LARG = 1000;
+  var ALT = Math.round(LARG / campanha.MAPA_PROPORCAO);
 
   function px(est) {
     var e = campanha.ESTACOES[est];
@@ -415,106 +429,56 @@
     return el;
   }
 
-  /**
-   * O traco de um trecho. Curva suave, nao reta: trilha de expedicao nao e
-   * regua, e a curvatura tambem separa visualmente os trechos que se
-   * encostam.
-   */
-  function caminho(a, b) {
-    var p0 = px(a), p1 = px(b);
-    var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
-    var dx = p1.x - p0.x, dy = p1.y - p0.y;
-    var comp = Math.sqrt(dx * dx + dy * dy) || 1;
-    // empurra o meio na perpendicular, sempre para o mesmo lado
-    var cx = mx + (-dy / comp) * comp * 0.12;
-    var cy = my + (dx / comp) * comp * 0.12;
-    return 'M ' + p0.x + ' ' + p0.y + ' Q ' + cx + ' ' + cy + ' ' + p1.x + ' ' + p1.y;
+  /** O `d` de um trecho da rota, a partir dos pontos lidos da arte. */
+  function dDaRota(faseId) {
+    var pts = campanha.ROTA[faseId];
+    if (!pts || !pts.length) return null;
+    return pts.map(function (p, i) {
+      return (i === 0 ? 'M ' : 'L ') + (p[0] * LARG).toFixed(1) + ' ' + (p[1] * ALT).toFixed(1);
+    }).join(' ');
   }
 
   function desenharMapa() {
     var svg = document.getElementById('mapa');
-    // preserva o <title> de acessibilidade, limpa o resto
+    svg.setAttribute('viewBox', '0 0 ' + LARG + ' ' + ALT);
     var titulo = svg.querySelector('title');
     svg.innerHTML = '';
     if (titulo) svg.appendChild(titulo);
 
+    // A arte, em tamanho natural do viewBox.
+    svg.appendChild(cria('image', {
+      href: campanha.MAPA_IMAGEM, x: 0, y: 0, width: LARG, height: ALT
+    }));
+
     var g = cria('g', {});
     svg.appendChild(g);
 
-    // --- relevo: a serra entre Linhares e o Atalaia, que a Fase 3 sobe
-    var serra = cria('path', {
-      d: 'M 150 250 L 215 190 L 268 240 L 330 176 L 395 246 L 452 200 L 510 258',
-      fill: 'none', stroke: '#8a6b45', 'stroke-width': 7,
-      'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.55
-    });
-    g.appendChild(serra);
-    g.appendChild(cria('text', { x: 300, y: 158, 'text-anchor': 'middle',
-      'font-family': "'IM Fell English SC', serif", 'font-size': 26,
-      fill: '#7a5c38', opacity: 0.85 })).textContent = t('mapa.serra', 'Serra');
-
-    // --- o rio que a Fase 2 atravessa
-    g.appendChild(cria('path', {
-      d: 'M 560 540 C 580 430, 548 360, 586 268 S 566 150, 600 60',
-      fill: 'none', stroke: '#6b8fa3', 'stroke-width': 9,
-      'stroke-linecap': 'round', opacity: 0.75
-    }));
-
-    // --- mata, a oeste: pontilhado denso, sem desenhar arvore por arvore
-    // A dispersao usa a parte fracionaria de multiplos irracionais (a
-    // sequencia de Weyl). Com `i * passo % largura` os pontos saem alinhados
-    // em diagonal, e a mata vira listra — foi o que apareceu na primeira
-    // versao desenhada.
-    for (var i = 0; i < 140; i++) {
-      var fx = (i * 0.7548776662) % 1;          // 1/phi
-      var fy = (i * 0.5698402909) % 1;          // 1/phi^2
-      var mx = 55 + fx * 600;
-      var my = 285 + fy * 235;
-      g.appendChild(cria('circle', { cx: mx, cy: my, r: 3 + fy * 2,
-        fill: '#5c6b3c', opacity: 0.22 + fx * 0.2 }));
-    }
-
     var percorrido = campanha.percorrido();
-    var corrente = campanha.atual();
 
-    // --- os trechos
+    // O TRECHO PERCORRIDO, realcado sobre o traco que a arte ja tem: um
+    // halo claro por baixo e a linha em latao por cima. E leitura imediata
+    // de "este pedaco a expedicao ja andou", sem apagar o desenho.
     campanha.FASES.forEach(function (f) {
-      if (f.de === f.a) return;                 // fase sem deslocamento
-      var feito = percorrido.indexOf(f.id) !== -1;
-      g.appendChild(cria('path', {
-        d: caminho(f.de, f.a), fill: 'none',
-        stroke: feito ? '#b0863e' : '#8a7351',
-        'stroke-width': feito ? 7 : 3.5,
-        'stroke-linecap': 'round',
-        'stroke-dasharray': feito ? 'none' : '3 11',
-        opacity: feito ? 1 : 0.75
-      }));
+      if (percorrido.indexOf(f.id) === -1) return;
+      var d = dDaRota(f.id);
+      if (!d) return;
+      g.appendChild(cria('path', { d: d, fill: 'none', stroke: '#fff3d2',
+        'stroke-width': 11, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round', opacity: 0.55 }));
+      g.appendChild(cria('path', { d: d, fill: 'none', stroke: '#c9881f',
+        'stroke-width': 5.5, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round', opacity: 0.95 }));
     });
 
-    // --- as estacoes
-    Object.keys(campanha.ESTACOES).forEach(function (id) {
-      var p = px(id), aqui = campanha.posicao() === id;
-      g.appendChild(cria('circle', { cx: p.x, cy: p.y, r: aqui ? 11 : 7,
-        fill: aqui ? '#e0bb6f' : '#3a2814',
-        stroke: '#2e2114', 'stroke-width': 2.5 }));
-      var rot = cria('text', { x: p.x, y: p.y - (aqui ? 22 : 17),
-        'text-anchor': 'middle', 'font-family': "'IM Fell English SC', serif",
-        'font-size': 27, fill: '#2e2114' });
-      rot.textContent = nomeEstacao(id);
-      g.appendChild(rot);
-    });
-
-    // --- o marcador da expedicao, na estacao onde ela esta
+    // O MARCADOR DA EXPEDICAO, na estacao onde ela esta. Dois aneis para
+    // ele se ler tanto sobre o pergaminho claro quanto sobre o relevo
+    // escuro — um so sumiria num dos dois.
     var pe = px(campanha.posicao());
-    var marca = cria('circle', { cx: pe.x, cy: pe.y, r: 17, fill: 'none',
-      stroke: '#963826', 'stroke-width': 2.5, opacity: 0.9 });
-    g.appendChild(marca);
-
-    // o destino da fase corrente pisca em vermelho, se houver deslocamento
-    if (corrente && corrente.de !== corrente.a) {
-      var pd = px(corrente.a);
-      g.appendChild(cria('circle', { cx: pd.x, cy: pd.y, r: 13, fill: 'none',
-        stroke: '#963826', 'stroke-width': 2, 'stroke-dasharray': '4 5', opacity: 0.8 }));
-    }
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 13, fill: 'none',
+      stroke: '#fff3d2', 'stroke-width': 5, opacity: 0.75 }));
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 13, fill: 'none',
+      stroke: '#8f2f1d', 'stroke-width': 2.6 }));
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 4.2, fill: '#8f2f1d' }));
   }
 
   // ---------------------------------------------------------------------

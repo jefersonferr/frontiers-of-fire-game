@@ -44,7 +44,6 @@
     // ------------------------------------------------------------------
     mapa: {
       onde: 'The expedition is at {onde}.',
-      serra: 'Range',
       acervoTitulo: 'What is known so far',
       acervoVazio: 'Nothing yet. Each phase completed reveals what the records say about it.',
       iniciar: 'Begin',
