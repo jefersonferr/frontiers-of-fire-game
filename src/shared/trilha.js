@@ -30,7 +30,21 @@
   'use strict';
 
   var NS = global.Guarapuava = global.Guarapuava || {};
-  var CHAVE = 'guarapuava.trilha.mudo';
+  // UMA PREFERÊNCIA DE SOM PARA O JOGO INTEIRO.
+  //
+  // Eram duas, e o efeito foi o pior possível: a abertura não gravava
+  // nada — começava tocando sempre — e esta trilha gravava para sempre.
+  // Quem desligasse a música uma vez, numa sessão qualquer, nunca mais
+  // ouvia o jogo; a abertura continuava tocando toda vez, provando que o
+  // som funcionava, e o jogo ficava mudo. Dá exatamente a leitura de "a
+  // música ambiente foi retirada", sem nada ter sido retirado.
+  //
+  // A chave é nova e neutra (`som`, não `trilha`), e herda o valor da
+  // antiga na primeira leitura: a escolha de quem já desligou é dele, e
+  // não é para eu reescrevê-la sem avisar — o que muda é ela passar a
+  // valer para as duas músicas, e o estado ficar legível na tela.
+  var CHAVE = 'guarapuava.som.mudo';
+  var CHAVE_VELHA = 'guarapuava.trilha.mudo';
   var VOLUME = 0.16;
 
   /**
@@ -51,12 +65,26 @@
   }
 
   function mudoSalvo() {
-    try { return global.localStorage.getItem(CHAVE) === '1'; }
-    catch (e) { return false; }
+    try {
+      var v = global.localStorage.getItem(CHAVE);
+      if (v === null) v = global.localStorage.getItem(CHAVE_VELHA);
+      return v === '1';
+    } catch (e) { return false; }
   }
 
   function salvarMudo(v) {
-    try { global.localStorage.setItem(CHAVE, v ? '1' : '0'); } catch (e) { /* sem storage */ }
+    try {
+      global.localStorage.setItem(CHAVE, v ? '1' : '0');
+      global.localStorage.removeItem(CHAVE_VELHA);
+    } catch (e) { /* sem storage */ }
+  }
+
+  /** Avisa quem mais tenha som na página — hoje, a abertura. */
+  var ouvintesSom = [];
+  function espalhar() {
+    ouvintesSom.forEach(function (fn) {
+      try { fn(mudo); } catch (e) { /* um ouvinte quebrado não derruba os outros */ }
+    });
   }
 
   var audio = null, botao = null, mudo = false, tocando = false, montado = false;
@@ -65,9 +93,16 @@
     return document.documentElement.classList.contains('com-abertura');
   }
 
+  /**
+   * O ESTADO TEM DE SER LEGÍVEL. Um ♪ de 34 pixels com um risco em cima é
+   * invisível na prática: quem desligou sem querer não tem como descobrir
+   * por que o jogo está mudo. Desligado, o botão escreve que está
+   * desligado; ligado, volta a ser só o símbolo.
+   */
   function pintar() {
     if (!botao) return;
     botao.classList.toggle('mudo', mudo);
+    botao.textContent = mudo ? '♪ ' + t('trilha.desligada', 'som desligado') : '♪';
     var r = mudo ? t('trilha.ligar', 'Ligar a música') : t('trilha.desligar', 'Desligar a música');
     botao.setAttribute('aria-label', r);
     botao.setAttribute('aria-pressed', mudo ? 'false' : 'true');
@@ -133,10 +168,7 @@
     botao.id = 'trilha-btn';
     botao.textContent = '♪';
     botao.addEventListener('click', function () {
-      mudo = !mudo;
-      salvarMudo(mudo);
-      if (mudo) parar(); else tentarTocar();
-      pintar();
+      definirMudo(!mudo);
     });
 
     // Ao lado do seletor de idioma: é onde já mora o controle de página
@@ -156,8 +188,25 @@
     tentarTocar();
   }
 
+  /** Liga ou desliga o som do jogo inteiro, grave a preferência e avise. */
+  function definirMudo(v) {
+    mudo = !!v;
+    salvarMudo(mudo);
+    if (mudo) parar(); else tentarTocar();
+    pintar();
+    espalhar();
+  }
+
   NS.trilha = {
     VOLUME: VOLUME,
+    /** A preferência de som, lida por quem mais toque alguma coisa. */
+    mudoSalvo: mudoSalvo,
+    definirMudo: definirMudo,
+    /** Avisa quando a preferência muda; devolve o valor corrente de saída. */
+    aoMudarSom: function (fn) {
+      if (typeof fn === 'function') ouvintesSom.push(fn);
+      return mudo;
+    },
     montar: montar,
     /** O roteador da página única chama isto depois de redesenhar a tela. */
     garantirBotao: garantirBotao,

@@ -167,7 +167,8 @@
     // A trilha que toca baixa durante a partida — ver src/shared/trilha.js.
     trilha: {
       ligar: 'Turn the music on',
-      desligar: 'Turn the music off'
+      desligar: 'Turn the music off',
+      desligada: 'sound off'
     },
 
     // -----------------------------------------------------------------
@@ -181,6 +182,7 @@
       rotulo: 'Game opening',
       pular: 'Skip opening',
       prancha: 'Plate {n}',
+      somDesligado: 'sound off',
       somLigar: 'Turn the music on',
       somDesligar: 'Turn the music off',
       alt: {
