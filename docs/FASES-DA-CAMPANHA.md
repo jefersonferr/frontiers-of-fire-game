@@ -892,6 +892,32 @@ que não faz nada é pior que não existir, porque gasta ferro que não volta.
 A batalha agora lê a chave em `makeUnit` e dá **×1,35 no ataque do dragão
 colonial**; sem ter jogado a Fase 1, nada muda.
 
+### O que a medição custou para dizer
+
+| | SEM espadas | COM espadas |
+|---|---|---|
+| ataque do dragão | 8 | 11 |
+| batalhas decididas | 20/20 | 18/20 |
+| colonial vence | 5/20 (25%) | 7/18 (39%) |
+| duração das decididas | 5,03 min | 4,61 min |
+| **colonial vivo no fim** | **2,50** | **5,60** |
+| **kaingang vivo no fim** | **19,15** | **16,15** |
+
+A taxa de vitória sozinha não decide isto: 25% contra 39% com esses números
+é diferença que cabe no ruído. **O que decide são as contagens contínuas** —
+mais que o dobro de defensores vivos e três atacantes a menos de pé. As duas
+apontam na mesma direção, e é por isso que a tecnologia fica.
+
+> **Duas armadilhas de método neste mesmo número.** A primeira rodada deste
+> A/B deu o resultado **oposto** — colonial vencendo 2/8 com espadas contra
+> 4/8 sem. Era ruído de amostra pequena, e eu não tirei conclusão dele.
+> A segunda armadilha era pior, porque mentia sem parecer: o arnês lia um
+> campo de desfecho que não existe (`s.outcome` em vez de `s.result`), então
+> **nenhuma batalha terminava**, todas batiam no teto de 22 minutos, e a
+> "duração média" de 10,92 min era o teto disfarçado. Uma batalha que bate
+> no teto não tem duração; tem um teto. Agora os inconclusivos são contados
+> à parte e ficam fora da média.
+
 ## 14.9 O que ficou de fora, e está nomeado
 
 - **O espelho Java não cobre a Fase 1.** `EspelhamentoTest` continua a casar
