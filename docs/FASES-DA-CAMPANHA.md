@@ -337,3 +337,74 @@ relido** para ver se alguma pressupõe a ordem antiga.
 - **P8 — o que acontece com os prédios e as roças deixados para trás.** A
   expedição parte de São Felipe para Linhares: o que foi construído some do
   jogo, ou volta a aparecer de alguma forma?
+
+
+---
+
+# 9. O propósito do jogo, e o que ele exige do desenho
+
+**A ideia da campanha é estimular o jogador a passar de fase para saber os
+fatos históricos, revelados fase a fase — independente do desfecho e do lado
+que ele estiver defendendo.** (Autor, 01/10/2026.)
+
+Isto não é uma nota de intenção: é o critério que decide várias coisas
+abaixo, e é a razão de a parte de gestão existir. **O que faz o jogador
+atravessar a coleta e a construção é o fato seguinte.**
+
+## 9.1 A revelação precisa de ritmo, não de despejo
+
+Se os fatos vierem todos no fim da fase, o meio da fase não tem puxão. O
+desenho é **um fato por conjunto de objetivos cumpridos**: ergueu a ferraria,
+soube por que o ferro era coisa importada e reforjada; abriu o caminho, soube
+quem eram os degredados que o abriram.
+
+Isto vira **critério de aceitação de fase**: uma fase que não revela nada não
+está pronta, por mais que a mecânica funcione.
+
+## 9.2 O conflito com a derrota terminal, e como ele se resolve
+
+"Independente do desfecho" bate de frente com "derrota encerra a campanha":
+quem perde na Fase 1 não aprenderia quase nada, que é o avesso do propósito.
+
+Duas medidas, que se somam:
+
+1. **O acervo é permanente.** Os fatos revelados ficam guardados e **não se
+   perdem ao recomeçar**. Perder a campanha custa a campanha, não o que já se
+   descobriu. (Chave separada da partida no `localStorage` — a partida se
+   apaga, o acervo não.)
+2. **A derrota ainda entrega os fatos daquela fase** antes da tela de fim.
+
+Com isso a regra central do projeto fica inteira: **o desfecho documentado não
+muda com a escolha do jogador, e o acesso ao que está documentado também
+não.**
+
+## 9.3 O mapa é o acervo
+
+Consequência direta: o mapa **deixa de ser só um medidor de progresso**. Ele é
+onde o que se aprendeu fica — cada estação percorrida guarda os fatos que
+aquela etapa revelou, e eles continuam acessíveis depois. É a função que o
+hub atual não tem e que o mapa herda.
+
+## 9.4 O lastro que cada fase já tem
+
+Levantamento preliminar, a confirmar contra as fontes antes de virar texto de
+jogo:
+
+| fase | fatos que ela pode revelar |
+| --- | --- |
+| 1 | os degredados e a remessa; o trabalho forçado; o ferro importado e reforjado, porque o Brasil de 1810 quase não o produzia |
+| 2 | a estrada, as pontes e os aterros; Linhares erguida à margem do rio |
+| 3 | os 72 dias entre a fundação e o ataque; a subida da serra; as 300 pessoas; **Coranbang-rê**, o nome Kaingang do território |
+| 4 | o fortim erguido em 17/06/1810; a capela; o primeiro oratório, de taipa, erguido pelas pessoas escravizadas |
+| 5 | o ataque de 29/08/1810 e o fortim que resistiu; a freguesia fundada em 09/12/1819; o Aldeamento do Atalaia destruído em 1825 |
+
+**Jogando de kaingang os fatos são os mesmos.** A cena 06 já trata assim o seu
+próprio fecho, e a campanha estende a regra: o lado escolhido muda a partida,
+não o que está documentado.
+
+## 9.5 Pendência nova
+
+- **P9 — o acervo persiste entre partidas?** O desenho acima assume que sim, e
+  que ele vive numa chave própria do `localStorage`, separada de
+  `guarapuava.run.v1`, para "Recomeçar a partida" não apagar o que o jogador
+  já descobriu. Falta o autor confirmar.
