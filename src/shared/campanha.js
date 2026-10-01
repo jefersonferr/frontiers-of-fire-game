@@ -91,9 +91,9 @@
     {
       id: 'F2', de: 'saoFelipe', a: 'linhares', cenas: [],
       titulo: 'Trajeto São Felipe → Linhares',
-      objetivos: ['Roça em São Miguel', 'Estrada a partir de São Felipe',
+      objetivos: ['Roça em São Miguel', 'Estrada de São Felipe ao Cupim',
                   'Pontes e aterros', 'Ponte sobre o rio',
-                  'Erguer Linhares à margem do rio'],
+                  'Erguer o povoado do Cupim (depois Linhares)'],
       fatos: ['f2.estrada']
     },
     {

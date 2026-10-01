@@ -51,10 +51,11 @@ degredados.
 **Objetivos:**
 
 - roça em São Miguel
-- construir estrada entre São Felipe e «Copim»
+- construir estrada entre São Felipe e o **Cupim**
 - construir pontes e aterros
 - ponte sobre o **rio «Imbituva»**
-- construir **Linhares** à margem do rio
+- erguer o povoado do **Cupim** à margem do rio — o lugar que depois veio a
+  chamar-se **Linhares**
 
 **Desafios:**
 
@@ -156,8 +157,15 @@ construção, a economia de madeira e alimento e os prédios já existem na cena
   `F4: ['02','03']`, `F5: ['05','06']`), então não houve mudança de código;
   o painel do mapa passou a **listar as decisões de cada fase pelo nome**,
   que é o que faltava para a distribuição ficar visível para quem joga.
-- **P2 — dois topônimos da Fase 2:** «Copim» (a estrada que sai de São
-  Felipe) e o rio «Imbituva» (a ponte). Nenhum dos dois está confirmado.
+- ~~**P2 — dois topônimos da Fase 2.**~~ **Metade resolvida (01/10/2026).**
+  Era **Cupim**, não «Copim» — e **não é uma estrada: é uma localidade**, a
+  que depois veio a chamar-se **Linhares**. A correção desfaz um erro de
+  desenho meu, não só de grafia: eu lia os dois últimos objetivos da fase
+  como coisas separadas — uma estrada para um lado e um povoado para outro —
+  quando são **o mesmo lugar**. A estrada sai de São Felipe e vai *até* o
+  Cupim; o que se ergue à margem do rio *é* o Cupim. A Fase 2 tem, portanto,
+  **um destino só**, e é ele que o mapa chama de Linhares.
+  **Continua aberto:** o rio «Imbituva», onde fica a ponte.
 - **P3 — o efetivo que sai de Curitiba na Fase 1:** o algarismo está entre
   100 e 300. A Fase 3 fala em "levar 300 pessoas", e a composição da
   expedição em Marcondes (1998) soma 300, o que torna 300 coerente — mas a
@@ -707,7 +715,7 @@ Mata densa é **custo de passagem alto**, não obstáculo intransponível. Abrir
 **picada** é trabalho que baixa esse custo ao longo de uma linha,
 permanentemente; **estrada** é a versão melhor da picada.
 
-Isto dá corpo ao objetivo "construir estrada entre São Felipe e «Copim»" e às
+Isto dá corpo ao objetivo "construir estrada entre São Felipe e o Cupim" e às
 "duas opções de trilha" da Fase 2: o caminho curto atravessa mata fechada e
 exige picada; o caminho abandonado é mais longo mas já tem leito.
 
