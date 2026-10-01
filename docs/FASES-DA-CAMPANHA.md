@@ -221,10 +221,12 @@ uma ferraria nova numa fase seguinte já a traz embutida. É isso que faz dela
 estratégia de longo prazo e não compra avulsa — e é também o que torna o
 investimento da Fase 1 legível quatro fases depois, na batalha.
 
-> **Consequência registrada:** isto decide, pelo desenho, a pergunta "a
-> economia atravessa as fases?". Os **estoques** não atravessam; as
-> **tecnologias** sim, porque o efeito delas (letalidade do dragão) só existe
-> na Fase 5.
+> **Consequência registrada:** as tecnologias atravessam as fases, porque o
+> efeito delas (letalidade do dragão) só existe na Fase 5.
+>
+> **Corrigido em 01/10/2026:** aqui estava escrito que os *estoques* **não**
+> atravessam. A resposta do autor à P8 derrubou isso — a retaguarda é cadeia
+> de suprimentos e a matéria-prima flui entre fases. Ver a seção 10.
 
 ### A escala de intensidade
 
@@ -408,3 +410,100 @@ não o que está documentado.
   que ele vive numa chave própria do `localStorage`, separada de
   `guarapuava.run.v1`, para "Recomeçar a partida" não apagar o que o jogador
   já descobriu. Falta o autor confirmar.
+
+
+---
+
+# 10. As quatro respostas que fecham P5 a P8
+
+Respostas do autor em 01/10/2026. Duas delas mudam o que já estava escrito.
+
+## 10.1 P8 — a retaguarda é cadeia de suprimentos
+
+**O que fica para trás não some: vira retaguarda.** Quanto mais estruturado o
+jogador deixar um ponto, mais insumo chega até o fim. A matéria-prima é
+**transportada entre fases: ferro, comida, madeira**.
+
+Isto **inverte** o que a seção 3 dizia sobre os estoques não atravessarem, e a
+inversão é para melhor: ela dá sentido a construir num lugar que você vai
+abandonar. É também o que de fato aconteceu — São Felipe e Linhares existiram
+como pontos de apoio no caminho para o Atalaia, não como destinos.
+
+**O ferro entra como recurso**, e fecha com a pesquisa já registrada na seção
+8b do guia de estilo: ferro não se produzia aqui, vinha de fora e era
+reforjado. Um recurso que **se conserva e se transporta** é exatamente o que a
+cadeia encena — e é coerente com a munição contada do canhão.
+
+**Consequência de arquitetura:** as fases deixam de ser independentes. O que
+foi construído continua rendendo depois que a expedição partiu, então o estado
+da campanha guarda a **estrutura deixada em cada ponto**, não só "fase
+concluída".
+
+## 10.2 P7 — três intensidades, e a duração importa
+
+| intensidade | coleta | descontentamento |
+| --- | --- | --- |
+| **baixa** | lenta | nenhuma reclamação, indefinidamente |
+| **média** | média | reclamações **se se alongar muito** |
+| **alta** | rápida | **revolta**, se não for por pouco tempo |
+
+O descontentamento não depende só do nível: depende de **quanto tempo se fica
+nele**. Baixa é sustentável para sempre; média tem prazo; alta é rajada. É
+isso que faz da intensidade uma decisão repetida, e não um ajuste que se põe
+no começo e esquece.
+
+Mesmo padrão de controle do cursor de dificuldade que a cena 06 já usa: três
+posições com marcas.
+
+## 10.3 P6 — a posse não é moeda, é promessa com prazo
+
+Correção do que estava escrito: **o direito de posse não se gasta.** Ele é a
+**motivação** do voluntário — a terra que ele vai receber no fim.
+
+O que o desmotiva é **a demora em chegar lá**. Uma estratégia muito arrastada
+gera reclamação, e aí o problema aparece também entre os voluntários.
+
+## 10.4 A tensão central da campanha, que só aparece juntando P6 e P7
+
+| | o que pressiona | em que escala |
+| --- | --- | --- |
+| **degredado** | a **intensidade** do trabalho | curto prazo — alta só em rajada |
+| **voluntário** | a **demora** até o fim | longo prazo — a campanha inteira |
+
+**Para agradar o voluntário é preciso ir rápido. Para ir rápido é preciso
+subir a intensidade. Subir a intensidade revolta o degredado.**
+
+É o mesmo botão puxado para os dois lados, e é o que transforma a parte de
+gestão em estratégia em vez de espera. Registrado aqui porque nenhuma das
+duas respostas, sozinha, mostra isso.
+
+## 10.5 P5 — a sexta decisão virou a fase da batalha
+
+A numeração do `state.js` (1, 3, 4, 5, 6) vem de um desenho antigo com seis
+decisões. **A sexta virou a Fase 5**: escolher com quem se alinhar e lutar são
+a mesma etapa, não duas.
+
+**Encaminhamento:** o painel do mapa **não exibe número de decisão**. Ele
+nomeia as etapas — *A Roça da Esperança*, *Onde Ficar* — e usa os ids das
+cenas (`01`…`06`) internamente, que é o que o `state.js` já grava. Assim a
+numeração antiga não precisa ser reconciliada para o mapa existir, e some da
+interface em vez de ser remendada.
+
+**Fica em aberto, menor:** a *decisão 2* do desenho antigo não tem cena
+correspondente. Não bloqueia nada; é só uma lacuna na numeração que a
+interface deixa de mostrar.
+
+## 10.6 O que isto muda no plano de construção
+
+A **etapa 1** (mapa e máquina) segue sem depender de nada disto.
+
+A **etapa 2** cresce: a Fase 4 passa a precisar da cadeia de suprimentos
+chegando de trás, do medidor de descontentamento das duas populações e da
+escala de intensidade. Continua sendo a candidata certa — é onde o motor da
+cena 06 mais se aproveita —, mas deixou de ser "a batalha sem combate".
+
+**Pendência nova, P10:** se a matéria-prima flui entre fases, o fortim da
+Fase 5 deixa de começar sempre com 210 de madeira. Isso **mexe no
+balanceamento da batalha**, que foi medido com n=14 por condição. Antes de
+ligar a cadeia à Fase 5, é preciso decidir se a batalha passa a aceitar
+estoque inicial variável — e remedir.
