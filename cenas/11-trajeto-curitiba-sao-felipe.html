@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fase 1 — Trajeto Curitiba até São Felipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../src/shared/ui.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+<script>window.Phaser||document.write('<script src="../vendor/phaser.min.js"><\/script>');</script>
+<script src="../src/shared/i18n.js"></script>
+<script src="../src/shared/state.js"></script>
+<script src="../src/shared/campanha.js"></script>
+<script src="../src/i18n/en.js"></script>
+<script src="../src/shared/art.js"></script>
+<script src="../src/shared/trilha.js"></script>
+<script>
+(function(){
+  function showError(msg){var el=document.getElementById('game-error');if(el){el.style.display='block';el.textContent='Falha ao iniciar o cenário: '+msg;}}
+  window.addEventListener('error',function(e){showError(e.message||'erro JavaScript');});
+  window.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof Phaser==='undefined')showError('Phaser não foi carregado. Recarregue a página.');},300);});
+})();
+</script>
+
+<style>
+  .botao {
+    font-family: 'IM Fell English SC', 'Iowan Old Style', Palatino, Georgia, serif;
+    font-size: clamp(0.94rem, 2vw, 1.05rem);
+    letter-spacing: 0.03em;
+    padding: 9px 16px;
+    background: var(--brass);
+    border: 1px solid var(--brass-light);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .botao:hover { background: var(--brass-light); }
+  .botao:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .botao.secundario {
+    background: transparent;
+    color: var(--cream-dim);
+    border-color: var(--brass);
+  }
+  .botao.secundario:hover { background: rgba(224, 187, 111, 0.14); color: var(--cream); }
+  .botao.secundario:disabled { opacity: 0.4; cursor: default; }
+  .botao.secundario:disabled:hover { background: transparent; color: var(--cream-dim); }
+
+  .obj-lista { margin: 6px 0 0; padding: 0; list-style: none; }
+  .obj-lista li {
+    display: flex; align-items: baseline; gap: 7px;
+    font-size: clamp(0.84rem, 1.8vw, 0.94rem);
+    line-height: 1.5; color: var(--cream-dim);
+  }
+  .obj-lista li .marca {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.8rem; min-width: 1.1em; color: var(--brass);
+  }
+  .obj-lista li.feito { color: var(--cream); }
+  .obj-lista li.feito .marca { color: var(--hp-green); }
+  .obj-custo { font-size: 0.8rem; color: var(--brass-light); white-space: nowrap; }
+
+  .medidor { margin-top: 9px; }
+  .medidor .rot {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.82rem; color: var(--cream-dim);
+  }
+  .medidor .barra {
+    height: 7px; background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(176,134,62,0.5); margin-top: 2px;
+  }
+  .medidor .barra i { display: block; height: 100%; background: var(--hp-green); }
+  .medidor .barra i.meio { background: var(--hp-amber); }
+  .medidor .barra i.alto { background: var(--hp-red); }
+
+  .tec { border: 1px solid rgba(176,134,62,0.5); padding: 7px 9px; margin-top: 6px; }
+  .tec.feita { border-color: var(--hp-green); opacity: 0.8; }
+  /* A faixa de aviso. Fica SOBRE o palco e não dentro do painel de baixo:
+     o que ela diz é sempre urgente — alguém desertou, ou não há mais onde
+     trabalhar sem explorar. No painel, rolado para fora da tela, não seria
+     um aviso. */
+  .faixa-aviso {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: 14px; z-index: 8; max-width: min(620px, 92%);
+    background: rgba(26, 18, 8, 0.93);
+    border: 1px solid var(--brass); border-left: 4px solid var(--hp-amber);
+    padding: 8px 13px; color: var(--cream);
+    font-size: clamp(0.82rem, 1.9vw, 0.92rem); line-height: 1.45;
+  }
+  .faixa-aviso[hidden] { display: none; }
+  .faixa-aviso.grave { border-left-color: var(--hp-red); }
+
+  .tec h4 {
+    margin: 0 0 3px; font-family: 'IM Fell English SC', serif;
+    font-size: 0.9rem; color: var(--cream);
+  }
+  .tec p { margin: 0 0 5px; font-size: 0.82rem; color: var(--cream-dim); line-height: 1.4; }
+
+  /* Despensa vazia tem de ser vista sem procurar: mesma regra da batalha. */
+  .hud-chip.em-fome {
+    border-color: #c9603a;
+    background: linear-gradient(180deg, rgba(150,56,38,0.5) 0%, rgba(58,40,20,0.9) 100%);
+    animation: fome-pisca 1.1s ease-in-out infinite;
+  }
+  .hud-chip.em-fome .hud-value { color: #ffd9b0; }
+  @keyframes fome-pisca {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 96, 58, 0); }
+    50%      { box-shadow: 0 0 10px 2px rgba(201, 96, 58, 0.7); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hud-chip.em-fome { animation: none; box-shadow: 0 0 9px 1px rgba(201, 96, 58, 0.6); }
+  }
+</style>
+</head>
+<body>
+
+<div class="tela">
+  <div class="cena-nav">
+    <a class="nav-hub" id="t-nav-hub" href="../index.html">← Mapa da campanha</a>
+    <div id="seletor-idioma"></div>
+  </div>
+
+  <div class="dateline">
+    <span class="place" id="t-lugar">Curitiba → São Felipe</span>
+    <span class="date" id="t-data">1809–1810</span>
+  </div>
+
+  <div class="palco">
+    <div id="game-container"></div>
+
+    <div class="hud-bar" id="hud">
+      <div class="hud-chip hud-mini" id="chip-madeira" title="Madeira cortada e guardada.">
+        <span class="hud-icon">🪵</span><span class="hud-value" id="v-madeira">0</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-alimento" title="Alimento no armazém.">
+        <span class="hud-icon">🌽</span><span class="hud-value" id="v-alimento">0</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-ferro" title="Ferro trazido de fora. Não se produz aqui.">
+        <span class="hud-icon">⚒️</span><span class="hud-value" id="v-ferro">0</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-gente" title="Degredados e voluntários ainda na expedição.">
+        <span class="hud-icon">👥</span><span class="hud-value" id="v-gente">0</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-obras" title="Objetivos construídos.">
+        <span class="hud-icon">🏠</span><span class="hud-value" id="v-obras">0/8</span>
+      </div>
+      <div class="hud-chip hud-mini" id="chip-tempo" title="Tempo de marcha.">
+        <span class="hud-icon">⏳</span><span class="hud-value" id="v-tempo">0:00</span>
+      </div>
+    </div>
+
+    <div class="controles-mapa" id="controles">
+      <div class="config-panel" style="min-width:190px">
+        <h3 id="t-intensidade">Intensidade do trabalho</h3>
+        <div class="cursor-dificuldade">
+          <input type="range" id="cursor-intensidade" min="0" max="2" step="1" value="0"
+                 aria-labelledby="t-intensidade">
+          <div class="cursor-marcas">
+            <span data-em="0" class="ativa">branda</span>
+            <span data-em="1">firme</span>
+            <span data-em="2">forçada</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="faixa-aviso" id="faixa" hidden></div>
+    <div id="game-error"></div>
+  </div>
+
+  <section class="painel" id="painel">
+    <p class="caption" id="t-abertura">
+      Trezentos saem de Curitiba, e com eles uma remessa de degredados. Entre
+      aqui e São Felipe não há estrada: há o que a expedição conseguir
+      levantar. <strong>Construa os oito objetivos</strong> e a marcha segue.
+      <strong>Clique no campo</strong> para mandar explorar o que a névoa
+      esconde — as frentes só rendem depois de encontradas, e por ali ainda
+      corre a picada que Botelho abriu em 1771.
+    </p>
+
+    <h3 class="rot-secao" id="t-objetivos">Objetivos</h3>
+    <ul class="obj-lista" id="lista-obj"></ul>
+
+    <h3 class="rot-secao" id="t-pessoas">A expedição</h3>
+    <div class="medidor">
+      <div class="rot"><span id="t-med-revolta">Revolta dos degredados</span><span id="v-revolta">—</span></div>
+      <div class="barra"><i id="b-revolta" style="width:0%"></i></div>
+    </div>
+    <div class="medidor">
+      <div class="rot"><span id="t-med-paciencia">Paciência dos voluntários</span><span id="v-paciencia">—</span></div>
+      <div class="barra"><i id="b-paciencia" style="width:100%"></i></div>
+    </div>
+    <p class="nota-peq" id="t-nota-pop">
+      O degredado foi trazido à força: o que o revolta é trabalho puxado somado
+      a pouca comida. O voluntário veio pela terra que recebe no fim: o que o
+      cansa é a demora. <strong>Quem deserta não volta.</strong>
+    </p>
+
+    <h3 class="rot-secao" id="t-tecnologias">Tecnologias da ferraria</h3>
+    <div id="lista-tec"></div>
+    <p class="nota-peq" id="t-nota-tec">
+      Nenhuma é obrigatória: a fase se conclui sem nenhuma delas, só mais
+      devagar. O ferro não se produz aqui — veio de fora, e o que há é o que
+      há.
+    </p>
+  </section>
+
+  <div class="anuncio-fundo" id="fim-fundo" hidden>
+    <div class="anuncio">
+      <h2 id="fim-titulo">—</h2>
+      <div id="fim-corpo"></div>
+      <a class="botao" id="fim-mapa" href="../index.html">Voltar ao mapa</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .painel { padding: 10px clamp(14px, 3vw, 26px) 20px; }
+  .painel > * { max-width: 780px; margin-inline: auto; }
+  .painel > .caption { max-width: 820px; }
+  .rot-secao {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.92rem, 2vw, 1.02rem);
+    color: var(--brass-light); margin: 14px 0 0;
+  }
+  .nota-peq { font-size: 0.84rem; color: var(--cream-dim); line-height: 1.45; margin: 7px 0 0; }
+  .anuncio-fundo {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 7, 3, 0.8);
+  }
+  .anuncio-fundo[hidden] { display: none; }
+  .anuncio {
+    width: min(620px, 100%); max-height: 86dvh; overflow-y: auto;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 8%, var(--wood) 100%);
+    border: 2px solid var(--brass); padding: 16px 18px;
+  }
+  .anuncio h2 {
+    font-family: 'IM Fell English SC', serif; margin: 0 0 10px;
+    font-size: clamp(1.02rem, 2.3vw, 1.2rem); color: var(--brass-light);
+  }
+  .fato {
+    background: var(--parch); color: var(--ink); border: 1px solid var(--wood-dark);
+    padding: 10px 12px; margin-bottom: 8px; line-height: 1.5;
+  }
+  .fato .fonte {
+    display: block; margin-top: 5px; font-family: 'IM Fell English SC', serif;
+    font-size: 0.78rem; color: var(--hp-red);
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  var i18n = Guarapuava.i18n;
+  var state = Guarapuava.state;
+  var campanha = Guarapuava.campanha;
+  var A = Guarapuava.art;
+  var CENA = '11';
+
+  function t(k, pt, v) { return i18n.t(k, pt, v); }
+
+  // =====================================================================
+  // O MUNDO
+  //
+  // Menor que o da batalha (3400 x 2000) de propósito: aqui não há coluna
+  // de assalto atravessando o mapa, e o que se pede do jogador é ir e vir
+  // entre o acampamento e as frentes. Um mundo grande demais viraria espera.
+  // =====================================================================
+  var VIEW_W = 1600, VIEW_H = 900;
+  var WORLD_W = 1900, WORLD_H = 1200;
+  var ISO_KX = 0.9, ISO_KY = 0.45, ISO_OX = 300, ISO_OY = 80;
+
+  function proj(lx, ly) {
+    return { x: ISO_OX + (lx - ly) * ISO_KX, y: ISO_OY + (lx + ly) * ISO_KY };
+  }
+
+  // =====================================================================
+  // OS NÚMEROS DA FASE
+  // =====================================================================
+
+  // O que a expedição traz de Curitiba. O FERRO é o caso especial: ele não
+  // se colhe. O Brasil de 1810 quase não produzia ferro — o que havia vinha
+  // de fora, já trabalhado, e era só reforjado no caminho. Então aqui ele é
+  // um estoque que só DESCE, e é isso que faz cada tecnologia ser uma
+  // escolha e não uma compra repetível.
+  var INICIAL = { madeira: 160, alimento: 260, ferro: 70 };
+
+  var DEGREDADOS = 14;
+  var VOLUNTARIOS = 8;
+
+  // Ração por pessoa por milissegundo de simulação. Vinte e duas bocas
+  // comem cerca de 40 por minuto: a despensa inicial dura uns seis minutos
+  // e meio se ninguém colher comida, o que é o bastante para a decisão
+  // "quem vai à roça e quem vai ao mato" ser uma decisão.
+  var RACAO = 0.00003;
+
+  // Acima desta reserva a turma toda volta para a madeira. É a regra que
+  // divide a mão de obra, e ela é explicável numa frase: colher comida só
+  // até ter um colchão, porque o gargalo da fase é madeira.
+  var RESERVA_ALIMENTO = 150;
+
+  // AS TRÊS INTENSIDADES. O que decide não é só o nível: é quanto tempo se
+  // fica nele. Branda é sustentável para sempre; firme tem prazo; forçada é
+  // rajada. Ver docs/FASES-DA-CAMPANHA.md, seção 10.2.
+  // O fator vale para o CICLO INTEIRO — cortar e carregar —, não só para o
+  // machado: exigir trabalho é a turma andar mais depressa também.
+  var INTENSIDADE = [
+    { chave: 'branda',  ritmo: 0.74, revolta: -0.00012, bocas: 0.85, rotulo: 'branda'  },
+    { chave: 'firme',   ritmo: 1.00, revolta:  0.00014, bocas: 1.00, rotulo: 'firme'   },
+    { chave: 'forcada', ritmo: 1.42, revolta:  0.00055, bocas: 1.35, rotulo: 'forçada' }
+  ];
+
+  // A fome ACELERA a revolta em vez de causá-la sozinha: é "muito trabalho
+  // forçado E pouca comida" das notas, não um ou outro. Sozinha ela leva um
+  // degredado ao limite em uns três minutos; somada ao trabalho forçado, em
+  // pouco mais de um.
+  var REVOLTA_FOME = 0.0006;
+
+  // O limite é por PESSOA, não da turma: senão vinte e dois degredados
+  // chegam ao fim no mesmo quadro e a expedição evapora de uma vez. Cada um
+  // aguenta o seu tanto, e as deserções vêm em fila.
+  var REVOLTA_LIMITE = 80;
+  var REVOLTA_FOLGA = 60;           // somada a um sorteio por pessoa
+
+  // O voluntário veio pela terra que recebe no FIM. O que o cansa é a
+  // demora, e por isso a paciência dele é um relógio da fase inteira, não
+  // do momento.
+  // Uma fase corrida fecha em oito ou nove minutos. A paciência não existe
+  // para punir quem joga: existe para cobrar de quem se demora.
+  var PACIENCIA_MS = 11 * 60 * 1000;
+  var INTERVALO_SAIDA = 50 * 1000;  // depois de estourada, sai um de cada vez
+
+  // A CARGA É GRANDE E A VIAGEM É LONGA, não o contrário. Com carga pequena
+  // a frente distante não se paga nunca, e o mapa inteiro além do primeiro
+  // anel vira cenário: medi a fase ficando impossível assim que as frentes
+  // próximas se esgotavam.
+  var TRABALHO = {
+    madeira:  { tempo: 7000, porViagem: 5, alcance: 34, rende: 'madeira' },
+    alimento: { tempo: 5200, porViagem: 6, alcance: 32, rende: 'alimento' }
+  };
+  var PASSO_BASE = 0.030;           // pixels por milissegundo
+  var RAIO_ENTREGA = 46;
+
+  // DUAS VISTAS DIFERENTES, e a diferença é o que torna a névoa uma
+  // mecânica. Quem vai e volta carregando madeira abre um corredor estreito
+  // — enxerga o que tem ao lado do caminho e mais nada. Quem foi MANDADO
+  // OLHAR abre um leque. Enquanto as duas valiam 150, o vaivém das entregas
+  // destapava o mapa inteiro sozinho: medi sete das vinte e quatro frentes
+  // já visíveis na partida, e a fase fechava sem um único clique de
+  // exploração. O Caminho de Botelho então não tinha como ser achado.
+  var RAIO_VISTA = 62;
+  var RAIO_EXPLORA = 175;
+
+  // OS OITO OBJETIVOS, na ordem em que as notas os listam. O custo cresce
+  // com o porte da obra, com uma exceção deliberada: a FERRARIA é barata
+  // para o que é. Ela custava o dobro, e o resultado medido foi que só
+  // ficava pronta perto do fim da fase — quando o bônus que ela abre já não
+  // tinha onde render, e comprar a tecnologia saía PIOR do que não comprar.
+  // O total das oito obras não mudou; o peso foi para as que não abrem nada.
+  var OBRAS = [
+    { id: 'roca',    nome: 'Roças',            madeira:  90, alimento:  0, art: 'roca' },
+    { id: 'capela',  nome: 'Capela',           madeira: 210, alimento: 70, art: 'capela' },
+    { id: 'armazem', nome: 'Dois armazéns',    madeira: 350, alimento:  0, art: 'paiol' },
+    { id: 'quartel', nome: 'Quartéis',         madeira: 300, alimento: 90, art: 'quartel' },
+    { id: 'ferraria',nome: 'Ferraria',         madeira: 205, alimento: 60, art: 'ferraria' },
+    { id: 'farinha', nome: 'Casas de farinha', madeira: 220, alimento: 55, art: 'barraca' },
+    { id: 'monjolo', nome: 'Monjolos',         madeira: 180, alimento:  0, art: 'monjolo' },
+    { id: 'acude',   nome: 'Açude',            madeira: 150, alimento:  0, art: 'acude' }
+  ];
+
+  // AS TECNOLOGIAS. Saem da ferraria — então ela tem de estar de pé — e
+  // custam FERRO, que não se repõe. São permanentes: valem até a batalha.
+  var TECNOLOGIAS = [
+    { id: 'ferraduras', nome: 'Ferraduras', ferro: 30, madeira: 80,
+      efeito: 'Carga e gente andam 22% mais rápido, aqui e nas fases seguintes.' },
+    { id: 'espadas', nome: 'Espadas', ferro: 40, alimento: 120,
+      efeito: 'Os dragões batem mais forte na batalha do fortim.' }
+  ];
+  var BONUS_FERRADURAS = 1.22;
+
+  // =====================================================================
+  var cena = null;
+
+  var Fase1 = new Phaser.Class({
+    Extends: Phaser.Scene,
+    initialize: function () { Phaser.Scene.call(this, { key: 'fase1' }); },
+
+    create: function () {
+      cena = this;
+      this.g = this.add.graphics();
+      this.gTopo = this.add.graphics();
+      this.elapsed = 0;
+      this.result = null;
+
+      this.madeira = INICIAL.madeira;
+      this.alimento = INICIAL.alimento;
+      this.ferro = INICIAL.ferro;
+      this.intensidade = 0;
+      this.feitas = {};
+      this.tecnologias = lerTecnologias();
+      this.desertaram = 0;
+      this.descobriuBotelho = false;
+
+      this.camX = 0; this.camY = 0;
+      this.celula = 110;
+      this.exploradas = {};
+
+      this.montarMundo();
+      this.montarGente();
+
+      // A câmera começa no ACAMPAMENTO, não na origem do mundo. Sem isto a
+      // cena abria olhando para o canto noroeste, longe de tudo, e a
+      // primeira impressão era uma tela de névoa preta.
+      var pc = proj(this.acampamento.x, this.acampamento.y);
+      this.camX = pc.x - VIEW_W / 2;
+      this.camY = pc.y - VIEW_H / 2;
+      this.ligarEntrada();
+      atualizarPainel();
+    },
+
+    // ------------------------------------------------------------------
+    // O mundo: acampamento no leste (de onde se vem), frentes espalhadas a
+    // oeste (para onde se vai). A ruína do Caminho de Botelho fica longe,
+    // fora da rota óbvia — achá-la é o prêmio de explorar.
+    // ------------------------------------------------------------------
+    montarMundo: function () {
+      var r = 1;
+      function sorte() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+
+      this.acampamento = { x: WORLD_W * 0.78, y: WORLD_H * 0.45 };
+
+      // AS CINCO PRIMEIRAS FRENTES FICAM DENTRO DO RAIO INICIAL.
+      // Sem isto a cena abria com toda a mão de obra parada: nenhuma frente
+      // estava explorada, ninguém tinha para onde ir, e o jogador via vinte e
+      // duas pessoas andando em círculo sem saber que faltava explorar.
+      // TRÊS ANÉIS. O primeiro já está sob os pés e sustenta o começo; o
+      // segundo paga a primeira exploração; o terceiro é o que obriga a
+      // abrir o mapa de verdade — e é a conta que as ferraduras pagam.
+      this.frentes = [];
+      var id = 0, i;
+      var self = this;
+      function porAnel(tipo, variante, resta, dmin, dmax) {
+        var x, y, tent = 0;
+        do {
+          var ang = sorte() * Math.PI * 2, dd = dmin + sorte() * (dmax - dmin);
+          x = Phaser.Math.Clamp(self.acampamento.x - Math.abs(Math.cos(ang)) * dd, 80, WORLD_W - 80);
+          y = Phaser.Math.Clamp(self.acampamento.y + Math.sin(ang) * dd * 0.62, 80, WORLD_H - 80);
+          tent++;
+        } while (Math.hypot(x - self.acampamento.x, y - self.acampamento.y) < dmin * 0.92 && tent < 24);
+        self.frentes.push({ id: id++, tipo: tipo, x: x, y: y, resta: resta, variante: variante });
+      }
+      for (i = 0; i < 5; i++) {
+        porAnel(i < 3 ? 'madeira' : 'alimento', i % 6,
+                200 + Math.round(sorte() * 70), 160, 320);
+      }
+      for (i = 0; i < 5; i++) porAnel('madeira',  i % 6, 240 + Math.round(sorte() * 120), 430, 640);
+      for (i = 0; i < 3; i++) porAnel('alimento', i % 6, 210 + Math.round(sorte() * 110), 430, 640);
+      for (i = 0; i < 6; i++) porAnel('madeira',  i % 6, 280 + Math.round(sorte() * 160), 680, 1000);
+      for (i = 0; i < 5; i++) porAnel('alimento', i % 6, 230 + Math.round(sorte() * 140), 680, 1000);
+
+      // cenário solto, só para o campo não ser liso
+      this.mato = [];
+      for (i = 0; i < 150; i++) {
+        this.mato.push({
+          x: sorte() * WORLD_W, y: sorte() * WORLD_H,
+          tipo: sorte() < 0.62 ? 'araucaria' : 'arbusto',
+          h: 22 + sorte() * 26, variante: i % 6
+        });
+      }
+
+      // O CAMINHO DE BOTELHO: a trilha aberta pela expedição de 1771, que
+      // o mato comeu. Achá-la adianta a marcha — e é o único prêmio da
+      // fase que não sai de trabalho, e sim de ter olhado o mapa.
+      this.botelho = { x: WORLD_W * 0.17, y: WORLD_H * (0.22 + sorte() * 0.55) };
+
+      this.revelar(this.acampamento.x, this.acampamento.y, 400);
+    },
+
+    montarGente: function () {
+      this.gente = [];
+      var i, k = 0;
+      for (i = 0; i < DEGREDADOS; i++) {
+        this.gente.push(this.pessoa('degredado', k++));
+      }
+      for (i = 0; i < VOLUNTARIOS; i++) {
+        this.gente.push(this.pessoa('voluntario', k++));
+      }
+    },
+
+    pessoa: function (classe, i) {
+      var ang = (i / 22) * Math.PI * 2;
+      return {
+        classe: classe,
+        x: this.acampamento.x + Math.cos(ang) * (60 + (i % 5) * 16),
+        y: this.acampamento.y + Math.sin(ang) * (40 + (i % 4) * 14),
+        viva: true, frente: null, carga: 0, tipoCarga: null, cd: 0,
+        revolta: 0, limite: REVOLTA_LIMITE + (i * 37 % REVOLTA_FOLGA), id: i
+      };
+    },
+
+    // ------------------------------------------------------------------
+    revelar: function (x, y, raio) {
+      var c = this.celula;
+      var i0 = Math.floor((x - raio) / c), i1 = Math.floor((x + raio) / c);
+      var j0 = Math.floor((y - raio) / c), j1 = Math.floor((y + raio) / c);
+      for (var i = i0; i <= i1; i++) {
+        for (var j = j0; j <= j1; j++) {
+          var cx = (i + 0.5) * c, cy = (j + 0.5) * c;
+          if (Math.hypot(cx - x, cy - y) <= raio) this.exploradas[i + ',' + j] = 1;
+        }
+      }
+    },
+    explorado: function (x, y) {
+      var c = this.celula;
+      return !!this.exploradas[Math.floor(x / c) + ',' + Math.floor(y / c)];
+    },
+
+    // ------------------------------------------------------------------
+    ligarEntrada: function () {
+      var self = this;
+      this.input.on('pointerdown', function (p) {
+        if (self.result) return;
+        // Clique no mapa MANDA EXPLORAR: os dois mais ociosos vão até lá.
+        // É o que transforma "achar o caminho" em decisão de mão de obra,
+        // e não em passear com a câmera.
+        var m = self.telaParaMundo(p.x, p.y);
+        var livres = self.gente.filter(function (u) { return u.viva && !u.carga; })
+                               .sort(function (a, b) {
+                                 return Math.hypot(a.x - m.x, a.y - m.y) -
+                                        Math.hypot(b.x - m.x, b.y - m.y);
+                               }).slice(0, 2);
+        livres.forEach(function (u) { u.explorarAte = { x: m.x, y: m.y }; u.frente = null; });
+      });
+      this.teclas = this.input.keyboard.addKeys({
+        esq: Phaser.Input.Keyboard.KeyCodes.LEFT, dir: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        cima: Phaser.Input.Keyboard.KeyCodes.UP, baixo: Phaser.Input.Keyboard.KeyCodes.DOWN
+      });
+    },
+
+    telaParaMundo: function (sx, sy) {
+      var dx = sx + this.camX - ISO_OX, dy = sy + this.camY - ISO_OY;
+      return { x: (dx / ISO_KX + dy / ISO_KY) / 2, y: (dy / ISO_KY - dx / ISO_KX) / 2 };
+    },
+
+    // ==================================================================
+    update: function (tempo, delta) {
+      if (this.result) { this.desenhar(); return; }
+      var dt = Math.min(delta, 48);
+      this.elapsed += dt;
+
+      this.camera(dt);
+      this.passoGente(dt);
+      this.racao(dt);
+      this.animo(dt);
+      this.conferirFim();
+      this.desenhar();
+
+      this.quadro = (this.quadro || 0) + 1;
+      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); }
+    },
+
+    camera: function (dt) {
+      var k = this.teclas, v = 0.85;
+      if (k.esq.isDown) this.camX -= v * dt;
+      if (k.dir.isDown) this.camX += v * dt;
+      if (k.cima.isDown) this.camY -= v * dt;
+      if (k.baixo.isDown) this.camY += v * dt;
+      var a = proj(0, WORLD_H), b = proj(WORLD_W, 0);
+      this.camX = Phaser.Math.Clamp(this.camX, a.x - 60, b.x - VIEW_W + 60);
+      this.camY = Phaser.Math.Clamp(this.camY, -40, proj(WORLD_W, WORLD_H).y - VIEW_H + 60);
+    },
+
+    passo: function () {
+      var mult = this.tecnologias.ferraduras ? BONUS_FERRADURAS : 1;
+      return PASSO_BASE * mult * INTENSIDADE[this.intensidade].ritmo;
+    },
+
+    andar: function (u, alvo, dt) {
+      var d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
+      if (d < 1) return true;
+      var p = Math.min(this.passo() * dt, d);
+      u.x += (alvo.x - u.x) / d * p;
+      u.y += (alvo.y - u.y) / d * p;
+      this.revelar(u.x, u.y, u.explorarAte ? RAIO_EXPLORA : RAIO_VISTA);
+      return false;
+    },
+
+    procurar: function (u) {
+      var melhor = null, custo = Infinity, self = this;
+      // A REGRA DA DIVISÃO: colher comida só até o colchão da reserva;
+      // acima dela, todo mundo volta para a madeira, que é o gargalo das
+      // oito obras. Sem uma regra assim a turma vai toda para o que está
+      // perto, e a obra seguinte nunca sai.
+      var faltaComida = this.alimento < RESERVA_ALIMENTO;
+      this.frentes.forEach(function (f) {
+        if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        var ocupados = 0;
+        self.gente.forEach(function (o) { if (o.viva && o.frente === f.id) ocupados++; });
+        var c = Math.hypot(f.x - u.x, f.y - u.y) + ocupados * 190;
+        if ((f.tipo === 'alimento') === faltaComida) c -= 420;
+        if (c < custo) { custo = c; melhor = f; }
+      });
+      if (melhor) { u.frente = melhor.id; return true; }
+      return false;
+    },
+
+    passoGente: function (dt) {
+      var self = this;
+      var fator = INTENSIDADE[this.intensidade].ritmo;
+      this.gente.forEach(function (u) {
+        if (!u.viva) return;
+
+        if (u.explorarAte) {
+          if (self.andar(u, u.explorarAte, dt)) {
+            u.explorarAte = null;
+            // chegou: se a ruína está perto, a expedição a encontrou
+            if (!self.descobriuBotelho &&
+                Math.hypot(u.x - self.botelho.x, u.y - self.botelho.y) < 190) {
+              self.descobriuBotelho = true;
+              self.madeira += 60;
+              self.revelar(self.botelho.x, self.botelho.y, 520);
+              self.aviso = { texto: t('f1.achouBotelho',
+                'Caminho de Botelho encontrado — a picada de 1771, e madeira já cortada.'),
+                em: self.elapsed };
+            }
+          }
+          return;
+        }
+
+        if (u.carga > 0) {
+          if (self.andar(u, self.acampamento, dt) ||
+              Math.hypot(u.x - self.acampamento.x, u.y - self.acampamento.y) < RAIO_ENTREGA) {
+            if (u.tipoCarga === 'madeira') self.madeira += u.carga;
+            else self.alimento += u.carga;
+            u.carga = 0; u.tipoCarga = null;
+          }
+          return;
+        }
+
+        if (u.frente == null && !self.procurar(u)) {
+          // sem frente alcançável: volta para perto do acampamento
+          self.andar(u, self.acampamento, dt);
+          return;
+        }
+
+        var f = null;
+        for (var i = 0; i < self.frentes.length; i++) {
+          if (self.frentes[i].id === u.frente) { f = self.frentes[i]; break; }
+        }
+        if (!f || f.resta <= 0) { u.frente = null; return; }
+
+        var reg = TRABALHO[f.tipo];
+        if (Math.hypot(f.x - u.x, f.y - u.y) > reg.alcance) { self.andar(u, f, dt); return; }
+
+        u.cd -= dt * fator;
+        if (u.cd <= 0) {
+          var leva = Math.min(reg.porViagem, f.resta);
+          f.resta -= leva;
+          u.carga = leva; u.tipoCarga = reg.rende;
+          u.cd = reg.tempo;
+        }
+      });
+    },
+
+    vivos: function () {
+      return this.gente.filter(function (u) { return u.viva; });
+    },
+
+    // QUEM TRABALHA FORÇADO COME MAIS. Sem esta ligação a intensidade alta
+    // custava só revolta, e a fome — que é a outra metade do que revolta o
+    // degredado — não tinha como acontecer num jogo bem jogado.
+    racao: function (dt) {
+      var bocas = this.vivos().length * INTENSIDADE[this.intensidade].bocas;
+      this.alimento = Math.max(0, this.alimento - bocas * RACAO * dt);
+      this.fome = bocas > 0 && this.alimento <= 0;
+      if (this.fome) this.jaPassouFome = true;
+    },
+
+    // ------------------------------------------------------------------
+    // O ÂNIMO DAS DUAS POPULAÇÕES, que não é o mesmo medidor.
+    //
+    // O degredado foi trazido à força: o que o revolta é a INTENSIDADE,
+    // somada à fome. Com trabalho brando e despensa cheia, assenta.
+    //
+    // O voluntário veio pela terra do fim da estrada: o que o cansa é a
+    // DEMORA. O relógio dele é o da fase inteira, e não melhora.
+    // ------------------------------------------------------------------
+    animo: function (dt) {
+      var ganho = INTENSIDADE[this.intensidade].revolta + (this.fome ? REVOLTA_FOME : 0);
+      var self = this;
+      this.gente.forEach(function (u) {
+        if (!u.viva || u.classe !== 'degredado') return;
+        u.revolta += ganho * dt;
+        if (u.revolta < 0) u.revolta = 0;
+        if (u.revolta >= u.limite) {
+          u.viva = false;
+          self.desertaram++;
+          self.aviso = { texto: t('f1.desertou', 'Um degredado desertou. Não volta.'),
+                         em: self.elapsed };
+        }
+      });
+
+      // A PACIÊNCIA É COLETIVA: todos vieram pela mesma promessa, e o
+      // relógio dela é o da fase inteira.
+      //
+      // Isto descontava do `elapsed` a cada saída, para dar um respiro. O
+      // efeito era o relógio da tela ANDAR PARA TRÁS na frente do jogador,
+      // e as medições saírem menores do que o tempo realmente corrido. O
+      // respiro agora é um intervalo entre saídas, que não mente sobre o
+      // tempo.
+      this.paciencia = Math.max(0, 1 - this.elapsed / PACIENCIA_MS);
+      if (this.proximaSaida == null) this.proximaSaida = PACIENCIA_MS;
+      if (this.paciencia <= 0 && this.elapsed >= this.proximaSaida) {
+        var vol = this.vivos().filter(function (u) { return u.classe === 'voluntario'; });
+        this.proximaSaida = this.elapsed + INTERVALO_SAIDA;
+        if (vol.length) {
+          vol[0].viva = false;
+          this.desertaram++;
+          this.aviso = { texto: t('f1.voluntarioFoi',
+            'Um voluntário desistiu: a terra prometida está longe demais.'), em: this.elapsed };
+        }
+      }
+    },
+
+    /**
+     * O IMPASSE: nenhuma frente explorada ainda tem o que dar, e o que está
+     * guardado não paga a obra mais barata que falta. Quem chega aqui sem
+     * ser avisado não perde por uma escolha: perde por não saber que havia
+     * uma. Daí este aviso existir — e ser a diferença entre uma derrota e
+     * um jogo travado.
+     */
+    semOndeTrabalhar: function () {
+      var self = this, achou = false;
+      this.frentes.forEach(function (f) {
+        if (f.resta > 0 && self.explorado(f.x, f.y)) achou = true;
+      });
+      if (achou) return false;
+      for (var i = 0; i < OBRAS.length; i++) {
+        var o = OBRAS[i];
+        if (!this.feitas[o.id] && this.madeira >= o.madeira && this.alimento >= o.alimento) {
+          return false;   // ainda dá para fechar uma obra com o que há
+        }
+      }
+      return true;
+    },
+
+    conferirFim: function () {
+      var feitas = 0;
+      for (var i = 0; i < OBRAS.length; i++) if (this.feitas[OBRAS[i].id]) feitas++;
+      if (feitas === OBRAS.length) { terminar('vitoria'); return; }
+      if (this.vivos().length === 0) terminar('derrota');
+    },
+
+    // ==================================================================
+    desenhar: function () {
+      var g = this.g; g.clear();
+      g.setPosition(-this.camX, -this.camY);
+      var self = this;
+
+      function fora(p, m) {
+        return p.x - self.camX < -m || p.x - self.camX > VIEW_W + m ||
+               p.y - self.camY < -m || p.y - self.camY > VIEW_H + m;
+      }
+
+      // chão
+      g.fillStyle(0x5c6b3c, 1);
+      var c0 = proj(0, 0), c1 = proj(WORLD_W, 0), c2 = proj(WORLD_W, WORLD_H), c3 = proj(0, WORLD_H);
+      g.beginPath(); g.moveTo(c0.x, c0.y); g.lineTo(c1.x, c1.y);
+      g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.closePath(); g.fillPath();
+
+      // mato
+      this.mato.forEach(function (m) {
+        var p = proj(m.x, m.y);
+        if (fora(p, 70) || !self.explorado(m.x, m.y)) return;
+        A.drawVegetacao(g, m.tipo, p.x, p.y, m.h, 1, m.variante);
+      });
+
+      // a ruína, quando achada
+      if (this.descobriuBotelho) {
+        var pb = proj(this.botelho.x, this.botelho.y);
+        if (!fora(pb, 90)) {
+          g.fillStyle(0x6d6356, 1);
+          g.fillRect(pb.x - 26, pb.y - 10, 52, 9);
+          g.fillRect(pb.x - 18, pb.y - 19, 12, 10);
+          g.fillRect(pb.x + 7, pb.y - 17, 10, 8);
+        }
+      }
+
+      // frentes
+      this.frentes.forEach(function (f) {
+        if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        var p = proj(f.x, f.y);
+        if (fora(p, 70)) return;
+        var pct = f.resta / 240;
+        // Um anel no pé distingue a FRENTE DE TRABALHO do mato que é só
+        // cenário: as duas coisas usam o mesmo desenho de árvore.
+        g.lineStyle(1.4, f.tipo === 'madeira' ? 0xb0863e : 0x7a9c4e, 0.55);
+        g.strokeEllipse(p.x, p.y + 2, 26, 11);
+        g.lineStyle(0, 0, 0);
+        if (f.tipo === 'madeira') A.drawVegetacao(g, 'araucaria', p.x, p.y, 44 * (0.6 + pct * 0.4), 1, f.variante);
+        else A.drawVegetacao(g, 'frutifera', p.x, p.y, 32, 0.95, f.variante, pct);
+      });
+
+      // acampamento e obras
+      var pa = proj(this.acampamento.x, this.acampamento.y);
+      A.drawFogueira(g, pa.x, pa.y, 0.8, this.alimento > 0 ? 1 : 0.2, this.elapsed, 3);
+      OBRAS.forEach(function (o, ix) {
+        if (!self.feitas[o.id]) return;
+        var ang = (ix / OBRAS.length) * Math.PI * 2;
+        var ox = self.acampamento.x + Math.cos(ang) * 165;
+        var oy = self.acampamento.y + Math.sin(ang) * 115;
+        var p = proj(ox, oy);
+        if (fora(p, 90)) return;
+        if (o.art === 'roca') A.drawRoca(g, p.x, p.y, 40, 1, self.elapsed, ix);
+        else if (o.art === 'capela') A.drawCapela(g, p.x, p.y, 0.7);
+        else if (o.art === 'paiol') A.drawPaiol(g, p.x, p.y, 0.62, 0.8);
+        else if (o.art === 'quartel') A.drawQuartel(g, p.x, p.y, 0.72);
+        else if (o.art === 'ferraria') A.drawFerraria(g, p.x, p.y, 0.85);
+        else if (o.art === 'barraca') A.drawBarraca(g, p.x, p.y, 0.8);
+        else if (o.art === 'monjolo') A.drawMonjolo(g, p.x, p.y, 0.9);
+        else if (o.art === 'acude') A.drawLagoa(g, p.x, p.y, 52, 23);
+      });
+
+      // gente
+      this.gente.forEach(function (u) {
+        if (!u.viva) return;
+        var p = proj(u.x, u.y);
+        if (fora(p, 40)) return;
+        A.drawFigure(g, u.classe === 'degredado' ? 'trabalhador' : 'colono',
+                     p.x, p.y, 0.5, self.elapsed, u.id, { anchor: 'ground', pose: 'rest' });
+        if (u.carga > 0) {
+          g.fillStyle(u.tipoCarga === 'madeira' ? 0x6b4f30 : 0x7a9c4e, 1);
+          g.fillCircle(p.x + 7, p.y - 30, 3.2);
+        }
+      });
+
+      // névoa
+      var gt = this.gTopo; gt.clear(); gt.setPosition(-this.camX, -this.camY);
+      gt.fillStyle(0x0a0d08, 0.9);
+      var cc = this.celula;
+      for (var i = 0; i < Math.ceil(WORLD_W / cc); i++) {
+        for (var j = 0; j < Math.ceil(WORLD_H / cc); j++) {
+          if (this.exploradas[i + ',' + j]) continue;
+          var q0 = proj(i * cc, j * cc), q1 = proj((i + 1) * cc, j * cc);
+          var q2 = proj((i + 1) * cc, (j + 1) * cc), q3 = proj(i * cc, (j + 1) * cc);
+          if (fora(q0, 200) && fora(q2, 200)) continue;
+          gt.beginPath(); gt.moveTo(q0.x, q0.y); gt.lineTo(q1.x, q1.y);
+          gt.lineTo(q2.x, q2.y); gt.lineTo(q3.x, q3.y); gt.closePath(); gt.fillPath();
+        }
+      }
+    }
+  });
+
+  // =====================================================================
+  // TECNOLOGIAS — permanentes, guardadas fora da partida? NÃO: elas são da
+  // PARTIDA (quem recomeça perde o que conquistou), mas atravessam as
+  // FASES, porque o efeito de uma delas só aparece na batalha. Por isso
+  // moram no saco da campanha, que vive dentro da partida.
+  // =====================================================================
+  function lerTecnologias() {
+    var saco = state.lerCampanha();
+    return saco.tecnologias || {};
+  }
+  function gravarTecnologia(id) {
+    var saco = state.lerCampanha();
+    saco.tecnologias = saco.tecnologias || {};
+    saco.tecnologias[id] = true;
+    state.guardarCampanha(saco);
+  }
+
+  // =====================================================================
+  function podeObra(o) {
+    return !cena.feitas[o.id] && cena.madeira >= o.madeira && cena.alimento >= o.alimento;
+  }
+  function construir(o) {
+    if (!podeObra(o)) return;
+    cena.madeira -= o.madeira;
+    cena.alimento -= o.alimento;
+    cena.feitas[o.id] = true;
+    atualizarPainel();
+  }
+  function podeTec(tec) {
+    return cena.feitas.ferraria && !cena.tecnologias[tec.id] &&
+           cena.ferro >= (tec.ferro || 0) &&
+           cena.madeira >= (tec.madeira || 0) && cena.alimento >= (tec.alimento || 0);
+  }
+  function conquistar(tec) {
+    if (!podeTec(tec)) return;
+    cena.ferro -= (tec.ferro || 0);
+    cena.madeira -= (tec.madeira || 0);
+    cena.alimento -= (tec.alimento || 0);
+    cena.tecnologias[tec.id] = true;
+    gravarTecnologia(tec.id);
+    atualizarPainel();
+  }
+
+  // =====================================================================
+  var txtObras = i18n.localize('f1.obras', (function () {
+    var o = {}; OBRAS.forEach(function (x) { o[x.id] = x.nome; }); return o;
+  })());
+  var txtTec = i18n.localize('f1.tecnologias', (function () {
+    var o = {}; TECNOLOGIAS.forEach(function (x) { o[x.id] = { nome: x.nome, efeito: x.efeito }; }); return o;
+  })());
+
+  function atualizarPainel() {
+    if (!cena) return;
+    document.getElementById('v-madeira').textContent = Math.floor(cena.madeira);
+    document.getElementById('v-alimento').textContent = Math.floor(cena.alimento);
+    document.getElementById('v-ferro').textContent = Math.floor(cena.ferro);
+    document.getElementById('v-gente').textContent = cena.vivos().length;
+    var feitas = 0;
+    OBRAS.forEach(function (o) { if (cena.feitas[o.id]) feitas++; });
+    document.getElementById('v-obras').textContent = feitas + '/' + OBRAS.length;
+    var s = Math.floor(cena.elapsed / 1000);
+    document.getElementById('v-tempo').textContent =
+      Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+
+    var chipA = document.getElementById('chip-alimento');
+    if (chipA) chipA.classList.toggle('em-fome', !!cena.fome);
+
+    // objetivos
+    var ul = document.getElementById('lista-obj');
+    ul.innerHTML = '';
+    OBRAS.forEach(function (o) {
+      var li = document.createElement('li');
+      if (cena.feitas[o.id]) li.className = 'feito';
+      var marca = document.createElement('span');
+      marca.className = 'marca';
+      marca.textContent = cena.feitas[o.id] ? '✓' : '·';
+      var nome = document.createElement('span');
+      nome.style.flex = '1';
+      nome.textContent = txtObras[o.id] || o.nome;
+      li.appendChild(marca); li.appendChild(nome);
+      if (!cena.feitas[o.id]) {
+        var bt = document.createElement('button');
+        bt.className = 'botao secundario';
+        bt.style.cssText = 'padding:2px 8px;font-size:0.78rem';
+        bt.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
+        bt.disabled = !podeObra(o);
+        bt.onclick = function () { construir(o); };
+        li.appendChild(bt);
+      }
+      ul.appendChild(li);
+    });
+
+    // medidores
+    var degs = cena.vivos().filter(function (u) { return u.classe === 'degredado'; });
+    var rev = degs.length
+      ? degs.reduce(function (a, u) { return a + u.revolta / u.limite; }, 0) / degs.length * 100 : 0;
+    var pr = Math.round(rev);
+    document.getElementById('v-revolta').textContent = pr + '%';
+    var br = document.getElementById('b-revolta');
+    br.style.width = Math.min(100, pr) + '%';
+    br.className = pr > 66 ? 'alto' : pr > 33 ? 'meio' : '';
+
+    var pp = Math.round((cena.paciencia == null ? 1 : cena.paciencia) * 100);
+    document.getElementById('v-paciencia').textContent = pp + '%';
+    var bp = document.getElementById('b-paciencia');
+    bp.style.width = pp + '%';
+    bp.className = pp < 25 ? 'alto' : pp < 55 ? 'meio' : '';
+
+    // tecnologias
+    var caixa = document.getElementById('lista-tec');
+    caixa.innerHTML = '';
+    TECNOLOGIAS.forEach(function (tec) {
+      var txt = txtTec[tec.id] || tec;
+      var div = document.createElement('div');
+      div.className = 'tec' + (cena.tecnologias[tec.id] ? ' feita' : '');
+      var h = document.createElement('h4'); h.textContent = txt.nome;
+      var p = document.createElement('p'); p.textContent = txt.efeito;
+      div.appendChild(h); div.appendChild(p);
+      if (cena.tecnologias[tec.id]) {
+        var ok = document.createElement('span');
+        ok.className = 'obj-custo';
+        ok.textContent = t('f1.conquistada', 'conquistada');
+        div.appendChild(ok);
+      } else {
+        var bt = document.createElement('button');
+        bt.className = 'botao secundario';
+        bt.style.cssText = 'padding:3px 9px;font-size:0.8rem';
+        bt.textContent = '⚒️' + (tec.ferro || 0) +
+          (tec.madeira ? ' 🪵' + tec.madeira : '') + (tec.alimento ? ' 🌽' + tec.alimento : '');
+        bt.disabled = !podeTec(tec);
+        bt.title = cena.feitas.ferraria ? '' :
+          t('f1.precisaFerraria', 'Depende da ferraria de pé.');
+        bt.onclick = function () { conquistar(tec); };
+        div.appendChild(bt);
+      }
+      caixa.appendChild(div);
+    });
+  }
+
+  /**
+   * A faixa. O impasse manda em qualquer outra mensagem, porque é o único
+   * aviso que pede uma ação do jogador em vez de relatar um fato.
+   */
+  function mostrarAviso() {
+    var faixa = document.getElementById('faixa');
+    if (!faixa || !cena) return;
+
+    if (cena.semOndeTrabalhar()) {
+      faixa.hidden = false;
+      faixa.className = 'faixa-aviso grave';
+      faixa.textContent = t('f1.semFrente',
+        'Não há mais o que cortar nem o que colher no que já se conhece. ' +
+        'Clique no campo para mandar explorar — ou a expedição para por aqui.');
+      return;
+    }
+    if (cena.aviso && cena.elapsed - cena.aviso.em < 7000) {
+      faixa.hidden = false;
+      faixa.className = 'faixa-aviso';
+      faixa.textContent = cena.aviso.texto;
+      return;
+    }
+    faixa.hidden = true;
+  }
+
+  // =====================================================================
+  function terminar(resultado) {
+    if (cena.result) return;
+    cena.result = resultado;
+
+    var titulo = document.getElementById('fim-titulo');
+    var corpo = document.getElementById('fim-corpo');
+    corpo.innerHTML = '';
+
+    if (resultado === 'vitoria') {
+      state.registrarEscolha(CENA, 'concluida', {
+        desertaram: cena.desertaram,
+        minutos: +(cena.elapsed / 60000).toFixed(1),
+        tecnologias: Object.keys(cena.tecnologias)
+      });
+      titulo.textContent = t('f1.fimTitulo', 'Trajeto Curitiba até São Felipe concluído');
+      var p = document.createElement('p');
+      p.className = 'nota-peq';
+      p.textContent = t('f1.fimResumo',
+        'Oito obras de pé, {min} minutos de marcha, {d} desertores.',
+        { min: (cena.elapsed / 60000).toFixed(1), d: cena.desertaram });
+      corpo.appendChild(p);
+    } else {
+      // A DERROTA NÃO APAGA O QUE ACONTECEU DE VERDADE. É a regra central
+      // do projeto, e aqui ela precisa ser dita em voz alta: a partida
+      // acabou, a história não.
+      titulo.textContent = t('f1.fimDerrota', 'A expedição se dissolveu');
+      var d = document.createElement('div');
+      d.className = 'fato';
+      d.innerHTML = t('f1.fimDerrotaTexto',
+        'Sem gente, não há marcha: esta partida acaba aqui. <strong>O que está ' +
+        'documentado não muda com isso</strong> — a expedição de 1810 chegou aos ' +
+        'campos, o Fortim Atalaia foi erguido em 17 de junho, resistiu ao ataque ' +
+        'de 29 de agosto, e a freguesia foi fundada em 9 de dezembro de 1819.');
+      corpo.appendChild(d);
+    }
+    document.getElementById('fim-fundo').hidden = false;
+  }
+
+  // =====================================================================
+  // O boot roda DIRETO: na página única o roteador executa este script
+  // depois de o documento estar pronto, e um ouvinte de DOMContentLoaded
+  // nunca dispararia — a cena abriria em branco. As outras cenas montam
+  // assim pelo mesmo motivo.
+  i18n.init({
+    'title': 'f1.tituloAba',
+    '#t-nav-hub': 'f1.voltarMapa',
+    '.dateline .place': 'f1.lugar',
+    '.dateline .date': 'f1.data',
+    '#t-abertura': 'f1.abertura#html',
+    '#t-objetivos': 'f1.objetivos',
+    '#t-pessoas': 'f1.pessoas',
+    '#t-med-revolta': 'f1.medRevolta',
+    '#t-med-paciencia': 'f1.medPaciencia',
+    '#t-nota-pop': 'f1.notaPop#html',
+    '#t-tecnologias': 'f1.tecnologiasTitulo',
+    '#t-nota-tec': 'f1.notaTec',
+    '#t-intensidade': 'f1.intensidade',
+    '#fim-mapa': 'f1.voltarMapa',
+    '.cursor-marcas [data-em="0"]': 'f1.nivel.branda',
+    '.cursor-marcas [data-em="1"]': 'f1.nivel.firme',
+    '.cursor-marcas [data-em="2"]': 'f1.nivel.forcada'
+  });
+  i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  var cursor = document.getElementById('cursor-intensidade');
+  cursor.addEventListener('input', function () {
+    if (!cena) return;
+    cena.intensidade = parseInt(cursor.value, 10) || 0;
+    var marcas = document.querySelectorAll('.cursor-marcas span');
+    for (var i = 0; i < marcas.length; i++) {
+      marcas[i].classList.toggle('ativa', i === cena.intensidade);
+    }
+  });
+
+  new Phaser.Game({
+    type: Phaser.CANVAS, parent: 'game-container',
+    width: VIEW_W, height: VIEW_H, transparent: true,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: Fase1
+  });
+})();
+</script>
+</body>
+</html>

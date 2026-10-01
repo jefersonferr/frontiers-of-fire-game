@@ -927,6 +927,73 @@
     });
   }
 
+  /**
+   * FERRARIA. Telheiro baixo, chamine de pedra e a bigorna na frente. O
+   * brilho da forja e o que a distingue de um barracao qualquer a distancia
+   * — e e tambem o que diz, sem rotulo, que ali se trabalha metal.
+   */
+  function drawFerraria(g, x, y, S) {
+    S = S || 1;
+    var madeira = 0x4b3219, escura = 0x2c2010, pedra = 0x6d6356;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, y + 2, 54 * S, 17 * S);
+    // corpo
+    g.fillStyle(madeira, 1);
+    g.fillRect(x - 24 * S, y - 30 * S, 48 * S, 30 * S);
+    // telhado de duas aguas, em losango achatado
+    g.fillStyle(escura, 1);
+    g.beginPath();
+    g.moveTo(x - 29 * S, y - 29 * S);
+    g.lineTo(x, y - 46 * S);
+    g.lineTo(x + 29 * S, y - 29 * S);
+    g.lineTo(x, y - 22 * S);
+    g.closePath();
+    g.fillPath();
+    // chamine de pedra, a esquerda
+    g.fillStyle(pedra, 1);
+    g.fillRect(x - 21 * S, y - 56 * S, 11 * S, 26 * S);
+    // a forja acesa: o unico ponto quente do desenho
+    g.fillStyle(0xd4762a, 0.85);
+    g.fillCircle(x + 7 * S, y - 13 * S, 5 * S);
+    g.fillStyle(0xf0c24a, 0.9);
+    g.fillCircle(x + 7 * S, y - 13 * S, 2.4 * S);
+    // bigorna
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 16 * S, y - 10 * S, 13 * S, 4 * S);
+    g.fillRect(x + 20 * S, y - 6 * S, 5 * S, 6 * S);
+  }
+
+  /**
+   * MONJOLO. O pilao movido a agua: a cuba enche, o braco desce, o pilao
+   * bate. Desenhado inclinado, que e a posicao em que ele passa a maior
+   * parte do tempo.
+   */
+  function drawMonjolo(g, x, y, S) {
+    S = S || 1;
+    var madeira = 0x5a3d1f, escura = 0x2c2010;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, y + 2, 40 * S, 13 * S);
+    // cavalete
+    g.fillStyle(escura, 1);
+    g.fillRect(x - 3 * S, y - 20 * S, 6 * S, 20 * S);
+    // o braco, inclinado
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - 23 * S, y - 12 * S);
+    g.lineTo(x + 21 * S, y - 27 * S);
+    g.lineTo(x + 21 * S, y - 22 * S);
+    g.lineTo(x - 23 * S, y - 7 * S);
+    g.closePath();
+    g.fillPath();
+    // a cuba na ponta alta, e o pilao na baixa
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 17 * S, y - 30 * S, 10 * S, 7 * S);
+    g.fillRect(x - 27 * S, y - 12 * S, 8 * S, 11 * S);
+    // fio de agua
+    g.fillStyle(0x6b8fa3, 0.75);
+    g.fillRect(x + 20 * S, y - 40 * S, 3 * S, 11 * S);
+  }
+
   function drawWatchtower(g, x, y, S, opts) {
     opts = opts || {};
     var fw = 26 * S;              // meia-largura do losango da base
@@ -2268,6 +2335,8 @@
     drawFigureRow: drawFigureRow,
     drawWatchtower: drawWatchtower,
     drawCanhao: drawCanhao,
+    drawFerraria: drawFerraria,
+    drawMonjolo: drawMonjolo,
     drawPalisade: drawPalisade,
     drawGate: drawGate,
     drawVegetacao: drawVegetacao,

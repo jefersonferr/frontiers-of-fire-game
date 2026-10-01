@@ -538,7 +538,7 @@
       // o que a fase pede construir, mas nao o que ela pede DECIDIR — e as
       // decisoes sao a parte do jogo que ja existe. Cada uma marcada com o
       // que ja foi jogado, para a fase mostrar o proprio andamento.
-      if (f.cenas.length) {
+      if (f.cenas.length > 1) {
         var ol = document.createElement('ol');
         ol.className = 'fase-cenas';
         f.cenas.forEach(function (cid) {
@@ -584,7 +584,8 @@
     '03': 'A Ordem do Padre',
     '04': 'Onde Ficar',
     '05': 'Com Quem se Alinhar',
-    '06': 'A Batalha do Fortim Atalaia'
+    '06': 'A Batalha do Fortim Atalaia',
+    '11': 'Trajeto Curitiba até São Felipe'
   };
 
   // id da cena -> arquivo. Mora aqui porque e coisa de navegacao desta
@@ -595,7 +596,8 @@
     '03': 'cenas/03-ordem-do-padre.html',
     '04': 'cenas/04-onde-ficar.html',
     '05': 'cenas/05-com-quem-se-alinhar.html',
-    '06': 'cenas/06-batalha-atalaia.html'
+    '06': 'cenas/06-batalha-atalaia.html',
+    '11': 'cenas/11-trajeto-curitiba-sao-felipe.html'
   };
 
   // ---------------------------------------------------------------------

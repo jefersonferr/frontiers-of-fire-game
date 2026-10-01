@@ -82,7 +82,7 @@
   // ------------------------------------------------------------------
   var FASES = [
     {
-      id: 'F1', de: 'curitiba', a: 'saoFelipe', cenas: [],
+      id: 'F1', de: 'curitiba', a: 'saoFelipe', cenas: ['11'],
       titulo: 'Trajeto Curitiba → São Felipe',
       objetivos: ['Roças', 'Capela', 'Dois armazéns', 'Quartéis', 'Ferraria',
                   'Casas de farinha', 'Monjolos', 'Açude'],

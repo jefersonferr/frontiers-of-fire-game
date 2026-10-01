@@ -247,6 +247,10 @@
       '06': {
         nome: 'The Battle of Atalaia',
         meta: '29 August 1810 — consumes the ground and the side you chose'
+      },
+      '11': {
+        nome: 'Curitiba to São Felipe',
+        meta: '1809–1810 — Phase 1: the eight works that get the march moving'
       }
     },
 
@@ -1075,6 +1079,72 @@
       papel: {
         defensor: 'defender (colonial expedition)',
         atacante: 'attacker (Kaingang group)'
+      }
+    },
+
+    // -----------------------------------------------------------------
+    // Fase 1 — Trajeto Curitiba → São Felipe
+    // -----------------------------------------------------------------
+    f1: {
+      tituloAba: 'Phase 1 — Curitiba to São Felipe',
+      lugar: 'Curitiba → São Felipe',
+      data: '1809–1810',
+      voltarMapa: '← Campaign map',   // caractere literal: o bind usa textContent
+      abertura: 'Three hundred leave Curitiba, and a consignment of convicts ' +
+        'with them. Between here and São Felipe there is no road: there is only ' +
+        'what the expedition manages to raise. <strong>Build the eight ' +
+        'objectives</strong> and the march goes on. <strong>Click the ' +
+        'field</strong> to send people out into the fog — a working face only ' +
+        'yields once it has been found, and somewhere out there still runs the ' +
+        "trail Botelho cut in 1771.",
+      objetivos: 'Objectives',
+      pessoas: 'The expedition',
+      medRevolta: 'Unrest among the convicts',
+      medPaciencia: "Volunteers' patience",
+      notaPop: 'The convict was brought here by force: what stirs him is hard ' +
+        'labour on top of short rations. The volunteer came for the land he gets ' +
+        'at the end: what wears him down is the delay. <strong>Whoever deserts ' +
+        'does not come back.</strong>',
+      tecnologiasTitulo: 'Forge technologies',
+      notaTec: 'None of them is required: the phase can be completed without a ' +
+        'single one, only more slowly. Iron is not made here — it came from ' +
+        'outside, and what there is, is all there is.',
+      intensidade: 'Work intensity',
+      nivel: { branda: 'easy', firme: 'steady', forcada: 'driven' },
+      conquistada: 'acquired',
+      precisaFerraria: 'Needs the forge standing.',
+      semFrente: 'There is nothing left to cut or gather in what is already ' +
+        'known. Click the field to send people out — or the expedition stops here.',
+      achouBotelho: "Botelho's road found — the 1771 trail, and timber already cut.",
+      desertou: 'A convict has deserted. He does not come back.',
+      voluntarioFoi: 'A volunteer gave up: the promised land is too far off.',
+      fimTitulo: 'Curitiba to São Felipe completed',
+      fimResumo: 'Eight works standing, {min} minutes of marching, {d} deserters.',
+      fimDerrota: 'The expedition broke up',
+      fimDerrotaTexto: 'With no people there is no march: this run ends here. ' +
+        '<strong>What is documented does not change because of it</strong> — the ' +
+        '1810 expedition reached the fields, Fortim Atalaia was raised on 17 June, ' +
+        'held against the assault of 29 August, and the parish was founded on ' +
+        '9 December 1819.',
+      obras: {
+        roca: 'Fields',
+        capela: 'Chapel',
+        armazem: 'Two storehouses',
+        quartel: 'Barracks',
+        ferraria: 'Forge',
+        farinha: 'Flour houses',
+        monjolo: 'Water-driven mills',
+        acude: 'Weir'
+      },
+      tecnologias: {
+        ferraduras: {
+          nome: 'Horseshoes',
+          efeito: 'Loads and people move 22% faster, here and in the phases that follow.'
+        },
+        espadas: {
+          nome: 'Swords',
+          efeito: 'The dragoons hit harder in the battle at the stockade.'
+        }
       }
     },
 

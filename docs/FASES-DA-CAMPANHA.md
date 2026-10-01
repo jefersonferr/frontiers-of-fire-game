@@ -752,3 +752,156 @@ trajeto, que é onde relevo e mata fazem mais falta.
 
 **P11:** medir fps com mapa ampliado e cenário denso antes de fixar o tamanho
 das fases de trajeto.
+
+---
+
+# 14. A Fase 1 construída — `cenas/11-trajeto-curitiba-sao-felipe.html`
+
+A primeira fase deixou de ser plano. O que segue é o que ela é, com os
+números que a calibraram e com as hipóteses que a medição derrubou pelo
+caminho — essas interessam mais que as que ficaram de pé.
+
+## 14.1 O laço
+
+Vinte e duas pessoas saem do acampamento: **catorze degredados e oito
+voluntários**. Elas cortam madeira e colhem comida sozinhas, carregam até o
+acampamento e voltam. O jogador não dá ordens a ninguém; o que ele decide é
+outra coisa:
+
+1. **quando construir cada uma das oito obras**, do estoque guardado;
+2. **a intensidade do trabalho**, numa escala de três posições;
+3. **para onde mandar explorar**, clicando no campo;
+4. **se compra tecnologia**, e qual — o que custa ferro, que não se repõe.
+
+A fase acaba quando as oito obras estão de pé. Acaba *mal* se todo mundo for
+embora.
+
+## 14.2 O ferro, e por que ele só desce
+
+O estoque inicial traz **70 de ferro, e nenhuma frente de ferro existe no
+mapa.** Isso não é um aperto de balanceamento: é a pesquisa registrada em
+HIST-16. O Brasil de 1810 praticamente não produzia ferro; o que havia
+chegava de fora, já trabalhado, e era reforjado no caminho. Uma frente de
+mineração ali seria mais confortável de jogar e falsa.
+
+A consequência mecânica é que **cada tecnologia é uma escolha, não uma
+compra repetível**: as duas juntas custam 70 de ferro, exatamente o que há.
+
+## 14.3 As duas populações, que não têm o mesmo medidor
+
+| | o que o move | o que o perde | reversível? |
+|---|---|---|---|
+| **degredado** (14) | foi trazido à força | intensidade alta, somada à fome | sim: trabalho brando devolve |
+| **voluntário** (8) | a terra que recebe no fim | a **demora** da fase | não: o relógio não volta |
+
+O limite de revolta é **por pessoa** (80 + um espalhamento até 140), não da
+turma. Com um limite único os catorze chegavam ao fim no mesmo quadro e a
+expedição evaporava de uma vez; com o espalhamento, as deserções vêm em fila
+e o jogador tem tempo de reagir ao primeiro aviso.
+
+A paciência dos voluntários estoura aos **11 minutos**, e depois disso sai um
+a cada 50 segundos.
+
+> **Erro que esta parte custou.** A primeira versão dava um "respiro"
+> descontando tempo do relógio a cada saída de voluntário. O efeito era o
+> **relógio da tela andar para trás** na frente do jogador, e todas as
+> medições saírem menores do que o tempo realmente corrido — a primeira
+> tabela que levantei estava encurtada por isso. O respiro agora é um
+> intervalo entre saídas, que não mente sobre o tempo.
+
+## 14.4 A escala de intensidade, medida
+
+Jogador automático, mesma semente de mundo, exploração a cada 9 s, sem
+tecnologia salvo onde indicado. `deg` e `vol` são quantos sobraram.
+
+| política | duração | deg | vol | pico de revolta |
+|---|---|---|---|---|
+| branda o tempo todo | 11,78 min | 14/14 | 7/8 | 0% |
+| **firme o tempo todo** | **9,02 min** | 14/14 | 8/8 | 74% |
+| forçada o tempo todo | 11,25 min | **0/14** | 7/8 | 100% |
+| rajada forçada↔branda | 9,42 min | 14/14 | 8/8 | 55% |
+| rajada forçada↔firme | 9,36 min | 4/14 | 8/8 | 94% |
+| firme + ferraduras | **8,61 min** | 14/14 | 8/8 | 70% |
+
+O que isto quer dizer:
+
+- **A intensidade máxima constante é a pior jogada do quadro** — mais lenta
+  que a branda *e* sem nenhum degredado no fim. Ela só serve em rajada.
+- **Firme é a escolha padrão, e não é grátis:** o pico de 74% é perto do
+  limite. Numa fase que demore mais que estes nove minutos, firme começa a
+  cobrar.
+- **A rajada paga em gente o que perde em tempo**: 0,4 min a mais que firme,
+  com a revolta estacionada em 55%.
+
+## 14.5 Três hipóteses que a medição derrubou
+
+**1. "A escala de intensidade está equilibrada."** Não estava. Na primeira
+calibração **firme dominava as três posições**: era a mais rápida *e* não
+custava nada, porque a revolta em firme levava 11 minutos para morder e a
+fase fechava em 10,2. Uma posição que domina sempre não é uma decisão. Subir
+a revolta de firme para 0,00019/ms corrigiu isso e criou outro defeito —
+firme virou **derrota** — e o valor que ficou, 0,00014/ms, foi achado entre
+os dois.
+
+**2. "A névoa é uma mecânica."** Não era. Com todo mundo enxergando 150 px
+ao andar, **o vaivém das entregas destapava o mapa sozinho**: medi sete das
+vinte e quatro frentes já visíveis na partida e a fase fechando sem um único
+clique de exploração — e o Caminho de Botelho, a 1 162 px, sem nenhuma chance
+de ser achado. O conserto foi separar duas vistas: **62 px para quem carrega
+madeira, 175 px para quem foi mandado olhar.** Agora quem não explora perde.
+
+**3. "A tecnologia deixa a fase mais rápida."** Esta foi a mais cara. Medido
+isoladamente, o bônus das ferraduras vale **−1,50 min (−16,6%)**. Mas
+*comprá-la dentro da fase* saía **1,66 min PIOR do que não comprar** — uma
+armadilha, não uma escolha. A causa não era o preço: era que a ferraria,
+sendo a obra mais cara, só ficava pronta perto do fim, quando o bônus já não
+tinha onde render. Baratear a ferraria (420 → 205 de madeira) e passar o peso
+para as obras que não abrem nada resolveu: hoje a compra vale **−0,41 min**,
+e o total das oito obras não mudou.
+
+## 14.6 Os quatro invariantes, conferidos
+
+| invariante | resultado |
+|---|---|
+| a fase fecha **sem nenhuma tecnologia** | sim — 9,02 min, 8/8 obras, ninguém perdido |
+| a tecnologia é **mensuravelmente** mais rápida | sim — 9,02 → 8,61 min; bônus isolado −16,6% |
+| a intensidade máxima **não** é sempre a melhor | sim — 11,25 min e 0 de 14 degredados |
+| a campanha **nunca trava** | sim, com ressalva (abaixo) |
+
+**A ressalva do quarto.** Quem nunca explora chega a um estado em que não há
+frente alcançável e o guardado não paga nenhuma obra. Isso não é um fim por
+si: é um limbo. Por isso existe a **faixa de impasse** — uma tarja sobre o
+palco que diz, com todas as letras, que é preciso mandar explorar. Com ela, o
+estado deixa de ser um travamento e vira uma derrota avisada: medido, o
+jogador automático que ignora o aviso termina em **derrota aos 16,83 minutos
+com 5 das 8 obras**, e não parado para sempre.
+
+## 14.7 O Caminho de Botelho
+
+A picada de 1771, comida pelo mato. Fica a **1 162 px do acampamento**, fora
+de qualquer rota de trabalho: só se acha mandando explorar de propósito.
+Medido, três pessoas despachadas direto para lá o encontram em **0,92 min** e
+voltam com **185 de madeira** — 60 do achado e o resto colhido no caminho. É
+o único ganho da fase que não sai de trabalho, e sim de ter olhado o mapa.
+
+## 14.8 As espadas, e a promessa que faltava cumprir
+
+A tecnologia dizia "os dragões batem mais forte na batalha do fortim" e **não
+fazia nada**: nenhuma linha da batalha lia o saco da campanha. Uma tecnologia
+que não faz nada é pior que não existir, porque gasta ferro que não volta.
+A batalha agora lê a chave em `makeUnit` e dá **×1,35 no ataque do dragão
+colonial**; sem ter jogado a Fase 1, nada muda.
+
+## 14.9 O que ficou de fora, e está nomeado
+
+- **O espelho Java não cobre a Fase 1.** `EspelhamentoTest` continua a casar
+  só os números da batalha. A fase nova tem a sua própria tabela de
+  constantes, não espelhada — e isso é dívida registrada, não descuido.
+- **A fome quase nunca morde.** Com a reserva de alimento funcionando, as
+  corridas medidas terminaram todas com a despensa cheia; a fome só aparece
+  em quem deixa de explorar. A ração passou a depender da intensidade
+  (0,85 / 1,00 / 1,35) justamente para a forçada custar nas duas moedas, mas
+  mesmo assim ela é uma válvula, não uma pressão.
+- **A Fase 1 não alimenta a batalha com estoque.** O que atravessa hoje são
+  as tecnologias. A cadeia de suprimentos entre fases (seção 10.1) continua
+  por fazer.
