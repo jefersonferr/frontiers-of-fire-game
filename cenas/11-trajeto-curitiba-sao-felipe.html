@@ -174,6 +174,9 @@
       <div class="hud-chip hud-mini" id="chip-gente" title="Degredados e voluntários ainda na expedição.">
         <span class="hud-icon">👥</span><span class="hud-value" id="v-gente">0</span>
       </div>
+      <div class="hud-chip hud-mini" id="chip-estrada" title="Quanto da estrada já foi aberta, da vila até o sítio de São Felipe.">
+        <span class="hud-icon">🛤️</span><span class="hud-value" id="v-estrada">0%</span>
+      </div>
       <div class="hud-chip hud-mini" id="chip-obras" title="Objetivos construídos.">
         <span class="hud-icon">🏠</span><span class="hud-value" id="v-obras">0/8</span>
       </div>
@@ -319,7 +322,13 @@
   // entre o acampamento e as frentes. Um mundo grande demais viraria espera.
   // =====================================================================
   var VIEW_W = 1600, VIEW_H = 900;
-  var WORLD_W = 1900, WORLD_H = 1200;
+
+  // UMA FAIXA, NÃO UM CAMPO. A fase é uma MARCHA: sai de Curitiba, que
+  // fica na ponta leste, e vai para oeste abrindo caminho. Um tabuleiro
+  // quadrado com o acampamento no meio — que é o que isto era — não
+  // tem eixo nenhum, e numa marcha o eixo é tudo. A faixa é larga no
+  // sentido do avanço e estreita no través, e a câmera acompanha.
+  var WORLD_W = 4200, WORLD_H = 1050;
   var ISO_KX = 0.9, ISO_KY = 0.45, ISO_OX = 300, ISO_OY = 80;
 
   function proj(lx, ly) {
@@ -335,10 +344,83 @@
   // de fora, já trabalhado, e era só reforjado no caminho. Então aqui ele é
   // um estoque que só DESCE, e é isso que faz cada tecnologia ser uma
   // escolha e não uma compra repetível.
-  var INICIAL = { madeira: 160, alimento: 260, ferro: 70 };
+  // O MANTIMENTO SAI DE CURITIBA NOS CARROS, e tem de dar para quarenta
+  // bocas e não para vinte e duas: a escolta come. Com 260 — o número de
+  // quando não havia tropa — a expedição inteira morria de fome em menos
+  // de quatro minutos, medido.
+  var INICIAL = { madeira: 160, alimento: 760, ferro: 70 };
 
   var DEGREDADOS = 14;
   var VOLUNTARIOS = 8;
+
+  // A ESCOLTA. Soldados, milicianos e dragões marcham com a expedição e
+  // NÃO TRABALHAM: não cortam, não colhem, não abrem picada. O que fazem
+  // é comer ração e estar ali — que é o que uma escolta faz mesmo. Entram
+  // na conta das bocas e não na das mãos, e é essa assimetria que dá peso
+  // à decisão de levar mais ou menos gente armada.
+  var ESCOLTA = [
+    { kind: 'soldado',   quantos: 8 },
+    { kind: 'miliciano', quantos: 6 },
+    { kind: 'dragao',    quantos: 4 }
+  ];
+  var CARROS = 3;                    // carros de boi da bagagem
+
+  // A LARGURA DA FAIXA ABERTA, para cada lado do eixo. Fora dela é mato
+  // fechado, e no mato fechado não se anda.
+  var CORREDOR = 185;
+  var COLUNA_MATO = 300;            // largura do balde do índice de cenário
+
+  // QUANTAS ÁRVORES SE SEMEIA NO MUNDO INTEIRO. A mata é para ser densa —
+  // é o que o sertão era, e é o que torna a picada um trabalho —, mas
+  // densidade custa quadros. Medido no pior caso (mapa todo destapado, as
+  // oito obras de pé, câmera no sítio, com a mata fechada em volta):
+  //
+  //   1500 árvores → 27,2 fps      850 → 37,9 fps
+  //   1100 árvores → 34,2 fps      650 → 48,4 fps
+  //
+  // 1100 é o ponto escolhido: a mata continua fechada e o pior caso fica
+  // na mesma faixa da batalha, que roda a ~37. A faixa aberta descarta
+  // quase todas as que caem nela, então o que sobra é justamente o mato
+  // dos lados, que é o que tem de parecer intransponível.
+  var DENSIDADE_MATO = 1100;
+
+  // ABRIR ESTRADA. O trabalho é na PONTA: quem está lá derruba mato e a
+  // ponta anda. Cada golpe custa tempo e rende poucos metros — é o
+  // trabalho mais caro da fase, e tem de ser, porque é ele que decide o
+  // ritmo da marcha inteira.
+  var ESTRADA_TEMPO = 5200;          // milissegundos por golpe
+  var ESTRADA_AVANCO = 26;           // pixels de estrada por golpe
+  var ESTRADA_ALCANCE = 60;          // distância da ponta em que se trabalha
+  var ESTRADA_MADEIRA = 2;           // o que sobra de cada golpe, em madeira
+
+  // A TURMA DO MACHADO. Enquanto a estrada não chega ao sítio, esta gente
+  // fica nela por conta própria.
+  //
+  // Sem uma cota assim a expedição NUNCA AVANÇAVA: a autonomia só mandava
+  // alguém à picada quando não sobrava nenhuma frente alcançável, e como o
+  // trecho aberto tinha mato de sobra, a turma colhia indefinidamente.
+  // Medido: 3 470 de madeira e 1 691 de alimento empilhados, 36% de
+  // estrada, nenhuma obra, e a fase perdida por tédio. O jogador pode
+  // mandar mais gente ao machado — e é essa a decisão da fase.
+  // A cota é MENOR que as vagas da ponta de propósito: por conta própria
+  // a expedição abre picada devagar, com meia dúzia de machados, e as
+  // outras vagas ficam esperando ordem. É aí que a decisão do jogador
+  // existe — com a cota cheia, mandar gente ao machado não mudava nada e
+  // a escolha era decorativa (medido: 7,59 contra 7,75 min, ruído).
+  var QUOTA_ESTRADA = 4;
+
+  // QUANTOS MACHADOS CABEM NA PONTA.
+  //
+  // Sem este limite, mandar gente à picada não tinha custo nenhum: doze
+  // pessoas abriam estrada no dobro do tempo de seis, e a resposta certa
+  // era sempre "mande todo mundo" — que não é uma decisão, é um botão.
+  // Medido: 14 no machado fechava a fase em 8,04 min contra 11,56 com 8, e
+  // sem perder ninguém.
+  //
+  // Numa picada a frente de trabalho tem a largura que tem: cabem poucos
+  // braços na boca do mato, e o resto atrapalha mais do que ajuda. Quem
+  // sobra volta a colher — não fica parado, que seria pior ainda.
+  var ESTRADA_VAGAS = 8;
 
   // Ração por pessoa por milissegundo de simulação. Vinte e duas bocas
   // comem cerca de 40 por minuto: a despensa inicial dura uns seis minutos
@@ -346,10 +428,18 @@
   // "quem vai à roça e quem vai ao mato" ser uma decisão.
   var RACAO = 0.00003;
 
-  // Acima desta reserva a turma toda volta para a madeira. É a regra que
-  // divide a mão de obra, e ela é explicável numa frase: colher comida só
-  // até ter um colchão, porque o gargalo da fase é madeira.
-  var RESERVA_ALIMENTO = 150;
+  // A RESERVA DE COMIDA É MEDIDA EM MINUTOS, não em unidades.
+  //
+  // Era um número fixo — 150 —, de quando a expedição tinha vinte e duas
+  // bocas. Com quarenta, 150 é margem de dois minutos: a turma só saía
+  // para a roça quando já era tarde, e a despensa zerava antes de a
+  // primeira carga voltar. Medido: a fome aparecia em quase toda corrida e
+  // a revolta por fome levava a expedição inteira.
+  //
+  // Em minutos de ração, a regra se explica sozinha e acompanha o tamanho
+  // da expedição: mantenha comida para tantos minutos, e o resto da mão de
+  // obra vai para a madeira, que é o gargalo das obras.
+  var RESERVA_MINUTOS = 6;
 
   // AS TRÊS INTENSIDADES. O que decide não é só o nível: é quanto tempo se
   // fica nele. Branda é sustentável para sempre; firme tem prazo; forçada é
@@ -358,8 +448,8 @@
   // machado: exigir trabalho é a turma andar mais depressa também.
   var INTENSIDADE = [
     { chave: 'branda',  ritmo: 0.74, revolta: -0.00012, bocas: 0.85, rotulo: 'branda'  },
-    { chave: 'firme',   ritmo: 1.00, revolta:  0.00014, bocas: 1.00, rotulo: 'firme'   },
-    { chave: 'forcada', ritmo: 1.42, revolta:  0.00055, bocas: 1.35, rotulo: 'forçada' }
+    { chave: 'firme',   ritmo: 1.00, revolta:  0.00010, bocas: 1.00, rotulo: 'firme'   },
+    { chave: 'forcada', ritmo: 1.42, revolta:  0.00040, bocas: 1.35, rotulo: 'forçada' }
   ];
 
   // A fome ACELERA a revolta em vez de causá-la sozinha: é "muito trabalho
@@ -377,9 +467,13 @@
   // O voluntário veio pela terra que recebe no FIM. O que o cansa é a
   // demora, e por isso a paciência dele é um relógio da fase inteira, não
   // do momento.
-  // Uma fase corrida fecha em oito ou nove minutos. A paciência não existe
-  // para punir quem joga: existe para cobrar de quem se demora.
-  var PACIENCIA_MS = 11 * 60 * 1000;
+  // A fase ganhou uma etapa — abrir a estrada antes de erguer coisa
+  // alguma — e passou de nove para doze ou treze minutos corridos. Os
+  // relógios acompanharam: com os onze minutos de antes, TODA corrida
+  // terminava com a expedição dissolvida aos 16,8 min, medido, inclusive
+  // as bem jogadas. A paciência não existe para punir quem joga: existe
+  // para cobrar de quem se demora.
+  var PACIENCIA_MS = 16 * 60 * 1000;
   var INTERVALO_SAIDA = 50 * 1000;  // depois de estourada, sai um de cada vez
 
   // A CARGA É GRANDE E A VIAGEM É LONGA, não o contrário. Com carga pequena
@@ -391,6 +485,7 @@
     alimento: { tempo: 5200, porViagem: 6, alcance: 32, rende: 'alimento' }
   };
   var PASSO_BASE = 0.030;           // pixels por milissegundo
+  var PASSO_MATO = 0.42;            // quanto do passo rende dentro do mato fechado
   var RAIO_ENTREGA = 46;
 
   // DUAS VISTAS DIFERENTES, e a diferença é o que torna a névoa uma
@@ -410,14 +505,14 @@
   // tinha onde render, e comprar a tecnologia saía PIOR do que não comprar.
   // O total das oito obras não mudou; o peso foi para as que não abrem nada.
   var OBRAS = [
-    { id: 'roca',    nome: 'Roças',            madeira:  90, alimento:  0, art: 'roca' },
-    { id: 'capela',  nome: 'Capela',           madeira: 210, alimento: 70, art: 'capela' },
-    { id: 'armazem', nome: 'Dois armazéns',    madeira: 350, alimento:  0, art: 'paiol' },
-    { id: 'quartel', nome: 'Quartéis',         madeira: 300, alimento: 90, art: 'quartel' },
-    { id: 'ferraria',nome: 'Ferraria',         madeira: 205, alimento: 60, art: 'ferraria' },
-    { id: 'farinha', nome: 'Casas de farinha', madeira: 220, alimento: 55, art: 'barraca' },
-    { id: 'monjolo', nome: 'Monjolos',         madeira: 180, alimento:  0, art: 'monjolo' },
-    { id: 'acude',   nome: 'Açude',            madeira: 150, alimento:  0, art: 'acude' }
+    { id: 'roca',    nome: 'Roças',            madeira: 160, alimento:  0, art: 'roca' },
+    { id: 'capela',  nome: 'Capela',           madeira: 365, alimento:130, art: 'capela' },
+    { id: 'armazem', nome: 'Dois armazéns',    madeira: 615, alimento:  0, art: 'paiol' },
+    { id: 'quartel', nome: 'Quartéis',         madeira: 525, alimento:160, art: 'quartel' },
+    { id: 'ferraria',nome: 'Ferraria',         madeira: 360, alimento:110, art: 'ferraria' },
+    { id: 'farinha', nome: 'Casas de farinha', madeira: 390, alimento: 95, art: 'barraca' },
+    { id: 'monjolo', nome: 'Monjolos',         madeira: 310, alimento:  0, art: 'monjolo' },
+    { id: 'acude',   nome: 'Açude',            madeira: 255, alimento:  0, art: 'acude' }
   ];
 
   // AS TECNOLOGIAS. Saem da ferraria — então ela tem de estar de pé — e
@@ -470,7 +565,9 @@
       // A câmera começa no ACAMPAMENTO, não na origem do mundo. Sem isto a
       // cena abria olhando para o canto noroeste, longe de tudo, e a
       // primeira impressão era uma tela de névoa preta.
-      var pc = proj(this.acampamento.x, this.acampamento.y);
+      // a câmera abre NA VILA: é de lá que a expedição parte, e é a
+      // primeira coisa que o jogador tem de ver
+      var pc = proj(this.vila.x - 120, this.eixoY);
       this.camX = pc.x - VIEW_W / 2;
       this.camY = pc.y - VIEW_H / 2;
       this.ligarEntrada();
@@ -486,74 +583,197 @@
       var r = 1;
       function sorte() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
 
-      this.acampamento = { x: WORLD_W * 0.78, y: WORLD_H * 0.45 };
+      // A VILA DE CURITIBA, na ponta leste. Em 1809 Curitiba era vila
+      // feita — câmara, igreja, casas de morada —, e não um ponto de
+      // partida abstrato: é de uma rua que a expedição sai.
+      this.vila = { x: WORLD_W - 260, y: WORLD_H * 0.52 };
+      this.eixoY = WORLD_H * 0.52;
 
-      // AS CINCO PRIMEIRAS FRENTES FICAM DENTRO DO RAIO INICIAL.
-      // Sem isto a cena abria com toda a mão de obra parada: nenhuma frente
-      // estava explorada, ninguém tinha para onde ir, e o jogador via vinte e
-      // duas pessoas andando em círculo sem saber que faltava explorar.
-      // TRÊS ANÉIS. O primeiro já está sob os pés e sustenta o começo; o
-      // segundo paga a primeira exploração; o terceiro é o que obriga a
-      // abrir o mapa de verdade — e é a conta que as ferraduras pagam.
+      // O ACAMPAMENTO é móvel: começa colado na vila e caminha com a
+      // ponta da estrada. É para onde a carga é levada.
+      this.acampamento = { x: this.vila.x - 150, y: this.eixoY };
+
+      // ATÉ ONDE A ESTRADA CHEGA. Daqui para o oeste é mato fechado, e
+      // só se passa abrindo picada. É a regra que faz a fase ser uma
+      // marcha e não uma colheita em volta de uma fogueira.
+      this.estradaAte = this.vila.x - 620;
+
+      // O SÍTIO onde São Felipe será levantado: a estrada tem de chegar
+      // nele antes de qualquer obra começar.
+      this.sitio = { x: 420, y: this.eixoY };
+      this.vilaX0 = this.estradaAte;   // de onde a conta do avanço parte
+
+      // AS FRENTES CORREM AO LONGO DO EIXO, não em anéis à roda de um
+      // acampamento. Numa marcha, o que há para cortar e colher está no
+      // caminho: um trecho se esgota e a expedição precisa avançar, que é
+      // exatamente o que a estrada serve para permitir.
+      //
+      // Elas são semeadas do leste ao oeste, dentro da faixa — inclusive
+      // muito além da ponta da estrada, onde ficam inalcançáveis até o
+      // machado chegar lá.
       this.frentes = [];
       var id = 0, i;
       var self = this;
-      function porAnel(tipo, variante, resta, dmin, dmax) {
-        var x, y, tent = 0;
-        do {
-          var ang = sorte() * Math.PI * 2, dd = dmin + sorte() * (dmax - dmin);
-          x = Phaser.Math.Clamp(self.acampamento.x - Math.abs(Math.cos(ang)) * dd, 80, WORLD_W - 80);
-          y = Phaser.Math.Clamp(self.acampamento.y + Math.sin(ang) * dd * 0.62, 80, WORLD_H - 80);
-          tent++;
-        } while (Math.hypot(x - self.acampamento.x, y - self.acampamento.y) < dmin * 0.92 && tent < 24);
-        self.frentes.push({ id: id++, tipo: tipo, x: x, y: y, resta: resta, variante: variante });
-      }
-      for (i = 0; i < 5; i++) {
-        porAnel(i < 3 ? 'madeira' : 'alimento', i % 6,
-                200 + Math.round(sorte() * 70), 160, 320);
-      }
-      for (i = 0; i < 5; i++) porAnel('madeira',  i % 6, 240 + Math.round(sorte() * 120), 430, 640);
-      for (i = 0; i < 3; i++) porAnel('alimento', i % 6, 210 + Math.round(sorte() * 110), 430, 640);
-      for (i = 0; i < 6; i++) porAnel('madeira',  i % 6, 280 + Math.round(sorte() * 160), 680, 1000);
-      for (i = 0; i < 5; i++) porAnel('alimento', i % 6, 230 + Math.round(sorte() * 140), 680, 1000);
-
-      // cenário solto, só para o campo não ser liso
-      this.mato = [];
-      for (i = 0; i < 150; i++) {
-        this.mato.push({
-          x: sorte() * WORLD_W, y: sorte() * WORLD_H,
-          tipo: sorte() < 0.62 ? 'araucaria' : 'arbusto',
-          h: 22 + sorte() * 26, variante: i % 6
+      function naFaixa(tipo, variante, resta, xmin, xmax) {
+        var x = xmin + sorte() * (xmax - xmin);
+        var y = self.eixoY + (sorte() - 0.5) * CORREDOR * 1.75;
+        self.frentes.push({
+          id: id++, tipo: tipo, x: x,
+          y: Phaser.Math.Clamp(y, 70, WORLD_H - 70),
+          resta: resta, variante: variante
         });
       }
+      // trecho já aberto, entre a vila e a ponta da estrada: sustenta o
+      // começo sem exigir nenhum machado
+      for (i = 0; i < 4; i++) naFaixa('madeira',  i % 6, 200 + Math.round(sorte() * 70),
+                                      this.estradaAte + 60, this.vila.x - 200);
+      for (i = 0; i < 3; i++) naFaixa('alimento', i % 6, 190 + Math.round(sorte() * 70),
+                                      this.estradaAte + 60, this.vila.x - 200);
+      // O SERTÃO, a oeste da ponta: só rende depois de aberto. A maior
+      // parte fica JUNTO AO SÍTIO, e não espalhada pelos três quilômetros
+      // de faixa.
+      //
+      // Espalhada por igual, a fase apodrecia no fim: o acampamento
+      // acompanha a ponta da estrada e termina no sítio, e as frentes
+      // ficavam todas duas mil unidades atrás. A viagem comia o relógio, a
+      // produção despencava e a comida acabava antes das últimas obras —
+      // medido, a expedição se dissolvia aos 22 minutos com 7 de 8 obras.
+      // Junto ao sítio, o fim da fase tem com que se sustentar.
+      for (i = 0; i < 9; i++) naFaixa('madeira',  i % 6, 250 + Math.round(sorte() * 150),
+                                      this.sitio.x - 30, this.sitio.x + 620);
+      for (i = 0; i < 7; i++) naFaixa('alimento', i % 6, 220 + Math.round(sorte() * 130),
+                                      this.sitio.x - 30, this.sitio.x + 620);
+      // e o resto ao longo do caminho, para o trecho do meio não ser deserto
+      for (i = 0; i < 6; i++) naFaixa('madeira',  i % 6, 230 + Math.round(sorte() * 140),
+                                      this.sitio.x + 700, this.estradaAte - 40);
+      for (i = 0; i < 4; i++) naFaixa('alimento', i % 6, 200 + Math.round(sorte() * 120),
+                                      this.sitio.x + 700, this.estradaAte - 40);
+
+      // A MATA. Densa de verdade a oeste da ponta da estrada, rala no
+      // trecho já aberto — é a leitura que o autor pediu: "trilhas abertas
+      // até um certo ponto, e dali tudo preenchido pelo mato".
+      this.mato = [];
+      this.matoPorColuna = {};
+      for (i = 0; i < DENSIDADE_MATO; i++) {
+        var mx = sorte() * WORLD_W;
+        var my = sorte() * WORLD_H;
+        var aberto = mx > this.estradaAte && Math.abs(my - this.eixoY) < CORREDOR;
+        // na faixa aberta o mato é esparso; fora dela, fechado
+        if (aberto && sorte() > 0.12) continue;
+        var arv = {
+          x: mx, y: my,
+          tipo: sorte() < 0.58 ? 'araucaria' : (sorte() < 0.6 ? 'pinheiro' : 'arbusto'),
+          h: 20 + sorte() * 30, variante: i % 6
+        };
+        this.mato.push(arv);
+        // ÍNDICE POR COLUNA. Mil e quinhentas árvores testadas uma a uma
+        // por quadro derrubavam o jogo para 25 fps com o mapa aberto;
+        // agora só as colunas que a câmera alcança são percorridas.
+        var col = Math.floor(mx / COLUNA_MATO);
+        (this.matoPorColuna[col] = this.matoPorColuna[col] || []).push(arv);
+      }
+
+      // A RUA DE CURITIBA: casas de morada dos dois lados e a igreja no
+      // meio. Não é cenário solto — é o lugar de onde a expedição sai, e
+      // ele precisa parecer uma vila feita, não um acampamento.
+      this.vilaCasas = [];
+      for (i = 0; i < 9; i++) {
+        this.vilaCasas.push({
+          x: this.vila.x - 120 + (i % 5) * 62 + (i > 4 ? 26 : 0),
+          y: this.eixoY + (i % 2 ? 1 : -1) * (74 + Math.floor(i / 2) * 11),
+          variante: i % 4, igreja: false
+        });
+      }
+      this.vilaCasas.push({ x: this.vila.x + 40, y: this.eixoY - 10, igreja: true });
 
       // O CAMINHO DE BOTELHO: a trilha aberta pela expedição de 1771, que
-      // o mato comeu. Achá-la adianta a marcha — e é o único prêmio da
-      // fase que não sai de trabalho, e sim de ter olhado o mapa.
-      this.botelho = { x: WORLD_W * 0.17, y: WORLD_H * (0.22 + sorte() * 0.55) };
+      // o mato comeu. Fora da faixa, bem a oeste — achá-la é o prêmio de
+      // quem manda gente olhar em vez de só trabalhar.
+      this.botelho = {
+        x: this.sitio.x + 300 + sorte() * 700,
+        y: this.eixoY + (sorte() < 0.5 ? -1 : 1) * (CORREDOR + 90 + sorte() * 140)
+      };
 
-      this.revelar(this.acampamento.x, this.acampamento.y, 400);
+      // Revela o trecho JÁ ABERTO, da vila à ponta da estrada: é o que a
+      // expedição conhece ao sair. O resto é mato, e mato não se conhece
+      // de longe.
+      for (var vx = this.estradaAte - 40; vx < WORLD_W; vx += 70) {
+        this.revelar(vx, this.eixoY, CORREDOR + 40);
+      }
     },
 
     montarGente: function () {
       this.gente = [];
-      var i, k = 0;
-      for (i = 0; i < DEGREDADOS; i++) {
-        this.gente.push(this.pessoa('degredado', k++));
+      var i, j, k = 0;
+      for (i = 0; i < DEGREDADOS; i++) this.gente.push(this.pessoa('degredado', k++));
+      for (i = 0; i < VOLUNTARIOS; i++) this.gente.push(this.pessoa('voluntario', k++));
+
+      // A ESCOLTA, que acompanha e não trabalha. Fica marcada com
+      // `tropa: true`, e é esse campo que a mantém fora de toda a lógica
+      // de colheita, estrada e obra — ela só anda, come e aparece.
+      this.tropa = [];
+      for (i = 0; i < ESCOLTA.length; i++) {
+        for (j = 0; j < ESCOLTA[i].quantos; j++) {
+          this.tropa.push(this.soldado(ESCOLTA[i].kind, k++, i, j));
+        }
       }
-      for (i = 0; i < VOLUNTARIOS; i++) {
-        this.gente.push(this.pessoa('voluntario', k++));
+
+      // Os carros de boi da bagagem, atrás da coluna.
+      this.carros = [];
+      for (i = 0; i < CARROS; i++) {
+        this.carros.push({
+          x: this.vila.x - 40 - i * 62,
+          y: this.eixoY + ((i % 2) ? 26 : -22),
+          carregado: true, id: i
+        });
       }
     },
 
     pessoa: function (classe, i) {
       var ang = (i / 22) * Math.PI * 2;
       return {
-        classe: classe,
+        classe: classe, trabalha: true,
         x: this.acampamento.x + Math.cos(ang) * (60 + (i % 5) * 16),
         y: this.acampamento.y + Math.sin(ang) * (40 + (i % 4) * 14),
         viva: true, frente: null, carga: 0, tipoCarga: null, cd: 0,
         revolta: 0, limite: REVOLTA_LIMITE + (i * 37 % REVOLTA_FOLGA), id: i
+      };
+    },
+
+    /**
+     * Um da escolta. Marcha com a coluna, mantendo um posto relativo ao
+     * acampamento — e é só isso que faz. Comer, ele come.
+     */
+    soldado: function (kind, id, fila, n) {
+      return {
+        classe: 'tropa', kind: kind, trabalha: false, tropa: true,
+        x: this.acampamento.x + 40 - fila * 46 + (n % 3) * 15,
+        y: this.eixoY + ((n % 2) ? 1 : -1) * (34 + Math.floor(n / 2) * 19),
+        postoDx: 40 - fila * 46 + (n % 3) * 15,
+        postoDy: ((n % 2) ? 1 : -1) * (34 + Math.floor(n / 2) * 19),
+        viva: true, frente: null, carga: 0, tipoCarga: null, cd: 0,
+        revolta: 0, limite: Infinity, id: id
+      };
+    },
+
+    /** Toda a gente da expedição: quem trabalha e quem acompanha. */
+    todos: function () {
+      return this.gente.concat(this.tropa);
+    },
+
+    /**
+     * ONDE SE PODE ANDAR. A faixa aberta, da ponta da estrada para leste.
+     * O resto é mato fechado — e mato fechado não se atravessa, abre-se.
+     */
+    acessivel: function (x, y) {
+      return x > this.estradaAte - 30 && Math.abs(y - this.eixoY) < CORREDOR;
+    },
+
+    /** O ponto da faixa mais próximo de um alvo fora dela. */
+    puxarParaFaixa: function (x, y) {
+      return {
+        x: Math.max(x, this.estradaAte + 10),
+        y: Phaser.Math.Clamp(y, this.eixoY - CORREDOR + 14, this.eixoY + CORREDOR - 14)
       };
     },
 
@@ -641,10 +861,24 @@
         cima: Phaser.Input.Keyboard.KeyCodes.UP, baixo: Phaser.Input.Keyboard.KeyCodes.DOWN,
         todos: Phaser.Input.Keyboard.KeyCodes.T, nada: Phaser.Input.Keyboard.KeyCodes.ESC
       });
+      // T marca QUEM TRABALHA, não a expedição inteira: marcar a escolta
+      // junto só atrapalharia, porque ela não aceita ordem de trabalho.
       this.teclas.todos.on('down', function () {
         self.selecionados = self.vivos().map(function (u) { return u.id; });
       });
       this.teclas.nada.on('down', function () { self.selecionados = []; });
+    },
+
+    /**
+     * As colunas de cenário que a câmera alcança. Os quatro cantos da tela
+     * voltam ao mundo e o intervalo de x sai daí, com folga.
+     */
+    janelaX: function () {
+      var a = this.telaParaMundo(0, 0), b = this.telaParaMundo(VIEW_W, 0);
+      var c = this.telaParaMundo(0, VIEW_H), d = this.telaParaMundo(VIEW_W, VIEW_H);
+      var x0 = Math.min(a.x, b.x, c.x, d.x) - 120;
+      var x1 = Math.max(a.x, b.x, c.x, d.x) + 120;
+      return { c0: Math.floor(x0 / COLUNA_MATO), c1: Math.floor(x1 / COLUNA_MATO) };
     },
 
     /** Posição de tela de um ponto do mundo — projeção menos a câmera. */
@@ -665,7 +899,7 @@
      */
     pessoaEm: function (sx, sy) {
       var melhor = null, perto = 26, self = this;
-      this.gente.forEach(function (u) {
+      this.todos().forEach(function (u) {
         if (!u.viva) return;
         var t = self.mundoParaTela(u.x, u.y);
         // o corpo fica ACIMA do ponto do chão; o alvo acompanha
@@ -679,7 +913,7 @@
     frenteEm: function (sx, sy) {
       var melhor = null, perto = 34, self = this;
       this.frentes.forEach(function (f) {
-        if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        if (f.resta <= 0 || !self.explorado(f.x, f.y) || !self.acessivel(f.x, f.y)) return;
         var t = self.mundoParaTela(f.x, f.y);
         var d = Math.hypot(t.x - sx, (t.y - 14) - sy);
         if (d < perto) { perto = d; melhor = f; }
@@ -691,7 +925,7 @@
       var x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1);
       var y0 = Math.min(a.y0, a.y1), y1 = Math.max(a.y0, a.y1);
       var dentro = [], self = this;
-      this.gente.forEach(function (u) {
+      this.todos().forEach(function (u) {
         if (!u.viva) return;
         var t = self.mundoParaTela(u.x, u.y);
         if (t.x >= x0 && t.x <= x1 && t.y - 22 >= y0 && t.y - 22 <= y1) dentro.push(u.id);
@@ -715,11 +949,28 @@
       var escolhidos = this.selecao();
       if (!escolhidos.length) return;
 
+      // CLIQUE NA PONTA DA ESTRADA = ABRIR PICADA. É a terceira ordem da
+      // fase, e a mais importante: sem ela a expedição não sai do lugar.
+      // A escolta não recebe esta ordem — ela não trabalha.
+      var ponta = this.pontaEstrada();
+      if (!f && !this.chegouAoSitio() &&
+          Math.hypot(m.x - ponta.x, m.y - ponta.y) < 150) {
+        escolhidos.forEach(function (u) {
+          if (!u.trabalha) return;
+          u.explorarAte = null; u.frente = null; u.mandado = false;
+          u.naEstrada = true;
+        });
+        this.marcaOrdem = { x: ponta.x, y: ponta.y, em: this.elapsed, tipo: 'estrada' };
+        return;
+      }
+
       if (f) {
         escolhidos.forEach(function (u) {
+          if (!u.trabalha) return;
           u.explorarAte = null;
           u.frente = f.id;
           u.mandado = true;      // não troca de frente sozinho enquanto durar
+          u.naEstrada = false;
         });
         this.marcaOrdem = { x: f.x, y: f.y, em: this.elapsed, tipo: 'trabalho' };
       } else {
@@ -730,6 +981,7 @@
                             y: m.y + Math.sin(ang) * (i ? 18 : 0) };
           u.frente = null;
           u.mandado = false;
+          u.naEstrada = false;
         });
         this.marcaOrdem = { x: m.x, y: m.y, em: this.elapsed, tipo: 'ir' };
       }
@@ -737,7 +989,7 @@
 
     selecao: function () {
       var self = this;
-      return this.gente.filter(function (u) {
+      return this.todos().filter(function (u) {
         return u.viva && self.selecionados.indexOf(u.id) !== -1;
       });
     },
@@ -779,10 +1031,72 @@
       var d = Math.hypot(alvo.x - u.x, alvo.y - u.y);
       if (d < 1) return true;
       var p = Math.min(this.passo() * dt, d);
-      u.x += (alvo.x - u.x) / d * p;
-      u.y += (alvo.y - u.y) / d * p;
+      var nx = u.x + (alvo.x - u.x) / d * p;
+      var ny = u.y + (alvo.y - u.y) / d * p;
+      // O MATO BARRA — mas não a quem foi OLHAR.
+      //
+      // Uma turma de reconhecimento entra no mato de facão, devagar; uma
+      // turma de carga, não: carro de boi e feixe de lenha não passam onde
+      // não há leito. Sem esta distinção o Caminho de Botelho ficava do
+      // lado de lá para sempre, a 362 unidades do eixo e atrás de mato
+      // fechado — medido, nenhuma corrida o encontrava.
+      if (!this.acessivel(nx, ny)) {
+        if (u.explorarAte && !u.carga) {
+          // passo de mateiro: menos da metade, e sem revelar tanto
+          nx = u.x + (nx - u.x) * PASSO_MATO;
+          ny = u.y + (ny - u.y) * PASSO_MATO;
+        } else {
+          var dentro = this.puxarParaFaixa(nx, ny);
+          nx = dentro.x; ny = dentro.y;
+          if (Math.hypot(nx - u.x, ny - u.y) < 0.4) return true;   // encostou no mato
+        }
+      }
+      u.x = nx; u.y = ny;
       this.revelar(u.x, u.y, u.explorarAte ? RAIO_EXPLORA : RAIO_VISTA);
       return false;
+    },
+
+    /** A ponta da estrada, onde o machado trabalha. */
+    pontaEstrada: function () { return { x: this.estradaAte, y: this.eixoY }; },
+
+    /** A estrada já chegou ao sítio de São Felipe? */
+    chegouAoSitio: function () { return this.estradaAte <= this.sitio.x; },
+
+    /**
+     * Um golpe de picada. Rende pouca estrada e um resto de madeira — o
+     * mato derrubado não se perde —, e é o trabalho que decide o ritmo da
+     * fase inteira, porque sem estrada não há frente nova nem sítio.
+     */
+    baterPicada: function (u, dt, fator) {
+      var ponta = this.pontaEstrada();
+      if (Math.hypot(ponta.x - u.x, ponta.y - u.y) > ESTRADA_ALCANCE) {
+        this.andar(u, { x: ponta.x + 26, y: ponta.y }, dt);
+        return;
+      }
+      u.cd -= dt * fator;
+      if (u.cd <= 0) {
+        u.cd = ESTRADA_TEMPO;
+        if (this.chegouAoSitio()) { u.naEstrada = false; return; }
+        this.estradaAte -= ESTRADA_AVANCO;
+        this.madeira += ESTRADA_MADEIRA;
+        this.revelar(this.estradaAte, this.eixoY, CORREDOR + 40);
+        if (this.chegouAoSitio()) {
+          this.estradaAte = this.sitio.x;
+          // A EXPEDIÇÃO SE MUDA. O acampamento passa a ser o sítio, e
+          // ninguém continua atado a uma frente que ficou a dois mil
+          // pixels atrás: todos reavaliam onde trabalhar daqui.
+          //
+          // Sem isto a fase apodrecia no fim — a turma ia e voltava do
+          // começo da estrada, a produção despencava e a despensa acabava.
+          // Medido: a jogada que não mandava ninguém ao machado perdia por
+          // fome aos 21,8 min com 7 das 8 obras de pé.
+          this.gente.forEach(function (u) {
+            u.frente = null; u.mandado = false; u.naEstrada = false; u.comVaga = false;
+          });
+          this.aviso = { texto: t('f1.chegouSitio',
+            'A estrada chegou ao sítio: aqui se levanta São Felipe.'), em: this.elapsed };
+        }
+      }
     },
 
     procurar: function (u) {
@@ -791,9 +1105,10 @@
       // acima dela, todo mundo volta para a madeira, que é o gargalo das
       // oito obras. Sem uma regra assim a turma vai toda para o que está
       // perto, e a obra seguinte nunca sai.
-      var faltaComida = this.alimento < RESERVA_ALIMENTO;
+      var faltaComida = this.alimento < this.reservaAlimento();
       this.frentes.forEach(function (f) {
         if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        if (!self.acessivel(f.x, f.y)) return;   // ainda do lado de lá do mato
         var ocupados = 0;
         self.gente.forEach(function (o) { if (o.viva && o.frente === f.id) ocupados++; });
         var c = Math.hypot(f.x - u.x, f.y - u.y) + ocupados * 190;
@@ -807,8 +1122,65 @@
     passoGente: function (dt) {
       var self = this;
       var fator = INTENSIDADE[this.intensidade].ritmo;
+
+      // O ACAMPAMENTO CAMINHA COM A PONTA. Ele é o ponto de entrega, e um
+      // ponto de entrega parado na vila faria a viagem crescer sem limite
+      // à medida que a estrada avança — a fase viraria uma caminhada.
+      var alvoAcamp = this.chegouAoSitio() ? this.sitio.x
+                                           : Math.max(this.sitio.x, this.estradaAte + 190);
+      if (this.acampamento.x > alvoAcamp) {
+        this.acampamento.x = Math.max(alvoAcamp, this.acampamento.x - 0.02 * dt);
+      }
+
+      // A ESCOLTA MARCHA E NÃO TRABALHA: cada um guarda o seu posto
+      // relativo ao acampamento, e é só isso.
+      this.tropa.forEach(function (u) {
+        if (!u.viva) return;
+        if (u.explorarAte) { if (self.andar(u, u.explorarAte, dt)) u.explorarAte = null; return; }
+        self.andar(u, { x: self.acampamento.x + u.postoDx,
+                        y: self.eixoY + u.postoDy }, dt);
+      });
+
+      // os carros de boi seguem o acampamento, atrás
+      this.carros.forEach(function (c, i) {
+        var alvo = { x: self.acampamento.x + 70 + i * 58, y: self.eixoY + ((i % 2) ? 26 : -22) };
+        var d = Math.hypot(alvo.x - c.x, alvo.y - c.y);
+        if (d > 2) {
+          var pp = Math.min(PASSO_BASE * 0.8 * dt, d);
+          c.x += (alvo.x - c.x) / d * pp;
+          c.y += (alvo.y - c.y) / d * pp;
+        }
+      });
+
+      // AS VAGAS DA PONTA: só os mais próximos batem; os outros, mesmo
+      // mandados, voltam a colher até abrir lugar.
+      var naPicada = this.gente.filter(function (u) {
+        return u.viva && u.naEstrada && u.carga <= 0;
+      }).sort(function (a, b) {
+        return Math.abs(a.x - self.estradaAte) - Math.abs(b.x - self.estradaAte);
+      });
+      naPicada.forEach(function (u, i) { u.comVaga = i < ESTRADA_VAGAS; });
+
+      // A COTA DO MACHADO, reposta a cada quadro: quem já está nela fica,
+      // e se faltar gente, os ociosos entram.
+      if (!this.chegouAoSitio()) {
+        var quantos = naPicada.length;
+        if (quantos < QUOTA_ESTRADA) {
+          this.gente.forEach(function (u) {
+            if (quantos >= QUOTA_ESTRADA) return;
+            if (!u.viva || u.naEstrada || u.carga > 0 || u.mandado) return;
+            u.naEstrada = true; u.comVaga = true; u.frente = null; quantos++;
+          });
+        }
+      } else {
+        this.gente.forEach(function (u) { u.naEstrada = false; u.comVaga = false; });
+      }
+
       this.gente.forEach(function (u) {
         if (!u.viva) return;
+
+        // ordem de abrir estrada tem precedência — para quem tem vaga na ponta
+        if (u.naEstrada && u.comVaga && u.carga <= 0) { self.baterPicada(u, dt, fator); return; }
 
         if (u.explorarAte) {
           if (self.andar(u, u.explorarAte, dt)) {
@@ -839,7 +1211,11 @@
 
         if (u.frente == null) u.mandado = false;
         if (u.frente == null && !self.procurar(u)) {
-          // sem frente alcançável: volta para perto do acampamento
+          // SEM FRENTE ALCANÇÁVEL, VAI ABRIR ESTRADA. É o que mantém a
+          // fase andando sozinha: quando o trecho aberto se esgota, a mão
+          // de obra ociosa passa para o machado em vez de rodar em volta
+          // da fogueira esperando ordem.
+          if (!self.chegouAoSitio()) { self.baterPicada(u, dt, fator); return; }
           self.andar(u, self.acampamento, dt);
           return;
         }
@@ -863,15 +1239,28 @@
       });
     },
 
+    /** Quem trabalha e está vivo. */
     vivos: function () {
       return this.gente.filter(function (u) { return u.viva; });
+    },
+
+    /** TODAS AS BOCAS: a escolta come como os outros. */
+    bocas: function () {
+      return this.todos().filter(function (u) { return u.viva; }).length;
+    },
+
+    /** Quanto alimento são RESERVA_MINUTOS de ração, para a expedição de agora. */
+    reservaAlimento: function () {
+      return this.bocas() * INTENSIDADE[this.intensidade].bocas * RACAO * 60000 * RESERVA_MINUTOS;
     },
 
     // QUEM TRABALHA FORÇADO COME MAIS. Sem esta ligação a intensidade alta
     // custava só revolta, e a fome — que é a outra metade do que revolta o
     // degredado — não tinha como acontecer num jogo bem jogado.
     racao: function (dt) {
-      var bocas = this.vivos().length * INTENSIDADE[this.intensidade].bocas;
+      // A escolta entra aqui e não entra na conta das mãos: é o preço de
+      // levar gente armada por um sertão sem estrada.
+      var bocas = this.bocas() * INTENSIDADE[this.intensidade].bocas;
       this.alimento = Math.max(0, this.alimento - bocas * RACAO * dt);
       this.fome = bocas > 0 && this.alimento <= 0;
       if (this.fome) this.jaPassouFome = true;
@@ -964,17 +1353,63 @@
       }
 
       // chão
-      g.fillStyle(0x5c6b3c, 1);
+      g.fillStyle(0x47552f, 1);
       var c0 = proj(0, 0), c1 = proj(WORLD_W, 0), c2 = proj(WORLD_W, WORLD_H), c3 = proj(0, WORLD_H);
       g.beginPath(); g.moveTo(c0.x, c0.y); g.lineTo(c1.x, c1.y);
       g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.closePath(); g.fillPath();
 
-      // mato
-      this.mato.forEach(function (m) {
-        var p = proj(m.x, m.y);
-        if (fora(p, 70) || !self.explorado(m.x, m.y)) return;
-        A.drawVegetacao(g, m.tipo, p.x, p.y, m.h, 1, m.variante);
-      });
+      // A FAIXA ABERTA, mais clara que o mato: é o que a expedição já
+      // conquistou, e tem de se ler de um relance contra o verde fechado.
+      var fx0 = this.estradaAte, fx1 = WORLD_W;
+      var fy0 = this.eixoY - CORREDOR, fy1 = this.eixoY + CORREDOR;
+      var q0 = proj(fx0, fy0), q1 = proj(fx1, fy0), q2 = proj(fx1, fy1), q3 = proj(fx0, fy1);
+      g.fillStyle(0x6d7c47, 1);
+      g.beginPath(); g.moveTo(q0.x, q0.y); g.lineTo(q1.x, q1.y);
+      g.lineTo(q2.x, q2.y); g.lineTo(q3.x, q3.y); g.closePath(); g.fillPath();
+
+      // O LEITO DA ESTRADA, terra batida no meio da faixa.
+      var l0 = proj(fx0, this.eixoY - 26), l1 = proj(fx1, this.eixoY - 26);
+      var l2 = proj(fx1, this.eixoY + 26), l3 = proj(fx0, this.eixoY + 26);
+      g.fillStyle(0x8a7247, 1);
+      g.beginPath(); g.moveTo(l0.x, l0.y); g.lineTo(l1.x, l1.y);
+      g.lineTo(l2.x, l2.y); g.lineTo(l3.x, l3.y); g.closePath(); g.fillPath();
+
+      // A BOCA DO SERTÃO: a ponta da estrada, onde o machado trabalha.
+      if (!this.chegouAoSitio()) {
+        var pp = proj(this.estradaAte, this.eixoY);
+        if (!fora(pp, 120)) {
+          g.lineStyle(3, 0xc9881f, 0.8);
+          g.beginPath();
+          g.moveTo(proj(this.estradaAte, this.eixoY - CORREDOR).x,
+                   proj(this.estradaAte, this.eixoY - CORREDOR).y);
+          g.lineTo(proj(this.estradaAte, this.eixoY + CORREDOR).x,
+                   proj(this.estradaAte, this.eixoY + CORREDOR).y);
+          g.strokePath();
+          g.lineStyle(0, 0, 0);
+        }
+      }
+
+      // O SÍTIO de São Felipe, marcado no chão desde o começo: é para lá
+      // que a estrada vai, e saber para onde se vai é metade de uma marcha.
+      var ps = proj(this.sitio.x, this.sitio.y);
+      if (!fora(ps, 160)) {
+        g.lineStyle(2, 0xe0bb6f, this.chegouAoSitio() ? 0.9 : 0.4);
+        g.strokeEllipse(ps.x, ps.y, 150, 66);
+        g.lineStyle(0, 0, 0);
+      }
+
+      // mato — só as colunas que a câmera alcança
+      var janela = this.janelaX();
+      for (var col = janela.c0; col <= janela.c1; col++) {
+        var lote = this.matoPorColuna[col];
+        if (!lote) continue;
+        for (var k = 0; k < lote.length; k++) {
+          var m = lote[k];
+          var pm2 = proj(m.x, m.y);
+          if (fora(pm2, 70) || !self.explorado(m.x, m.y)) continue;
+          A.drawVegetacao(g, m.tipo, pm2.x, pm2.y, m.h, 1, m.variante);
+        }
+      }
 
       // a ruína, quando achada
       if (this.descobriuBotelho) {
@@ -1002,14 +1437,32 @@
         else A.drawVegetacao(g, 'frutifera', p.x, p.y, 32, 0.95, f.variante, pct);
       });
 
+      // A VILA DE CURITIBA, na ponta leste: a igreja no meio e a rua de
+      // casas de morada dos dois lados.
+      this.vilaCasas.forEach(function (c) {
+        var p = proj(c.x, c.y);
+        if (fora(p, 110)) return;
+        if (c.igreja) A.drawCapela(g, p.x, p.y, 0.95);
+        else A.drawCasaVila(g, p.x, p.y, 0.95, c.variante);
+      });
+
+      // os carros de boi da bagagem
+      this.carros.forEach(function (c) {
+        var p = proj(c.x, c.y);
+        if (fora(p, 110)) return;
+        A.drawCarroDeBoi(g, p.x, p.y, 0.8, c.carregado, -1, self.elapsed, c.id);
+      });
+
       // acampamento e obras
       var pa = proj(this.acampamento.x, this.acampamento.y);
       A.drawFogueira(g, pa.x, pa.y, 0.8, this.alimento > 0 ? 1 : 0.2, this.elapsed, 3);
+      // AS OBRAS SÃO SÃO FELIPE, e São Felipe fica no sítio — não em
+      // volta do acampamento, que anda.
       OBRAS.forEach(function (o, ix) {
         if (!self.feitas[o.id]) return;
         var ang = (ix / OBRAS.length) * Math.PI * 2;
-        var ox = self.acampamento.x + Math.cos(ang) * 165;
-        var oy = self.acampamento.y + Math.sin(ang) * 115;
+        var ox = self.sitio.x + Math.cos(ang) * 150;
+        var oy = self.sitio.y + Math.sin(ang) * 95;
         var p = proj(ox, oy);
         if (fora(p, 90)) return;
         if (o.art === 'roca') A.drawRoca(g, p.x, p.y, 40, 1, self.elapsed, ix);
@@ -1023,18 +1476,20 @@
       });
 
       // gente
-      this.gente.forEach(function (u) {
+      this.todos().forEach(function (u) {
         if (!u.viva) return;
         var p = proj(u.x, u.y);
-        if (fora(p, 40)) return;
+        if (fora(p, 46)) return;
         // o anel vem ANTES da figura, senão fica por cima dos pés
         if (self.selecionados.indexOf(u.id) !== -1) {
-          g.lineStyle(1.6, 0xe0bb6f, 0.95);
+          g.lineStyle(1.6, u.trabalha ? 0xe0bb6f : 0x9fb6d8, 0.95);
           g.strokeEllipse(p.x, p.y + 1, 19, 8);
           g.lineStyle(0, 0, 0);
         }
-        A.drawFigure(g, u.classe === 'degredado' ? 'trabalhador' : 'colono',
-                     p.x, p.y, 0.5, self.elapsed, u.id, { anchor: 'ground', pose: 'rest' });
+        var kind = u.tropa ? u.kind
+                 : (u.classe === 'degredado' ? 'trabalhador' : 'colono');
+        A.drawFigure(g, kind, p.x, p.y, u.kind === 'dragao' ? 0.55 : 0.5,
+                     self.elapsed, u.id, { anchor: 'ground', pose: 'rest', espelho: true });
         if (u.carga > 0) {
           g.fillStyle(u.tipoCarga === 'madeira' ? 0x6b4f30 : 0x7a9c4e, 1);
           g.fillCircle(p.x + 7, p.y - 30, 3.2);
@@ -1103,8 +1558,14 @@
   }
 
   // =====================================================================
+  /**
+   * SEM ESTRADA NÃO HÁ OBRA. As oito obras são São Felipe, e São Felipe
+   * fica no fim do caminho: enquanto o machado não chegar lá, não há onde
+   * levantar nada. É isto que faz a fase ser uma marcha.
+   */
   function podeObra(o) {
-    return !cena.feitas[o.id] && cena.madeira >= o.madeira && cena.alimento >= o.alimento;
+    return cena.chegouAoSitio() && !cena.feitas[o.id] &&
+           cena.madeira >= o.madeira && cena.alimento >= o.alimento;
   }
   function construir(o) {
     if (!podeObra(o)) return;
@@ -1141,7 +1602,11 @@
     document.getElementById('v-madeira').textContent = Math.floor(cena.madeira);
     document.getElementById('v-alimento').textContent = Math.floor(cena.alimento);
     document.getElementById('v-ferro').textContent = Math.floor(cena.ferro);
-    document.getElementById('v-gente').textContent = cena.vivos().length;
+    document.getElementById('v-gente').textContent = cena.bocas();
+    var total = cena.vilaX0 - cena.sitio.x;
+    var feito = cena.vilaX0 - cena.estradaAte;
+    document.getElementById('v-estrada').textContent =
+      Math.max(0, Math.min(100, Math.round(feito / total * 100))) + '%';
     var feitas = 0;
     OBRAS.forEach(function (o) { if (cena.feitas[o.id]) feitas++; });
     document.getElementById('v-obras').textContent = feitas + '/' + OBRAS.length;

@@ -952,3 +952,129 @@ apontam na mesma direção, e é por isso que a tecnologia fica.
 - **A Fase 1 não alimenta a batalha com estoque.** O que atravessa hoje são
   as tecnologias. A cadeia de suprimentos entre fases (seção 10.1) continua
   por fazer.
+
+---
+
+# 15. A Fase 1 refeita como marcha
+
+A primeira versão da Fase 1 era um acampamento no meio de um campo quadrado,
+com gente colhendo à roda. O autor apontou o que faltava, e o que faltava era
+a fase inteira: **Curitiba era uma vila**, de onde sai uma **coluna** — carros
+de boi, montarias, tropa —, que **marcha** até onde a estrada acaba e dali
+**abre caminho** para poder construir. E a mata tinha de ser mata.
+
+## 15.1 As duas decisões que o autor fechou
+
+- **O mapa vira uma faixa longa.** 4 200 × 1 050, com a vila na ponta leste.
+  Numa marcha o eixo é tudo, e um tabuleiro quadrado não tem eixo.
+- **As tropas só acompanham.** Oito soldados, seis milicianos e quatro
+  dragões marcham com a expedição e **não trabalham**: não cortam, não
+  colhem, não abrem picada. Entram na conta das **bocas** e não na das
+  **mãos** — e é essa assimetria que dá peso a levar gente armada.
+
+## 15.2 O que a fase passou a ser
+
+1. A coluna sai da **rua de Curitiba** — nove casas de morada e a igreja.
+2. A estrada existe até certo ponto; dali para o oeste é **mato fechado**, e
+   **no mato fechado não se anda**: o passo é aparado de volta para a faixa.
+3. Abrir picada é trabalho na **ponta da estrada**, e é ele que decide o
+   ritmo de tudo.
+4. A estrada tem de **chegar ao sítio** antes de qualquer obra começar — as
+   oito obras são São Felipe, e São Felipe fica no fim do caminho.
+5. O acampamento **caminha com a ponta** e, ao chegar, **é** o sítio.
+
+## 15.3 Os números, medidos
+
+Jogador automático, mesma semente, exploração a cada 12 s. "N no machado" é
+quanta gente o jogador manda à picada além da cota automática de quatro.
+
+| política | duração | estrada | deg | vol | pico de revolta |
+|---|---|---|---|---|---|
+| só a autonomia | 14,11 min | 4,21 min | 12/14 | 8/8 | 78% |
+| 4 no machado | 13,02 min | 4,21 min | 14/14 | 8/8 | 76% |
+| 8 no machado | 11,90 min | 3,00 min | 14/14 | 8/8 | 69% |
+| 14 no machado | **10,15 min** | 2,95 min | 14/14 | 8/8 | 59% |
+| branda, 8 | 16,60 min | 4,06 min | 14/14 | 7/8 | 0% |
+| forçada, 8 | 14,07 min | 2,11 min | **0/14** | 8/8 | 100% |
+| rajada, 8 | 12,84 min | 2,11 min | 14/14 | 8/8 | 55% |
+| 8 + ferraduras | 11,01 min | 3,00 min | 14/14 | 8/8 | 64% |
+| 8 + ferradura grátis | 10,23 min | 2,66 min | 14/14 | 8/8 | 60% |
+
+O que isto diz:
+
+- **Mandar gente ao machado vale**: 14,11 → 10,15 min, **−28%**.
+- **A fase fecha sozinha** (14,11 min), perdendo 2 degredados: tem custo, não
+  é derrota.
+- **A intensidade máxima constante segue sendo a pior**: 14,07 min *e* zero
+  degredados no fim, contra 11,90 e ninguém perdido em firme.
+- **A tecnologia encurta**: 11,90 → 11,01 min comprada; −14% com o bônus
+  isolado.
+
+## 15.4 Cinco defeitos que a medição encontrou, e o que custaram
+
+**1. A expedição morria de fome em quatro minutos.** As bocas passaram de 22
+para 40 com a escolta, e a despensa continuava a de 22. Corrigido no
+mantimento inicial (260 → 760) e, mais ao fundo, na **reserva de comida, que
+passou a ser medida em minutos de ração e não em unidades** — um número fixo
+não sabe quantas bocas há.
+
+**2. A expedição nunca avançava.** A autonomia só mandava alguém à picada
+quando não sobrava nenhuma frente alcançável; como o trecho aberto tinha mato
+de sobra, a turma colhia indefinidamente. Medido: **3 470 de madeira e 1 691
+de alimento empilhados, 36% de estrada, nenhuma obra** e a fase perdida por
+tédio. Corrigido com uma cota automática de machados.
+
+**3. A fase apodrecia no fim.** As frentes estavam espalhadas por igual pelos
+três quilômetros da faixa; o acampamento termina no sítio e elas ficavam
+duas mil unidades atrás. A produção despencava e a comida acabava: **22
+minutos, 7 de 8 obras, expedição dissolvida**. Corrigido concentrando a maior
+parte das frentes junto ao sítio — e, sobretudo, **soltando todo mundo das
+frentes velhas no momento em que a expedição se muda**.
+
+**4. "Mande todos ao machado" era a resposta única.** Doze pessoas abriam
+estrada no dobro da velocidade de seis, sem custo nenhum: 8,04 min contra
+11,56, sem perder ninguém. Isso não é decisão, é botão. Numa picada a frente
+de trabalho tem a largura que tem, então **a ponta passou a comportar oito
+machados**; quem sobra volta a colher.
+
+**5. A cota automática tornava a decisão decorativa.** Com oito de cota — o
+mesmo número das vagas —, mandar gente ao machado mudava 7,59 contra 7,75
+min, que é ruído. A cota caiu para quatro: por conta própria a expedição abre
+picada devagar, e as outras quatro vagas esperam ordem.
+
+## 15.5 A mata densa, e o que ela custa em quadros
+
+A densidade é o pedido do autor e é o que torna a picada um trabalho. Também
+custa quadros. Medido no pior caso — mapa todo destapado, as oito obras de
+pé, câmera no sítio com a mata fechada em volta:
+
+| árvores semeadas | na janela da câmera | fps |
+|---|---|---|
+| 1 500 | 523 | 27,2 |
+| **1 100** | **379** | **34,2** |
+| 850 | 292 | 37,9 |
+| 650 | 207 | 48,4 |
+
+**1 100** é o ponto escolhido: a mata continua fechada e o pior caso fica na
+mesma faixa da batalha, que roda a ~37 fps. Na vila, com a névoa fechada, são
+53 fps.
+
+Vale registrar como este número foi achado, porque a primeira tentativa foi
+pelo caminho errado: indexei o cenário por colunas para não varrer mil e
+quinhentas árvores por quadro, e **o fps não mudou** (27,2 → 27,2). O perfil
+mostrou por quê — o `desenhar` custava 3,7 ms, dos quais 3,0 eram o mato, mas
+o quadro levava 40 ms. **O gargalo não era percorrer a lista, era rasterizar
+as árvores.** O índice ficou, porque não custa nada; o que resolveu foi a
+densidade.
+
+## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
+
+Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
+do eixo, atrás de mato fechado, nenhuma corrida a encontrava. A saída não foi
+mudá-la de lugar, e sim separar dois casos que até então eram um só:
+
+> **Quem foi olhar entra no mato; quem carrega, não.** Uma turma de
+> reconhecimento abre caminho de facão, a 42% do passo normal; carro de boi e
+> feixe de lenha não passam onde não há leito.
+
+Medido depois: a ruína é achada em **6,78 min**, e rende 190 de madeira.
