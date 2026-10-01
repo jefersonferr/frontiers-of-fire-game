@@ -407,7 +407,12 @@
   // outras vagas ficam esperando ordem. É aí que a decisão do jogador
   // existe — com a cota cheia, mandar gente ao machado não mudava nada e
   // a escolha era decorativa (medido: 7,59 contra 7,75 min, ruído).
-  var QUOTA_ESTRADA = 4;
+  //
+  // SEIS, e não quatro: em quatro mundos diferentes, com cota de quatro a
+  // expedição que não recebe ordem nenhuma se dissolvia num deles. Não
+  // decidir pode custar tempo — 14,07 contra 12,53 minutos de média —,
+  // mas não é para custar a campanha.
+  var QUOTA_ESTRADA = 6;
 
   // QUANTOS MACHADOS CABEM NA PONTA.
   //
@@ -589,9 +594,17 @@
       this.vila = { x: WORLD_W - 260, y: WORLD_H * 0.52 };
       this.eixoY = WORLD_H * 0.52;
 
-      // O ACAMPAMENTO é móvel: começa colado na vila e caminha com a
-      // ponta da estrada. É para onde a carga é levada.
-      this.acampamento = { x: this.vila.x - 150, y: this.eixoY };
+      // O ACAMPAMENTO é móvel, e no começo ele é A COLUNA: parte da rua
+      // de Curitiba e caminha com a ponta da estrada. É para onde a carga
+      // é levada, e é por onde a expedição se situa.
+      this.acampamento = { x: this.vila.x - 60, y: this.eixoY };
+
+      // A MARCHA DE SAÍDA. Enquanto ela dura, ninguém trabalha: a coluna
+      // desce a estrada já feita, da vila até a boca do sertão, e é só lá
+      // que começa o serviço. Sair já acampado na beira do mato poupava
+      // vinte segundos e apagava a única parte da fase em que se vê a
+      // expedição sendo uma expedição.
+      this.marchaInicial = true;
 
       // ATÉ ONDE A ESTRADA CHEGA. Daqui para o oeste é mato fechado, e
       // só se passa abrindo picada. É a regra que faz a fase ser uma
@@ -640,14 +653,14 @@
       // medido, a expedição se dissolvia aos 22 minutos com 7 de 8 obras.
       // Junto ao sítio, o fim da fase tem com que se sustentar.
       for (i = 0; i < 9; i++) naFaixa('madeira',  i % 6, 250 + Math.round(sorte() * 150),
-                                      this.sitio.x - 30, this.sitio.x + 620);
+                                      this.sitio.x - 20, this.sitio.x + 420);
       for (i = 0; i < 7; i++) naFaixa('alimento', i % 6, 220 + Math.round(sorte() * 130),
-                                      this.sitio.x - 30, this.sitio.x + 620);
+                                      this.sitio.x - 20, this.sitio.x + 420);
       // e o resto ao longo do caminho, para o trecho do meio não ser deserto
       for (i = 0; i < 6; i++) naFaixa('madeira',  i % 6, 230 + Math.round(sorte() * 140),
-                                      this.sitio.x + 700, this.estradaAte - 40);
+                                      this.sitio.x + 520, this.estradaAte - 40);
       for (i = 0; i < 4; i++) naFaixa('alimento', i % 6, 200 + Math.round(sorte() * 120),
-                                      this.sitio.x + 700, this.estradaAte - 40);
+                                      this.sitio.x + 520, this.estradaAte - 40);
 
       // A MATA. Densa de verdade a oeste da ponta da estrada, rala no
       // trecho já aberto — é a leitura que o autor pediu: "trilhas abertas
@@ -730,11 +743,15 @@
     },
 
     pessoa: function (classe, i) {
-      var ang = (i / 22) * Math.PI * 2;
+      // POSTO NA COLUNA. Quem marcha marcha em ordem: os trabalhadores no
+      // corpo, atrás da vanguarda e à frente da bagagem.
+      var dx = -10 - Math.floor(i / 4) * 26;
+      var dy = ((i % 4) - 1.5) * 26;
       return {
         classe: classe, trabalha: true,
-        x: this.acampamento.x + Math.cos(ang) * (60 + (i % 5) * 16),
-        y: this.acampamento.y + Math.sin(ang) * (40 + (i % 4) * 14),
+        postoDx: dx, postoDy: dy,
+        x: this.acampamento.x + dx,
+        y: this.eixoY + dy,
         viva: true, frente: null, carga: 0, tipoCarga: null, cd: 0,
         revolta: 0, limite: REVOLTA_LIMITE + (i * 37 % REVOLTA_FOLGA), id: i
       };
@@ -1013,10 +1030,21 @@
 
     camera: function (dt) {
       var k = this.teclas, v = 0.85;
+      var mexeu = k.esq.isDown || k.dir.isDown || k.cima.isDown || k.baixo.isDown;
+      if (mexeu) this.cameraSolta = true;
       if (k.esq.isDown) this.camX -= v * dt;
       if (k.dir.isDown) this.camX += v * dt;
       if (k.cima.isDown) this.camY -= v * dt;
       if (k.baixo.isDown) this.camY += v * dt;
+
+      // A CÂMERA ACOMPANHA A COLUNA enquanto ela marcha — e larga assim
+      // que o jogador toca nas setas, porque daí em diante quem manda na
+      // câmera é ele.
+      if (this.marchaInicial && !this.cameraSolta) {
+        var pc = proj(this.acampamento.x, this.eixoY);
+        this.camX = pc.x - VIEW_W * 0.55;
+        this.camY = pc.y - VIEW_H / 2;
+      }
       var a = proj(0, WORLD_H), b = proj(WORLD_W, 0);
       this.camX = Phaser.Math.Clamp(this.camX, a.x - 60, b.x - VIEW_W + 60);
       this.camY = Phaser.Math.Clamp(this.camY, -40, proj(WORLD_W, WORLD_H).y - VIEW_H + 60);
@@ -1129,7 +1157,16 @@
       var alvoAcamp = this.chegouAoSitio() ? this.sitio.x
                                            : Math.max(this.sitio.x, this.estradaAte + 190);
       if (this.acampamento.x > alvoAcamp) {
-        this.acampamento.x = Math.max(alvoAcamp, this.acampamento.x - 0.02 * dt);
+        // na marcha de saída a coluna anda em passo de marcha; depois, o
+        // acampamento só acompanha a ponta, devagar
+        var v = this.marchaInicial ? this.passo() * 0.92 : 0.02;
+        this.acampamento.x = Math.max(alvoAcamp, this.acampamento.x - v * dt);
+      }
+      if (this.marchaInicial && this.acampamento.x <= alvoAcamp + 2) {
+        this.marchaInicial = false;
+        this.aviso = { texto: t('f1.chegouBoca',
+          'A coluna chegou à boca do sertão: daqui em diante é picada.'),
+          em: this.elapsed };
       }
 
       // A ESCOLTA MARCHA E NÃO TRABALHA: cada um guarda o seu posto
@@ -1163,7 +1200,7 @@
 
       // A COTA DO MACHADO, reposta a cada quadro: quem já está nela fica,
       // e se faltar gente, os ociosos entram.
-      if (!this.chegouAoSitio()) {
+      if (!this.chegouAoSitio() && !this.marchaInicial) {
         var quantos = naPicada.length;
         if (quantos < QUOTA_ESTRADA) {
           this.gente.forEach(function (u) {
@@ -1178,6 +1215,14 @@
 
       this.gente.forEach(function (u) {
         if (!u.viva) return;
+
+        // NA MARCHA DE SAÍDA, quem não recebeu ordem segue a coluna. Quem
+        // recebeu, obedece: adiantar-se à vanguarda é do jogador.
+        if (self.marchaInicial && !u.mandado && !u.explorarAte && !u.naEstrada) {
+          self.andar(u, { x: self.acampamento.x + u.postoDx,
+                          y: self.eixoY + u.postoDy }, dt);
+          return;
+        }
 
         // ordem de abrir estrada tem precedência — para quem tem vaga na ponta
         if (u.naEstrada && u.comVaga && u.carga <= 0) { self.baterPicada(u, dt, fator); return; }

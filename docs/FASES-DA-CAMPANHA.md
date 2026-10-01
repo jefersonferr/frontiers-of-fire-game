@@ -1067,6 +1067,57 @@ o quadro levava 40 ms. **O gargalo não era percorrer a lista, era rasterizar
 as árvores.** O índice ficou, porque não custa nada; o que resolveu foi a
 densidade.
 
+## 15.7 A coluna sai da vila em marcha
+
+A fase abre com a expedição **parada na rua de Curitiba**, e os primeiros
+vinte segundos são a coluna descendo a estrada já feita até a boca do sertão:
+a vanguarda, o corpo de trabalhadores, a bagagem nos carros de boi. Enquanto
+a marcha dura ninguém trabalha, a câmera acompanha a coluna — e larga assim
+que o jogador toca nas setas, porque daí em diante quem manda na câmera é
+ele. Ordem explícita vale: adiantar alguém à vanguarda é do jogador.
+
+Sair já acampado na beira do mato poupava esses vinte segundos e apagava a
+única parte da fase em que se vê a expedição sendo uma expedição.
+
+## 15.8 A remedição com três mundos, e o número que não se sustentava
+
+A tabela da seção 15.3 saiu de **uma** semente de mundo. Ela escondia o
+bastante para enganar: nela, o **bônus das ferraduras de graça saía PIOR que
+a tecnologia comprada** — 11,97 contra 11,62 min —, o que é impossível, já
+que a de graça é a comprada sem o custo. Uma semente só não separa a política
+do mundo.
+
+Com três mundos (jogador automático, firme salvo onde indicado, oito ao
+machado além da cota):
+
+| política | vitórias | duração média | degredados | voluntários |
+|---|---|---|---|---|
+| 14 no machado | 3/3 | **11,30 min** | 14/14/14 | 8/8/8 |
+| firme + ferraduras | 3/3 | 11,62 min | 14/14/14 | 8/8/8 |
+| *(bônus isolado, sem custo)* | 3/3 | *11,19 min* | 14/14/14 | 8/8/8 |
+| firme, sem tecnologia | 3/3 | 12,21 min | 14/14/14 | 8/8/8 |
+| só a autonomia | 3/3 | 14,01 min | 14/11/11 | 8/8/8 |
+| forçada | 3/3 | 15,76 min | **0/0/0** | 7/8/8 |
+| branda | 3/3 | 16,99 min | 14/14/14 | 5/6/8 |
+
+Agora a ordem fecha: o bônus isolado (11,19) é melhor que a tecnologia
+comprada (11,62), que é melhor que não comprar (12,21). A tecnologia vale
+**−4,8%** paga, **−8,4%** se o bônus não custasse nada.
+
+**A cota do machado subiu de quatro para seis por causa de um quarto mundo.**
+Com quatro, a expedição que não recebe ordem nenhuma se dissolvia em um dos
+quatro mundos testados. Não decidir deve custar tempo — 14,01 contra 11,30
+minutos, **19%** — mas não é para custar a campanha. Com seis, são 4/4
+vitórias sem ordem nenhuma, e a decisão continua valendo o mesmo.
+
+**Um erro de leitura meu, pelo caminho.** Quando as durações saltaram de 11,9
+para 17,0 minutos, atribuí à marcha de saída que eu acabara de acrescentar.
+Medi com a marcha desligada: **16,96 min** — não era ela. A causa era outra
+mudança da mesma leva: o acampamento passou a parar *no* sítio, que é a
+**borda** do campo de frentes, e não 190 unidades adiante, no meio dele. A
+viagem média triplicou. O campo de frentes encolheu para caber na perna de
+quem mora nele.
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades

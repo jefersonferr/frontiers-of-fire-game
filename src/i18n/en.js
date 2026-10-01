@@ -1136,6 +1136,8 @@
       precisaFerraria: 'Needs the forge standing.',
       semFrente: 'There is nothing left to cut or gather in what is already ' +
         'known. Click the field to send people out — or the expedition stops here.',
+      chegouSitio: 'The road has reached the site: here São Felipe goes up.',
+      chegouBoca: 'The column has reached the edge of the wild: from here it is axe work.',
       achouBotelho: "Botelho's road found — the 1771 trail, and timber already cut.",
       desertou: 'A convict has deserted. He does not come back.',
       voluntarioFoi: 'A volunteer gave up: the promised land is too far off.',
