@@ -51,11 +51,16 @@ degredados.
 **Objetivos:**
 
 - roça em São Miguel
-- construir estrada entre São Felipe e o **Cupim**
+- construir estrada entre São Felipe e **Linhares**
 - construir pontes e aterros
-- ponte sobre o **rio «Imbituva»**
-- erguer o povoado do **Cupim** à margem do rio — o lugar que depois veio a
-  chamar-se **Linhares**
+- ponte sobre o **rio Cupim**
+- erguer o povoado de **Linhares** à margem do rio
+
+> **O lugar e o rio chamavam-se Cupim**; Linhares é o nome que ficou. Na tela
+> vale Linhares — e isso não é escolha de desenho: **é o que está escrito na
+> prancha que serve de mapa da campanha**. Um rótulo diferente aqui faria a
+> lista de fases divergir da carta que o jogador tem na frente. **O Cupim
+> sobrevive no nome do rio**, onde informa sem confundir.
 
 **Desafios:**
 
@@ -157,15 +162,23 @@ construção, a economia de madeira e alimento e os prédios já existem na cena
   `F4: ['02','03']`, `F5: ['05','06']`), então não houve mudança de código;
   o painel do mapa passou a **listar as decisões de cada fase pelo nome**,
   que é o que faltava para a distribuição ficar visível para quem joga.
-- ~~**P2 — dois topônimos da Fase 2.**~~ **Metade resolvida (01/10/2026).**
+- ~~P2 — dois topônimos da Fase 2.~~ **Resolvida (01/10/2026).**
   Era **Cupim**, não «Copim» — e **não é uma estrada: é uma localidade**, a
-  que depois veio a chamar-se **Linhares**. A correção desfaz um erro de
+  que depois veio a chamar-se **Linhares**. A correção desfez um erro de
   desenho meu, não só de grafia: eu lia os dois últimos objetivos da fase
   como coisas separadas — uma estrada para um lado e um povoado para outro —
-  quando são **o mesmo lugar**. A estrada sai de São Felipe e vai *até* o
-  Cupim; o que se ergue à margem do rio *é* o Cupim. A Fase 2 tem, portanto,
-  **um destino só**, e é ele que o mapa chama de Linhares.
-  **Continua aberto:** o rio «Imbituva», onde fica a ponte.
+  quando são **o mesmo lugar**. A estrada sai de São Felipe e vai *até* ele;
+  o que se ergue à margem do rio *é* ele. A Fase 2 tem **um destino só**.
+
+  **O rio também se chamava Cupim**, o que resolve a outra metade: a ponte da
+  fase é sobre o **rio Cupim**. A leitura «Imbituva» das notas fica como
+  grafia não confirmada, e deixa de ser bloqueio — nenhum texto do jogo
+  depende dela.
+
+  **A regra de nomenclatura que daqui sai:** na tela vale **Linhares**,
+  porque é o nome escrito na prancha que serve de mapa — a carta mandar no
+  rótulo é o que impede a lista de fases de divergir do que o jogador vê.
+  O Cupim sobrevive no nome do rio, onde informa sem confundir.
 - **P3 — o efetivo que sai de Curitiba na Fase 1:** o algarismo está entre
   100 e 300. A Fase 3 fala em "levar 300 pessoas", e a composição da
   expedição em Marcondes (1998) soma 300, o que torna 300 coerente — mas a

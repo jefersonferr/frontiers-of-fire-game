@@ -56,7 +56,7 @@
   var ESTACOES = {
     curitiba:  { x: 0.9531, y: 0.4081, nome: 'Curityba' },
     saoFelipe: { x: 0.6112, y: 0.1528, nome: 'São Felipe' },
-    linhares:  { x: 0.4261, y: 0.2436, nome: 'Linhares' },
+    linhares:  { x: 0.4261, y: 0.2436, nome: 'Linhares' },   // o Cupim, de época
     atalaia:   { x: 0.0715, y: 0.2938, nome: 'Atalaya' }
   };
 
@@ -88,12 +88,17 @@
                   'Casas de farinha', 'Monjolos', 'Açude'],
       fatos: ['f1.degredados', 'f1.ferro']
     },
+    // A localidade e o rio se chamavam CUPIM; Linhares é o nome que ficou.
+    // Na tela vale Linhares, e não por gosto: é o que está escrito na
+    // prancha que serve de mapa da campanha. Trocar o rótulo aqui faria a
+    // lista de fases divergir da carta que o jogador tem na frente. O Cupim
+    // sobrevive no nome do rio, onde informa sem confundir.
     {
       id: 'F2', de: 'saoFelipe', a: 'linhares', cenas: [],
       titulo: 'Trajeto São Felipe → Linhares',
-      objetivos: ['Roça em São Miguel', 'Estrada de São Felipe ao Cupim',
-                  'Pontes e aterros', 'Ponte sobre o rio',
-                  'Erguer o povoado do Cupim (depois Linhares)'],
+      objetivos: ['Roça em São Miguel', 'Estrada de São Felipe a Linhares',
+                  'Pontes e aterros', 'Ponte sobre o rio Cupim',
+                  'Erguer o povoado de Linhares'],
       fatos: ['f2.estrada']
     },
     {

@@ -364,22 +364,28 @@
   // TEXTO. O portugues mora aqui; o ingles vem por cima, de src/i18n/en.js.
   // Duas chaves so, com objeto aninhado, em vez de uma chave por rotulo: e o
   // que `localize` existe para fazer, e evita trinta chaves soltas.
+  //
+  // O PORTUGUES DAS FASES E DERIVADO, NAO COPIADO. Esta lista era escrita a
+  // mao aqui, com os mesmos titulos e objetivos que ja estavam no
+  // campanha.js — duas fontes de verdade para o mesmo texto. Elas
+  // divergiram em silencio na primeira vez que um objetivo mudou: o ingles
+  // acompanhou (o overlay casa por chave) e o portugues ficou no texto
+  // velho, que e o pior jeito de errar, porque so quem joga em portugues ve.
+  // Agora o campanha.js manda, como ja mandava nos fatos logo abaixo.
   // ---------------------------------------------------------------------
-  var FASES_PT = {
-    F1: { titulo: 'Trajeto Curitiba → São Felipe',
-          objetivos: ['Roças', 'Capela', 'Dois armazéns', 'Quartéis', 'Ferraria',
-                      'Casas de farinha', 'Monjolos', 'Açude'] },
-    F2: { titulo: 'Trajeto São Felipe → Linhares',
-          objetivos: ['Roça em São Miguel', 'Estrada a partir de São Felipe',
-                      'Pontes e aterros', 'Ponte sobre o rio',
-                      'Erguer Linhares à margem do rio'] },
-    F3: { titulo: 'Trajeto Linhares → Atalaia',
-          objetivos: ['Quartel Nova Esperança', 'Subir a serra',
-                      'Levar 300 pessoas', 'Chegar aos campos'] },
-    F4: { titulo: 'Construir o fortim',
-          objetivos: ['Capela', 'Quartéis', 'Armazém', 'Paiol', 'Ferraria'] },
-    F5: { titulo: 'A batalha', objetivos: ['Proteger o fortim'] }
-  };
+  var FASES_PT = (function () {
+    var o = {};
+    campanha.FASES.forEach(function (f) {
+      o[f.id] = { titulo: f.titulo, objetivos: f.objetivos };
+    });
+    return o;
+  })();
+
+  // ISTO NAO E DUPLICACAO DE `campanha.ESTACOES[].nome`, e outro conjunto:
+  // ali ficam as grafias de epoca (Curityba, Atalaya), que a propria prancha
+  // do mapa ja traz desenhadas; aqui ficam os nomes correntes, que sao os
+  // que entram nas FRASES — "a expedicao esta em ...", o anuncio de trecho
+  // concluido. O mapa nao escreve rotulo nenhum por cima da arte.
   var ESTACOES_PT = {
     curitiba: 'Curitiba', saoFelipe: 'São Felipe',
     linhares: 'Linhares', atalaia: 'Fortim Atalaia'
