@@ -88,10 +88,19 @@
 
   .tec { border: 1px solid rgba(176,134,62,0.5); padding: 7px 9px; margin-top: 6px; }
   .tec.feita { border-color: var(--hp-green); opacity: 0.8; }
+  /* O MINIMAPA DA MARCHA é uma TARJA, não um quadro.
+     O mundo desta fase tem 4200 por 1050 — quatro para um. Enfiado no
+     minimapa 238x140 da batalha, o mundo apareceria como um filete no meio
+     de dois terços de nada. A tarja tem a forma do que mostra. */
+  .minimapa-faixa canvas { width: 300px; height: 76px; }
+  @media (max-width: 620px) {
+    .minimapa-faixa canvas { width: 196px; height: 50px; }
+  }
+
   /* A FICHA de quem está selecionado. Ao pé do palco, do lado oposto ao
      cursor de intensidade, e some quando não há ninguém marcado. */
   .ficha-f1 {
-    position: absolute; right: 10px; bottom: 10px; z-index: 7;
+    position: absolute; right: 10px; bottom: 96px; z-index: 7;
     display: flex; align-items: center; gap: 10px;
     max-width: min(420px, 60%);
     background: rgba(10, 13, 8, 0.9);
@@ -198,6 +207,10 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="minimapa minimapa-faixa" id="minimapa" title="Minimapa da marcha — clique para levar a câmera.">
+      <canvas id="minimapa-canvas" width="300" height="76"></canvas>
     </div>
 
     <div class="ficha-f1" id="ficha" hidden>
@@ -1025,6 +1038,8 @@
       this.desenhar();
 
       this.quadro = (this.quadro || 0) + 1;
+      // o minimapa não precisa de sessenta quadros por segundo
+      if (this.quadro % 6 === 0) this.desenharMinimapa();
       if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); mostrarFicha(); }
     },
 
@@ -1384,6 +1399,114 @@
       for (var i = 0; i < OBRAS.length; i++) if (this.feitas[OBRAS[i].id]) feitas++;
       if (feitas === OBRAS.length) { terminar('vitoria'); return; }
       if (this.vivos().length === 0) terminar('derrota');
+    },
+
+    /**
+     * O MINIMAPA DA MARCHA, em planta e não em isométrica.
+     *
+     * Numa faixa de quatro mil e duzentos por mil e cinquenta, sem ele não
+     * há como saber onde a expedição está, quanto falta de estrada nem
+     * onde ficou a frente que se abandonou: a câmera mostra um oitavo do
+     * mundo por vez. É a mesma peça que a batalha tem, com a forma do que
+     * esta fase mostra.
+     *
+     * Ele NÃO FURA A NÉVOA: o que não foi explorado aparece coberto, como
+     * no mapa grande. O sítio é a exceção deliberada — sabe-se para onde
+     * se vai desde o primeiro passo, e é isso que faz a marcha ter rumo.
+     */
+    desenharMinimapa: function () {
+      var cv = document.getElementById('minimapa-canvas');
+      if (!cv) return;
+      var cx = cv.getContext('2d');
+      var W = cv.width, H = cv.height;
+      var ex = W / WORLD_W, ey = H / WORLD_H;
+      var self = this;
+
+      cx.clearRect(0, 0, W, H);
+      cx.fillStyle = '#3c4727';                 // o mato fechado, por baixo de tudo
+      cx.fillRect(0, 0, W, H);
+
+      // a faixa aberta e o leito da estrada
+      cx.fillStyle = '#6d7c47';
+      cx.fillRect(this.estradaAte * ex, (this.eixoY - CORREDOR) * ey,
+                  (WORLD_W - this.estradaAte) * ex, CORREDOR * 2 * ey);
+      cx.fillStyle = '#8a7247';
+      cx.fillRect(this.estradaAte * ex, (this.eixoY - 26) * ey,
+                  (WORLD_W - this.estradaAte) * ex, Math.max(1.5, 52 * ey));
+
+      // as frentes já achadas, cada uma na sua cor
+      this.frentes.forEach(function (f) {
+        if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        cx.fillStyle = f.tipo === 'madeira' ? '#3f6b33' : '#9a8a2e';
+        cx.fillRect(f.x * ex - 1.5, f.y * ey - 1.5, 3, 3);
+      });
+
+      // o que a névoa ainda cobre
+      var c = this.celula;
+      cx.fillStyle = 'rgba(10,13,8,0.86)';
+      var nx = Math.ceil(WORLD_W / c), ny = Math.ceil(WORLD_H / c);
+      var cw = c * ex, ch = c * ey;
+      for (var i = 0; i < nx; i++) {
+        for (var j = 0; j < ny; j++) {
+          if (this.exploradas[i + ',' + j]) continue;
+          cx.fillRect(i * cw, j * ch, Math.ceil(cw) + 0.5, Math.ceil(ch) + 0.5);
+        }
+      }
+
+      // A VILA e O SÍTIO: as duas pontas da marcha, sempre visíveis.
+      cx.fillStyle = '#d8cdb4';
+      cx.fillRect(this.vila.x * ex - 4, this.eixoY * ey - 3, 8, 6);
+      cx.strokeStyle = this.chegouAoSitio() ? '#e0bb6f' : 'rgba(224,187,111,0.55)';
+      cx.lineWidth = 1.4;
+      cx.beginPath();
+      cx.arc(this.sitio.x * ex, this.eixoY * ey, 5, 0, Math.PI * 2);
+      cx.stroke();
+
+      // A BOCA DO SERTÃO: onde o machado está agora.
+      if (!this.chegouAoSitio()) {
+        cx.strokeStyle = '#c9881f';
+        cx.lineWidth = 1.6;
+        cx.beginPath();
+        cx.moveTo(this.estradaAte * ex, (this.eixoY - CORREDOR) * ey);
+        cx.lineTo(this.estradaAte * ex, (this.eixoY + CORREDOR) * ey);
+        cx.stroke();
+      }
+
+      // a gente: quem trabalha em latão, a escolta em aço
+      this.todos().forEach(function (u) {
+        if (!u.viva) return;
+        cx.fillStyle = u.trabalha ? '#e0bb6f' : '#9fb6d8';
+        cx.beginPath();
+        cx.arc(u.x * ex, u.y * ey, u.trabalha ? 1.5 : 1.2, 0, Math.PI * 2);
+        cx.fill();
+      });
+
+      // o retângulo do que a tela mostra: na isométrica é um losango. Os
+      // cantos são presos ao mundo — na borda do mapa eles caem fora dele,
+      // e o losango saía atravessando a tarja como um V aberto.
+      var cantos = [this.telaParaMundo(0, 0), this.telaParaMundo(VIEW_W, 0),
+                    this.telaParaMundo(VIEW_W, VIEW_H), this.telaParaMundo(0, VIEW_H)]
+        .map(function (q) {
+          return { x: Phaser.Math.Clamp(q.x, 0, WORLD_W),
+                   y: Phaser.Math.Clamp(q.y, 0, WORLD_H) };
+        });
+      cx.strokeStyle = 'rgba(243,231,201,0.9)';
+      cx.lineWidth = 1;
+      cx.beginPath();
+      cantos.forEach(function (p, k) {
+        var px = p.x * ex, py = p.y * ey;
+        if (k === 0) cx.moveTo(px, py); else cx.lineTo(px, py);
+      });
+      cx.closePath();
+      cx.stroke();
+    },
+
+    /** Clique no minimapa: leva a câmera àquele ponto do mundo. */
+    irNoMinimapa: function (fx, fy) {
+      var p = proj(fx * WORLD_W, fy * WORLD_H);
+      this.camX = p.x - VIEW_W / 2;
+      this.camY = p.y - VIEW_H / 2;
+      this.cameraSolta = true;    // o jogador assumiu a câmera
     },
 
     // ==================================================================
@@ -1868,6 +1991,16 @@
     '.cursor-marcas [data-em="2"]': 'f1.nivel.forcada'
   });
   i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  // O clique no minimapa manda a câmera. As coordenadas vão em fração, e
+  // é a cena que sabe da projeção isométrica — o minimapa não precisa.
+  var miniEl = document.getElementById('minimapa-canvas');
+  miniEl.addEventListener('pointerdown', function (ev) {
+    if (!cena) return;
+    var r = miniEl.getBoundingClientRect();
+    cena.irNoMinimapa(Phaser.Math.Clamp((ev.clientX - r.left) / r.width, 0, 1),
+                      Phaser.Math.Clamp((ev.clientY - r.top) / r.height, 0, 1));
+  });
 
   document.getElementById('ficha-limpar').addEventListener('click', function () {
     if (cena) { cena.selecionados = []; mostrarFicha(); }

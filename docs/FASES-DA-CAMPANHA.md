@@ -1118,6 +1118,37 @@ mudança da mesma leva: o acampamento passou a parar *no* sítio, que é a
 viagem média triplicou. O campo de frentes encolheu para caber na perna de
 quem mora nele.
 
+## 15.9 O minimapa da marcha
+
+A fase ficou sem minimapa até ser apontado, e numa faixa de 4 200 por 1 050
+isso é grave: a câmera mostra cerca de um oitavo do mundo por vez, e sem a
+tarja não há como saber onde a expedição está, quanto falta de estrada nem
+onde ficou a frente que se abandonou.
+
+É a mesma peça que a batalha tem, com a forma do que esta fase mostra: uma
+**tarja de 300 × 76**, não o quadro de 238 × 140. O mundo é quatro para um —
+enfiado no quadro da batalha, apareceria como um filete entre dois terços de
+nada. No telefone ela encolhe para 200 × 54.
+
+O que ela mostra, e o que deliberadamente não mostra:
+
+- o mato fechado por baixo de tudo, e a **faixa aberta** com o leito da
+  estrada por cima — é a leitura de quanto já se conquistou;
+- a **boca do sertão** como um traço de latão: onde o machado está agora;
+- as frentes já achadas, madeira e comida em cores diferentes;
+- a gente, com a escolta em aço e quem trabalha em latão;
+- o losango do que a tela mostra, **preso ao mundo** — sem isso ele saía
+  atravessando a tarja como um V aberto quando a câmera encosta na borda.
+
+**Ela não fura a névoa**: o que não foi explorado aparece coberto, como no
+mapa grande. O **sítio é a exceção deliberada** — sabe-se para onde se vai
+desde o primeiro passo, e é isso que faz a marcha ter rumo em vez de ser um
+passeio no escuro.
+
+Clicar leva a câmera, e o clique também **solta a câmera da coluna**: durante
+a marcha de saída ela acompanha a expedição, e a partir do primeiro clique
+quem manda nela é o jogador.
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
