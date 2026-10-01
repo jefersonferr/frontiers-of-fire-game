@@ -507,3 +507,64 @@ Fase 5 deixa de começar sempre com 210 de madeira. Isso **mexe no
 balanceamento da batalha**, que foi medido com n=14 por condição. Antes de
 ligar a cadeia à Fase 5, é preciso decidir se a batalha passa a aceitar
 estoque inicial variável — e remedir.
+
+
+---
+
+# 11. O transporte entre fases, e por que a P10 era menor do que parecia
+
+**Regra do autor (01/10/2026):** ferro, comida e madeira fluem entre fases,
+**mas não na mesma quantidade**. Nem tudo é transportado. O que vale é a
+relação: *pouco no fim da Fase 1 implica começar com menos na Fase 2; muito
+implica começar melhor.*
+
+Ou seja: o transporte é uma função **monotônica e com perda**, não um
+carregamento de saldo.
+
+## 11.1 A batalha já aceita estoque inicial variável
+
+Isto estava na cena 06 desde antes da campanha existir, e resolve a P10 quase
+sozinho. `heranca()` já lê o que as decisões anteriores deixaram:
+
+| | fórmula | faixa | valor medido |
+| --- | --- | --- | --- |
+| madeira | `Math.round(60 + (100 − corte) × 3,0)` | **60 a 360** | **210**, o caso médio |
+| alimento | `Math.round(suprimento × 4)` | variável | 200 |
+| semente | `Math.max(4, 4 + suprimento / 6)` | variável | — |
+
+**O 210 que balizou todas as medições é o meio de uma faixa que o jogo já
+aceita**, não um valor fixo que a campanha vai quebrar.
+
+## 11.2 O que isso muda na pendência P10
+
+A P10 dizia que a cadeia de suprimentos obrigaria a remedir o balanceamento
+inteiro. **Não obriga**, e por três razões:
+
+1. A faixa **já existe** e o jogo já funciona nela por desenho.
+2. O que a campanha faz é **alimentar o mesmo dial** com uma entrada nova — o
+   que ficou estruturado na retaguarda — em vez de criar um caminho paralelo.
+3. Como o transporte é **comprimido entre um piso e um teto**, uma campanha
+   ruim não torna a batalha impossível e uma campanha excelente não a torna
+   trivial. **O risco é limitado por construção.**
+
+**O que ainda é preciso medir**, e é pouco: as **duas pontas** da faixa. Hoje
+só o meio (210) tem n=14. Faltam o piso e o teto — duas condições, não
+infinitas.
+
+## 11.3 O princípio de desenho que daqui sai
+
+> **O que vem de trás desloca o ponto de partida dentro de uma faixa
+> conhecida; nunca cria uma faixa nova.**
+
+Isso mantém de pé tudo o que já foi medido — a economia do quartel, o custo do
+miliciano, os seis tiros do canhão —, porque todos eles foram medidos **no
+meio da faixa**, que continua sendo o caso médio. A campanha mexe em onde a
+partida começa, não nas regras que a partida segue.
+
+O mesmo princípio vale para o alimento e para o ferro quando ele existir: cada
+recurso transportado tem piso, teto e uma função que comprime o que veio de
+trás entre os dois.
+
+**P10 fica reduzida a:** definir piso e teto de cada recurso, e medir as duas
+pontas. Deixa de ser risco de desenho e vira tarefa de calibração, do mesmo
+tipo que a varredura da munição do canhão.
