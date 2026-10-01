@@ -37,6 +37,103 @@
     // -----------------------------------------------------------------
     // Hub (index.html)
     // -----------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // O MAPA DA CAMPANHA. As fases, as estações e os fatos do acervo.
+    // `fases`, `estacoes` e `fatos` são objetos aninhados servidos por
+    // `localize`, e não chave por rótulo — ver o comentário no index.html.
+    // ------------------------------------------------------------------
+    mapa: {
+      onde: 'The expedition is at {onde}.',
+      serra: 'Range',
+      acervoTitulo: 'What is known so far',
+      acervoVazio: 'Nothing yet. Each phase completed reveals what the records say about it.',
+      iniciar: 'Begin',
+      continuar: 'Continue the phase',
+      aConstruirAviso: 'This phase has not been built yet. The campaign begins at the first one that exists.',
+      anuncioTrajeto: 'Leg from {de} to {a} completed',
+      anuncioFase: '{titulo} — completed',
+      anuncioFechar: 'Back to the map',
+      marca: {
+        concluida: 'done', atual: 'now',
+        futura: 'ahead', aConstruir: 'to build'
+      },
+      estacoes: {
+        curitiba: 'Curitiba', saoFelipe: 'São Felipe',
+        linhares: 'Linhares', atalaia: 'Atalaia Stockade'
+      },
+      fases: {
+        F1: { titulo: 'Leg: Curitiba → São Felipe',
+              objetivos: ['Fields', 'Chapel', 'Two storehouses', 'Barracks', 'Forge',
+                          'Flour houses', 'Water mills', 'Weir'] },
+        F2: { titulo: 'Leg: São Felipe → Linhares',
+              objetivos: ['Field at São Miguel', 'Road out of São Felipe',
+                          'Bridges and causeways', 'Bridge over the river',
+                          'Raise Linhares on the riverbank'] },
+        F3: { titulo: 'Leg: Linhares → Atalaia',
+              objetivos: ['Nova Esperança barracks', 'Climb the range',
+                          'Bring 300 people', 'Reach the grasslands'] },
+        F4: { titulo: 'Build the stockade',
+              objetivos: ['Chapel', 'Barracks', 'Storehouse', 'Magazine', 'Forge'] },
+        F5: { titulo: 'The battle', objetivos: ['Hold the stockade'] }
+      },
+      fatos: {
+        'f1.degredados': {
+          texto: 'The expedition was not only troops: it brought a consignment of ' +
+                 'convicts, driven by force to cut the road and raise the first shelters.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f1.ferro': {
+          texto: 'Brazil in 1810 produced almost no iron. What the expedition carried ' +
+                 'came already worked, from abroad, and was only re-forged at the forges ' +
+                 'along the way — which is why metal and ammunition are conserved, not made.',
+          fonte: 'Royal works of 1810; Ipanema never passed 30 t/year'
+        },
+        'f2.estrada': {
+          texto: 'Linhares was raised on the riverbank as a staging point along the ' +
+                 'way — not as a destination. The road, the bridges and the causeways ' +
+                 'between one point and the next were the expedition\'s own work.',
+          fonte: 'Project notes, pending documentary confirmation'
+        },
+        'f3.coranbang': {
+          texto: 'The territory the expedition called the Guarapuava grasslands had a ' +
+                 'name before it: <em>Coranbang-rê</em>, "wide bright field", in Kaingang.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f3.efetivo': {
+          texto: 'The expedition came to some 300 people: 200 soldiers, two cannon, ' +
+                 '100 settlers with cattle and enslaved people, two priests, a medical ' +
+                 'practitioner, barbers, a midwife and a flour-maker.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f4.fundacao': {
+          texto: 'The Atalaia stockade was raised on <strong>17 June 1810</strong>. ' +
+                 'Seventy-two days ran between its founding and the attack.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f4.oratorio': {
+          texto: 'The first oratory, of wattle and daub, was raised by the enslaved ' +
+                 'people who came with the expedition — the camp\'s third population, ' +
+                 'beside the troops and the settlers.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f5.ataque': {
+          texto: 'The stockade was attacked on <strong>29 August 1810</strong> and ' +
+                 '<strong>held</strong>. That outcome is documented and does not change ' +
+                 'with what happened in your run.',
+          fonte: 'Junta dispatch; Marcondes (1998) places the attack on 28/08'
+        },
+        'f5.freguesia': {
+          texto: 'The parish of Nossa Senhora de Belém de Guarapuava was founded on ' +
+                 '<strong>9 December 1819</strong>.',
+          fonte: 'Project chronology'
+        },
+        'f5.aldeamento': {
+          texto: 'The Atalaia mission settlement was destroyed in 1825.',
+          fonte: 'Marcondes (1998)'
+        }
+      }
+    },
+
     hub: {
       tituloAba: 'Frontiers of Fire — The Guarapuava Saga',
       titulo: 'Frontiers of Fire<br>The Guarapuava Saga',

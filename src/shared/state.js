@@ -45,7 +45,12 @@
   };
 
   function vazio() {
-    return { versao: 1, escolhas: {}, concluidas: [], atualizadoEm: null };
+    // `campanha` e um saco livre da camada de campanha (ver campanha.js).
+    // Mora AQUI DENTRO de proposito: assim ele e apagado junto com a partida
+    // quando o jogador recomeca, sem precisar de gancho nenhum. O acervo de
+    // fatos NAO mora aqui — ele sobrevive ao recomeco, e por isso tem chave
+    // propria no campanha.js.
+    return { versao: 1, escolhas: {}, concluidas: [], campanha: {}, atualizadoEm: null };
   }
 
   // Reserva em memória, usada quando localStorage não está disponível. É a
@@ -124,6 +129,20 @@
 
     concluida: function (cenaId) {
       return ler().concluidas.indexOf(cenaId) !== -1;
+    },
+
+    /** O saco da campanha, sempre um objeto. Ver `vazio()`. */
+    lerCampanha: function () {
+      return ler().campanha || {};
+    },
+
+    /** Grava o saco da campanha inteiro e avisa quem escuta. */
+    guardarCampanha: function (obj) {
+      var e = ler();
+      e.campanha = obj || {};
+      gravar(e);
+      notificar(e);
+      return e.campanha;
     },
 
     /**
