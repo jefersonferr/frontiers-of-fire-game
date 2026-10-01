@@ -152,3 +152,188 @@ construção, a economia de madeira e alimento e os prédios já existem na cena
   Fase 1 pode trazer outro número.
 - **P4 — as duas opções de trilha da Fase 2** («caminho curto» × «caminho
   abandonado») são leitura incerta das duas setas da margem.
+
+
+---
+
+# O mapa da campanha, e o laço das fases de gestão
+
+Desenho acordado com o autor em 01/10/2026. Nada disto está implementado
+ainda; este é o contrato que a implementação vai seguir.
+
+## 1. O mapa é a entrada do jogo
+
+A abertura desemboca no mapa pelo gancho `aoTerminar` que `abertura.js` já
+expõe, e o `index.html` **deixa de ser lista de cenas** para ser a carta da
+campanha. Geografia **estilizada e fiel na topologia**: Curitiba a leste, a
+serra no meio, os campos a oeste; sem coordenadas reais, porque não temos
+fonte para a localização de São Felipe e de Linhares.
+
+Três estados de traço, que é o que faz o mapa contar a história sem texto:
+
+| estado | traço |
+| --- | --- |
+| por percorrer | fantasma, pontilhado |
+| percorrido | cheio, em latão |
+| atual | o marcador da expedição, na estação |
+
+Ao lado, o painel das cinco fases com os objetivos, o estado de cada uma e o
+botão **Iniciar** na fase corrente.
+
+**O fluxo, como o autor o descreveu:** abertura → mapa com o trajeto por
+percorrer → `Iniciar` → Fase 1 → objetivos cumpridos → deslocamento →
+mensagem *"Trajeto Curitiba até São Felipe concluído"* → volta ao mapa, com o
+trecho pintado e o marcador em São Felipe.
+
+**As fases 1 e 2 aparecem declaradas como "a construir"** enquanto não
+existirem. O mapa nunca mente sobre o que está pronto.
+
+## 2. A máquina de progressão
+
+Um módulo `src/shared/campanha.js` com a tabela das fases e três operações:
+qual é a fase atual, concluir uma fase, ler o estado. A posição e os trechos
+percorridos entram no `guarapuava.run.v1` que já existe — partidas salvas
+hoje só ganham campos novos vazios.
+
+A conclusão é uma só para as cinco fases: a última tela reporta pronto → o
+mapa mostra a mensagem → pinta → move → grava.
+
+## 3. O laço das fases de gestão
+
+**colher → construir → (opcional) evoluir tecnologia → cumprir objetivos →
+concluir**
+
+Com duas pressões opostas, que é o que faz disto um jogo e não uma lista:
+
+- **A tecnologia acelera.** Ferraduras deixam os cavalos mais rápidos;
+  espadas aumentam a letalidade dos dragões. Ela **não é objetivo e não é
+  obrigatória**.
+- **O custo dela é coleta**, e coleta é trabalho. **Trabalho demais revolta.**
+
+Toda tecnologia é, portanto, uma aposta: o tempo que ela economiza compensa o
+trabalho que ela exige? Essa é a decisão da fase, e ela se repete a cada
+construção.
+
+### Tecnologias são permanentes e incrementais
+
+Conquistada uma vez, a tecnologia **vale até o fim da campanha**. Construir
+uma ferraria nova numa fase seguinte já a traz embutida. É isso que faz dela
+estratégia de longo prazo e não compra avulsa — e é também o que torna o
+investimento da Fase 1 legível quatro fases depois, na batalha.
+
+> **Consequência registrada:** isto decide, pelo desenho, a pergunta "a
+> economia atravessa as fases?". Os **estoques** não atravessam; as
+> **tecnologias** sim, porque o efeito delas (letalidade do dragão) só existe
+> na Fase 5.
+
+### A escala de intensidade
+
+O jogador controla **com que intensidade exige trabalho**, numa escala. É o
+mesmo padrão do cursor de dificuldade que a cena 06 já usa — três posições
+com marcas, não um botão por nível.
+
+A intensidade sobe o ritmo de coleta **e** o descontentamento. Sem ela, nada
+impediria mandar todo mundo trabalhar sempre.
+
+### As duas populações, e as duas formas de perder gente
+
+A expedição não é uma massa só, e o mesmo medidor não serve para as duas:
+
+| | de onde vem | o que a faz sair |
+| --- | --- | --- |
+| **degredado** | remessa, puxado à força | trabalho forçado **somado a** pouca comida → revolta → **deserção** |
+| **voluntário** | atraído por **direito de posse de terra** | promessa não honrada, ou má condução → vai embora |
+
+O **direito de posse é uma terceira moeda**, ao lado de madeira e alimento, e
+ela não compra coisas: compra **gente**. É historicamente o que povoou os
+campos, e é o que dá ao jogador uma alavanca sobre o efetivo que não passa
+por trabalho forçado.
+
+**A deserção é definitiva.** Quem sai não volta.
+
+### Derrota encerra a campanha
+
+Não há "falhar a fase e tentar de novo": se a expedição se dissolver, **o
+jogo termina**.
+
+> **Isto exige o tratamento da regra central do projeto.** O desfecho
+> documentado não muda com a escolha do jogador. Uma tela de fim por
+> dissolução da expedição tem de fazer o que a cena 06 já faz no fecho: dizer
+> **o que de fato aconteceu** — a expedição chegou, o fortim foi erguido, a
+> freguesia foi fundada em 1819 —, deixando claro que o fim exibido é da
+> partida, não da história.
+
+### Tarefas exploratórias
+
+Encontrar o caminho e os recursos é parte do trabalho da fase, não cenário.
+Mecanicamente é a **névoa de guerra que já existe** na cena 06
+(`exploredCells`, `revealAround`): o mapa da fase começa coberto, e mandar
+gente explorar é gastar trabalho para descobrir onde estão as frentes — e,
+na Fase 1, o «Caminho de Botelho».
+
+## 4. O que isto reaproveita do motor da batalha
+
+A fase de gestão é, mecanicamente, **o motor da cena 06 sem combate**:
+
+| o que a fase precisa | o que já existe, medido |
+| --- | --- |
+| frentes de recurso no mapa | `TRABALHO`, `COLHEITA` (madeira, fruta, caça, pesca, pinhão) |
+| gente que procura serviço sozinha | `procurarTrabalho`, com reserva e urgência |
+| viagem até a frente e volta com a carga | `stepVillager` |
+| construir prédios que custam recursos | `buildQuartel`, `buildOca`, `CUSTO_*` |
+| exploração | `exploredCells`, `revealAround` |
+| despensa, fome e HUD | `consumirAlimento` e os chips |
+
+**O que é novo é curto:** a árvore de tecnologias, o descontentamento das
+duas populações, a moeda de posse de terra e a lista de objetivos.
+
+## 5. Invariantes que a implementação tem de sustentar
+
+Critérios testáveis, no estilo que este projeto já usa para balanceamento:
+
+1. **Toda fase é concluível sem nenhuma tecnologia** — só mais devagar. Se
+   uma tecnologia virar obrigatória na prática, ela deixou de ser escolha.
+2. **A tecnologia é mensuravelmente mais rápida.** Se não for, o custo dela
+   não se paga e ela é ornamento.
+3. **A intensidade máxima não é sempre a melhor escolha.** Se for, a escala
+   não existe de fato.
+4. **A campanha não trava.** Derrota encerra; mas chegar a um estado em que
+   nem concluir nem perder é possível é defeito.
+
+## 6. Ordem de construção
+
+1. **O mapa, a máquina e as fases 3, 4 e 5 ligadas.** Entrega campanha
+   jogável ponta a ponta, com 1 e 2 declaradas. Não depende de nenhuma
+   decisão em aberto.
+2. **Fase 4 como tela de gestão**, que é a que mais reaproveita o motor já
+   medido e desemboca direto na batalha.
+3. **Fases 1 e 2**, com trajeto, rota e carga.
+
+## 7. Uma consequência: a campanha reordena as cenas
+
+Hoje o jogo é linear, 01 → 06. Na campanha:
+
+| fase | telas, na ordem nova |
+| --- | --- |
+| 3 | A Roça da Esperança (01) → **Onde Ficar (04)** |
+| 4 | Primeiro Encontro (02) → A Ordem do Padre (03) |
+| 5 | Com quem se alinhar (05) → A Batalha (06) |
+
+**"Onde Ficar" passa a vir antes de "Primeiro Encontro"**, o que é coerente —
+escolhe-se onde fixar o sítio, ergue-se o fortim, e o encontro acontece nele.
+Mas é mudança de ordem narrativa: **o texto das cenas 02 e 04 precisa ser
+relido** para ver se alguma pressupõe a ordem antiga.
+
+## 8. Pendências abertas deste desenho
+
+- **P5 — a numeração das decisões.** O `state.js` numera 1, 3, 4, 5, 6 para
+  as cenas 01 a 05; as notas usam 1, 2, 3, 4/5. Os dois precisam concordar
+  antes de o painel do mapa exibir número de decisão.
+- **P6 — de onde vem o direito de posse.** A expedição carrega um número
+  finito de concessões? Elas se renovam? O que exatamente o jogador gasta ao
+  atrair um voluntário?
+- **P7 — quantos degraus tem a escala de intensidade**, e o que cada um faz
+  com o ritmo de coleta e com o descontentamento.
+- **P8 — o que acontece com os prédios e as roças deixados para trás.** A
+  expedição parte de São Felipe para Linhares: o que foi construído some do
+  jogo, ou volta a aparecer de alguma forma?
