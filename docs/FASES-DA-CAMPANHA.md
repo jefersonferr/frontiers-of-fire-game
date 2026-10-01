@@ -568,3 +568,83 @@ trás entre os dois.
 **P10 fica reduzida a:** definir piso e teto de cada recurso, e medir as duas
 pontas. Deixa de ser risco de desenho e vira tarefa de calibração, do mesmo
 tipo que a varredura da munição do canhão.
+
+
+---
+
+# 12. Nenhuma decisão sem consequência
+
+**Regra do autor (01/10/2026):** as escolhas têm de influenciar a cadeia de
+suprimentos, a estratégia e a revolta dos índios. **Tudo o que se decide tem
+de ter consequência no jogo.**
+
+## 12.1 O motor já existe, e está subaproveitado
+
+`heranca()`, na cena 06, já lê as cinco decisões e produz **oito medidores**:
+
+| medidor | origem |
+| --- | --- |
+| `suprimento` | Decisão 01 |
+| `tensao` | o maior entre 01 e 03 |
+| `confianca`, `informacao` | Decisão 02 |
+| `autoridade`, `atrito` | Decisão 03 |
+| `corte` | Decisão 04 |
+| `unidade` | Decisão 05 |
+
+E eles já pagam: estoque inicial de alimento, semente e madeira; alcance de
+visão; firmeza da gente; força e atraso da coluna de assalto; chance de
+catequese.
+
+**O problema não é falta de máquina — é que tudo isso só paga na Fase 5.** As
+decisões ficam guardadas quatro fases e descarregam de uma vez na batalha.
+
+## 12.2 O que a campanha muda: os medidores passam a pagar cedo
+
+Cada medidor ganha canal nas fases de gestão, além do que já tem na batalha:
+
+| medidor | canal novo, nas fases 1 a 4 |
+| --- | --- |
+| `suprimento` | o que a retaguarda consegue empurrar adiante |
+| `tensao` | quanto os degredados aguentam antes de reclamar |
+| `autoridade` | eficácia da intensidade alta sem revolta imediata |
+| `confianca` | disposição dos voluntários diante da demora |
+| `informacao` | velocidade da exploração: achar caminho e frentes |
+| `atrito`, `unidade` | **hostilidade kaingang** — risco na exploração e na cadeia |
+| `corte` | o que de fato chega de um ponto ao seguinte |
+
+A **revolta dos índios já tem canal na batalha** (`atrito` e `unidade`
+engrossam ou afinam a coluna via `forcaAtaque`). O que falta é ela pesar
+**antes**: numa expedição que avançou fazendo inimigos, explorar é mais
+arriscado e a cadeia de suprimentos é mais frágil.
+
+## 12.3 A consequência tem de ser legível
+
+Consequência que o jogador não vê é consequência que não existe para ele. O
+jogo **já resolve isso** na cena 06, com a lista "o que a partida trouxe" —
+*"**X** de alimento já no paiol, do milho salvo na Decisão 1"*.
+
+**Cada fase abre com a sua lista.** É o mesmo padrão, estendido: ao iniciar a
+fase, o jogador lê o que as decisões anteriores lhe deram e lhe tiraram, com o
+número e a origem.
+
+## 12.4 O risco, e a disciplina que o contém
+
+Oito medidores × cinco fases × vários sistemas é **explosão combinatória**: um
+espaço grande demais para medir, e aí o balanceamento vira adivinhação. Duas
+regras contêm isso, e a segunda é a mesma da seção 11:
+
+1. **Um canal primário por medidor por fase.** Um medidor pode ter efeito
+   secundário, mas não mais de um principal — senão nenhuma varredura isola o
+   que mudou.
+2. **Todo efeito passa por função limitada**, com piso e teto, e o caso médio
+   (medidor em 50) é o que foi medido. *O que vem de trás desloca o ponto de
+   partida dentro de uma faixa conhecida; nunca cria uma faixa nova.*
+
+## 12.5 Dois invariantes novos
+
+Somam-se aos quatro da seção 5:
+
+5. **Toda decisão tem pelo menos um efeito mensurável** — se nenhuma varredura
+   consegue distinguir ter escolhido A ou B, a decisão é ornamento.
+6. **Todo efeito é visível ao jogador** em algum momento, pela lista de
+   abertura de fase ou pelo próprio comportamento em tela.
