@@ -648,3 +648,95 @@ Somam-se aos quatro da seção 5:
    consegue distinguir ter escolhido A ou B, a decisão é ornamento.
 6. **Todo efeito é visível ao jogador** em algum momento, pela lista de
    abertura de fase ou pelo próprio comportamento em tela.
+
+
+---
+
+# 13. O terreno: elevação, rios maiores e mata que exige picada
+
+**Preocupação do autor (01/10/2026):** o terreno hoje é pequeno e plano.
+Faltam elevações, rios maiores e mata densa que exija trabalho de picada e
+abertura de estradas.
+
+## 13.1 O que o terreno tem hoje, conferido no código
+
+| | |
+| --- | --- |
+| mundo | **3400 × 2000** |
+| rio | sinuoso, meia-largura **30**, atravessável só pelos **vaus** |
+| lagoa | elipse, barra passagem |
+| cenário | ~560 itens (araucária, pinheiro, frutífera, arbusto, pedra), com colisão e índice |
+| **elevação do chão** | **não existe** |
+| **custo de terreno no passo** | **não existe** — `const step = u.speed * dt`, uniforme |
+
+**Correção de uma suposição minha:** o campo `h` que todo objeto de cenário
+carrega é a **altura do objeto desenhado** (o tamanho da árvore, da pedra),
+usada no desenho e na seleção. **Não é cota de terreno.** Não há gancho de
+elevação pronto.
+
+Em compensação, o passo de movimento está **num lugar só**. Custo de terreno
+é mudança cirúrgica, não refatoração.
+
+## 13.2 Os três pedidos encaixam em padrões que já existem
+
+### Rios maiores, e a ponte como vau construído
+
+O rio já é **barreira com travessia restrita a pontos** — é assim que os vaus
+funcionam. Um rio maior é o mesmo sistema com `RIO_MEIA` maior e menos vaus.
+
+E daí sai a mecânica da ponte sem inventar nada: **a ponte é um vau que o
+jogador constrói.** O objetivo "ponte sobre o rio «Imbituva»" da Fase 2 vira
+trabalho com custo em madeira que abre uma travessia nova — e o caminho mais
+curto passa a existir porque alguém o construiu.
+
+### Mata densa, picada e estrada
+
+Mata densa é **custo de passagem alto**, não obstáculo intransponível. Abrir
+**picada** é trabalho que baixa esse custo ao longo de uma linha,
+permanentemente; **estrada** é a versão melhor da picada.
+
+Isto dá corpo ao objetivo "construir estrada entre São Felipe e «Copim»" e às
+"duas opções de trilha" da Fase 2: o caminho curto atravessa mata fechada e
+exige picada; o caminho abandonado é mais longo mas já tem leito.
+
+**E conversa com a cadeia de suprimentos:** estrada aberta é insumo que chega
+mais depressa da retaguarda. O que se constrói continua rendendo depois que a
+expedição passou — que é exatamente a regra da seção 10.
+
+### Elevação
+
+A malha mais barata é a que já existe: **a grade da névoa**, com células de
+90px. Uma cota por célula dá três efeitos, todos em pontos únicos do código:
+
+1. **Custo de subida** no passo (o tal lugar único).
+2. **Deslocamento no desenho** — a projeção isométrica já ordena por
+   profundidade (`x + y`), então subtrair a cota do `y` projetado é o
+   bastante para o relevo aparecer.
+3. **Visão** — quem está no alto enxerga mais longe, aumentando o raio em
+   `revealAround`. Isso dá sentido tático à serra da Fase 3 sem regra nova.
+
+## 13.3 O que NÃO mexer, e por quê
+
+**O mapa da batalha fica como está.** Toda a calibração dos últimos dias — a
+economia do quartel, o custo do miliciano, os seis tiros do canhão — foi
+medida nele, com n=14 por condição. Pôr elevação e mata densa ali **invalida
+tudo isso de uma vez.**
+
+Então: **as novidades de terreno nascem nos mapas das fases de campanha.** Se
+um dia a batalha também as receber, isso é uma decisão própria, com remedição
+própria — e é barato adiar, porque as fases 1 a 3 são justamente as de
+trajeto, que é onde relevo e mata fazem mais falta.
+
+## 13.4 O que precisa ser medido antes de prometer
+
+- **Desempenho.** Mapas maiores e mais cenário num jogo que já rodava a 37 fps
+  antes da poda de névoa. O cenário é indexado e podado pela câmera, e a
+  separação de unidades é O(n²) **em unidades, não em cenário** — então o
+  custo deve escalar bem. Mas isso é hipótese, e o projeto tem sonda de fps
+  para transformá-la em número.
+- **Tamanho útil.** 3400 × 2000 é confortável para uma batalha em volta de um
+  fortim de 470. Para uma fase de **trajeto**, provavelmente é pequeno mesmo:
+  cada fase de campanha quer o seu mapa, mais comprido no eixo da marcha.
+
+**P11:** medir fps com mapa ampliado e cenário denso antes de fixar o tamanho
+das fases de trajeto.
