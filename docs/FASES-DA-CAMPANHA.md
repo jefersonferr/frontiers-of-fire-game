@@ -140,10 +140,22 @@ construção, a economia de madeira e alimento e os prédios já existem na cena
 
 ## Pendências desta leitura
 
-- **P1 — o número da escolha "Onde Ficar".** A nota parece dizer **5**, mas
-  pelo resto da numeração (1 = roça, 2 = primeiro encontro, 3 = ordem do
-  padre, 5 = com quem se alinhar) ela deveria ser **4**, que é a cena
-  `04-onde-ficar.html`. Falta confirmar.
+- ~~P1 — o número da escolha "Onde Ficar".~~ **Resolvido (01/10/2026).** O
+  autor confirmou: é **5** mesmo, e o número é o da **decisão**, não o do
+  arquivo. "Onde Ficar" é a decisão 5 e mora em `04-onde-ficar.html`. Os dois
+  sistemas de numeração convivem sem conflito porque **o mapa não exibe
+  número nenhum** — ele nomeia as etapas. A distribuição confirmada é:
+
+  | fase | decisões |
+  | --- | --- |
+  | 3 | **1** A Roça da Esperança · **5** Onde Ficar |
+  | 4 | **2** O Primeiro Encontro · **3** A Ordem do Padre |
+  | 5 | **uma só:** Com Quem se Alinhar — e iniciar a batalha |
+
+  É exatamente o que `campanha.js` já implementa (`F3: ['01','04']`,
+  `F4: ['02','03']`, `F5: ['05','06']`), então não houve mudança de código;
+  o painel do mapa passou a **listar as decisões de cada fase pelo nome**,
+  que é o que faltava para a distribuição ficar visível para quem joga.
 - **P2 — dois topônimos da Fase 2:** «Copim» (a estrada que sai de São
   Felipe) e o rio «Imbituva» (a ponte). Nenhum dos dois está confirmado.
 - **P3 — o efetivo que sai de Curitiba na Fase 1:** o algarismo está entre

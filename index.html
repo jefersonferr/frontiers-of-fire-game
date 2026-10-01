@@ -152,6 +152,14 @@
   .fase.concluida .fase-marca { background: rgba(92, 122, 61, 0.5); color: var(--cream); }
   .fase.atual .fase-marca { background: var(--brass); color: var(--ink); }
   .fase-obj { margin: 5px 0 0; padding-left: 15px; font-size: 0.84rem; color: var(--cream-dim); line-height: 1.4; }
+  /* As decisoes da fase: lista propria, em versalete, para nao se confundir
+   * com a lista de objetivos logo acima. Riscada quando ja foi jogada. */
+  .fase-cenas {
+    margin: 6px 0 0; padding-left: 17px;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.82rem; color: var(--brass-light); line-height: 1.45;
+  }
+  .fase-cenas li.feita { color: var(--cream-dim); text-decoration: line-through; }
   .fase-obj li { margin-top: 1px; }
   .fase .botao { margin-top: 7px; display: inline-block; font-size: 0.9rem; padding: 6px 12px; }
   .fase-aviso { margin: 6px 0 0; font-size: 0.8rem; font-style: italic; color: var(--cream-dim); }
@@ -526,6 +534,22 @@
         div.appendChild(ul);
       }
 
+      // AS DECISOES QUE CAEM NESTA FASE, por nome. Sem isto o painel dizia
+      // o que a fase pede construir, mas nao o que ela pede DECIDIR — e as
+      // decisoes sao a parte do jogo que ja existe. Cada uma marcada com o
+      // que ja foi jogado, para a fase mostrar o proprio andamento.
+      if (f.cenas.length) {
+        var ol = document.createElement('ol');
+        ol.className = 'fase-cenas';
+        f.cenas.forEach(function (cid) {
+          var li = document.createElement('li');
+          li.textContent = t('cena.' + cid + '.nome', NOME_CENA[cid]);
+          if (state.concluida(cid)) li.className = 'feita';
+          ol.appendChild(li);
+        });
+        div.appendChild(ol);
+      }
+
       if (est === 'aConstruir') {
         var aviso = document.createElement('p');
         aviso.className = 'fase-aviso';
@@ -551,6 +575,17 @@
       caixa.appendChild(div);
     });
   }
+
+  // Nome de cada cena. As chaves `cena.NN.nome` ja existiam no en.js, do
+  // tempo em que o indice era uma lista — continuam servindo.
+  var NOME_CENA = {
+    '01': 'A Roça da Esperança',
+    '02': 'O Primeiro Encontro',
+    '03': 'A Ordem do Padre',
+    '04': 'Onde Ficar',
+    '05': 'Com Quem se Alinhar',
+    '06': 'A Batalha do Fortim Atalaia'
+  };
 
   // id da cena -> arquivo. Mora aqui porque e coisa de navegacao desta
   // pagina; o campanha.js guarda so os ids, que sao o que o state conhece.
