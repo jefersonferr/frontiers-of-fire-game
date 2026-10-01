@@ -1093,10 +1093,9 @@
       abertura: 'Three hundred leave Curitiba, and a consignment of convicts ' +
         'with them. Between here and São Felipe there is no road: there is only ' +
         'what the expedition manages to raise. <strong>Build the eight ' +
-        'objectives</strong> and the march goes on. <strong>Click the ' +
-        'field</strong> to send people out into the fog — a working face only ' +
-        'yields once it has been found, and somewhere out there still runs the ' +
-        "trail Botelho cut in 1771.",
+        'objectives</strong> and the march goes on. Somewhere out in this ' +
+        "scrub still runs the trail Botelho cut in 1771, for whoever goes " +
+        'looking for it.',
       objetivos: 'Objectives',
       pessoas: 'The expedition',
       medRevolta: 'Unrest among the convicts',
@@ -1111,6 +1110,26 @@
         'outside, and what there is, is all there is.',
       intensidade: 'Work intensity',
       nivel: { branda: 'easy', firme: 'steady', forcada: 'driven' },
+      instrucoes: '<strong>Click a person</strong> to select them, or ' +
+        '<strong>drag</strong> to mark several; <strong>Ctrl+click</strong> adds ' +
+        'to the group and <strong>T</strong> marks everyone. With people marked, ' +
+        '<strong>click a working face</strong> (the tree or fruit tree with a ring ' +
+        'at its foot) to put them to work there, or <strong>click the field</strong> ' +
+        'to send them out to look — whoever goes to look sees further than whoever ' +
+        'only carries. <strong>Right-click</strong> clears the selection. With no ' +
+        'orders at all the expedition works on its own: orders are there to steer ' +
+        'the work, not to replace it. The <strong>arrow keys</strong> scroll the map.',
+      desmarcar: 'clear',
+      umDegredado: 'One convict',
+      umVoluntario: 'One volunteer',
+      marcados: '{n} marked',
+      faz: {
+        cortando: '{n} on timber',
+        colhendo: '{n} on food',
+        voltando: '{n} carrying back',
+        indo: '{n} on the way',
+        parados: 'no work in sight'
+      },
       conquistada: 'acquired',
       precisaFerraria: 'Needs the forge standing.',
       semFrente: 'There is nothing left to cut or gather in what is already ' +

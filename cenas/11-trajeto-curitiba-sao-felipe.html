@@ -49,6 +49,15 @@
   .botao.secundario:disabled { opacity: 0.4; cursor: default; }
   .botao.secundario:disabled:hover { background: transparent; color: var(--cream-dim); }
 
+  .instrucoes {
+    margin: 10px 0 0; padding: 9px 12px;
+    border-left: 3px solid var(--brass);
+    background: rgba(0, 0, 0, 0.22);
+    font-size: clamp(0.82rem, 1.8vw, 0.9rem);
+    line-height: 1.5; color: var(--cream-dim);
+  }
+  .instrucoes strong { color: var(--cream); font-weight: 600; }
+
   .obj-lista { margin: 6px 0 0; padding: 0; list-style: none; }
   .obj-lista li {
     display: flex; align-items: baseline; gap: 7px;
@@ -79,6 +88,26 @@
 
   .tec { border: 1px solid rgba(176,134,62,0.5); padding: 7px 9px; margin-top: 6px; }
   .tec.feita { border-color: var(--hp-green); opacity: 0.8; }
+  /* A FICHA de quem está selecionado. Ao pé do palco, do lado oposto ao
+     cursor de intensidade, e some quando não há ninguém marcado. */
+  .ficha-f1 {
+    position: absolute; right: 10px; bottom: 10px; z-index: 7;
+    display: flex; align-items: center; gap: 10px;
+    max-width: min(420px, 60%);
+    background: rgba(10, 13, 8, 0.9);
+    border: 1px solid var(--brass); padding: 7px 10px;
+  }
+  .ficha-f1[hidden] { display: none; }
+  .ficha-f1 .ficha-quem {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.84rem, 1.8vw, 0.94rem); color: var(--cream);
+  }
+  .ficha-f1 .ficha-faz {
+    font-size: clamp(0.78rem, 1.7vw, 0.86rem); color: var(--cream-dim);
+    flex: 1; line-height: 1.35;
+  }
+  .ficha-f1 .ficha-x { padding: 2px 8px; font-size: 0.78rem; white-space: nowrap; }
+
   /* A faixa de aviso. Fica SOBRE o palco e não dentro do painel de baixo:
      o que ela diz é sempre urgente — alguém desertou, ou não há mais onde
      trabalhar sem explorar. No painel, rolado para fora da tela, não seria
@@ -168,6 +197,12 @@
       </div>
     </div>
 
+    <div class="ficha-f1" id="ficha" hidden>
+      <span class="ficha-quem" id="ficha-quem">—</span>
+      <span class="ficha-faz" id="ficha-faz"></span>
+      <button type="button" class="botao secundario ficha-x" id="ficha-limpar">desmarcar</button>
+    </div>
+
     <div class="faixa-aviso" id="faixa" hidden></div>
     <div id="game-error"></div>
   </div>
@@ -177,9 +212,20 @@
       Trezentos saem de Curitiba, e com eles uma remessa de degredados. Entre
       aqui e São Felipe não há estrada: há o que a expedição conseguir
       levantar. <strong>Construa os oito objetivos</strong> e a marcha segue.
-      <strong>Clique no campo</strong> para mandar explorar o que a névoa
-      esconde — as frentes só rendem depois de encontradas, e por ali ainda
-      corre a picada que Botelho abriu em 1771.
+      Por este mato ainda corre a picada que Botelho abriu em 1771, se alguém
+      for procurá-la.
+    </p>
+
+    <p class="instrucoes" id="t-instrucoes">
+      <strong>Clique numa pessoa</strong> para selecioná-la, ou
+      <strong>arraste</strong> para marcar várias; <strong>Ctrl+clique</strong>
+      soma ao grupo e <strong>T</strong> marca todo mundo. Com gente marcada,
+      <strong>clique numa frente</strong> (a árvore ou a frutífera com o anel
+      no pé) para pôr a turma a trabalhar nela, ou <strong>clique no campo</strong>
+      para mandar explorar — quem vai olhar enxerga mais longe que quem só
+      carrega. <strong>Botão direito</strong> desmarca. Sem ordem nenhuma a
+      expedição trabalha sozinha: as ordens servem para dirigir, não para
+      substituir o trabalho. As <strong>setas do teclado</strong> rolam o mapa.
     </p>
 
     <h3 class="rot-secao" id="t-objetivos">Objetivos</h3>
@@ -395,6 +441,10 @@
       cena = this;
       this.g = this.add.graphics();
       this.gTopo = this.add.graphics();
+      // Camada de INTERFACE, sem deslocamento de câmera: a caixa de
+      // seleção é desenhada onde o dedo está, não onde o mundo está.
+      this.gUI = this.add.graphics();
+      this.gUI.setDepth(10);
       this.elapsed = 0;
       this.result = null;
 
@@ -410,6 +460,9 @@
       this.camX = 0; this.camY = 0;
       this.celula = 110;
       this.exploradas = {};
+      this.selecionados = [];
+      this.arrasto = null;
+      this.marcaOrdem = null;
 
       this.montarMundo();
       this.montarGente();
@@ -521,31 +574,172 @@
       return !!this.exploradas[Math.floor(x / c) + ',' + Math.floor(y / c)];
     },
 
-    // ------------------------------------------------------------------
+    // ==================================================================
+    // SELEÇÃO E ORDENS
+    //
+    // Esta cena nasceu sem nada disto: a gente trabalhava sozinha e o
+    // único clique mandava "os dois mais ociosos" explorarem. No papel
+    // parecia economia de interface; na mão é um jogo que não se joga —
+    // não dá para escolher ninguém, não dá para mandar nada, e o clique
+    // no mapa não devolve sinal nenhum de que foi ouvido.
+    //
+    // O idioma aqui é o MESMO DA BATALHA, de propósito: arrastar faz
+    // caixa, clique numa pessoa seleciona, Ctrl soma ao grupo, clique num
+    // ponto com gente selecionada é ordem, botão direito desmarca tudo.
+    // Quem já jogou a batalha não aprende nada novo.
+    //
+    // A autonomia FICA. Quem não tem ordem continua achando trabalho
+    // sozinho — é isso que mantém a fase jogável sem microgerência, e é
+    // sobre esse comportamento que toda a calibração foi medida. A ordem
+    // do jogador se sobrepõe a ela enquanto durar.
+    // ==================================================================
     ligarEntrada: function () {
       var self = this;
+      var ARRASTO_MIN = 7;
+
+      // o menu de contexto do navegador engoliria o botão direito
+      this.input.mouse.disableContextMenu();
+
       this.input.on('pointerdown', function (p) {
         if (self.result) return;
-        // Clique no mapa MANDA EXPLORAR: os dois mais ociosos vão até lá.
-        // É o que transforma "achar o caminho" em decisão de mão de obra,
-        // e não em passear com a câmera.
-        var m = self.telaParaMundo(p.x, p.y);
-        var livres = self.gente.filter(function (u) { return u.viva && !u.carga; })
-                               .sort(function (a, b) {
-                                 return Math.hypot(a.x - m.x, a.y - m.y) -
-                                        Math.hypot(b.x - m.x, b.y - m.y);
-                               }).slice(0, 2);
-        livres.forEach(function (u) { u.explorarAte = { x: m.x, y: m.y }; u.frente = null; });
+        if (p.rightButtonDown()) { self.selecionados = []; return; }
+        self.arrasto = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, virouCaixa: false };
       });
+
+      this.input.on('pointermove', function (p) {
+        if (!self.arrasto || !p.isDown) return;
+        self.arrasto.x1 = p.x; self.arrasto.y1 = p.y;
+        if (Math.hypot(p.x - self.arrasto.x0, p.y - self.arrasto.y0) > ARRASTO_MIN) {
+          self.arrasto.virouCaixa = true;
+        }
+      });
+
+      this.input.on('pointerup', function (p) {
+        if (self.result || !self.arrasto) return;
+        var a = self.arrasto;
+        self.arrasto = null;
+        var soma = p.event && (p.event.ctrlKey || p.event.metaKey || p.event.shiftKey);
+
+        if (a.virouCaixa) { self.selecionarNaCaixa(a, soma); return; }
+
+        var quem = self.pessoaEm(p.x, p.y);
+        if (quem) {
+          if (soma) {
+            var i = self.selecionados.indexOf(quem.id);
+            if (i === -1) self.selecionados.push(quem.id); else self.selecionados.splice(i, 1);
+          } else {
+            self.selecionados = [quem.id];
+          }
+          return;
+        }
+        // chão vazio: com gente selecionada é ORDEM; sem gente, não é nada
+        if (self.selecionados.length) self.ordenar(p.x, p.y);
+      });
+
       this.teclas = this.input.keyboard.addKeys({
         esq: Phaser.Input.Keyboard.KeyCodes.LEFT, dir: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-        cima: Phaser.Input.Keyboard.KeyCodes.UP, baixo: Phaser.Input.Keyboard.KeyCodes.DOWN
+        cima: Phaser.Input.Keyboard.KeyCodes.UP, baixo: Phaser.Input.Keyboard.KeyCodes.DOWN,
+        todos: Phaser.Input.Keyboard.KeyCodes.T, nada: Phaser.Input.Keyboard.KeyCodes.ESC
       });
+      this.teclas.todos.on('down', function () {
+        self.selecionados = self.vivos().map(function (u) { return u.id; });
+      });
+      this.teclas.nada.on('down', function () { self.selecionados = []; });
+    },
+
+    /** Posição de tela de um ponto do mundo — projeção menos a câmera. */
+    mundoParaTela: function (x, y) {
+      var p = proj(x, y);
+      return { x: p.x - this.camX, y: p.y - this.camY };
     },
 
     telaParaMundo: function (sx, sy) {
       var dx = sx + this.camX - ISO_OX, dy = sy + this.camY - ISO_OY;
       return { x: (dx / ISO_KX + dy / ISO_KY) / 2, y: (dy / ISO_KY - dx / ISO_KX) / 2 };
+    },
+
+    /**
+     * Quem está debaixo do cursor. O alvo é medido em PIXELS DE TELA e não
+     * no mundo: na isométrica, um raio fixo no mundo vira uma elipse na
+     * tela, e o clique erraria por baixo.
+     */
+    pessoaEm: function (sx, sy) {
+      var melhor = null, perto = 26, self = this;
+      this.gente.forEach(function (u) {
+        if (!u.viva) return;
+        var t = self.mundoParaTela(u.x, u.y);
+        // o corpo fica ACIMA do ponto do chão; o alvo acompanha
+        var d = Math.hypot(t.x - sx, (t.y - 22) - sy);
+        if (d < perto) { perto = d; melhor = u; }
+      });
+      return melhor;
+    },
+
+    /** A frente de trabalho debaixo do cursor, se houver uma já achada. */
+    frenteEm: function (sx, sy) {
+      var melhor = null, perto = 34, self = this;
+      this.frentes.forEach(function (f) {
+        if (f.resta <= 0 || !self.explorado(f.x, f.y)) return;
+        var t = self.mundoParaTela(f.x, f.y);
+        var d = Math.hypot(t.x - sx, (t.y - 14) - sy);
+        if (d < perto) { perto = d; melhor = f; }
+      });
+      return melhor;
+    },
+
+    selecionarNaCaixa: function (a, soma) {
+      var x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1);
+      var y0 = Math.min(a.y0, a.y1), y1 = Math.max(a.y0, a.y1);
+      var dentro = [], self = this;
+      this.gente.forEach(function (u) {
+        if (!u.viva) return;
+        var t = self.mundoParaTela(u.x, u.y);
+        if (t.x >= x0 && t.x <= x1 && t.y - 22 >= y0 && t.y - 22 <= y1) dentro.push(u.id);
+      });
+      if (soma) {
+        dentro.forEach(function (id) {
+          if (self.selecionados.indexOf(id) === -1) self.selecionados.push(id);
+        });
+      } else {
+        this.selecionados = dentro;
+      }
+    },
+
+    /**
+     * A ordem. Numa frente, é trabalhar nela; no chão, é ir até lá — e ir
+     * até lá é explorar, porque quem foi mandado olhar enxerga longe.
+     */
+    ordenar: function (sx, sy) {
+      var f = this.frenteEm(sx, sy);
+      var m = this.telaParaMundo(sx, sy);
+      var escolhidos = this.selecao();
+      if (!escolhidos.length) return;
+
+      if (f) {
+        escolhidos.forEach(function (u) {
+          u.explorarAte = null;
+          u.frente = f.id;
+          u.mandado = true;      // não troca de frente sozinho enquanto durar
+        });
+        this.marcaOrdem = { x: f.x, y: f.y, em: this.elapsed, tipo: 'trabalho' };
+      } else {
+        escolhidos.forEach(function (u, i) {
+          // um leque pequeno, para não empilharem todos no mesmo pixel
+          var ang = (i / Math.max(1, escolhidos.length)) * Math.PI * 2;
+          u.explorarAte = { x: m.x + Math.cos(ang) * (i ? 26 : 0),
+                            y: m.y + Math.sin(ang) * (i ? 18 : 0) };
+          u.frente = null;
+          u.mandado = false;
+        });
+        this.marcaOrdem = { x: m.x, y: m.y, em: this.elapsed, tipo: 'ir' };
+      }
+    },
+
+    selecao: function () {
+      var self = this;
+      return this.gente.filter(function (u) {
+        return u.viva && self.selecionados.indexOf(u.id) !== -1;
+      });
     },
 
     // ==================================================================
@@ -562,7 +756,7 @@
       this.desenhar();
 
       this.quadro = (this.quadro || 0) + 1;
-      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); }
+      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); mostrarFicha(); }
     },
 
     camera: function (dt) {
@@ -643,6 +837,7 @@
           return;
         }
 
+        if (u.frente == null) u.mandado = false;
         if (u.frente == null && !self.procurar(u)) {
           // sem frente alcançável: volta para perto do acampamento
           self.andar(u, self.acampamento, dt);
@@ -653,7 +848,7 @@
         for (var i = 0; i < self.frentes.length; i++) {
           if (self.frentes[i].id === u.frente) { f = self.frentes[i]; break; }
         }
-        if (!f || f.resta <= 0) { u.frente = null; return; }
+        if (!f || f.resta <= 0) { u.frente = null; u.mandado = false; return; }
 
         var reg = TRABALHO[f.tipo];
         if (Math.hypot(f.x - u.x, f.y - u.y) > reg.alcance) { self.andar(u, f, dt); return; }
@@ -832,6 +1027,12 @@
         if (!u.viva) return;
         var p = proj(u.x, u.y);
         if (fora(p, 40)) return;
+        // o anel vem ANTES da figura, senão fica por cima dos pés
+        if (self.selecionados.indexOf(u.id) !== -1) {
+          g.lineStyle(1.6, 0xe0bb6f, 0.95);
+          g.strokeEllipse(p.x, p.y + 1, 19, 8);
+          g.lineStyle(0, 0, 0);
+        }
         A.drawFigure(g, u.classe === 'degredado' ? 'trabalhador' : 'colono',
                      p.x, p.y, 0.5, self.elapsed, u.id, { anchor: 'ground', pose: 'rest' });
         if (u.carga > 0) {
@@ -839,6 +1040,33 @@
           g.fillCircle(p.x + 7, p.y - 30, 3.2);
         }
       });
+
+      // A MARCA DA ORDEM: um anel que abre e some no ponto clicado. Sem
+      // ela o clique não devolve sinal nenhum, e quem joga não sabe se a
+      // ordem foi ouvida — era metade do "não dá para selecionar".
+      if (this.marcaOrdem) {
+        var idade = this.elapsed - this.marcaOrdem.em;
+        if (idade < 900) {
+          var pm = proj(this.marcaOrdem.x, this.marcaOrdem.y);
+          var k = idade / 900;
+          g.lineStyle(2, this.marcaOrdem.tipo === 'trabalho' ? 0x7a9c4e : 0xe0bb6f, 1 - k);
+          g.strokeEllipse(pm.x, pm.y, 14 + k * 26, 7 + k * 13);
+          g.lineStyle(0, 0, 0);
+        } else {
+          this.marcaOrdem = null;
+        }
+      }
+
+      // a caixa de seleção fica sobre tudo, inclusive a névoa
+      var gu = this.gUI; gu.clear();
+      if (this.arrasto && this.arrasto.virouCaixa) {
+        var a = this.arrasto;
+        var bx = Math.min(a.x0, a.x1), by = Math.min(a.y0, a.y1);
+        var bw = Math.abs(a.x1 - a.x0), bh = Math.abs(a.y1 - a.y0);
+        gu.fillStyle(0xe0bb6f, 0.12); gu.fillRect(bx, by, bw, bh);
+        gu.lineStyle(1.5, 0xe0bb6f, 0.9); gu.strokeRect(bx, by, bw, bh);
+        gu.lineStyle(0, 0, 0);
+      }
 
       // névoa
       var gt = this.gTopo; gt.clear(); gt.setPosition(-this.camX, -this.camY);
@@ -997,6 +1225,49 @@
   }
 
   /**
+   * A ficha de quem está marcado: quantos, de que lado da expedição, e o
+   * que estão fazendo AGORA. O "o que estão fazendo" é o que fecha o laço
+   * da ordem — sem ele o jogador clica e não sabe se mudou alguma coisa.
+   */
+  function mostrarFicha() {
+    var caixa = document.getElementById('ficha');
+    if (!caixa || !cena) return;
+    var sel = cena.selecao();
+    if (!sel.length) { caixa.hidden = true; return; }
+    caixa.hidden = false;
+
+    var degs = sel.filter(function (u) { return u.classe === 'degredado'; }).length;
+    var vols = sel.length - degs;
+    var quem = sel.length === 1
+      ? (degs ? t('f1.umDegredado', 'Um degredado') : t('f1.umVoluntario', 'Um voluntário'))
+      : t('f1.marcados', '{n} marcados', { n: sel.length });
+    if (sel.length > 1 && degs && vols) {
+      quem += ' (' + degs + ' + ' + vols + ')';
+    }
+    document.getElementById('ficha-quem').textContent = quem;
+
+    var indo = 0, cortando = 0, colhendo = 0, voltando = 0;
+    sel.forEach(function (u) {
+      if (u.carga > 0) voltando++;
+      else if (u.explorarAte) indo++;
+      else if (u.frente != null) {
+        var f = null;
+        for (var i = 0; i < cena.frentes.length; i++) {
+          if (cena.frentes[i].id === u.frente) { f = cena.frentes[i]; break; }
+        }
+        if (f && f.tipo === 'madeira') cortando++; else if (f) colhendo++;
+      }
+    });
+    var partes = [];
+    if (cortando) partes.push(t('f1.faz.cortando', '{n} na madeira', { n: cortando }));
+    if (colhendo) partes.push(t('f1.faz.colhendo', '{n} na comida', { n: colhendo }));
+    if (voltando) partes.push(t('f1.faz.voltando', '{n} voltando carregados', { n: voltando }));
+    if (indo) partes.push(t('f1.faz.indo', '{n} a caminho', { n: indo }));
+    document.getElementById('ficha-faz').textContent = partes.length
+      ? partes.join(' · ') : t('f1.faz.parados', 'sem trabalho à vista');
+  }
+
+  /**
    * A faixa. O impasse manda em qualquer outra mensagem, porque é o único
    * aviso que pede uma ação do jogador em vez de relatar um fato.
    */
@@ -1078,6 +1349,8 @@
     '#t-nota-pop': 'f1.notaPop#html',
     '#t-tecnologias': 'f1.tecnologiasTitulo',
     '#t-nota-tec': 'f1.notaTec',
+    '#t-instrucoes': 'f1.instrucoes#html',
+    '#ficha-limpar': 'f1.desmarcar',
     '#t-intensidade': 'f1.intensidade',
     '#fim-mapa': 'f1.voltarMapa',
     '.cursor-marcas [data-em="0"]': 'f1.nivel.branda',
@@ -1085,6 +1358,10 @@
     '.cursor-marcas [data-em="2"]': 'f1.nivel.forcada'
   });
   i18n.mountSwitcher(document.getElementById('seletor-idioma'));
+
+  document.getElementById('ficha-limpar').addEventListener('click', function () {
+    if (cena) { cena.selecionados = []; mostrarFicha(); }
+  });
 
   var cursor = document.getElementById('cursor-intensidade');
   cursor.addEventListener('input', function () {
