@@ -58,6 +58,18 @@
   }
   .instrucoes strong { color: var(--cream); font-weight: 600; }
 
+  /* Enquanto a estrada não chega ao sítio não há onde levantar nada, e
+     isso tem de estar escrito — estava só na dica de um botão desligado,
+     que ninguém lê. */
+  .aviso-estrada {
+    margin: 7px 0 0; padding: 7px 10px;
+    border-left: 3px solid var(--hp-amber);
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 0.86rem; line-height: 1.45; color: var(--cream-dim);
+  }
+  .aviso-estrada[hidden] { display: none; }
+  .aviso-estrada strong { color: var(--cream); }
+
   .obj-lista { margin: 6px 0 0; padding: 0; list-style: none; }
   .obj-lista li {
     display: flex; align-items: baseline; gap: 7px;
@@ -182,6 +194,21 @@
     </div>
 
     <div class="controles-mapa" id="controles">
+      <!-- O RODAPÉ DA UNIDADE, o mesmo da batalha: a ficha de quem está
+           marcado à esquerda, as ordens que esse tipo aceita à direita.
+           Aparece só com alguém marcado. -->
+      <div class="rodape-unidade" id="rodape" hidden>
+        <div class="ficha">
+          <div class="ficha-cabeca">
+            <span class="ficha-nome" id="f-nome">—</span>
+            <span class="ficha-conta" id="f-conta"></span>
+          </div>
+          <div class="ficha-barra"><i id="f-barra" style="width:100%"></i></div>
+          <div class="ficha-atributos" id="f-atributos"></div>
+        </div>
+        <div class="acoes-unidade" id="f-acoes"></div>
+      </div>
+
       <div class="config-panel" style="min-width:190px">
         <h3 id="t-intensidade">Intensidade do trabalho</h3>
         <div class="cursor-dificuldade">
@@ -231,6 +258,7 @@
     </p>
 
     <h3 class="rot-secao" id="t-objetivos">Objetivos</h3>
+    <p class="aviso-estrada" id="aviso-estrada" hidden></p>
     <ul class="obj-lista" id="lista-obj"></ul>
 
     <h3 class="rot-secao" id="t-pessoas">A expedição</h3>
@@ -364,6 +392,15 @@
   ];
   var CARROS = 3;                    // carros de boi da bagagem
 
+  // Como cada um é chamado na ficha.
+  var TIPOS = {
+    degredado:  'Degredado',
+    voluntario: 'Voluntário',
+    soldado:    'Soldado',
+    miliciano:  'Miliciano',
+    dragao:     'Dragão'
+  };
+
   // A LARGURA DA FAIXA ABERTA, para cada lado do eixo. Fora dela é mato
   // fechado, e no mato fechado não se anda.
   var CORREDOR = 185;
@@ -422,11 +459,17 @@
   // existe — com a cota cheia, mandar gente ao machado não mudava nada e
   // a escolha era decorativa (medido: 7,59 contra 7,75 min, ruído).
   //
-  // SEIS, e não quatro: em quatro mundos diferentes, com cota de quatro a
-  // expedição que não recebe ordem nenhuma se dissolvia num deles. Não
-  // decidir pode custar tempo — 14,07 contra 12,53 minutos de média —,
-  // mas não é para custar a campanha.
-  var QUOTA_ESTRADA = 6;
+  // CINCO. Com a estrada encurtada, remedido em quatro mundos: cota de
+  // quatro perde em dois deles e cota de seis perde em um — com seis há
+  // machados demais e gente de menos na roça, e no mundo ruim a comida
+  // acaba. Cinco vence nos quatro sem ordem nenhuma.
+  //
+  // E uma coisa que a medição desmentiu: com a estrada curta, MANDAR MAIS
+  // GENTE AO MACHADO quase não encurta a fase (10,44 contra 10,56 min de
+  // média, que é ruído). A picada virou ritmo, não decisão. As decisões
+  // desta fase são a intensidade e a tecnologia; está registrado em vez de
+  // disfarçado.
+  var QUOTA_ESTRADA = 5;
 
   // QUANTOS MACHADOS CABEM NA PONTA.
   //
@@ -578,6 +621,7 @@
       this.selecionados = [];
       this.arrasto = null;
       this.marcaOrdem = null;
+      this.armado = null;
 
       this.montarMundo();
       this.montarGente();
@@ -630,7 +674,12 @@
       // nele antes de qualquer obra começar. Cada obra tem O SEU LUGAR,
       // decidido aqui e não na hora de desenhar — é para lá que a turma
       // caminha quando o canteiro abre.
-      this.sitio = { x: 420, y: this.eixoY };
+      // O SÍTIO ESTAVA LONGE DEMAIS. Medido em tempo real, sem arnês: a
+      // estrada levava mais de CINCO MINUTOS para chegar, e até lá nenhuma
+      // obra podia ser encomendada. Quem joga lê isso como "não dá para
+      // construir nada", e tem razão — metade da fase ficava atrás de uma
+      // espera sem nada na tela que a explicasse.
+      this.sitio = { x: 1380, y: this.eixoY };
       //
       // AS OITO FICAM A LESTE DO SÍTIO, em duas fileiras dentro da faixa.
       // Dispostas em roda, metade caía a OESTE — isto é, do lado de lá da
@@ -875,7 +924,12 @@
 
       this.input.on('pointerdown', function (p) {
         if (self.result) return;
-        if (p.rightButtonDown()) { self.selecionados = []; return; }
+        // CTRL+CLIQUE NÃO É BOTÃO DIREITO. No macOS o sistema traduz
+        // Ctrl+clique em clique direito, e o jogador que tentava somar
+        // alguém ao grupo LIMPAVA a seleção — exatamente o contrário do que
+        // pediu. Com o modificador pressionado, o clique é de seleção.
+        var mod = p.event && (p.event.ctrlKey || p.event.metaKey || p.event.shiftKey);
+        if (p.rightButtonDown() && !mod) { self.selecionados = []; return; }
         self.arrasto = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, virouCaixa: false };
       });
 
@@ -975,6 +1029,18 @@
       return melhor;
     },
 
+    /** O canteiro aberto mais perto de um ponto do mundo. */
+    canteiroMaisPerto: function (m) {
+      var melhor = null, perto = Infinity, self = this;
+      this.canteiros.forEach(function (k) {
+        if (k.feito >= k.esforco) return;
+        var lug = self.lugarDaObra[k.id];
+        var d = Math.hypot(lug.x - m.x, lug.y - m.y);
+        if (d < perto) { perto = d; melhor = k; }
+      });
+      return melhor;
+    },
+
     /** A frente de trabalho debaixo do cursor, se houver uma já achada. */
     frenteEm: function (sx, sy) {
       var melhor = null, perto = 34, self = this;
@@ -1014,6 +1080,26 @@
       var m = this.telaParaMundo(sx, sy);
       var escolhidos = this.selecao();
       if (!escolhidos.length) return;
+
+      // ORDEM ARMADA pelo rodapé: o botão arma, o clique diz onde. É o
+      // mesmo gesto em dois tempos que a batalha usa para plantar roça.
+      if (this.armado === 'explorar') {
+        this.armado = null;
+        f = null;                       // explorar manda ao ponto, não à frente
+      } else if (this.armado === 'construir') {
+        this.armado = null;
+        var alvo = this.canteiroEm(sx, sy) || this.canteiroMaisPerto(m);
+        if (alvo) {
+          escolhidos.forEach(function (u) {
+            if (!u.trabalha) return;
+            u.explorarAte = null; u.frente = null; u.naEstrada = false;
+            u.obra = alvo.id;
+          });
+          var lug = this.lugarDaObra[alvo.id];
+          this.marcaOrdem = { x: lug.x, y: lug.y, em: this.elapsed, tipo: 'trabalho' };
+          return;
+        }
+      }
 
       // CLIQUE NA PONTA DA ESTRADA = ABRIR PICADA. É a terceira ordem da
       // fase, e a mais importante: sem ela a expedição não sai do lugar.
@@ -1093,7 +1179,7 @@
       this.quadro = (this.quadro || 0) + 1;
       // o minimapa não precisa de sessenta quadros por segundo
       if (this.quadro % 6 === 0) this.desenharMinimapa();
-      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); }
+      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); mostrarRodape(); }
     },
 
     camera: function (dt) {
@@ -1940,6 +2026,22 @@
     var chipA = document.getElementById('chip-alimento');
     if (chipA) chipA.classList.toggle('em-fome', !!cena.fome);
 
+    // o aviso da estrada, enquanto ela não chega
+    var av = document.getElementById('aviso-estrada');
+    if (av) {
+      if (cena.chegouAoSitio()) {
+        av.hidden = true;
+      } else {
+        av.hidden = false;
+        var falta = Math.max(0, Math.round((cena.estradaAte - cena.sitio.x)));
+        av.innerHTML = t('f1.avisoEstrada',
+          'São Felipe fica no fim do caminho: <strong>nenhuma obra pode ser ' +
+          'levantada antes de a estrada chegar ao sítio</strong>. Faltam {m} ' +
+          'passos — marque gente e clique na boca do sertão para pôr mais ' +
+          'machados na picada.', { m: falta });
+      }
+    }
+
     // objetivos
     var ul = document.getElementById('lista-obj');
     ul.innerHTML = '';
@@ -2034,6 +2136,168 @@
       }
       caixa.appendChild(div);
     });
+  }
+
+  // =====================================================================
+  // O RODAPÉ DA UNIDADE
+  //
+  // O mesmo da batalha, porque é o mesmo jogo: quem está marcado aparece
+  // com ficha e com as ordens que o SEU TIPO aceita. Aqui não há combate,
+  // então não há atacar nem curar — há o que esta fase tem: levantar obra,
+  // bater picada, ir olhar, voltar ao serviço. A escolta não aceita ordem
+  // de trabalho nenhuma, e a ficha dela diz isso em vez de mostrar botões
+  // desligados.
+  // =====================================================================
+  var ICONES = {
+    construir: '<path d="M4 20h16M7 20V9l5-5 5 5v11M10 20v-5h4v5"/>',
+    picada:    '<path d="M5 19 15 9M14 4l6 6-3 3-6-6zM4 20l3-1-2-2z"/>',
+    explorar:  '<circle cx="11" cy="11" r="6"/><path d="M20 20l-5-5"/>',
+    colher:    '<path d="M12 20V8M12 8c0-3 2-4 5-4 0 3-2 4-5 4M12 10c0-3-2-4-5-4 0 3 2 4 5 4"/>',
+    escoltar:  '<path d="M6 21V4l10 3-10 3"/><path d="M6 21h6"/>'
+  };
+
+  function botaoAcao(chave, rotulo, dica, aoClicar, armado) {
+    var bt = document.createElement('button');
+    bt.type = 'button';
+    bt.className = 'acao' + (armado ? ' armado' : '');
+    bt.title = dica || '';
+    bt.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' +
+                   (ICONES[chave] || '') + '</svg>' +
+                   '<span class="acao-nome"></span>';
+    bt.querySelector('.acao-nome').textContent = rotulo;
+    bt.addEventListener('click', aoClicar);
+    return bt;
+  }
+
+  function mostrarRodape() {
+    var caixa = document.getElementById('rodape');
+    if (!caixa || !cena) return;
+    var sel = cena.selecao();
+    if (!sel.length) { caixa.hidden = true; return; }
+    caixa.hidden = false;
+
+    var tropas = sel.filter(function (u) { return u.tropa; });
+    var obreiros = sel.filter(function (u) { return u.trabalha; });
+    var um = sel.length === 1 ? sel[0] : null;
+
+    // ---- a ficha
+    var nome;
+    if (um) {
+      nome = um.tropa ? t('f1.tipo.' + um.kind, TIPOS[um.kind] || um.kind)
+           : t('f1.tipo.' + um.classe, TIPOS[um.classe]);
+    } else {
+      nome = t('f1.marcados', '{n} marcados', { n: sel.length });
+    }
+    document.getElementById('f-nome').textContent = nome;
+    document.getElementById('f-conta').textContent = um ? ''
+      : (obreiros.length + ' / ' + tropas.length);
+
+    // A BARRA É O QUE SOBRA DE PACIÊNCIA DE QUEM ESTÁ MARCADO: do degredado,
+    // o quanto falta para se revoltar; do voluntário, o quanto falta para
+    // desistir. É o número que decide se ele continua na expedição.
+    var frac = 1;
+    if (obreiros.length) {
+      var degs = obreiros.filter(function (u) { return u.classe === 'degredado'; });
+      if (degs.length) {
+        frac = 1 - degs.reduce(function (a, u) { return a + u.revolta / u.limite; }, 0) / degs.length;
+      } else {
+        frac = cena.paciencia == null ? 1 : cena.paciencia;
+      }
+    }
+    frac = Math.max(0, Math.min(1, frac));
+    var barra = document.getElementById('f-barra');
+    barra.style.width = Math.round(frac * 100) + '%';
+    barra.className = frac < 0.25 ? 'pouco' : (frac < 0.55 ? 'meio' : '');
+
+    // ---- atributos
+    var attrs = document.getElementById('f-atributos');
+    attrs.innerHTML = '';
+    function attr(rot, val) {
+      var sp = document.createElement('span');
+      var i = document.createElement('i'); i.textContent = rot;
+      var b = document.createElement('b'); b.style.fontWeight = '600'; b.textContent = val;
+      sp.appendChild(i); sp.appendChild(b); attrs.appendChild(sp);
+    }
+    if (tropas.length && !obreiros.length) {
+      attr(t('f1.attr.papel', 'papel'), t('f1.attr.escolta', 'escolta'));
+      attr(t('f1.attr.trabalha', 'trabalha'), t('f1.attr.nao', 'não'));
+    } else {
+      var cortando = 0, colhendo = 0, naPicada = 0, naObra = 0, indo = 0, voltando = 0;
+      obreiros.forEach(function (u) {
+        if (u.carga > 0) { voltando++; return; }
+        if (u.explorarAte) { indo++; return; }
+        if (u.naEstrada && u.comVaga) { naPicada++; return; }
+        var k = cena.canteiroPara(u);
+        if (k) { naObra++; return; }
+        if (u.frente != null) {
+          var f = null;
+          for (var i = 0; i < cena.frentes.length; i++) {
+            if (cena.frentes[i].id === u.frente) { f = cena.frentes[i]; break; }
+          }
+          if (f && f.tipo === 'madeira') cortando++; else if (f) colhendo++;
+        }
+      });
+      if (naObra)    attr(t('f1.attr.obra', 'na obra'), naObra);
+      if (naPicada)  attr(t('f1.attr.picada', 'na picada'), naPicada);
+      if (cortando)  attr(t('f1.attr.madeira', 'na madeira'), cortando);
+      if (colhendo)  attr(t('f1.attr.comida', 'na comida'), colhendo);
+      if (voltando)  attr(t('f1.attr.carga', 'com carga'), voltando);
+      if (indo)      attr(t('f1.attr.indo', 'a caminho'), indo);
+      if (tropas.length) attr(t('f1.attr.escoltaN', 'de escolta'), tropas.length);
+      if (!attrs.children.length) {
+        attr(t('f1.attr.estado', 'estado'), cena.marchaInicial
+          ? t('f1.attr.marchando', 'em marcha')
+          : t('f1.attr.semServico', 'sem serviço'));
+      }
+    }
+
+    // ---- as ordens que este grupo aceita
+    var acoes = document.getElementById('f-acoes');
+    acoes.innerHTML = '';
+    if (obreiros.length) {
+      var temCanteiro = cena.canteiros.some(function (k) { return k.feito < k.esforco; });
+      acoes.appendChild(botaoAcao('construir', t('f1.acao.construir', 'Construir'),
+        temCanteiro ? t('f1.acao.construirDica', 'Clique num canteiro para pôr esta turma a levantá-lo.')
+                    : t('f1.acao.semCanteiro', 'Nenhum canteiro aberto: encomende uma obra na lista.'),
+        function () { cena.armado = cena.armado === 'construir' ? null : 'construir'; mostrarRodape(); },
+        cena.armado === 'construir'));
+      if (!cena.chegouAoSitio()) {
+        acoes.appendChild(botaoAcao('picada', t('f1.acao.picada', 'Picada'),
+          t('f1.acao.picadaDica', 'Manda esta turma para a ponta da estrada.'),
+          function () {
+            cena.selecao().forEach(function (u) {
+              if (!u.trabalha) return;
+              u.explorarAte = null; u.frente = null; u.obra = null; u.naEstrada = true;
+            });
+            var pt = cena.pontaEstrada();
+            cena.marcaOrdem = { x: pt.x, y: pt.y, em: cena.elapsed, tipo: 'estrada' };
+            mostrarRodape();
+          }));
+      }
+      acoes.appendChild(botaoAcao('explorar', t('f1.acao.explorar', 'Explorar'),
+        t('f1.acao.explorarDica', 'Clique no campo: quem vai olhar enxerga longe e entra no mato.'),
+        function () { cena.armado = cena.armado === 'explorar' ? null : 'explorar'; mostrarRodape(); },
+        cena.armado === 'explorar'));
+      acoes.appendChild(botaoAcao('colher', t('f1.acao.colher', 'Ao serviço'),
+        t('f1.acao.colherDica', 'Devolve a turma ao trabalho que ela mesma achar.'),
+        function () {
+          cena.selecao().forEach(function (u) {
+            if (!u.trabalha) return;
+            u.explorarAte = null; u.obra = null; u.naEstrada = false;
+            u.frente = null; u.mandado = false;
+          });
+          cena.armado = null;
+          mostrarRodape();
+        }));
+    }
+    if (tropas.length) {
+      acoes.appendChild(botaoAcao('escoltar', t('f1.acao.escoltar', 'Ao posto'),
+        t('f1.acao.escoltarDica', 'A escolta volta ao seu lugar na coluna.'),
+        function () {
+          cena.selecao().forEach(function (u) { if (u.tropa) u.explorarAte = null; });
+          mostrarRodape();
+        }));
+    }
   }
 
   /**

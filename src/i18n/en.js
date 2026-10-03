@@ -1126,6 +1126,34 @@
         'them to it. <strong>Right-click</strong> clears the selection. With no ' +
         'orders at all the expedition works on its own: orders are there to steer ' +
         'the work, not to replace it. The <strong>arrow keys</strong> scroll the map.',
+      avisoEstrada: 'São Felipe lies at the end of the road: <strong>no work ' +
+        'can be raised before the road reaches the site</strong>. {m} paces to ' +
+        'go — mark people and click the head of the road to put more axes on it.',
+      marcados: '{n} marked',
+      tipo: {
+        degredado: 'Convict', voluntario: 'Volunteer',
+        soldado: 'Soldier', miliciano: 'Militiaman', dragao: 'Dragoon'
+      },
+      attr: {
+        papel: 'role', escolta: 'escort', trabalha: 'works', nao: 'no',
+        obra: 'on site', picada: 'on the axe', madeira: 'on timber',
+        comida: 'on food', carga: 'carrying', indo: 'on the way',
+        escoltaN: 'escorting',
+        estado: 'state', marchando: 'on the march', semServico: 'no work'
+      },
+      acao: {
+        construir: 'Build',
+        construirDica: 'Click a building site to put this party to raising it.',
+        semCanteiro: 'No site open: commission a work from the list.',
+        picada: 'Axe',
+        picadaDica: 'Sends this party to the head of the road.',
+        explorar: 'Scout',
+        explorarDica: 'Click the field: whoever goes to look sees far, and gets through scrub.',
+        colher: 'To work',
+        colherDica: 'Returns the party to whatever work it finds for itself.',
+        escoltar: 'To post',
+        escoltarDica: 'The escort returns to its place in the column.'
+      },
       obraPronta: '{obra} standing.',
       emObra: 'Under construction: {p}%, {n} working.',
       naObra: '{n} on site',

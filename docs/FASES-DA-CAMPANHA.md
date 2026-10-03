@@ -1213,6 +1213,70 @@ A tarja "Um voluntário — 1 na madeira", com o botão de desmarcar, ocupava o
 pé do palco para dizer o que o anel sob os pés já diz. O botão direito
 desmarca, e isso está nas instruções.
 
+## 15.11 Os controles da batalha, e três coisas que não funcionavam
+
+O autor jogou e apontou três: a seleção múltipla com Ctrl não funcionava,
+não dava para construir nada, e faltavam a ficha e as ordens que a batalha
+mostra. As três eram defeitos, não gosto.
+
+### Ctrl+clique era clique direito
+
+No macOS o sistema traduz **Ctrl+clique em clique direito**. O código limpava
+a seleção no botão direito, então quem tentava somar alguém ao grupo
+**limpava** o grupo — o contrário do que pediu. Agora, com qualquer
+modificador pressionado, o clique é de seleção.
+
+### "Não consigo construir nada" era verdade
+
+Medido em tempo real, sem arnês: a estrada levava **mais de cinco minutos**
+para chegar ao sítio, e até lá nenhuma obra podia ser encomendada. O único
+aviso disso era a dica de um botão desligado, que ninguém lê. Metade da fase
+ficava atrás de uma espera que a tela não explicava.
+
+Dois consertos:
+
+- **O sítio veio para perto.** A estrada agora chega em **3 min 33 s**,
+  medido em tempo real do começo da partida.
+- **O estado foi para a tela**: enquanto a estrada não chega, um aviso acima
+  da lista de objetivos diz, com todas as letras, que São Felipe fica no fim
+  do caminho, quantos passos faltam e o que fazer para adiantar.
+
+### O rodapé da unidade, igual ao da batalha
+
+Quem está marcado aparece com **ficha** — nome, barra do que lhe resta de
+paciência (do degredado, o quanto falta para se revoltar; do voluntário, para
+desistir) e atributos do que a turma está fazendo — e com as **ordens que o
+seu tipo aceita**:
+
+| tipo | ordens |
+|---|---|
+| degredado / voluntário | Construir · Picada · Explorar · Ao serviço |
+| soldado / miliciano / dragão | Ao posto |
+
+Não há atacar nem curar porque não há combate nesta fase; a escolta mostra
+`papel: escolta, trabalha: não` em vez de botões desligados. *Construir* e
+*Explorar* armam o gesto em dois tempos — o botão arma, o clique diz onde —,
+que é o mesmo que a batalha usa para plantar roça.
+
+### O que a remedição desmentiu
+
+Com a estrada encurtada, **mandar mais gente ao machado quase não encurta a
+fase**: 10,44 contra 10,56 minutos de média em quatro mundos, que é ruído. A
+picada virou ritmo, não decisão. Fica registrado em vez de disfarçado — as
+decisões desta fase são a intensidade e a tecnologia.
+
+A cota automática foi para **cinco**. Em quatro mundos, cota de quatro perde
+em dois e cota de **seis perde em um**: com seis há machados demais e gente
+de menos na roça, e no mundo ruim a comida acaba. Cinco vence nos quatro sem
+ordem nenhuma.
+
+| política | vitórias | duração média |
+|---|---|---|
+| firme, sem tecnologia | 3/3 | 10,28 min |
+| firme + ferraduras | 3/3 | 9,78 min |
+| branda | 3/3 | 13,84 min |
+| forçada | 3/3 | 11,55 min, **0 degredados** |
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
