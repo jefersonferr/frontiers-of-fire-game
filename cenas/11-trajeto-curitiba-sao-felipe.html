@@ -16,6 +16,7 @@
 <script src="../src/shared/campanha.js"></script>
 <script src="../src/i18n/en.js"></script>
 <script src="../src/shared/art.js"></script>
+<script src="../src/shared/drawer.js"></script>
 <script src="../src/shared/trilha.js"></script>
 <script>
 (function(){
@@ -204,13 +205,17 @@
       <div class="hud-chip hud-mini" id="chip-tempo" title="Tempo de marcha.">
         <span class="hud-icon">⏳</span><span class="hud-value" id="v-tempo">0:00</span>
       </div>
+      <button type="button" class="hud-chip hud-mini hud-acao" id="pause-btn"
+              title="Pausar e continuar — barra de espaço.">
+        <span class="hud-icon" id="pause-icon">⏸</span><span class="hud-value" id="pause-label">Pausar</span>
+      </button>
     </div>
 
     <div class="controles-mapa" id="controles">
       <!-- O RODAPÉ DA UNIDADE, o mesmo da batalha: a ficha de quem está
            marcado à esquerda, as ordens que esse tipo aceita à direita.
            Aparece só com alguém marcado. -->
-      <div class="rodape-unidade" id="rodape" hidden>
+      <div class="rodape-unidade hidden" id="rodape">
         <div class="ficha">
           <div class="ficha-cabeca">
             <span class="ficha-nome" id="f-nome">—</span>
@@ -245,6 +250,7 @@
   </div>
 
   <section class="painel" id="painel">
+    <div id="bloco-texto">
     <p class="caption" id="t-abertura">
       Trezentos saem de Curitiba, e com eles uma remessa de degredados. Entre
       aqui e São Felipe não há estrada: há o que a expedição conseguir
@@ -300,6 +306,7 @@
       devagar. O ferro não se produz aqui — veio de fora, e o que há é o que
       há.
     </p>
+    </div>
   </section>
 
   <div class="anuncio-fundo" id="fim-fundo" hidden>
@@ -574,6 +581,7 @@
   // destapava o mapa inteiro sozinho: medi sete das vinte e quatro frentes
   // já visíveis na partida, e a fase fechava sem um único clique de
   // exploração. O Caminho de Botelho então não tinha como ser achado.
+  var BORDA_ROLAGEM = 42;           // faixa da margem que empurra a câmera
   var RAIO_VISTA = 62;
   var RAIO_EXPLORA = 175;
 
@@ -632,6 +640,7 @@
       this.desertaram = 0;
       this.descobriuBotelho = false;
 
+      this.ultimoQuadro = Date.now();
       this.camX = 0; this.camY = 0;
       this.celula = 110;
       this.exploradas = {};
@@ -1004,6 +1013,18 @@
         cima: Phaser.Input.Keyboard.KeyCodes.UP, baixo: Phaser.Input.Keyboard.KeyCodes.DOWN,
         todos: Phaser.Input.Keyboard.KeyCodes.T, nada: Phaser.Input.Keyboard.KeyCodes.ESC
       });
+
+      // BARRA DE ESPAÇO PAUSA, como na batalha. A câmera, a seleção e as
+      // ordens seguem valendo com o jogo parado — é para isso que serve.
+      this.input.keyboard.on('keydown-SPACE', function () { self.alternarPausa(); });
+
+      // A ROLAGEM DE BORDA só vale depois que o ponteiro entrou mesmo na
+      // tela: o activePointer do Phaser começa em (0,0), dentro da faixa, e
+      // sem essa trava a câmera sai deslizando sozinha para o canto.
+      this.pointerDentro = false;
+      this.input.on('pointermove', function () { self.pointerDentro = true; });
+      this.input.on('gameover', function () { self.pointerDentro = true; });
+      this.input.on('gameout', function () { self.pointerDentro = false; });
       // T marca QUEM TRABALHA, não a expedição inteira: marcar a escolta
       // junto só atrapalharia, porque ela não aceita ordem de trabalho.
       this.teclas.todos.on('down', function () {
@@ -1202,9 +1223,44 @@
     },
 
     // ==================================================================
+    /**
+     * O LAÇO, VIGIADO.
+     *
+     * Um erro lançado aqui dentro mata o laço do Phaser: a tela congela e
+     * não aparece nada — o jogo simplesmente para, e quem está jogando não
+     * tem como saber se travou, se ficou lento ou se acabou. Isso aconteceu
+     * e eu não consegui reproduzir; sem instrumento, a investigação vira
+     * adivinhação.
+     *
+     * Agora o erro é apanhado, o jogo para de propósito e a tela DIZ o que
+     * houve, com a linha do erro, para poder ser relatado.
+     */
     update: function (tempo, delta) {
+      this.ultimoQuadro = Date.now();
+      try {
+        this.passoDoJogo(tempo, delta);
+      } catch (e) {
+        this.travou = e;
+        mostrarQuebra(e, this);
+        this.scene.systems.game.loop.sleep();
+      }
+    },
+
+    passoDoJogo: function (tempo, delta) {
       if (this.result) { this.desenhar(); return; }
       var dt = Math.min(delta, 48);
+
+      // PAUSADO: o mundo para, a câmera e a seleção não. Quem pausa quer
+      // olhar o mapa e decidir, não congelar a tela.
+      if (this.pausado) {
+        this.camera(dt);
+        this.desenhar();
+        this.quadro = (this.quadro || 0) + 1;
+        if (this.quadro % 6 === 0) this.desenharMinimapa();
+        if (this.quadro % 10 === 0) { atualizarPainel(); mostrarRodape(); }
+        return;
+      }
+
       this.elapsed += dt;
 
       this.camera(dt);
@@ -1220,9 +1276,32 @@
       if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); mostrarRodape(); }
     },
 
+    alternarPausa: function () {
+      if (this.result) return;
+      this.pausado = !this.pausado;
+      var ic = document.getElementById('pause-icon');
+      var lb = document.getElementById('pause-label');
+      var bt = document.getElementById('pause-btn');
+      if (ic) ic.textContent = this.pausado ? '▶' : '⏸';
+      if (lb) lb.textContent = this.pausado ? t('f1.continuar', 'Continuar')
+                                            : t('f1.pausar', 'Pausar');
+      if (bt) bt.classList.toggle('armado', this.pausado);
+    },
+
     camera: function (dt) {
       var k = this.teclas, v = 0.85;
       var mexeu = k.esq.isDown || k.dir.isDown || k.cima.isDown || k.baixo.isDown;
+
+      // ROLAGEM DE BORDA: o ponteiro perto da margem empurra a câmera, como
+      // em qualquer jogo de estratégia — e como na batalha.
+      var pt = this.input.activePointer;
+      if (this.pointerDentro && pt) {
+        var m = BORDA_ROLAGEM;
+        if (pt.x < m)           { this.camX -= v * dt; mexeu = true; }
+        if (pt.x > VIEW_W - m)  { this.camX += v * dt; mexeu = true; }
+        if (pt.y < m)           { this.camY -= v * dt; mexeu = true; }
+        if (pt.y > VIEW_H - m)  { this.camY += v * dt; mexeu = true; }
+      }
       if (mexeu) this.cameraSolta = true;
       if (k.esq.isDown) this.camX -= v * dt;
       if (k.dir.isDown) this.camX += v * dt;
@@ -2279,11 +2358,11 @@
     if (!caixa || !cena) return;
     var sel = cena.selecao();
     if (!sel.length) {
-      caixa.hidden = true;
+      caixa.classList.add('hidden');
       menuObrasAberto = false;
       return;
     }
-    caixa.hidden = false;
+    caixa.classList.remove('hidden');
 
     var tropas = sel.filter(function (u) { return u.tropa; });
     var obreiros = sel.filter(function (u) { return u.trabalha; });
@@ -2444,6 +2523,49 @@
     faixa.hidden = true;
   }
 
+  /**
+   * A TELA DE QUEBRA. Mostra o que parou o jogo, onde, e o estado em que
+   * ele estava — e pede o texto, porque é ele que permite consertar.
+   */
+  function mostrarQuebra(e, s) {
+    var el = document.getElementById('game-error');
+    if (!el) return;
+    var onde = (e && e.stack ? String(e.stack).split('\n').slice(0, 3).join(' · ') : '');
+    var estado = s ? ('t=' + Math.round(s.elapsed / 1000) + 's' +
+                      ' gente=' + s.vivos().length +
+                      ' mad=' + Math.round(s.madeira) +
+                      ' ali=' + Math.round(s.alimento) +
+                      ' estrada=' + Math.round(s.estradaAte) +
+                      ' canteiros=' + (s.canteiros || []).length) : '';
+    el.style.display = 'block';
+    el.textContent = t('f1.quebrou',
+      'O jogo parou: {msg}. Estado: {estado}. {onde}',
+      { msg: (e && e.message) || String(e), estado: estado, onde: onde });
+  }
+
+  /**
+   * O VIGIA. Roda FORA do laço do jogo — um relógio do navegador —, então
+   * continua funcionando mesmo quando o laço morre. Se passarem mais de
+   * dois segundos e meio sem um quadro, com a aba à vista, é travamento, e
+   * a tela tem de dizer em vez de ficar parada em silêncio.
+   */
+  function vigiarQuadros() {
+    setInterval(function () {
+      if (!cena || cena.result || cena.travou) return;
+      if (document.hidden) return;              // aba escondida: o Phaser pausa de propósito
+      var parado = Date.now() - (cena.ultimoQuadro || Date.now());
+      if (parado < 2500) return;
+      var el = document.getElementById('game-error');
+      if (!el) return;
+      el.style.display = 'block';
+      el.textContent = t('f1.semQuadros',
+        'O laço do jogo parou há {s} segundos, sem erro. Estado: t={t}s, gente={g}, ' +
+        'madeira={m}. Se isto ficar na tela, o travamento é aqui.',
+        { s: Math.round(parado / 1000), t: Math.round(cena.elapsed / 1000),
+          g: cena.vivos().length, m: Math.round(cena.madeira) });
+    }, 1000);
+  }
+
   // =====================================================================
   function terminar(resultado) {
     if (cena.result) return;
@@ -2491,6 +2613,8 @@
   i18n.init({
     'title': 'f1.tituloAba',
     '#t-nav-hub': 'f1.voltarMapa',
+    '#pause-label': 'f1.pausar',
+    '#pause-btn': 'f1.pausarDica#title',
     '.dateline .place': 'f1.lugar',
     '.dateline .date': 'f1.data',
     '#t-abertura': 'f1.abertura#html',
@@ -2529,6 +2653,48 @@
       marcas[i].classList.toggle('ativa', i === cena.intensidade);
     }
   });
+
+  // =====================================================================
+  // MODO JOGO E GAVETA — o mesmo arranjo da batalha.
+  //
+  // Esta cena era uma FOLHA DE PAPEL no meio da página, com o texto numa
+  // seção abaixo do palco. Numa janela comum isso punha a lista de
+  // objetivos a 1302 pixels do topo — fora da tela —, e obrigava a rolar a
+  // página no meio do jogo. A batalha resolve isso há muito: ao começar,
+  // ela marca `data-modo="jogo"`, a folha vira tela cheia e o texto vai
+  // para uma gaveta que abre e fecha por cima do mapa.
+  //
+  // O autor apontou que a jogabilidade da batalha é melhor. Era isto: não
+  // era o jogo, era o arranjo da tela.
+  // =====================================================================
+  document.body.setAttribute('data-modo', 'jogo');
+  var gaveta = Guarapuava.drawer.montar({
+    palco: '.palco',
+    titulo: { chave: 'f1.gavetaTitulo', pt: 'A marcha' },
+    mover: ['#bloco-texto']
+  });
+  if (gaveta && gaveta.minimizar) gaveta.minimizar();
+
+  // A faixa da navegação tem altura própria no modo jogo, e o palco
+  // desconta essa altura para continuar 16:9 inteiro dentro da janela.
+  function medirFaixaNav() {
+    var nav = document.querySelector('.cena-nav');
+    if (nav) {
+      document.documentElement.style.setProperty('--faixa-nav',
+        Math.round(nav.getBoundingClientRect().height) + 'px');
+    }
+    var hud = document.querySelector('.hud-bar');
+    if (hud) {
+      document.documentElement.style.setProperty('--faixa-hud',
+        Math.round(hud.getBoundingClientRect().height + 16) + 'px');
+    }
+  }
+  medirFaixaNav();
+  requestAnimationFrame(medirFaixaNav);
+  setTimeout(medirFaixaNav, 150);
+  window.addEventListener('resize', medirFaixaNav);
+
+  vigiarQuadros();
 
   new Phaser.Game({
     type: Phaser.CANVAS, parent: 'game-container',

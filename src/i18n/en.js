@@ -1164,6 +1164,13 @@
         escoltar: 'To post',
         escoltarDica: 'The escort returns to its place in the column.'
       },
+      gavetaTitulo: 'The march',
+      pausar: 'Pause',
+      continuar: 'Resume',
+      pausarDica: 'Pause and resume — space bar.',
+      quebrou: 'The game stopped: {msg}. State: {estado}. {onde}',
+      semQuadros: 'The game loop has been stopped for {s} seconds, with no error. ' +
+        'State: t={t}s, people={g}, timber={m}. If this stays on screen, the freeze is here.',
       obraPronta: '{obra} standing.',
       emObra: 'Under construction: {p}%, {n} working.',
       naObra: '{n} on site',

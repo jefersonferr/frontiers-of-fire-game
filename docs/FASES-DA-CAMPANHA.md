@@ -1277,6 +1277,48 @@ ordem nenhuma.
 | branda | 3/3 | 13,84 min |
 | forçada | 3/3 | 11,55 min, **0 degredados** |
 
+## 15.12 A revisão contra a batalha: era o arranjo da tela
+
+O autor disse que a jogabilidade da batalha é melhor e pediu uma revisão
+contra ela. Comparadas lado a lado, a diferença de fundo não estava nas
+mecânicas — estava no **arranjo da tela**:
+
+| | batalha | Fase 1 (antes) |
+|---|---|---|
+| modo jogo (janela inteira) | sim | **não** |
+| texto em gaveta lateral | sim | numa seção abaixo do palco |
+| pausa (barra de espaço) | sim | **não** |
+| rolagem de borda | sim | **não** |
+| rodapé da unidade | sim | sim |
+| minimapa | sim | sim |
+
+A Fase 1 era uma **folha de papel no meio da página**, com o texto numa
+seção abaixo do palco. Numa janela comum isso punha a lista de objetivos a
+**1 302 pixels do topo** — fora da tela — e obrigava a rolar a página no meio
+do jogo: foi o que fez o quadro de obras parecer indispensável no meio do
+mapa, e o que fez "não consigo construir nada" ser verdade.
+
+Agora a cena marca `data-modo="jogo"` como a batalha, e:
+
+- a folha ocupa a janela inteira — medido, **palco 1500×844 sem rolagem
+  vertical**, contra 1 925 de página antes;
+- todo o texto (abertura, instruções, objetivos, expedição, tecnologias) foi
+  para a **gaveta lateral**, que abre e fecha por cima do mapa;
+- **barra de espaço pausa** — medido: o relógio congela em 0:02 por dois
+  segundos e meio e retoma; a câmera, a seleção e as ordens seguem valendo,
+  que é para isso que a pausa serve;
+- **rolagem de borda** — medido: a câmera anda 1 290 px em 1,5 s com o
+  ponteiro na margem. A lingueta da gaveta ocupa uma faixa estreita no meio
+  da borda direita, igual à batalha.
+
+Um defeito que a revisão expôs: `.rodape-unidade { display: flex }` do
+`ui.css` **vence o atributo `hidden`**, que é só a regra genérica — o rodapé
+ficava na tela vazio, uma caixa com uma barra dentro. A batalha usa a classe
+`hidden`, que é `!important`; a Fase 1 passou a usar a mesma.
+
+O balanceamento não mudou com nada disso: firme segue em 10,1 min de média
+em três mundos, com os 14 degredados e os 8 voluntários inteiros.
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
