@@ -1118,20 +1118,20 @@
         '<strong>click a working face</strong> (the tree or fruit tree with a ring ' +
         'at its foot) to put them to work there, or <strong>click the field</strong> ' +
         'to send them out to look — whoever goes to look sees further than whoever ' +
-        'only carries. <strong>Right-click</strong> clears the selection. With no ' +
+        'only carries, and only they get through standing scrub. Click the ' +
+        '<strong>head of the road</strong> to put them to the axe. Once the road ' +
+        'reaches the site, <strong>commission a work</strong> in the list below: ' +
+        'that pays the material and opens the building site — <strong>the work ' +
+        'itself is raised by the people</strong>, and a click on the site sends ' +
+        'them to it. <strong>Right-click</strong> clears the selection. With no ' +
         'orders at all the expedition works on its own: orders are there to steer ' +
         'the work, not to replace it. The <strong>arrow keys</strong> scroll the map.',
-      desmarcar: 'clear',
-      umDegredado: 'One convict',
-      umVoluntario: 'One volunteer',
-      marcados: '{n} marked',
-      faz: {
-        cortando: '{n} on timber',
-        colhendo: '{n} on food',
-        voltando: '{n} carrying back',
-        indo: '{n} on the way',
-        parados: 'no work in sight'
-      },
+      obraPronta: '{obra} standing.',
+      emObra: 'Under construction: {p}%, {n} working.',
+      naObra: '{n} on site',
+      semGente: 'nobody on it',
+      encomendar: 'Commission it: pays the material and opens the site.',
+      semEstrada: 'The road has not reached the site yet.',
       conquistada: 'acquired',
       precisaFerraria: 'Needs the forge standing.',
       semFrente: 'There is nothing left to cut or gather in what is already ' +

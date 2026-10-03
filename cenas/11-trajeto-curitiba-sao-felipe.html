@@ -71,6 +71,13 @@
   .obj-lista li.feito { color: var(--cream); }
   .obj-lista li.feito .marca { color: var(--hp-green); }
   .obj-custo { font-size: 0.8rem; color: var(--brass-light); white-space: nowrap; }
+  /* Andamento do canteiro: a obra encomendada não mostra mais o preço —
+     ele já foi pago —, e sim quanto dela está de pé. */
+  .obra-andamento {
+    flex: 0 0 72px; height: 5px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(176,134,62,0.5);
+  }
+  .obra-andamento i { display: block; height: 100%; background: var(--brass); }
 
   .medidor { margin-top: 9px; }
   .medidor .rot {
@@ -96,26 +103,6 @@
   @media (max-width: 620px) {
     .minimapa-faixa canvas { width: 196px; height: 50px; }
   }
-
-  /* A FICHA de quem está selecionado. Ao pé do palco, do lado oposto ao
-     cursor de intensidade, e some quando não há ninguém marcado. */
-  .ficha-f1 {
-    position: absolute; right: 10px; bottom: 96px; z-index: 7;
-    display: flex; align-items: center; gap: 10px;
-    max-width: min(420px, 60%);
-    background: rgba(10, 13, 8, 0.9);
-    border: 1px solid var(--brass); padding: 7px 10px;
-  }
-  .ficha-f1[hidden] { display: none; }
-  .ficha-f1 .ficha-quem {
-    font-family: 'IM Fell English SC', serif;
-    font-size: clamp(0.84rem, 1.8vw, 0.94rem); color: var(--cream);
-  }
-  .ficha-f1 .ficha-faz {
-    font-size: clamp(0.78rem, 1.7vw, 0.86rem); color: var(--cream-dim);
-    flex: 1; line-height: 1.35;
-  }
-  .ficha-f1 .ficha-x { padding: 2px 8px; font-size: 0.78rem; white-space: nowrap; }
 
   /* A faixa de aviso. Fica SOBRE o palco e não dentro do painel de baixo:
      o que ela diz é sempre urgente — alguém desertou, ou não há mais onde
@@ -213,12 +200,6 @@
       <canvas id="minimapa-canvas" width="300" height="76"></canvas>
     </div>
 
-    <div class="ficha-f1" id="ficha" hidden>
-      <span class="ficha-quem" id="ficha-quem">—</span>
-      <span class="ficha-faz" id="ficha-faz"></span>
-      <button type="button" class="botao secundario ficha-x" id="ficha-limpar">desmarcar</button>
-    </div>
-
     <div class="faixa-aviso" id="faixa" hidden></div>
     <div id="game-error"></div>
   </div>
@@ -239,9 +220,14 @@
       <strong>clique numa frente</strong> (a árvore ou a frutífera com o anel
       no pé) para pôr a turma a trabalhar nela, ou <strong>clique no campo</strong>
       para mandar explorar — quem vai olhar enxerga mais longe que quem só
-      carrega. <strong>Botão direito</strong> desmarca. Sem ordem nenhuma a
-      expedição trabalha sozinha: as ordens servem para dirigir, não para
-      substituir o trabalho. As <strong>setas do teclado</strong> rolam o mapa.
+      carrega, e só esses atravessam mato em pé. Clique na <strong>boca do
+      sertão</strong> para pôr a turma no machado. Depois que a estrada chega
+      ao sítio, <strong>encomende uma obra</strong> na lista abaixo: isso paga
+      o material e abre o canteiro — <strong>quem levanta a obra são as
+      pessoas</strong>, e um clique no canteiro manda a turma para lá.
+      <strong>Botão direito</strong> desmarca. Sem ordem nenhuma a expedição
+      trabalha sozinha: as ordens servem para dirigir, não para substituir o
+      trabalho. As <strong>setas do teclado</strong> rolam o mapa.
     </p>
 
     <h3 class="rot-secao" id="t-objetivos">Objetivos</h3>
@@ -406,6 +392,21 @@
   var ESTRADA_ALCANCE = 60;          // distância da ponta em que se trabalha
   var ESTRADA_MADEIRA = 2;           // o que sobra de cada golpe, em madeira
 
+  // QUANTO TRABALHO CADA OBRA PEDE, em milissegundos-pessoa por unidade de
+  // madeira do custo.
+  //
+  // A obra era um BOTÃO: havia madeira, clicava-se, a obra aparecia. Os
+  // trabalhadores cortavam e carregavam, e quem levantava a capela era o
+  // painel. Agora o clique ABRE O CANTEIRO — paga o material e marca o
+  // lugar no sítio — e são as pessoas que vão lá e erguem, uma braçada por
+  // vez. É o que faltava para a fase ser sobre a expedição e não sobre o
+  // estoque dela.
+  // 520, e não 760: a construção é para ser trabalho visível, não uma
+  // segunda estrada. Com o esforço alto a fase passava dos vinte minutos e
+  // a despensa não acompanhava.
+  var ESFORCO_POR_MADEIRA = 520;
+  var OBRA_ALCANCE = 56;             // distância do canteiro em que se trabalha
+
   // A TURMA DO MACHADO. Enquanto a estrada não chega ao sítio, esta gente
   // fica nela por conta própria.
   //
@@ -523,14 +524,14 @@
   // tinha onde render, e comprar a tecnologia saía PIOR do que não comprar.
   // O total das oito obras não mudou; o peso foi para as que não abrem nada.
   var OBRAS = [
-    { id: 'roca',    nome: 'Roças',            madeira: 160, alimento:  0, art: 'roca' },
-    { id: 'capela',  nome: 'Capela',           madeira: 365, alimento:130, art: 'capela' },
-    { id: 'armazem', nome: 'Dois armazéns',    madeira: 615, alimento:  0, art: 'paiol' },
-    { id: 'quartel', nome: 'Quartéis',         madeira: 525, alimento:160, art: 'quartel' },
-    { id: 'ferraria',nome: 'Ferraria',         madeira: 360, alimento:110, art: 'ferraria' },
-    { id: 'farinha', nome: 'Casas de farinha', madeira: 390, alimento: 95, art: 'barraca' },
-    { id: 'monjolo', nome: 'Monjolos',         madeira: 310, alimento:  0, art: 'monjolo' },
-    { id: 'acude',   nome: 'Açude',            madeira: 255, alimento:  0, art: 'acude' }
+    { id: 'roca',    nome: 'Roças',            madeira: 129, alimento:  0, art: 'roca' },
+    { id: 'capela',  nome: 'Capela',           madeira: 294, alimento:105, art: 'capela' },
+    { id: 'armazem', nome: 'Dois armazéns',    madeira: 495, alimento:  0, art: 'paiol' },
+    { id: 'quartel', nome: 'Quartéis',         madeira: 423, alimento:129, art: 'quartel' },
+    { id: 'ferraria',nome: 'Ferraria',         madeira: 290, alimento: 88, art: 'ferraria' },
+    { id: 'farinha', nome: 'Casas de farinha', madeira: 314, alimento: 76, art: 'barraca' },
+    { id: 'monjolo', nome: 'Monjolos',         madeira: 250, alimento:  0, art: 'monjolo' },
+    { id: 'acude',   nome: 'Açude',            madeira: 205, alimento:  0, art: 'acude' }
   ];
 
   // AS TECNOLOGIAS. Saem da ferraria — então ela tem de estar de pé — e
@@ -566,6 +567,7 @@
       this.ferro = INICIAL.ferro;
       this.intensidade = 0;
       this.feitas = {};
+      this.canteiros = [];           // obras encomendadas, em construção
       this.tecnologias = lerTecnologias();
       this.desertaram = 0;
       this.descobriuBotelho = false;
@@ -625,8 +627,24 @@
       this.estradaAte = this.vila.x - 620;
 
       // O SÍTIO onde São Felipe será levantado: a estrada tem de chegar
-      // nele antes de qualquer obra começar.
+      // nele antes de qualquer obra começar. Cada obra tem O SEU LUGAR,
+      // decidido aqui e não na hora de desenhar — é para lá que a turma
+      // caminha quando o canteiro abre.
       this.sitio = { x: 420, y: this.eixoY };
+      //
+      // AS OITO FICAM A LESTE DO SÍTIO, em duas fileiras dentro da faixa.
+      // Dispostas em roda, metade caía a OESTE — isto é, do lado de lá da
+      // ponta da estrada, onde não se anda. A turma ia, batia no mato e
+      // ficava parada para sempre: medido, a partir do minuto 12 havia um
+      // canteiro aberto e ninguém nele, e a expedição morria de fome em
+      // volta de uma obra que não subia.
+      this.lugarDaObra = {};
+      OBRAS.forEach(function (o, ix) {
+        this.lugarDaObra[o.id] = {
+          x: this.sitio.x + 55 + Math.floor(ix / 2) * 72,
+          y: this.sitio.y + ((ix % 2) ? 1 : -1) * 78
+        };
+      }, this);
       this.vilaX0 = this.estradaAte;   // de onde a conta do avanço parte
 
       // AS FRENTES CORREM AO LONGO DO EIXO, não em anéis à roda de um
@@ -667,12 +685,17 @@
       // Junto ao sítio, o fim da fase tem com que se sustentar.
       for (i = 0; i < 9; i++) naFaixa('madeira',  i % 6, 250 + Math.round(sorte() * 150),
                                       this.sitio.x - 20, this.sitio.x + 420);
-      for (i = 0; i < 7; i++) naFaixa('alimento', i % 6, 220 + Math.round(sorte() * 130),
-                                      this.sitio.x - 20, this.sitio.x + 420);
+      // MAIS COMIDA JUNTO AO SÍTIO. A fase ganhou a etapa de construção e
+      // passou a durar quase o dobro; somadas a ração de quarenta bocas e
+      // o alimento que as obras custam, o mapa inteiro tinha menos comida
+      // do que a expedição consome — medido, a despensa zerava aos 14
+      // minutos e a fome fazia o resto.
+      for (i = 0; i < 11; i++) naFaixa('alimento', i % 6, 240 + Math.round(sorte() * 150),
+                                       this.sitio.x - 20, this.sitio.x + 420);
       // e o resto ao longo do caminho, para o trecho do meio não ser deserto
       for (i = 0; i < 6; i++) naFaixa('madeira',  i % 6, 230 + Math.round(sorte() * 140),
                                       this.sitio.x + 520, this.estradaAte - 40);
-      for (i = 0; i < 4; i++) naFaixa('alimento', i % 6, 200 + Math.round(sorte() * 120),
+      for (i = 0; i < 6; i++) naFaixa('alimento', i % 6, 220 + Math.round(sorte() * 130),
                                       this.sitio.x + 520, this.estradaAte - 40);
 
       // A MATA. Densa de verdade a oeste da ponta da estrada, rala no
@@ -939,6 +962,19 @@
       return melhor;
     },
 
+    /** O canteiro debaixo do cursor, se houver um aberto ali. */
+    canteiroEm: function (sx, sy) {
+      var melhor = null, perto = 40, self = this;
+      this.canteiros.forEach(function (k) {
+        if (k.feito >= k.esforco) return;
+        var lug = self.lugarDaObra[k.id];
+        var t = self.mundoParaTela(lug.x, lug.y);
+        var d = Math.hypot(t.x - sx, (t.y - 10) - sy);
+        if (d < perto) { perto = d; melhor = k; }
+      });
+      return melhor;
+    },
+
     /** A frente de trabalho debaixo do cursor, se houver uma já achada. */
     frenteEm: function (sx, sy) {
       var melhor = null, perto = 34, self = this;
@@ -988,9 +1024,24 @@
         escolhidos.forEach(function (u) {
           if (!u.trabalha) return;
           u.explorarAte = null; u.frente = null; u.mandado = false;
+          u.obra = null;
           u.naEstrada = true;
         });
         this.marcaOrdem = { x: ponta.x, y: ponta.y, em: this.elapsed, tipo: 'estrada' };
+        return;
+      }
+
+      // CLIQUE NUM CANTEIRO = vá levantar aquilo. Sem isto o jogador podia
+      // abrir a obra mas não escolher quem a ergue.
+      var k = this.canteiroEm(sx, sy);
+      if (k) {
+        escolhidos.forEach(function (u) {
+          if (!u.trabalha) return;
+          u.explorarAte = null; u.frente = null; u.naEstrada = false;
+          u.obra = k.id;
+        });
+        var lug = this.lugarDaObra[k.id];
+        this.marcaOrdem = { x: lug.x, y: lug.y, em: this.elapsed, tipo: 'trabalho' };
         return;
       }
 
@@ -998,6 +1049,7 @@
         escolhidos.forEach(function (u) {
           if (!u.trabalha) return;
           u.explorarAte = null;
+          u.obra = null;
           u.frente = f.id;
           u.mandado = true;      // não troca de frente sozinho enquanto durar
           u.naEstrada = false;
@@ -1012,6 +1064,7 @@
           u.frente = null;
           u.mandado = false;
           u.naEstrada = false;
+          u.obra = null;
         });
         this.marcaOrdem = { x: m.x, y: m.y, em: this.elapsed, tipo: 'ir' };
       }
@@ -1040,7 +1093,7 @@
       this.quadro = (this.quadro || 0) + 1;
       // o minimapa não precisa de sessenta quadros por segundo
       if (this.quadro % 6 === 0) this.desenharMinimapa();
-      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); mostrarFicha(); }
+      if (this.quadro % 10 === 0) { atualizarPainel(); mostrarAviso(); }
     },
 
     camera: function (dt) {
@@ -1097,6 +1150,49 @@
       u.x = nx; u.y = ny;
       this.revelar(u.x, u.y, u.explorarAte ? RAIO_EXPLORA : RAIO_VISTA);
       return false;
+    },
+
+    /**
+     * O CANTEIRO ABERTO MAIS PRÓXIMO de quem procura serviço. Obra começada
+     * vem antes de obra parada: terminar uma vale mais que adiantar duas.
+     */
+    canteiroPara: function (u) {
+      var melhor = null, custo = Infinity, self = this;
+      // ordem do jogador manda: se ele mandou levantar aquela obra, é ali
+      if (u.obra) {
+        for (var i = 0; i < this.canteiros.length; i++) {
+          if (this.canteiros[i].id === u.obra && this.canteiros[i].feito < this.canteiros[i].esforco) {
+            return this.canteiros[i];
+          }
+        }
+        u.obra = null;    // acabou: volta a decidir sozinho
+      }
+      this.canteiros.forEach(function (k) {
+        if (k.feito >= k.esforco) return;
+        var lug = self.lugarDaObra[k.id];
+        var c = Math.hypot(lug.x - u.x, lug.y - u.y) - k.feito / k.esforco * 500;
+        if (c < custo) { custo = c; melhor = k; }
+      });
+      return melhor;
+    },
+
+    /**
+     * Uma braçada no canteiro. O esforço é por PESSOA e por tempo: quanta
+     * gente está ali é o que decide se a capela sobe em meio minuto ou em
+     * três.
+     */
+    levantarObra: function (u, k, dt, fator) {
+      var lug = this.lugarDaObra[k.id];
+      if (Math.hypot(lug.x - u.x, lug.y - u.y) > OBRA_ALCANCE) {
+        this.andar(u, lug, dt);
+        return;
+      }
+      k.feito += dt * fator;
+      if (k.feito >= k.esforco) {
+        this.feitas[k.id] = true;
+        this.aviso = { texto: t('f1.obraPronta', '{obra} de pé.',
+          { obra: txtObras[k.id] || k.id }), em: this.elapsed };
+      }
     },
 
     /** A ponta da estrada, onde o machado trabalha. */
@@ -1241,6 +1337,19 @@
 
         // ordem de abrir estrada tem precedência — para quem tem vaga na ponta
         if (u.naEstrada && u.comVaga && u.carga <= 0) { self.baterPicada(u, dt, fator); return; }
+
+        // CANTEIRO ABERTO CHAMA A TURMA. Quem vai entregar carga entrega
+        // primeiro; depois disso, obra começada vem antes de mato — o
+        // material dela já foi pago, então não há o que esperar.
+        //
+        // COM UMA EXCEÇÃO: se a despensa caiu abaixo da reserva, metade da
+        // turma larga a obra e vai à roça. Sem isto, abrir um canteiro
+        // mandava TODO MUNDO construir e a expedição passava fome em volta
+        // de uma capela pela metade.
+        if (u.carga <= 0 && !(self.alimento < self.reservaAlimento() && u.id % 2 === 0)) {
+          var k = self.canteiroPara(u);
+          if (k) { self.levantarObra(u, k, dt, fator); return; }
+        }
 
         if (u.explorarAte) {
           if (self.andar(u, u.explorarAte, dt)) {
@@ -1624,14 +1733,43 @@
       // acampamento e obras
       var pa = proj(this.acampamento.x, this.acampamento.y);
       A.drawFogueira(g, pa.x, pa.y, 0.8, this.alimento > 0 ? 1 : 0.2, this.elapsed, 3);
+      // O CANTEIRO: a obra encomendada e ainda não de pé. Uma armação de
+      // madeira que cresce com o trabalho — sem ela, encomendar uma obra
+      // não mudava nada no mapa e o jogador não tinha como saber onde a
+      // turma tinha ido parar.
+      this.canteiros.forEach(function (k) {
+        if (self.feitas[k.id]) return;
+        var lug = self.lugarDaObra[k.id];
+        var p = proj(lug.x, lug.y);
+        if (fora(p, 110)) return;
+        var frac = Math.min(1, k.feito / k.esforco);
+
+        g.fillStyle(0x6b5a3c, 0.5);
+        g.fillEllipse(p.x, p.y + 2, 62, 22);
+        // os esteios, que sobem conforme a obra anda
+        g.fillStyle(0x4b3219, 1);
+        [-20, -7, 7, 20].forEach(function (dx, i) {
+          var alt = (14 + (i % 2) * 6) * (0.35 + frac * 0.65);
+          g.fillRect(p.x + dx, p.y - alt, 3.4, alt);
+        });
+        // o frechal, só depois da metade
+        if (frac > 0.5) {
+          g.fillStyle(0x5a3d1f, 1);
+          g.fillRect(p.x - 23, p.y - 20 * (0.35 + frac * 0.65), 46, 3);
+        }
+        // a barra de andamento, no pé do canteiro
+        g.fillStyle(0x000000, 0.5);
+        g.fillRect(p.x - 22, p.y + 5, 44, 4);
+        g.fillStyle(0xe0bb6f, 1);
+        g.fillRect(p.x - 22, p.y + 5, 44 * frac, 4);
+      });
+
       // AS OBRAS SÃO SÃO FELIPE, e São Felipe fica no sítio — não em
       // volta do acampamento, que anda.
-      OBRAS.forEach(function (o, ix) {
+      OBRAS.forEach(function (o) {
         if (!self.feitas[o.id]) return;
-        var ang = (ix / OBRAS.length) * Math.PI * 2;
-        var ox = self.sitio.x + Math.cos(ang) * 150;
-        var oy = self.sitio.y + Math.sin(ang) * 95;
-        var p = proj(ox, oy);
+        var lug = self.lugarDaObra[o.id];
+        var p = proj(lug.x, lug.y);
         if (fora(p, 90)) return;
         if (o.art === 'roca') A.drawRoca(g, p.x, p.y, 40, 1, self.elapsed, ix);
         else if (o.art === 'capela') A.drawCapela(g, p.x, p.y, 0.7);
@@ -1732,15 +1870,32 @@
    * levantar nada. É isto que faz a fase ser uma marcha.
    */
   function podeObra(o) {
-    return cena.chegouAoSitio() && !cena.feitas[o.id] &&
+    return cena.chegouAoSitio() && !cena.feitas[o.id] && !canteiroDe(o.id) &&
            cena.madeira >= o.madeira && cena.alimento >= o.alimento;
   }
+  /**
+   * ENCOMENDAR UMA OBRA. Paga o material e abre o canteiro no lugar dela,
+   * dentro do sítio. Quem a levanta são os trabalhadores.
+   */
   function construir(o) {
     if (!podeObra(o)) return;
     cena.madeira -= o.madeira;
     cena.alimento -= o.alimento;
-    cena.feitas[o.id] = true;
+    cena.canteiros.push({
+      id: o.id, feito: 0,
+      esforco: o.madeira * ESFORCO_POR_MADEIRA
+    });
     atualizarPainel();
+  }
+
+  /** O canteiro desta obra, se já foi encomendada e ainda não acabou. */
+  function canteiroDe(id) {
+    for (var i = 0; i < cena.canteiros.length; i++) {
+      if (cena.canteiros[i].id === id && cena.canteiros[i].feito < cena.canteiros[i].esforco) {
+        return cena.canteiros[i];
+      }
+    }
+    return null;
   }
   function podeTec(tec) {
     return cena.feitas.ferraria && !cena.tecnologias[tec.id] &&
@@ -1798,12 +1953,36 @@
       nome.style.flex = '1';
       nome.textContent = txtObras[o.id] || o.nome;
       li.appendChild(marca); li.appendChild(nome);
-      if (!cena.feitas[o.id]) {
+      var emObra = canteiroDe(o.id);
+      if (cena.feitas[o.id]) {
+        /* pronta: a marca já diz */
+      } else if (emObra) {
+        // ENCOMENDADA: o que importa agora é quanto falta e quanta gente
+        // está lá, não o preço, que já foi pago.
+        var pct = Math.round(emObra.feito / emObra.esforco * 100);
+        var quantos = 0;
+        var lug = cena.lugarDaObra[o.id];
+        cena.vivos().forEach(function (u) {
+          if (Math.hypot(lug.x - u.x, lug.y - u.y) <= OBRA_ALCANCE) quantos++;
+        });
+        var and = document.createElement('span');
+        and.className = 'obra-andamento';
+        and.innerHTML = '<i style="width:' + pct + '%"></i>';
+        and.title = t('f1.emObra', 'Em obra: {p}%, {n} trabalhando.', { p: pct, n: quantos });
+        var num = document.createElement('span');
+        num.className = 'obj-custo';
+        num.textContent = pct + '% · ' + (quantos
+          ? t('f1.naObra', '{n} na obra', { n: quantos })
+          : t('f1.semGente', 'sem ninguém'));
+        li.appendChild(and); li.appendChild(num);
+      } else {
         var bt = document.createElement('button');
         bt.className = 'botao secundario';
         bt.style.cssText = 'padding:2px 8px;font-size:0.78rem';
         bt.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
         bt.disabled = !podeObra(o);
+        bt.title = cena.chegouAoSitio() ? t('f1.encomendar', 'Encomendar: paga o material e abre o canteiro no sítio.')
+                                        : t('f1.semEstrada', 'A estrada ainda não chegou ao sítio.');
         bt.onclick = function () { construir(o); };
         li.appendChild(bt);
       }
@@ -1855,49 +2034,6 @@
       }
       caixa.appendChild(div);
     });
-  }
-
-  /**
-   * A ficha de quem está marcado: quantos, de que lado da expedição, e o
-   * que estão fazendo AGORA. O "o que estão fazendo" é o que fecha o laço
-   * da ordem — sem ele o jogador clica e não sabe se mudou alguma coisa.
-   */
-  function mostrarFicha() {
-    var caixa = document.getElementById('ficha');
-    if (!caixa || !cena) return;
-    var sel = cena.selecao();
-    if (!sel.length) { caixa.hidden = true; return; }
-    caixa.hidden = false;
-
-    var degs = sel.filter(function (u) { return u.classe === 'degredado'; }).length;
-    var vols = sel.length - degs;
-    var quem = sel.length === 1
-      ? (degs ? t('f1.umDegredado', 'Um degredado') : t('f1.umVoluntario', 'Um voluntário'))
-      : t('f1.marcados', '{n} marcados', { n: sel.length });
-    if (sel.length > 1 && degs && vols) {
-      quem += ' (' + degs + ' + ' + vols + ')';
-    }
-    document.getElementById('ficha-quem').textContent = quem;
-
-    var indo = 0, cortando = 0, colhendo = 0, voltando = 0;
-    sel.forEach(function (u) {
-      if (u.carga > 0) voltando++;
-      else if (u.explorarAte) indo++;
-      else if (u.frente != null) {
-        var f = null;
-        for (var i = 0; i < cena.frentes.length; i++) {
-          if (cena.frentes[i].id === u.frente) { f = cena.frentes[i]; break; }
-        }
-        if (f && f.tipo === 'madeira') cortando++; else if (f) colhendo++;
-      }
-    });
-    var partes = [];
-    if (cortando) partes.push(t('f1.faz.cortando', '{n} na madeira', { n: cortando }));
-    if (colhendo) partes.push(t('f1.faz.colhendo', '{n} na comida', { n: colhendo }));
-    if (voltando) partes.push(t('f1.faz.voltando', '{n} voltando carregados', { n: voltando }));
-    if (indo) partes.push(t('f1.faz.indo', '{n} a caminho', { n: indo }));
-    document.getElementById('ficha-faz').textContent = partes.length
-      ? partes.join(' · ') : t('f1.faz.parados', 'sem trabalho à vista');
   }
 
   /**
@@ -1983,7 +2119,6 @@
     '#t-tecnologias': 'f1.tecnologiasTitulo',
     '#t-nota-tec': 'f1.notaTec',
     '#t-instrucoes': 'f1.instrucoes#html',
-    '#ficha-limpar': 'f1.desmarcar',
     '#t-intensidade': 'f1.intensidade',
     '#fim-mapa': 'f1.voltarMapa',
     '.cursor-marcas [data-em="0"]': 'f1.nivel.branda',
@@ -2000,10 +2135,6 @@
     var r = miniEl.getBoundingClientRect();
     cena.irNoMinimapa(Phaser.Math.Clamp((ev.clientX - r.left) / r.width, 0, 1),
                       Phaser.Math.Clamp((ev.clientY - r.top) / r.height, 0, 1));
-  });
-
-  document.getElementById('ficha-limpar').addEventListener('click', function () {
-    if (cena) { cena.selecionados = []; mostrarFicha(); }
   });
 
   var cursor = document.getElementById('cursor-intensidade');

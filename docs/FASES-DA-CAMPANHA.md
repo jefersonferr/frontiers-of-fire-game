@@ -1149,6 +1149,70 @@ Clicar leva a câmera, e o clique também **solta a câmera da coluna**: durante
 a marcha de saída ela acompanha a expedição, e a partir do primeiro clique
 quem manda nela é o jogador.
 
+## 15.10 Quem levanta as obras são os trabalhadores
+
+A obra era um **botão**: havia madeira, clicava-se, a obra aparecia. Os
+trabalhadores cortavam e carregavam, e quem erguia a capela era o painel.
+Numa fase que existe para mostrar uma expedição trabalhando, isso era o
+buraco no meio dela.
+
+Agora o clique **encomenda**: paga o material e abre o **canteiro** no lugar
+daquela obra, dentro do sítio. Quem a levanta são as pessoas, uma braçada por
+vez — o esforço é por pessoa e por tempo, então quanta gente está ali é o que
+decide se a capela sobe em meio minuto ou em três. No mapa o canteiro é uma
+armação cujos esteios crescem com o trabalho, com a barra de andamento ao pé;
+no painel, a obra encomendada deixa de mostrar o preço — que já foi pago — e
+passa a mostrar quanto está de pé e quantos estão nela.
+
+O jogador pode mandar: **clicar num canteiro com gente marcada** põe aquela
+turma naquela obra. Medido: com os 22 mandados ao açude, ele vai a 23% em
+seis segundos enquanto a roça, deixada de lado, fica em 3%.
+
+### Dois defeitos que a mudança trouxe, e o que os denunciou
+
+**1. Metade das obras ficava onde não se anda.** Dispostas em roda à volta do
+sítio, quatro das oito caíam a **oeste** dele — do lado de lá da ponta da
+estrada, onde o mato barra. A turma ia, batia na borda e parava para sempre:
+medido, a partir do minuto 12 havia um canteiro aberto e **ninguém nele**, e
+a expedição morria de fome em volta de uma obra que não subia. As oito
+passaram a ficar a leste, em duas fileiras dentro da faixa.
+
+**2. O mapa não tinha comida para a fase que ele virou.** Com a etapa de
+construção a fase quase dobrou de duração, e somadas a ração de quarenta
+bocas e o alimento que as obras custam, o alimento de todas as frentes somadas
+era menor do que a expedição consome. A despensa zerava aos 14 minutos. Mais
+frentes de comida junto ao sítio resolveram.
+
+Há ainda uma regra que o canteiro obrigou a escrever: **se a despensa cai
+abaixo da reserva, metade da turma larga a obra e vai à roça.** Sem ela, abrir
+um canteiro mandava todo mundo construir, e a expedição passava fome em volta
+de uma capela pela metade.
+
+### Os números depois da mudança, em três mundos
+
+| política | vitórias | duração média | degredados | voluntários |
+|---|---|---|---|---|
+| 14 no machado | 3/3 | **10,20 min** | 14/14/14 | 8/8/8 |
+| *(bônus isolado)* | 3/3 | *10,13 min* | 14/14/14 | 8/8/8 |
+| firme + ferraduras | 3/3 | 10,75 min | 14/14/14 | 8/8/8 |
+| firme, sem tecnologia | 3/3 | 11,22 min | 14/14/14 | 8/8/8 |
+| só a autonomia | 3/3 | 12,37 min | 14/11/14 | 8/8/8 |
+| forçada | 3/3 | 12,51 min | **0/0/0** | 8/8/8 |
+| branda | 3/3 | 14,66 min | 14/14/14 | 8/8/8 |
+
+Os invariantes seguem de pé: a fase fecha sem tecnologia, a tecnologia
+encurta (−4,2% paga), a intensidade máxima constante continua sendo a pior
+jogada — mais lenta que firme **e** sem nenhum degredado no fim —, e nenhuma
+política trava a campanha. O custo das obras caiu 30% quando elas passaram a
+cobrar também em trabalho; com o custo antigo, a oitava obra ficava presa
+esperando madeira enquanto o relógio da paciência corria.
+
+### A ficha de seleção saiu
+
+A tarja "Um voluntário — 1 na madeira", com o botão de desmarcar, ocupava o
+pé do palco para dizer o que o anel sob os pés já diz. O botão direito
+desmarca, e isso está nas instruções.
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
