@@ -58,29 +58,18 @@
   }
   .instrucoes strong { color: var(--cream); font-weight: 600; }
 
-  /* O menu de obras, aberto pelo botão Erguer do rodapé. */
-  .menu-obras {
-    position: absolute; left: 10px; bottom: 100px; z-index: 9;
-    width: min(340px, 70vw);
-    background: rgba(10, 13, 8, 0.95);
-    border: 1px solid var(--brass); padding: 8px 10px 10px;
+  /* AS OBRAS SÃO BOTÕES DO RODAPÉ, não um quadro no meio da tela.
+     O quadro flutuante tapava o mapa justamente enquanto o jogador decidia
+     o que erguer — e, com tudo cinza por falta de material, parecia que o
+     jogo tinha travado. No rodapé ele divide o espaço com as outras ordens
+     e não cobre nada. */
+  button.acao.acao-obra { width: auto; min-width: 88px; padding-left: 9px; padding-right: 9px; }
+  button.acao.acao-obra .acao-nome { font-size: 0.72rem; }
+  /* por que não dá para encomendar agora, dito e não só desabilitado */
+  .acoes-unidade .nota-obra {
+    align-self: center; max-width: 200px;
+    font-size: 0.74rem; line-height: 1.3; color: var(--cream-dim);
   }
-  .menu-obras[hidden] { display: none; }
-  .menu-obras h4 {
-    margin: 0 0 6px; font-family: 'IM Fell English SC', serif;
-    font-size: 0.88rem; color: var(--brass-light); letter-spacing: 0.03em;
-  }
-  .menu-obras button {
-    display: flex; width: 100%; align-items: baseline; gap: 8px;
-    margin-top: 3px; padding: 5px 8px;
-    background: var(--wood-dark); border: 1px solid var(--brass);
-    color: var(--cream); font-family: 'EB Garamond', Georgia, serif;
-    font-size: 0.86rem; cursor: pointer; text-align: left;
-  }
-  .menu-obras button:hover:not(:disabled) { background: #3d2a15; }
-  .menu-obras button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .menu-obras button .preco { margin-left: auto; color: var(--brass-light); white-space: nowrap; }
-  .menu-obras .vazio { font-size: 0.82rem; color: var(--cream-dim); line-height: 1.4; }
 
   /* Enquanto a estrada não chega ao sítio não há onde levantar nada, e
      isso tem de estar escrito — estava só na dica de um botão desligado,
@@ -221,16 +210,6 @@
       <!-- O RODAPÉ DA UNIDADE, o mesmo da batalha: a ficha de quem está
            marcado à esquerda, as ordens que esse tipo aceita à direita.
            Aparece só com alguém marcado. -->
-      <!-- O MENU DE OBRAS. Encomendar estava só no painel ABAIXO DO PALCO,
-           fora da tela numa janela comum — medido: a lista começava a 1302
-           pixels numa janela de 1050 —, e o botão era o preço sozinho,
-           "🪵129", que não parece um botão. Na batalha, construir é ordem
-           de quem está selecionado, no palco; aqui também. -->
-      <div class="menu-obras" id="menu-obras" hidden>
-        <h4 id="t-menu-obras">Erguer no sítio</h4>
-        <div id="menu-obras-lista"></div>
-      </div>
-
       <div class="rodape-unidade" id="rodape" hidden>
         <div class="ficha">
           <div class="ficha-cabeca">
@@ -277,14 +256,17 @@
     <p class="instrucoes" id="t-instrucoes">
       <strong>Clique numa pessoa</strong> para selecioná-la, ou
       <strong>arraste</strong> para marcar várias; <strong>Ctrl+clique</strong>
-      soma ao grupo e <strong>T</strong> marca todo mundo. Com gente marcada,
+      soma ao grupo, <strong>Alt+clique ou duplo clique</strong> marca todos do
+      mesmo tipo e <strong>T</strong> marca todo mundo — os mesmos comandos da
+      batalha. Com gente marcada,
       <strong>clique numa frente</strong> (a árvore ou a frutífera com o anel
       no pé) para pôr a turma a trabalhar nela, ou <strong>clique no campo</strong>
       para mandar explorar — quem vai olhar enxerga mais longe que quem só
       carrega, e só esses atravessam mato em pé. Clique na <strong>boca do
       sertão</strong> para pôr a turma no machado. Depois que a estrada chega
       ao sítio, marque trabalhadores e use <strong>Erguer</strong>, no rodapé:
-      escolha a obra, e isso paga o material e abre o canteiro — <strong>quem
+      as obras aparecem ali mesmo, com o preço; escolher paga o material e abre
+      o canteiro — <strong>quem
       levanta a obra são as pessoas</strong>, e a turma marcada já vai para
       lá. A mesma lista está nos Objetivos, mais abaixo.
       <strong>Botão direito</strong> desmarca. Sem ordem nenhuma a expedição
@@ -952,7 +934,9 @@
     // ==================================================================
     ligarEntrada: function () {
       var self = this;
-      var ARRASTO_MIN = 7;
+      // O MESMO LIMIAR DA BATALHA. Os comandos têm de ser idênticos: quem
+      // aprendeu a selecionar lá não pode ter de reaprender aqui.
+      var ARRASTO_MIN = 6;
 
       // o menu de contexto do navegador engoliria o botão direito
       this.input.mouse.disableContextMenu();
@@ -969,7 +953,11 @@
       });
 
       this.input.on('pointermove', function (p) {
-        if (!self.arrasto || !p.isDown) return;
+        // NÃO EXIGE p.isDown. A batalha não exige, e exigir aqui era o que
+        // fazia a seleção por caixa não acontecer: basta um quadro em que o
+        // Phaser não marque o botão como pressionado — ao sair e voltar do
+        // canvas, por exemplo — para o arrasto nunca virar caixa.
+        if (!self.arrasto) return;
         self.arrasto.x1 = p.x; self.arrasto.y1 = p.y;
         if (Math.hypot(p.x - self.arrasto.x0, p.y - self.arrasto.y0) > ARRASTO_MIN) {
           self.arrasto.virouCaixa = true;
@@ -986,6 +974,19 @@
 
         var quem = self.pessoaEm(p.x, p.y);
         if (quem) {
+          // ALT+CLIQUE ou DUPLO CLIQUE: todos do mesmo tipo, no mapa
+          // inteiro — é o que a batalha faz, e a tecla T continua valendo.
+          var mesmoTipo = (p.event && p.event.altKey) ||
+                          (self.ultimoClique && self.elapsed - self.ultimoClique.em < 350 &&
+                           self.ultimoClique.id === quem.id);
+          self.ultimoClique = { id: quem.id, em: self.elapsed };
+          if (mesmoTipo) {
+            var chave = quem.tropa ? quem.kind : quem.classe;
+            self.selecionados = self.todos().filter(function (o) {
+              return o.viva && (o.tropa ? o.kind : o.classe) === chave;
+            }).map(function (o) { return o.id; });
+            return;
+          }
           if (soma) {
             var i = self.selecionados.indexOf(quem.id);
             if (i === -1) self.selecionados.push(quem.id); else self.selecionados.splice(i, 1);
@@ -1040,12 +1041,13 @@
      * tela, e o clique erraria por baixo.
      */
     pessoaEm: function (sx, sy) {
-      var melhor = null, perto = 26, self = this;
+      var melhor = null, perto = 30, self = this;
       this.todos().forEach(function (u) {
         if (!u.viva) return;
         var t = self.mundoParaTela(u.x, u.y);
-        // o corpo fica ACIMA do ponto do chão; o alvo acompanha
-        var d = Math.hypot(t.x - sx, (t.y - 22) - sy);
+        // o corpo fica ACIMA do ponto do chão, então o alvo é medido do
+        // meio dele; o raio cobre dos pés à cabeça
+        var d = Math.hypot(t.x - sx, (t.y - 18) - sy);
         if (d < perto) { perto = d; melhor = u; }
       });
       return melhor;
@@ -1095,7 +1097,8 @@
       this.todos().forEach(function (u) {
         if (!u.viva) return;
         var t = self.mundoParaTela(u.x, u.y);
-        if (t.x >= x0 && t.x <= x1 && t.y - 22 >= y0 && t.y - 22 <= y1) dentro.push(u.id);
+        // o ponto do CHÃO, como na batalha — não a cabeça
+        if (t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) dentro.push(u.id);
       });
       if (soma) {
         dentro.forEach(function (id) {
@@ -2187,6 +2190,7 @@
   var ICONES = {
     construir: '<path d="M4 20h16M7 20V9l5-5 5 5v11M10 20v-5h4v5"/>',
     erguer:    '<path d="M3 21h18M6 21V11h5v10M13 21V7h5v14M6 11l2.5-3 2.5 3"/>',
+    voltar:    '<path d="M10 19l-7-7 7-7M3 12h18"/>',
     picada:    '<path d="M5 19 15 9M14 4l6 6-3 3-6-6zM4 20l3-1-2-2z"/>',
     explorar:  '<circle cx="11" cy="11" r="6"/><path d="M20 20l-5-5"/>',
     colher:    '<path d="M12 20V8M12 8c0-3 2-4 5-4 0 3-2 4-5 4M12 10c0-3-2-4-5-4 0 3 2 4 5 4"/>',
@@ -2208,51 +2212,66 @@
 
   var menuObrasAberto = false;
 
-  /**
-   * O MENU DE OBRAS. Mostra o que ainda falta erguer, com o preço, e marca
-   * o que não dá para pagar agora. Fechar e abrir é do botão Erguer.
-   */
+  /** Abre e fecha a lista de obras, que vive no próprio rodapé. */
   function abrirMenuObras(abrir) {
     menuObrasAberto = !!abrir && cena && cena.chegouAoSitio();
-    var caixa = document.getElementById('menu-obras');
-    if (!caixa) return;
-    caixa.hidden = !menuObrasAberto;
-    if (!menuObrasAberto) { mostrarRodape(); return; }
+    mostrarRodape();
+  }
 
-    var lista = document.getElementById('menu-obras-lista');
-    lista.innerHTML = '';
+  /**
+   * AS OBRAS, como ordens do rodapé. Cada uma é um botão com o nome e o
+   * preço; o que não dá para pagar agora fica apagado, e uma nota ao lado
+   * diz por quê — desabilitar sem explicar é o que fez a tela parecer
+   * travada.
+   */
+  function montarObrasNoRodape(acoes) {
+    acoes.appendChild(botaoAcao('voltar', t('f1.acao.voltar', 'Voltar'),
+      t('f1.acao.voltarDica', 'Volta às ordens.'),
+      function () { abrirMenuObras(false); }));
+
     var pendentes = OBRAS.filter(function (o) { return !cena.feitas[o.id] && !canteiroDe(o.id); });
     if (!pendentes.length) {
-      var vazio = document.createElement('p');
-      vazio.className = 'vazio';
-      vazio.textContent = t('f1.menuVazio', 'Não falta obra nenhuma por encomendar.');
-      lista.appendChild(vazio);
+      var nota = document.createElement('span');
+      nota.className = 'nota-obra';
+      nota.textContent = t('f1.menuVazio', 'Não falta obra nenhuma por encomendar.');
+      acoes.appendChild(nota);
+      return;
     }
+
+    var algumaPossivel = false;
     pendentes.forEach(function (o) {
-      var bt = document.createElement('button');
-      bt.type = 'button';
-      var nome = document.createElement('span');
-      nome.textContent = txtObras[o.id] || o.nome;
-      var preco = document.createElement('span');
-      preco.className = 'preco';
-      preco.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
-      bt.appendChild(nome); bt.appendChild(preco);
-      bt.disabled = !podeObra(o);
-      bt.addEventListener('click', function () {
-        construir(o);
-        // a turma marcada vai direto para o canteiro que acabou de abrir
-        cena.selecao().forEach(function (u) {
-          if (!u.trabalha) return;
-          u.explorarAte = null; u.frente = null; u.naEstrada = false; u.obra = o.id;
+      var bt = botaoAcao('erguer', txtObras[o.id] || o.nome,
+        '🪵' + o.madeira + (o.alimento ? '  🌽' + o.alimento : ''),
+        function () {
+          if (!podeObra(o)) return;
+          construir(o);
+          cena.selecao().forEach(function (u) {
+            if (!u.trabalha) return;
+            u.explorarAte = null; u.frente = null; u.naEstrada = false; u.obra = o.id;
+          });
+          var lug = cena.lugarDaObra[o.id];
+          cena.marcaOrdem = { x: lug.x, y: lug.y, em: cena.elapsed, tipo: 'trabalho' };
+          abrirMenuObras(false);
         });
-        var lug = cena.lugarDaObra[o.id];
-        cena.marcaOrdem = { x: lug.x, y: lug.y, em: cena.elapsed, tipo: 'trabalho' };
-        abrirMenuObras(true);
-        mostrarRodape();
-      });
-      lista.appendChild(bt);
+      bt.classList.add('acao-obra');
+      bt.disabled = !podeObra(o);
+      if (!bt.disabled) algumaPossivel = true;
+      var custo = document.createElement('span');
+      custo.className = 'acao-custo';
+      custo.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
+      bt.appendChild(custo);
+      acoes.appendChild(bt);
     });
-    mostrarRodape();
+
+    if (!algumaPossivel) {
+      var falta = document.createElement('span');
+      falta.className = 'nota-obra';
+      var menor = pendentes.reduce(function (a, o) { return o.madeira < a.madeira ? o : a; }, pendentes[0]);
+      falta.textContent = t('f1.faltaMaterial',
+        'Falta material: a obra mais barata pede {m} de madeira e há {h}. A turma colhe sozinha.',
+        { m: menor.madeira, h: Math.floor(cena.madeira) });
+      acoes.appendChild(falta);
+    }
   }
 
   function mostrarRodape() {
@@ -2261,7 +2280,7 @@
     var sel = cena.selecao();
     if (!sel.length) {
       caixa.hidden = true;
-      if (menuObrasAberto) abrirMenuObras(false);
+      menuObrasAberto = false;
       return;
     }
     caixa.hidden = false;
@@ -2344,6 +2363,10 @@
     // ---- as ordens que este grupo aceita
     var acoes = document.getElementById('f-acoes');
     acoes.innerHTML = '';
+    if (menuObrasAberto && obreiros.length && cena.chegouAoSitio()) {
+      montarObrasNoRodape(acoes);
+      return;
+    }
     if (obreiros.length) {
       var temCanteiro = cena.canteiros.some(function (k) { return k.feito < k.esforco; });
       // ERGUER: abre a lista das obras que ainda faltam, aqui no palco.
@@ -2479,7 +2502,6 @@
     '#t-tecnologias': 'f1.tecnologiasTitulo',
     '#t-nota-tec': 'f1.notaTec',
     '#t-instrucoes': 'f1.instrucoes#html',
-    '#t-menu-obras': 'f1.menuObras',
     '#t-intensidade': 'f1.intensidade',
     '#fim-mapa': 'f1.voltarMapa',
     '.cursor-marcas [data-em="0"]': 'f1.nivel.branda',

@@ -1114,15 +1114,17 @@
       nivel: { branda: 'easy', firme: 'steady', forcada: 'driven' },
       instrucoes: '<strong>Click a person</strong> to select them, or ' +
         '<strong>drag</strong> to mark several; <strong>Ctrl+click</strong> adds ' +
-        'to the group and <strong>T</strong> marks everyone. With people marked, ' +
+        'to the group, <strong>Alt+click or double click</strong> marks everyone ' +
+        'of the same kind and <strong>T</strong> marks the lot — the same ' +
+        'commands as the battle. With people marked, ' +
         '<strong>click a working face</strong> (the tree or fruit tree with a ring ' +
         'at its foot) to put them to work there, or <strong>click the field</strong> ' +
         'to send them out to look — whoever goes to look sees further than whoever ' +
         'only carries, and only they get through standing scrub. Click the ' +
         '<strong>head of the road</strong> to put them to the axe. Once the road ' +
         'reaches the site, mark workers and use <strong>Raise</strong> in the ' +
-        'footer: pick the work, and that pays the material and opens the building ' +
-        'site — <strong>the work itself is raised by the people</strong>, and the ' +
+        'footer: the works appear right there with their price, and picking one ' +
+        'pays the material and opens the building site — <strong>the work itself is raised by the people</strong>, and the ' +
         'marked party goes straight to it. The same list is under Objectives, ' +
         'further down. <strong>Right-click</strong> clears the selection. With no ' +
         'orders at all the expedition works on its own: orders are there to steer ' +
@@ -1130,9 +1132,9 @@
       avisoEstrada: 'São Felipe lies at the end of the road: <strong>no work ' +
         'can be raised before the road reaches the site</strong>. {m} paces to ' +
         'go — mark people and click the head of the road to put more axes on it.',
-      menuObras: 'Raise at the site',
       menuVazio: 'Nothing left to commission.',
       erguerCurto: 'Raise',
+      faltaMaterial: 'Short of material: the cheapest work needs {m} timber and there is {h}. The party gathers on its own.',
       marcados: '{n} marked',
       tipo: {
         degredado: 'Convict', voluntario: 'Volunteer',
@@ -1157,6 +1159,8 @@
         explorarDica: 'Click the field: whoever goes to look sees far, and gets through scrub.',
         colher: 'To work',
         colherDica: 'Returns the party to whatever work it finds for itself.',
+        voltar: 'Back',
+        voltarDica: 'Back to the orders.',
         escoltar: 'To post',
         escoltarDica: 'The escort returns to its place in the column.'
       },
