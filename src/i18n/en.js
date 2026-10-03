@@ -1120,15 +1120,19 @@
         'to send them out to look — whoever goes to look sees further than whoever ' +
         'only carries, and only they get through standing scrub. Click the ' +
         '<strong>head of the road</strong> to put them to the axe. Once the road ' +
-        'reaches the site, <strong>commission a work</strong> in the list below: ' +
-        'that pays the material and opens the building site — <strong>the work ' +
-        'itself is raised by the people</strong>, and a click on the site sends ' +
-        'them to it. <strong>Right-click</strong> clears the selection. With no ' +
+        'reaches the site, mark workers and use <strong>Raise</strong> in the ' +
+        'footer: pick the work, and that pays the material and opens the building ' +
+        'site — <strong>the work itself is raised by the people</strong>, and the ' +
+        'marked party goes straight to it. The same list is under Objectives, ' +
+        'further down. <strong>Right-click</strong> clears the selection. With no ' +
         'orders at all the expedition works on its own: orders are there to steer ' +
         'the work, not to replace it. The <strong>arrow keys</strong> scroll the map.',
       avisoEstrada: 'São Felipe lies at the end of the road: <strong>no work ' +
         'can be raised before the road reaches the site</strong>. {m} paces to ' +
         'go — mark people and click the head of the road to put more axes on it.',
+      menuObras: 'Raise at the site',
+      menuVazio: 'Nothing left to commission.',
+      erguerCurto: 'Raise',
       marcados: '{n} marked',
       tipo: {
         degredado: 'Convict', voluntario: 'Volunteer',
@@ -1142,9 +1146,11 @@
         estado: 'state', marchando: 'on the march', semServico: 'no work'
       },
       acao: {
-        construir: 'Build',
+        erguer: 'Raise',
+        erguerDica: 'Choose the work to commission: pays the material and opens the site.',
+        semEstrada2: 'The road has not reached the site yet.',
+        construir: 'To site',
         construirDica: 'Click a building site to put this party to raising it.',
-        semCanteiro: 'No site open: commission a work from the list.',
         picada: 'Axe',
         picadaDica: 'Sends this party to the head of the road.',
         explorar: 'Scout',

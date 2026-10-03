@@ -58,6 +58,30 @@
   }
   .instrucoes strong { color: var(--cream); font-weight: 600; }
 
+  /* O menu de obras, aberto pelo botão Erguer do rodapé. */
+  .menu-obras {
+    position: absolute; left: 10px; bottom: 100px; z-index: 9;
+    width: min(340px, 70vw);
+    background: rgba(10, 13, 8, 0.95);
+    border: 1px solid var(--brass); padding: 8px 10px 10px;
+  }
+  .menu-obras[hidden] { display: none; }
+  .menu-obras h4 {
+    margin: 0 0 6px; font-family: 'IM Fell English SC', serif;
+    font-size: 0.88rem; color: var(--brass-light); letter-spacing: 0.03em;
+  }
+  .menu-obras button {
+    display: flex; width: 100%; align-items: baseline; gap: 8px;
+    margin-top: 3px; padding: 5px 8px;
+    background: var(--wood-dark); border: 1px solid var(--brass);
+    color: var(--cream); font-family: 'EB Garamond', Georgia, serif;
+    font-size: 0.86rem; cursor: pointer; text-align: left;
+  }
+  .menu-obras button:hover:not(:disabled) { background: #3d2a15; }
+  .menu-obras button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .menu-obras button .preco { margin-left: auto; color: var(--brass-light); white-space: nowrap; }
+  .menu-obras .vazio { font-size: 0.82rem; color: var(--cream-dim); line-height: 1.4; }
+
   /* Enquanto a estrada não chega ao sítio não há onde levantar nada, e
      isso tem de estar escrito — estava só na dica de um botão desligado,
      que ninguém lê. */
@@ -197,6 +221,16 @@
       <!-- O RODAPÉ DA UNIDADE, o mesmo da batalha: a ficha de quem está
            marcado à esquerda, as ordens que esse tipo aceita à direita.
            Aparece só com alguém marcado. -->
+      <!-- O MENU DE OBRAS. Encomendar estava só no painel ABAIXO DO PALCO,
+           fora da tela numa janela comum — medido: a lista começava a 1302
+           pixels numa janela de 1050 —, e o botão era o preço sozinho,
+           "🪵129", que não parece um botão. Na batalha, construir é ordem
+           de quem está selecionado, no palco; aqui também. -->
+      <div class="menu-obras" id="menu-obras" hidden>
+        <h4 id="t-menu-obras">Erguer no sítio</h4>
+        <div id="menu-obras-lista"></div>
+      </div>
+
       <div class="rodape-unidade" id="rodape" hidden>
         <div class="ficha">
           <div class="ficha-cabeca">
@@ -249,9 +283,10 @@
       para mandar explorar — quem vai olhar enxerga mais longe que quem só
       carrega, e só esses atravessam mato em pé. Clique na <strong>boca do
       sertão</strong> para pôr a turma no machado. Depois que a estrada chega
-      ao sítio, <strong>encomende uma obra</strong> na lista abaixo: isso paga
-      o material e abre o canteiro — <strong>quem levanta a obra são as
-      pessoas</strong>, e um clique no canteiro manda a turma para lá.
+      ao sítio, marque trabalhadores e use <strong>Erguer</strong>, no rodapé:
+      escolha a obra, e isso paga o material e abre o canteiro — <strong>quem
+      levanta a obra são as pessoas</strong>, e a turma marcada já vai para
+      lá. A mesma lista está nos Objetivos, mais abaixo.
       <strong>Botão direito</strong> desmarca. Sem ordem nenhuma a expedição
       trabalha sozinha: as ordens servem para dirigir, não para substituir o
       trabalho. As <strong>setas do teclado</strong> rolam o mapa.
@@ -2081,7 +2116,8 @@
         var bt = document.createElement('button');
         bt.className = 'botao secundario';
         bt.style.cssText = 'padding:2px 8px;font-size:0.78rem';
-        bt.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
+        bt.textContent = t('f1.erguerCurto', 'Erguer') + ' 🪵' + o.madeira +
+                         (o.alimento ? ' 🌽' + o.alimento : '');
         bt.disabled = !podeObra(o);
         bt.title = cena.chegouAoSitio() ? t('f1.encomendar', 'Encomendar: paga o material e abre o canteiro no sítio.')
                                         : t('f1.semEstrada', 'A estrada ainda não chegou ao sítio.');
@@ -2150,6 +2186,7 @@
   // =====================================================================
   var ICONES = {
     construir: '<path d="M4 20h16M7 20V9l5-5 5 5v11M10 20v-5h4v5"/>',
+    erguer:    '<path d="M3 21h18M6 21V11h5v10M13 21V7h5v14M6 11l2.5-3 2.5 3"/>',
     picada:    '<path d="M5 19 15 9M14 4l6 6-3 3-6-6zM4 20l3-1-2-2z"/>',
     explorar:  '<circle cx="11" cy="11" r="6"/><path d="M20 20l-5-5"/>',
     colher:    '<path d="M12 20V8M12 8c0-3 2-4 5-4 0 3-2 4-5 4M12 10c0-3-2-4-5-4 0 3 2 4 5 4"/>',
@@ -2169,11 +2206,64 @@
     return bt;
   }
 
+  var menuObrasAberto = false;
+
+  /**
+   * O MENU DE OBRAS. Mostra o que ainda falta erguer, com o preço, e marca
+   * o que não dá para pagar agora. Fechar e abrir é do botão Erguer.
+   */
+  function abrirMenuObras(abrir) {
+    menuObrasAberto = !!abrir && cena && cena.chegouAoSitio();
+    var caixa = document.getElementById('menu-obras');
+    if (!caixa) return;
+    caixa.hidden = !menuObrasAberto;
+    if (!menuObrasAberto) { mostrarRodape(); return; }
+
+    var lista = document.getElementById('menu-obras-lista');
+    lista.innerHTML = '';
+    var pendentes = OBRAS.filter(function (o) { return !cena.feitas[o.id] && !canteiroDe(o.id); });
+    if (!pendentes.length) {
+      var vazio = document.createElement('p');
+      vazio.className = 'vazio';
+      vazio.textContent = t('f1.menuVazio', 'Não falta obra nenhuma por encomendar.');
+      lista.appendChild(vazio);
+    }
+    pendentes.forEach(function (o) {
+      var bt = document.createElement('button');
+      bt.type = 'button';
+      var nome = document.createElement('span');
+      nome.textContent = txtObras[o.id] || o.nome;
+      var preco = document.createElement('span');
+      preco.className = 'preco';
+      preco.textContent = '🪵' + o.madeira + (o.alimento ? ' 🌽' + o.alimento : '');
+      bt.appendChild(nome); bt.appendChild(preco);
+      bt.disabled = !podeObra(o);
+      bt.addEventListener('click', function () {
+        construir(o);
+        // a turma marcada vai direto para o canteiro que acabou de abrir
+        cena.selecao().forEach(function (u) {
+          if (!u.trabalha) return;
+          u.explorarAte = null; u.frente = null; u.naEstrada = false; u.obra = o.id;
+        });
+        var lug = cena.lugarDaObra[o.id];
+        cena.marcaOrdem = { x: lug.x, y: lug.y, em: cena.elapsed, tipo: 'trabalho' };
+        abrirMenuObras(true);
+        mostrarRodape();
+      });
+      lista.appendChild(bt);
+    });
+    mostrarRodape();
+  }
+
   function mostrarRodape() {
     var caixa = document.getElementById('rodape');
     if (!caixa || !cena) return;
     var sel = cena.selecao();
-    if (!sel.length) { caixa.hidden = true; return; }
+    if (!sel.length) {
+      caixa.hidden = true;
+      if (menuObrasAberto) abrirMenuObras(false);
+      return;
+    }
     caixa.hidden = false;
 
     var tropas = sel.filter(function (u) { return u.tropa; });
@@ -2256,11 +2346,17 @@
     acoes.innerHTML = '';
     if (obreiros.length) {
       var temCanteiro = cena.canteiros.some(function (k) { return k.feito < k.esforco; });
-      acoes.appendChild(botaoAcao('construir', t('f1.acao.construir', 'Construir'),
-        temCanteiro ? t('f1.acao.construirDica', 'Clique num canteiro para pôr esta turma a levantá-lo.')
-                    : t('f1.acao.semCanteiro', 'Nenhum canteiro aberto: encomende uma obra na lista.'),
-        function () { cena.armado = cena.armado === 'construir' ? null : 'construir'; mostrarRodape(); },
-        cena.armado === 'construir'));
+      // ERGUER: abre a lista das obras que ainda faltam, aqui no palco.
+      acoes.appendChild(botaoAcao('erguer', t('f1.acao.erguer', 'Erguer'),
+        cena.chegouAoSitio() ? t('f1.acao.erguerDica', 'Escolhe a obra a encomendar: paga o material e abre o canteiro.')
+                             : t('f1.acao.semEstrada2', 'A estrada ainda não chegou ao sítio.'),
+        function () { abrirMenuObras(!menuObrasAberto); }, menuObrasAberto));
+      if (temCanteiro) {
+        acoes.appendChild(botaoAcao('construir', t('f1.acao.construir', 'Ao canteiro'),
+          t('f1.acao.construirDica', 'Clique num canteiro para pôr esta turma a levantá-lo.'),
+          function () { cena.armado = cena.armado === 'construir' ? null : 'construir'; mostrarRodape(); },
+          cena.armado === 'construir'));
+      }
       if (!cena.chegouAoSitio()) {
         acoes.appendChild(botaoAcao('picada', t('f1.acao.picada', 'Picada'),
           t('f1.acao.picadaDica', 'Manda esta turma para a ponta da estrada.'),
@@ -2383,6 +2479,7 @@
     '#t-tecnologias': 'f1.tecnologiasTitulo',
     '#t-nota-tec': 'f1.notaTec',
     '#t-instrucoes': 'f1.instrucoes#html',
+    '#t-menu-obras': 'f1.menuObras',
     '#t-intensidade': 'f1.intensidade',
     '#fim-mapa': 'f1.voltarMapa',
     '.cursor-marcas [data-em="0"]': 'f1.nivel.branda',
