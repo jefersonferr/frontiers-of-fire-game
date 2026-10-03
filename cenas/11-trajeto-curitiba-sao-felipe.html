@@ -1969,7 +1969,7 @@
 
       // AS OBRAS SÃO SÃO FELIPE, e São Felipe fica no sítio — não em
       // volta do acampamento, que anda.
-      OBRAS.forEach(function (o) {
+      OBRAS.forEach(function (o, ix) {
         if (!self.feitas[o.id]) return;
         var lug = self.lugarDaObra[o.id];
         var p = proj(lug.x, lug.y);

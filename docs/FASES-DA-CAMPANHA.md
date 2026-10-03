@@ -1319,6 +1319,44 @@ ficava na tela vazio, uma caixa com uma barra dentro. A batalha usa a classe
 O balanceamento não mudou com nada disso: firme segue em 10,1 min de média
 em três mundos, com os 14 degredados e os 8 voluntários inteiros.
 
+## 15.13 O travamento, e o furo de método que o deixou passar
+
+O instrumento pegou na primeira vez em que o jogo parou:
+
+> `O jogo parou: ix is not defined. Estado: t=151s gente=22 mad=441 ali=652
+> estrada=1380 canteiros=1`
+
+Era meu, e simples: ao mover as obras para `lugarDaObra`, tirei o índice do
+laço (`function (o, ix)` virou `function (o)`) e **deixei o uso de `ix`
+adiante**, no ramo que desenha a roça. A primeira obra a ficar pronta
+quebrava o laço do Phaser, e a tela congelava.
+
+**O que deixou passar é mais sério que o erro.** A bateria tinha dezenas de
+corridas e nenhuma pegou, porque todas tinham o mesmo furo:
+
+- as sondas de balanceamento **substituem `desenhar` por uma função vazia**
+  para rodar 31× mais rápido — justamente a função onde o erro estava;
+- o teste de fps **ligava as oito obras**, mas não escutava `pageerror`, e um
+  erro dentro do laço do Phaser não aparece como falha de teste: só para o
+  jogo;
+- os testes de clique rodavam no começo da partida, **antes de qualquer obra
+  ficar pronta**.
+
+Ou seja: eu media o que o jogo *calcula* e quase nunca o que ele *desenha*.
+
+Daí o guarda novo, `tools/guarda-desenho-f1.mjs`: ele percorre **todos os
+ramos de `desenhar`** — cada uma das oito obras de pé, as oito juntas,
+canteiros abertos, o Botelho achado, o mapa destapado, a marca de ordem e a
+caixa de seleção, a tela de vitória e a de derrota — com `pageerror`
+escutado em cada um. Quinze casos, e um teste de sanidade que repõe o
+defeito só no que o navegador recebe para provar que o guarda falha quando
+deve: com o `ix` removido de novo, ele acusa `ix is not defined`.
+
+E a vigia que o apanhou fica: o `update` é envolvido em try/catch, o erro
+para o jogo de propósito e a tela mostra a mensagem, a linha e o estado; um
+relógio fora do laço avisa quando passam mais de dois segundos e meio sem um
+quadro **sem erro nenhum**, que é o outro jeito de travar.
+
 ## 15.6 O Caminho de Botelho, e a distinção que ele obrigou a fazer
 
 Com o mato barrando a passagem, a ruína ficou **inalcançável**: a 362 unidades
