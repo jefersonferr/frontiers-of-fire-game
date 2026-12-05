@@ -28,11 +28,27 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, mesma cena | **0,049%** acima do limiar de suavização |
-| fps, 1600×900, **sem GPU** (Mesa llvmpipe sob Xvfb) | **263–278** |
+| Diferença de pixel entre navegador e Java, por cena | **0,004%** (capela), **0,047%** (vegetação) acima do limiar |
+| fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
-A diferença de 0,049% é contorno de um pixel na silhueta: antisserrilhado
-do canvas contra MSAA 8x. Nenhuma região preenchida diverge.
+O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
+é cara, e numa GPU o mesmo quadro custa uma fração disso. Sem MSAA, o
+mesmo renderer fazia 263–278.
+
+### Duas correções que o espelho forçou
+
+**O MSAA pedido à janela não vinha.** Configurado no back buffer, foi
+ignorado em silêncio sob Xvfb: as bordas saíam em escada e a vegetação
+divergia 0,49%. Agora o quadro é desenhado num framebuffer multiamostrado
+próprio (`Tela.java`) e copiado para a janela. Montado com GL 3.0 direto
+e não com o construtor da libGDX, que exige OpenGL 4.3 — o macOS para no
+4.1.
+
+**O traço tinha juntas redondas inventadas.** O canvas usa quina (miter,
+limite 10) e ponta reta; a primeira versão punha um círculo de 8 lados
+em cada junta, e os galhos da araucária saíam com calombos. Junto com
+círculos de mais segmentos, as duas correções derrubaram a divergência
+10× nas duas cenas — sem mexer no teto do teste.
 
 ## As duas decisões que fazem o port caber
 
@@ -66,7 +82,7 @@ Por tamanho medido, em ordem de risco:
 
 | Peça | Linhas | Situação |
 |---|---|---|
-| `src/shared/art.js` | 2.292 | **1 de 33 funções** traduzida (`drawCapela`) |
+| `src/shared/art.js` | 2.292 | **7 de 27** funções públicas traduzidas — o espelho imprime a conta |
 | `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |

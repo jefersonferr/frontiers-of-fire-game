@@ -10,7 +10,14 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * SONDA — renderiza, mede e sai.
@@ -21,6 +28,16 @@ import java.nio.ByteBuffer;
  * medido do mesmo jeito, a calibração toda vira palpite. Aqui a medição
  * roda sob Xvfb com Mesa em software: sem GPU, sem monitor, e ainda assim
  * é o renderer de verdade — o mesmo caminho de código que o jogador vê.
+ *
+ * A CENA VEM DE FORA, num JSON que o tools/espelho-arte.mjs também lê:
+ * uma lista de comandos [nome, ...argumentos]. Se o nome é método do
+ * Pincel, vai para o Pincel; senão é função da Arte, e recebe o Pincel
+ * como primeiro argumento — exatamente como no art.js, onde todo draw
+ * recebe `g`. Uma definição só, consumida pelos dois motores: se as cenas
+ * pudessem divergir, a comparação não mediria nada.
+ *
+ * Cores vão como texto "0x8fa9c4", porque JSON não tem hexadecimal e um
+ * decimal no lugar de uma cor é ilegível na revisão.
  *
  * Grava um PNG do quadro e imprime os fps observados.
  */
@@ -33,13 +50,16 @@ public final class Sonda extends ApplicationAdapter {
   private static final int MEDIDOS = 240;
 
   private final String destino;
+  private final JsonValue cena;
   private ShapeRenderer sr;
+  private Tela tela;
   private Pincel g;
   private OrthographicCamera camera;
   private int quadro;
   private long inicio;
 
-  private Sonda(String destino) {
+  private Sonda(JsonValue cena, String destino) {
+    this.cena = cena;
     this.destino = destino;
   }
 
@@ -53,11 +73,14 @@ public final class Sonda extends ApplicationAdapter {
     // faz Y crescer para baixo, como no Phaser.
     camera.setToOrtho(true, LARGURA, ALTURA);
     sr.setProjectionMatrix(camera.combined);
+    tela = new Tela(LARGURA, ALTURA, 8);
+    System.out.println("msaa: " + tela.amostras() + "x");
   }
 
   @Override
   public void render() {
-    Gdx.gl.glClearColor(0.42f, 0.55f, 0.36f, 1f);
+    tela.comecar();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
@@ -65,6 +88,7 @@ public final class Sonda extends ApplicationAdapter {
     sr.begin(ShapeRenderer.ShapeType.Filled);
     cena();
     sr.end();
+    tela.terminar();
 
     quadro++;
     if (quadro == AQUECIMENTO) {
@@ -78,18 +102,78 @@ public final class Sonda extends ApplicationAdapter {
     }
   }
 
-  /** Céu, chão e três capelas em escalas diferentes, para julgar o traço. */
   private void cena() {
-    g.fillStyle(0x8fa9c4, 1f);
-    g.fillRect(0, 0, LARGURA, 360);
-    g.fillStyle(0x6b8b4f, 1f);
-    g.fillRect(0, 360, LARGURA, ALTURA - 360);
-    g.fillStyle(0x5d7b45, 1f);
-    g.fillEllipse(LARGURA / 2f, 520, 1500, 240);
+    for (JsonValue cmd = cena.child; cmd != null; cmd = cmd.next) {
+      executar(cmd);
+    }
+  }
 
-    Arte.drawCapela(g, 300, 560, 0.6f);
-    Arte.drawCapela(g, 760, 640, 1.0f);
-    Arte.drawCapela(g, 1280, 760, 1.8f);
+  private void executar(JsonValue cmd) {
+    String nome = cmd.getString(0);
+    int n = cmd.size - 1;
+    try {
+      for (Method m : Pincel.class.getMethods()) {
+        if (m.getName().equals(nome) && m.getParameterCount() == n) {
+          m.invoke(g, argumentos(m, cmd, 0));
+          return;
+        }
+      }
+      for (Method m : Arte.class.getMethods()) {
+        if (m.getName().equals(nome) && Modifier.isStatic(m.getModifiers())
+            && m.getParameterCount() == n + 1) {
+          m.invoke(null, argumentos(m, cmd, 1));
+          return;
+        }
+      }
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("falhou: " + cmd.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.minimal), e);
+    }
+    throw new IllegalArgumentException("nem Pincel nem Arte têm " + nome + " com " + n + " argumentos");
+  }
+
+  /** Converte os argumentos do JSON para os tipos que o método pede. */
+  private Object[] argumentos(Method m, JsonValue cmd, int desvio) {
+    Class<?>[] tipos = m.getParameterTypes();
+    Object[] args = new Object[tipos.length];
+    if (desvio == 1) {
+      args[0] = g;
+    }
+    JsonValue v = cmd.child.next;
+    for (int i = desvio; i < tipos.length; i++, v = v.next) {
+      args[i] = converter(tipos[i], v);
+    }
+    return args;
+  }
+
+  private static Object converter(Class<?> tipo, JsonValue v) {
+    if (tipo == float.class) {
+      return v.asFloat();
+    }
+    if (tipo == int.class || tipo == Integer.class) {
+      if (v.isNull()) {
+        return null;
+      }
+      return v.isString() ? (int) Long.parseLong(v.asString().substring(2), 16) : v.asInt();
+    }
+    if (tipo == boolean.class) {
+      return v.asBoolean();
+    }
+    if (tipo == String.class) {
+      return v.asString();
+    }
+    if (tipo == Paleta.Ceu.class) {
+      return "dusk".equals(v.getString("sky", "day")) ? Paleta.CLOUD_DUSK : Paleta.CLOUD_DAY;
+    }
+    if (tipo == Arte.Nuvem[].class) {
+      Arte.Nuvem[] ns = new Arte.Nuvem[v.size];
+      int i = 0;
+      for (JsonValue c = v.child; c != null; c = c.next) {
+        ns[i++] = new Arte.Nuvem(c.getFloat("x"), c.getFloat("y"), c.getFloat("scale"),
+            c.getFloat("alpha"), c.getFloat("speed"));
+      }
+      return ns;
+    }
+    throw new IllegalArgumentException("tipo sem conversão: " + tipo);
   }
 
   private void gravar() {
@@ -117,21 +201,36 @@ public final class Sonda extends ApplicationAdapter {
     if (sr != null) {
       sr.dispose();
     }
+    if (tela != null) {
+      tela.dispose();
+    }
   }
 
   public static void main(String[] args) {
-    String destino = args.length > 0 ? args[0] : "sonda.png";
+    if (args.length < 2) {
+      System.err.println("uso: Sonda <cena.json> <saida.png>");
+      System.exit(2);
+    }
+    JsonValue cena;
+    try {
+      cena = new JsonReader().parse(Files.readString(Path.of(args[0])));
+    } catch (java.io.IOException e) {
+      throw new IllegalStateException("não li a cena " + args[0], e);
+    }
+    String destino = args[1];
     Lwjgl3ApplicationConfiguration cfg = new Lwjgl3ApplicationConfiguration();
     cfg.setTitle("Fronteiras de Fogo — sonda");
     cfg.setWindowedMode(LARGURA, ALTURA);
-    // MSAA 8x. O desenho é vetorial e cheio de linha fina em diagonal; sem
-    // multiamostragem o ShapeRenderer serrilha, e era esse o motivo para
-    // cogitar uma biblioteca de traço antisserrilhado por fora. Com MSAA
-    // no back buffer não é preciso, e o projeto fica sem essa dependência.
-    cfg.setBackBufferConfig(8, 8, 8, 8, 16, 0, 8);
+    // GL 3.2: o antisserrilhado vem de um framebuffer multiamostrado
+    // próprio (ver Tela), não do back buffer — pedido à janela, o MSAA foi
+    // ignorado em silêncio sob Xvfb. Sem amostras aqui de propósito: copiar
+    // de um framebuffer de 8 amostras para uma janela com outro número de
+    // amostras é erro de GL.
+    cfg.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
+    cfg.setBackBufferConfig(8, 8, 8, 8, 0, 0, 0);
     // Medição honesta de fps exige o vsync fora do caminho.
     cfg.useVsync(false);
     cfg.setForegroundFPS(0);
-    new Lwjgl3Application(new Sonda(destino), cfg);
+    new Lwjgl3Application(new Sonda(cena, destino), cfg);
   }
 }

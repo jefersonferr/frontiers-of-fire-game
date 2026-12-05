@@ -1,0 +1,8 @@
+[
+  ["fillStyle", "0x8fa9c4", 1], ["fillRect", 0, 0, 1600, 360],
+  ["fillStyle", "0x6b8b4f", 1], ["fillRect", 0, 360, 1600, 540],
+  ["fillStyle", "0x5d7b45", 1], ["fillEllipse", 800, 520, 1500, 240],
+  ["drawCapela", 300, 560, 0.6],
+  ["drawCapela", 760, 640, 1.0],
+  ["drawCapela", 1280, 760, 1.8]
+]

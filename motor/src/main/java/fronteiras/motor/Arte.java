@@ -210,4 +210,304 @@ public final class Arte {
   private static Ponto porta(float x, float baseY, float w, float d, float t) {
     return new Ponto(x + w * t, baseY + d - d * t);
   }
+
+  // ===================================================================
+  // VEGETAÇÃO E CÉU
+  // ===================================================================
+
+  private record Nivel(float y, float half, float lift, int tufts) {
+  }
+
+  /**
+   * Araucária — estrutura em verticilos (a versão em candelabro de dois
+   * braços foi descartada). Quatro andares de galhos, o terceiro mais
+   * largo, coroa arredondada no ápice e raízes discretas na base.
+   */
+  public static void drawAraucaria(Pincel g, float x, float h, int color, float alpha,
+                                   int variant, float baseY) {
+    drawAraucaria(g, x, h, color, alpha, variant, baseY, Paleta.WOOD_DARK, true);
+  }
+
+  public static void drawAraucaria(Pincel g, float x, float h, int color, float alpha,
+                                   int variant, float baseY, int wood, boolean roots) {
+    float topY = baseY - h;
+    float lean = (float) Math.sin((x + variant * 31) * 0.08) * h * 0.012f;
+    float trunkW = Math.max(1.2f, h * 0.030f);
+
+    // tronco fino e longo
+    g.lineStyle(trunkW, wood, alpha);
+    g.beginPath();
+    g.moveTo(x, baseY);
+    g.lineTo(x + lean, topY + h * 0.06f);
+    g.strokePath();
+
+    // raízes discretas na base
+    if (roots) {
+      g.lineStyle(Math.max(0.9f, trunkW * 0.55f), wood, alpha * 0.70f);
+      g.beginPath();
+      g.moveTo(x, baseY - 1);
+      g.lineTo(x - h * 0.050f, baseY + 3);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x, baseY - 1);
+      g.lineTo(x + h * 0.050f, baseY + 3);
+      g.strokePath();
+    }
+
+    Nivel[] levels = {
+        new Nivel(topY + h * 0.09f, h * 0.18f, h * 0.020f, 2),
+        new Nivel(topY + h * 0.19f, h * 0.34f, h * 0.025f, 3),
+        new Nivel(topY + h * 0.31f, h * 0.43f, h * 0.032f, 4),
+        new Nivel(topY + h * 0.43f, h * 0.36f, h * 0.025f, 3)
+    };
+
+    // coroa arredondada no ápice — três círculos sobrepostos
+    g.fillStyle(color, alpha);
+    float topR = Math.max(1.8f, h * 0.046f);
+    g.fillCircle(x + lean, topY + h * 0.045f, topR * 1.15f);
+    g.fillCircle(x + lean - topR * 0.85f, topY + h * 0.065f, topR);
+    g.fillCircle(x + lean + topR * 0.85f, topY + h * 0.065f, topR);
+
+    for (int li = 0; li < levels.length; li++) {
+      Nivel lv = levels[li];
+      float cx = x + lean * (1 - li * 0.08f);
+      float branchW = Math.max(0.9f, h * 0.017f);
+      float tuftR = Math.max(1.6f, h * (0.040f + li * 0.002f));
+      g.lineStyle(branchW, wood, Math.min(1f, alpha * 0.96f));
+      g.beginPath();
+      g.moveTo(cx, lv.y());
+      g.lineTo(cx - lv.half() * 0.52f, lv.y() + lv.lift() * 0.30f);
+      g.lineTo(cx - lv.half(), lv.y() - lv.lift());
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(cx, lv.y());
+      g.lineTo(cx + lv.half() * 0.52f, lv.y() + lv.lift() * 0.30f);
+      g.lineTo(cx + lv.half(), lv.y() - lv.lift());
+      g.strokePath();
+      g.fillStyle(color, alpha);
+      for (int k = 1; k <= lv.tufts(); k++) {
+        float f = (float) k / lv.tufts();
+        float wobble = ((k + li + variant) % 2 != 0 ? -1 : 1) * tuftR * 0.14f;
+        g.fillCircle(cx - lv.half() * f, lv.y() - lv.lift() * f + wobble, tuftR * (0.82f + f * 0.20f));
+        g.fillCircle(cx + lv.half() * f, lv.y() - lv.lift() * f + wobble, tuftR * (0.82f + f * 0.20f));
+      }
+      g.fillCircle(cx, lv.y(), tuftR * 0.78f);
+    }
+  }
+
+  /** Poste de paliçada. */
+  public static void drawPost(Pincel g, float x, float yBase, float h) {
+    g.fillStyle(Paleta.WOOD_MID, 1f);
+    g.fillRect(x - 3.2f, yBase - h, 6.4f, h);
+    g.fillStyle(Paleta.WOOD_EDGE, 1f);
+    g.fillTriangle(x - 3.2f, yBase - h, x + 3.2f, yBase - h, x, yBase - h - 6);
+    g.lineStyle(1, Paleta.WOOD_DEEP, 0.6f);
+    g.strokeRect(x - 3.2f, yBase - h, 6.4f, h);
+  }
+
+  /** Uma nuvem da cena: posição, escala, opacidade e velocidade de deriva. */
+  public record Nuvem(float x, float y, float scale, float alpha, float speed) {
+  }
+
+  /** Nuvens — elipses sobrepostas com deriva horizontal e bob em seno. */
+  public static void drawClouds(Pincel g, Nuvem[] clouds, float time, float width,
+                                Paleta.Ceu p) {
+    float span = width + 140;
+    for (int i = 0; i < clouds.length; i++) {
+      Nuvem c = clouds[i];
+      float drift = (time * 0.001f * c.speed() * 10) % span;
+      float x = c.x() + drift;
+      if (x > width + span / 2) {
+        x -= span;
+      }
+      float y = c.y() + (float) Math.sin(time * p.bobRate() + i * 1.7) * p.bobAmp();
+      nuvem(g, p, x, y, c.scale(), c.alpha(), time * p.phaseRate() + i);
+    }
+  }
+
+  private static void nuvem(Pincel g, Paleta.Ceu p, float cx, float cy,
+                            float scale, float alpha, float phase) {
+    float wobble = (float) Math.sin(phase) * p.wobbleAmp();
+    // camada base mais macia
+    g.fillStyle(p.soft(), alpha * p.softAlpha());
+    g.fillEllipse(cx, cy + 2.0f * scale, 48 * scale, 16 * scale);
+    // volumes principais
+    g.fillStyle(p.body(), alpha);
+    g.fillEllipse(cx, cy, 30 * scale, 11 * scale);
+    g.fillEllipse(cx - 17 * scale, cy + 2.8f * scale, 18 * scale, 9.4f * scale);
+    g.fillEllipse(cx + 17 * scale, cy + 2.3f * scale, 20 * scale, 9.8f * scale);
+    g.fillEllipse(cx - 6 * scale, cy - 5.4f * scale, 18 * scale, 10 * scale);
+    g.fillEllipse(cx + 9 * scale, cy - 4.8f * scale, 16 * scale, 9 * scale);
+    // realces superiores
+    g.fillStyle(p.body(), alpha * 0.70f);
+    g.fillEllipse(cx - 10 * scale, cy - 6.4f * scale, 11 * scale, 5.5f * scale);
+    g.fillEllipse(cx + 6 * scale, cy - 5.8f * scale, 12 * scale, 5.8f * scale);
+    // base levemente sombreada
+    g.fillStyle(p.shade(), alpha * p.shadeAlpha());
+    g.fillEllipse(cx + 2 * scale, cy + 4.6f * scale + wobble * 0.15f, 38 * scale, 9 * scale);
+  }
+
+  public static void drawPinheiro(Pincel g, float x, float baseY, float h, int color,
+                                  float alpha, int variant) {
+    int wood = 0x4a3626;
+    float lean = (float) Math.sin((x + variant * 17) * 0.09) * h * 0.01f;
+    g.lineStyle(Math.max(1f, h * 0.035f), wood, alpha);
+    g.beginPath();
+    g.moveTo(x, baseY);
+    g.lineTo(x + lean, baseY - h * 0.55f);
+    g.strokePath();
+    // copa cônica em três saias
+    g.fillStyle(color, alpha);
+    float[][] saias = {{0.34f, 0.42f}, {0.58f, 0.32f}, {0.80f, 0.20f}};
+    for (float[] nv : saias) {
+      float cy = baseY - h * nv[0];
+      float half = h * nv[1];
+      g.fillTriangle(x + lean - half, cy, x + lean + half, cy, x + lean, cy - h * 0.30f);
+    }
+  }
+
+  public static void drawArbusto(Pincel g, float x, float baseY, float h, int color,
+                                 float alpha, float variant) {
+    g.fillStyle(0x000000, 0.16f);
+    g.fillEllipse(x, baseY + 1, h * 0.85f, h * 0.22f);
+    g.fillStyle(color, alpha);
+    int n2 = 4;
+    for (int i2 = 0; i2 < n2; i2++) {
+      double a2 = ((double) i2 / n2) * Math.PI * 2 + variant;
+      g.fillCircle(x + (float) Math.cos(a2) * h * 0.3f,
+                   baseY - h * 0.34f + (float) Math.sin(a2) * h * 0.14f, h * 0.30f);
+    }
+    g.fillCircle(x, baseY - h * 0.5f, h * 0.28f);
+  }
+
+  /** Árvore frutífera: copa arredondada e frutos visíveis. */
+  public static void drawFrutifera(Pincel g, float x, float baseY, float h, float alpha,
+                                   int variant, float madura) {
+    int wood = 0x5a4126;
+    g.lineStyle(Math.max(1.2f, h * 0.05f), wood, alpha);
+    g.beginPath();
+    g.moveTo(x, baseY);
+    g.lineTo(x, baseY - h * 0.42f);
+    g.strokePath();
+    // dois galhos
+    g.lineStyle(Math.max(0.9f, h * 0.03f), wood, alpha * 0.9f);
+    g.beginPath();
+    g.moveTo(x, baseY - h * 0.36f);
+    g.lineTo(x - h * 0.2f, baseY - h * 0.52f);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(x, baseY - h * 0.36f);
+    g.lineTo(x + h * 0.2f, baseY - h * 0.52f);
+    g.strokePath();
+    // copa
+    g.fillStyle(0x4a6b34, alpha);
+    g.fillCircle(x, baseY - h * 0.62f, h * 0.30f);
+    g.fillCircle(x - h * 0.22f, baseY - h * 0.52f, h * 0.23f);
+    g.fillCircle(x + h * 0.22f, baseY - h * 0.52f, h * 0.23f);
+    // frutos — só quando ainda há o que colher
+    if (madura > 0) {
+      g.fillStyle(0xc4562c, Math.min(1f, alpha) * (0.45f + madura * 0.55f));
+      float[][] pos = {{-0.18f, -0.55f}, {0.14f, -0.60f}, {-0.04f, -0.72f},
+                       {0.22f, -0.46f}, {-0.26f, -0.44f}};
+      int quantos = Math.max(1, Math.round(pos.length * madura));
+      for (int i = 0; i < Math.min(quantos, pos.length); i++) {
+        g.fillCircle(x + h * pos[i][0], baseY + h * pos[i][1], Math.max(0.9f, h * 0.055f));
+      }
+    }
+  }
+
+  /** Pedra ou afloramento rochoso. Obstáculo: ninguém atravessa. */
+  public static void drawRock(Pincel g, float x, float baseY, float r, float variant) {
+    float v = variant;
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, baseY + r * 0.12f, r * 1.5f, r * 0.5f);
+    // massa principal
+    g.fillStyle(0x6b6660, 1f);
+    g.beginPath();
+    int n3 = 7;
+    for (int i3 = 0; i3 < n3; i3++) {
+      double a3 = ((double) i3 / n3) * Math.PI * 2;
+      float rr = r * (0.78f + 0.3f * (float) Math.abs(Math.sin(a3 * 2 + v)));
+      float px2 = x + (float) Math.cos(a3) * rr;
+      float py2 = baseY - r * 0.45f + (float) Math.sin(a3) * rr * 0.55f;
+      if (i3 == 0) {
+        g.moveTo(px2, py2);
+      } else {
+        g.lineTo(px2, py2);
+      }
+    }
+    g.closePath();
+    g.fillPath();
+    // face iluminada e sombra
+    g.fillStyle(0x847e76, 1f);
+    g.fillEllipse(x - r * 0.22f, baseY - r * 0.62f, r * 0.62f, r * 0.34f);
+    g.fillStyle(0x4c4842, 1f);
+    g.fillEllipse(x + r * 0.3f, baseY - r * 0.24f, r * 0.5f, r * 0.22f);
+  }
+
+  /**
+   * Um pé de milho. Veio da cena 01 (a roça da Esperança), onde era um
+   * método privado da cena; a roça plantada pelos trabalhadores na batalha
+   * precisa exatamente do mesmo pé, e duas cópias divergem — foi o que já
+   * aconteceu neste projeto com os sprites de unidade.
+   *
+   * `sway` desloca o topo: passado como seno do tempo, o milharal balança.
+   */
+  public static void drawMilho(Pincel g, float x, float baseY, float h, float sway, float maduro) {
+    float topX = x + sway, topY = baseY - h;
+    float midX = x + sway * 0.4f, midY = baseY - h * 0.45f;
+    float esc = h / 26f;   // a cena 01 desenha a ~26px de altura; o resto escala
+
+    g.lineStyle(1.7f * esc, 0x3f6b1e, 0.92f);
+    g.beginPath();
+    g.moveTo(x, baseY);
+    g.lineTo(topX, topY);
+    g.strokePath();
+
+    folha(g, esc, midX, midY, -8, -8, 0x4d8a28);
+    folha(g, esc, midX, midY - 3 * esc, 8, -7, 0x3f7a22);
+    folha(g, esc, topX, topY + h * 0.22f, -6, -10, 0x4d8a28);
+    folha(g, esc, topX, topY + h * 0.35f, 5, -9, 0x3f7a22);
+
+    // espiga, com bainha e grãos marcados, só em parte dos talos — e só
+    // depois que a roça amadurece
+    if (maduro > 0.55f && Math.round(x) % 3 == 0) {
+      float ex = midX + 2.5f * esc, ey = midY + 5 * esc;
+      g.fillStyle(0x4c7a2a, 0.9f);
+      g.fillEllipse(ex, ey + 1.5f * esc, 3.6f * esc, 7.5f * esc);
+      g.fillStyle(0xd8bb5a, maduro);
+      g.fillEllipse(ex, ey - 0.5f * esc, 2.8f * esc, 5.8f * esc);
+      g.lineStyle(0.6f * esc, 0xb08c2f, 0.6f);
+      for (int k = -1; k <= 1; k++) {
+        g.beginPath();
+        g.moveTo(ex - (1.3f - k * 1.2f) * esc, ey - 3.5f * esc);
+        g.lineTo(ex - (1.3f - k * 1.2f) * esc, ey + 3 * esc);
+        g.strokePath();
+      }
+    }
+  }
+
+  private static void folha(Pincel g, float esc, float x0, float y0,
+                            float dx, float dy, int color) {
+    float len = (float) Math.hypot(dx, dy);
+    float px = -dy / len * 2.6f * esc, py = dx / len * 2.6f * esc;
+    g.fillStyle(color, 0.9f);
+    g.beginPath();
+    g.moveTo(x0 - px * 0.5f, y0 - py * 0.5f);
+    g.lineTo(x0 + px * 0.5f, y0 + py * 0.5f);
+    g.lineTo(x0 + dx * esc, y0 + dy * esc);
+    g.closePath();
+    g.fillPath();
+  }
+
+  /** Despacha por espécie — o chamador não precisa saber os nomes. */
+  public static void drawVegetacao(Pincel g, String kind, float x, float baseY, float h,
+                                   float alpha, int variant, float extra) {
+    switch (kind) {
+      case "pinheiro" -> drawPinheiro(g, x, baseY, h, 0x35502f, alpha, variant);
+      case "arbusto" -> drawArbusto(g, x, baseY, h, 0x5c7a3d, alpha, variant);
+      case "frutifera" -> drawFrutifera(g, x, baseY, h, alpha, variant, extra);
+      default -> drawAraucaria(g, x, h, Paleta.FOLIAGE, alpha, variant, baseY);
+    }
+  }
 }

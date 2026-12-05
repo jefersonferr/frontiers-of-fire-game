@@ -24,8 +24,13 @@ import com.badlogic.gdx.utils.ShortArray;
  *
  * Tudo roda num único begin(Filled): o traço não usa ShapeType.Line, e sim
  * retângulos orientados (rectLine), porque alternar o tipo do ShapeRenderer
- * no meio do quadro força um flush por troca. Linha fina continua linha
- * fina, e as juntas ganham um círculo quando a espessura justifica.
+ * no meio do quadro força um flush por troca.
+ *
+ * O TRAÇO IMITA O CANVAS, que é onde o Phaser desenhava: ponta reta (butt)
+ * e junta em quina (miter) com limite 10, caindo para chanfro acima disso.
+ * A primeira versão punha um círculo de 8 lados em cada junta — parecia
+ * mais caprichado e era errado: os galhos da araucária saíam com calombos
+ * octogonais nas forquilhas, que o espelho mostrou ampliado.
  */
 public final class Pincel {
 
@@ -124,8 +129,13 @@ public final class Pincel {
       for (int i = 0; i < n - 1; i++) {
         segmento(i, i + 1);
       }
+      for (int i = 1; i < n - 1; i++) {
+        junta(i - 1, i, i + 1);
+      }
       if (fechado && n > 2) {
         segmento(n - 1, 0);
+        junta(n - 2, n - 1, 0);
+        junta(n - 1, 0, 1);
       }
     }
     return this;
@@ -134,16 +144,58 @@ public final class Pincel {
   private void segmento(int i, int j) {
     float x1 = caminho.get(i * 2), y1 = caminho.get(i * 2 + 1);
     float x2 = caminho.get(j * 2), y2 = caminho.get(j * 2 + 1);
-    if (x1 == x2 && y1 == y2) {
+    if (x1 != x2 || y1 != y2) {
+      sr.rectLine(x1, y1, x2, y2, tw);
+    }
+  }
+
+  /** Limite de quina do canvas: acima disso a junta vira chanfro. */
+  private static final float LIMITE_QUINA = 10f;
+
+  /**
+   * Preenche a quina externa entre dois segmentos, como o canvas faz com
+   * lineJoin = 'miter'. Do lado de dentro os retângulos já se sobrepõem;
+   * do lado de fora fica uma cunha vazia, e é ela que entra aqui.
+   */
+  private void junta(int a, int b, int c) {
+    float bx = caminho.get(b * 2), by = caminho.get(b * 2 + 1);
+    float d1x = bx - caminho.get(a * 2), d1y = by - caminho.get(a * 2 + 1);
+    float d2x = caminho.get(c * 2) - bx, d2y = caminho.get(c * 2 + 1) - by;
+    float l1 = (float) Math.hypot(d1x, d1y), l2 = (float) Math.hypot(d2x, d2y);
+    if (l1 < 1e-4f || l2 < 1e-4f) {
       return;
     }
-    sr.rectLine(x1, y1, x2, y2, tw);
-    // Junta redonda. Abaixo de ~1,5 px o círculo não aparece e só custa
-    // triângulos, então fica de fora.
-    if (tw > 1.5f) {
-      sr.circle(x1, y1, tw / 2f, 8);
-      sr.circle(x2, y2, tw / 2f, 8);
+    d1x /= l1;
+    d1y /= l1;
+    d2x /= l2;
+    d2y /= l2;
+    float cruz = d1x * d2y - d1y * d2x;
+    if (Math.abs(cruz) < 1e-5f) {
+      return;   // colineares: não há quina
     }
+    float hw = tw / 2f;
+    // o lado de fora é o oposto ao da curva
+    float lado = cruz > 0 ? -1f : 1f;
+    float n1x = -d1y * lado, n1y = d1x * lado;
+    float n2x = -d2y * lado, n2y = d2x * lado;
+    float ax = bx + n1x * hw, ay = by + n1y * hw;
+    float cx = bx + n2x * hw, cy = by + n2y * hw;
+    float mx = n1x + n2x, my = n1y + n2y;
+    float ml = (float) Math.hypot(mx, my);
+    if (ml < 1e-5f) {
+      return;
+    }
+    mx /= ml;
+    my /= ml;
+    float cosMeio = mx * n1x + my * n1y;
+    float razao = cosMeio > 1e-5f ? 1f / cosMeio : Float.MAX_VALUE;
+    if (razao > LIMITE_QUINA) {
+      sr.triangle(bx, by, ax, ay, cx, cy);   // chanfro
+      return;
+    }
+    float px = bx + mx * hw * razao, py = by + my * hw * razao;
+    sr.triangle(bx, by, ax, ay, px, py);
+    sr.triangle(bx, by, px, py, cx, cy);
   }
 
   // --------------------------------------------------------------- formas
@@ -198,9 +250,13 @@ public final class Pincel {
     return this;
   }
 
-  /** Mais segmentos quanto maior o raio: um tronco de 2 px não precisa de 32 lados. */
+  /**
+   * Um segmento a cada ~2,5 px de perímetro. O canvas desenha o arco exato;
+   * com a regra antiga (0,9 por px de raio) um tufo de 10 px de raio saía
+   * eneagonal, e lado reto em contorno de tufo é visível.
+   */
   private static int segmentos(float raio) {
-    return Math.min(48, Math.max(8, (int) (raio * 0.9f)));
+    return Math.min(128, Math.max(12, (int) Math.ceil(2 * Math.PI * raio / 2.5)));
   }
 
   // ------------------------------------------------------------ transform
