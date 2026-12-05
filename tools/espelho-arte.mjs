@@ -25,58 +25,23 @@
  * pacote para vendor/phaser.min.js (ou passe --phaser <caminho>).
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { RAIZ, MOTOR, LARGURA, ALTURA, phaserLocal, compilarMotor, rodarSonda, medir, relatar }
+  from './espelho-comum.mjs';
 
-const RAIZ = path.resolve(import.meta.dirname, '..');
-const MOTOR = path.join(RAIZ, 'motor');
 const CENAS = path.join(MOTOR, 'espelho');
-const LARGURA = 1600, ALTURA = 900;
-/** Abaixo disto é suavização de borda, não erro. */
-const LIMIAR = 24;
-/** Teto aceito de pixels visivelmente diferentes, em fração do quadro. */
-const TETO = 0.002;
-/**
- * SEGUNDA MÉTRICA: regiões. O limiar de 24 por canal deixa passar cor
- * errada se a diferença for sutil — e deixou: a primeira cena de
- * vegetação mandava argumentos diferentes para cada motor, o tronco de
- * uma araucária saiu 0x5a4126 num lado e 0x4a3626 no outro (delta 16), e
- * o teste aprovou. Suavização de borda tem um ou dois pixels de largura,
- * então nunca enche uma vizinhança 3x3; cor errada numa área enche. Conta
- * os pixels cuja vizinhança INTEIRA difere acima de um limiar baixo.
- */
-const LIMIAR_REGIAO = 6;
-const TETO_REGIAO = 0.00005;
-
 const argv = process.argv.slice(2);
-const opcao = (nome, padrao) => {
-  const i = argv.indexOf(nome);
-  if (i < 0) return padrao;
-  const v = argv[i + 1];
-  argv.splice(i, 2);
-  return v;
-};
-const phaser = opcao('--phaser', path.join(RAIZ, 'vendor', 'phaser.min.js'));
-if (!fs.existsSync(phaser)) {
-  console.error(`Phaser não encontrado em ${phaser}.\n` +
-    'Baixe com: npm pack phaser@3.70.0  e copie dist/phaser.min.js para vendor/');
-  process.exit(2);
-}
+const phaser = phaserLocal(argv);
 
 const escolhidas = argv.length ? argv : fs.readdirSync(CENAS)
   .filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, '')).sort();
 
 const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'espelho-'));
 
-// ------------------------------------------------- compila uma vez só
 console.log('compilando o motor…');
-const cpArq = path.join(MOTOR, 'target', 'cp.txt');
-execFileSync('mvn', ['-B', '-q', 'compile', 'dependency:build-classpath',
-  `-Dmdep.outputFile=${cpArq}`], { cwd: MOTOR, stdio: ['ignore', 'ignore', 'inherit'] });
-const classpath = path.join(MOTOR, 'target', 'classes') + path.delimiter +
-  fs.readFileSync(cpArq, 'utf8').trim();
+const classpath = compilarMotor();
 
 const navegador = await chromium.launch({ args: ['--no-sandbox'] });
 const resultados = [];
@@ -87,10 +52,7 @@ for (const nome of escolhidas) {
 
   // ---------------------------------------------------------- Java
   const pngJava = path.join(saida, `${nome}-java.png`);
-  const log = execFileSync('xvfb-run', ['-a', '-s', `-screen 0 ${LARGURA}x${ALTURA}x24`,
-    'java', '-cp', classpath, 'fronteiras.motor.Sonda', arq, pngJava],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  const fps = (log.match(/fps: ([\d.]+)/) || [])[1];
+  const fps = rodarSonda(classpath, arq, pngJava);
 
   // ------------------------------------------------------ navegador
   const pagina = await navegador.newPage({
@@ -128,59 +90,14 @@ for (const nome of escolhidas) {
   await pagina.screenshot({ path: pngWeb });
 
   // ------------------------------------------------------ diferença
-  const b64 = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
-  const r = await pagina.evaluate(async ([a, b, limiar, limiarRegiao, w, h]) => {
-    const pixels = async src => {
-      const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
-      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0);
-      return ctx.getImageData(0, 0, w, h).data;
-    };
-    const A = await pixels(a), B = await pixels(b);
-    const delta = new Uint8Array(w * h);
-    let diferentes = 0, fortes = 0, maximo = 0;
-    for (let i = 0; i < w * h; i++) {
-      const o = i * 4;
-      const d = Math.max(Math.abs(A[o] - B[o]), Math.abs(A[o + 1] - B[o + 1]), Math.abs(A[o + 2] - B[o + 2]));
-      delta[i] = d;
-      if (d > 0) diferentes++;
-      if (d > maximo) maximo = d;
-      if (d > limiar) fortes++;
-    }
-    let regiao = 0;
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        let cheia = true;
-        for (let dy = -1; dy <= 1 && cheia; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            if (delta[(y + dy) * w + x + dx] <= limiarRegiao) { cheia = false; break; }
-          }
-        }
-        if (cheia) regiao++;
-      }
-    }
-    return { total: w * h, diferentes, fortes, maximo, regiao };
-  }, [b64(pngWeb), b64(pngJava), LIMIAR, LIMIAR_REGIAO, LARGURA, ALTURA]);
+  const r = await medir(pagina, pngWeb, pngJava);
   await pagina.close();
 
-  const fracao = r.fortes / r.total;
-  resultados.push({ nome, fracao, fps, erros, ...r });
+  resultados.push({ nome, fps, erros, ...r });
 }
 await navegador.close();
 
-console.log('');
-console.log('cena            idênticos   visíveis   regiões    máx   fps');
-let falhou = false;
-for (const r of resultados) {
-  const ok = r.fracao <= TETO && r.regiao / r.total <= TETO_REGIAO && r.erros.length === 0;
-  if (!ok) falhou = true;
-  console.log(
-    `${r.nome.padEnd(15)} ${(100 * (1 - r.diferentes / r.total)).toFixed(2).padStart(7)}%  ` +
-    `${(100 * r.fracao).toFixed(3).padStart(7)}%  ${String(r.regiao).padStart(7)}px  ${String(r.maximo).padStart(5)}  ${(r.fps || '?').padStart(5)}` +
-    (ok ? '' : '   <- FALHOU'));
-  for (const e of r.erros) console.log(`    erro no navegador: ${e}`);
-}
+const passou = relatar(resultados);
 console.log(`\nimagens em ${saida}`);
 
 // ------------------------------------------------------------ cobertura
@@ -200,10 +117,5 @@ if (semCena.length) console.log(`  traduzidas SEM cena no espelho: ${semCena.joi
 const faltam = exportadas.filter(n => !traduzidas.has(n));
 if (faltam.length) console.log(`  faltam: ${faltam.join(', ')}`);
 
-if (falhou) {
-  console.error(`\nFALHOU: acima do teto de ${(100 * TETO).toFixed(1)}% de pixels visivelmente diferentes,` +
-    ` ou de ${Math.round(TETO_REGIAO * LARGURA * ALTURA)} px em regiões divergentes.`);
-  console.error('Isso é tradução divergente, não suavização. Compare as imagens *-web e *-java.');
-  process.exit(1);
-}
-console.log(`OK: todas dentro do teto de ${(100 * TETO).toFixed(1)}%.`);
+if (!passou) process.exit(1);
+console.log('OK: todas as cenas dentro dos tetos.');

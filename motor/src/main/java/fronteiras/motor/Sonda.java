@@ -119,17 +119,21 @@ public final class Sonda extends ApplicationAdapter {
           return;
         }
       }
-      for (Method m : Arte.class.getMethods()) {
-        if (m.getName().equals(nome) && Modifier.isStatic(m.getModifiers())
-            && m.getParameterCount() == n + 1) {
-          m.invoke(null, argumentos(m, cmd, 1));
-          return;
+      // Funções de desenho estáticas que recebem o Pincel primeiro: a arte,
+      // e o campo da batalha.
+      for (Class<?> dono : new Class<?>[] {Arte.class, Campo.class}) {
+        for (Method m : dono.getMethods()) {
+          if (m.getName().equals(nome) && Modifier.isStatic(m.getModifiers())
+              && m.getParameterCount() == n + 1 && m.getParameterTypes()[0] == Pincel.class) {
+            m.invoke(null, argumentos(m, cmd, 1));
+            return;
+          }
         }
       }
     } catch (ReflectiveOperationException e) {
       throw new IllegalStateException("falhou: " + cmd.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.minimal), e);
     }
-    throw new IllegalArgumentException("nem Pincel nem Arte têm " + nome + " com " + n + " argumentos");
+    throw new IllegalArgumentException("nem Pincel, nem Arte, nem Campo têm " + nome + " com " + n + " argumentos");
   }
 
   /** Converte os argumentos do JSON para os tipos que o método pede. */

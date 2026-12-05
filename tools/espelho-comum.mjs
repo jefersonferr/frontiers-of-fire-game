@@ -1,0 +1,119 @@
+/**
+ * A RÉGUA DOS ESPELHOS — o que espelho-arte e espelho-campo têm em comum.
+ *
+ * Os dois comparam um quadro do navegador com um quadro do motor Java, e
+ * têm de comparar com a MESMA régua: se cada ferramenta tivesse a sua
+ * cópia dos limiares, um ajuste num lado deixaria o outro medindo outra
+ * coisa — e é exatamente esse tipo de cópia que o projeto inteiro combate.
+ */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const RAIZ = path.resolve(import.meta.dirname, '..');
+export const MOTOR = path.join(RAIZ, 'motor');
+export const LARGURA = 1600, ALTURA = 900;
+
+/** Abaixo disto é suavização de borda, não erro. */
+export const LIMIAR = 24;
+/** Teto de pixels visivelmente diferentes, em fração do quadro. */
+export const TETO = 0.002;
+/**
+ * Regiões: pixels cuja vizinhança 3x3 INTEIRA difere acima de um limiar
+ * baixo. Borda tem um ou dois pixels de largura e nunca enche uma
+ * vizinhança; cor errada numa área enche. Ver o histórico em
+ * motor/README.md ("E um furo que o espelho tinha").
+ */
+export const LIMIAR_REGIAO = 6;
+export const TETO_REGIAO = 0.00005;
+
+export function phaserLocal(argv) {
+  const i = argv.indexOf('--phaser');
+  const p = i >= 0 ? argv.splice(i, 2)[1] : path.join(RAIZ, 'vendor', 'phaser.min.js');
+  if (!fs.existsSync(p)) {
+    console.error(`Phaser não encontrado em ${p}.\n` +
+      'Baixe com: npm pack phaser@3.70.0  e copie dist/phaser.min.js para vendor/');
+    process.exit(2);
+  }
+  return p;
+}
+
+/** Compila o motor uma vez e devolve o classpath para rodar a Sonda. */
+export function compilarMotor() {
+  const cpArq = path.join(MOTOR, 'target', 'cp.txt');
+  execFileSync('mvn', ['-B', '-q', 'compile', 'dependency:build-classpath',
+    `-Dmdep.outputFile=${cpArq}`], { cwd: MOTOR, stdio: ['ignore', 'ignore', 'inherit'] });
+  return path.join(MOTOR, 'target', 'classes') + path.delimiter +
+    fs.readFileSync(cpArq, 'utf8').trim();
+}
+
+/** Roda a Sonda numa cena JSON e devolve o fps medido. */
+export function rodarSonda(classpath, cenaJson, pngSaida) {
+  const log = execFileSync('xvfb-run', ['-a', '-s', `-screen 0 ${LARGURA}x${ALTURA}x24`,
+    'java', '-cp', classpath, 'fronteiras.motor.Sonda', cenaJson, pngSaida],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  return (log.match(/fps: ([\d.]+)/) || [])[1];
+}
+
+/**
+ * Mede a diferença entre dois PNGs do mesmo tamanho, dentro de uma página
+ * do Playwright (o canvas decodifica o PNG; nada de dependência a mais).
+ */
+export async function medir(pagina, pngWeb, pngJava) {
+  const b64 = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+  return pagina.evaluate(async ([a, b, limiar, limiarRegiao, w, h]) => {
+    const pixels = async src => {
+      const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, w, h).data;
+    };
+    const A = await pixels(a), B = await pixels(b);
+    const delta = new Uint8Array(w * h);
+    let diferentes = 0, fortes = 0, maximo = 0;
+    for (let i = 0; i < w * h; i++) {
+      const o = i * 4;
+      const d = Math.max(Math.abs(A[o] - B[o]), Math.abs(A[o + 1] - B[o + 1]), Math.abs(A[o + 2] - B[o + 2]));
+      delta[i] = d;
+      if (d > 0) diferentes++;
+      if (d > maximo) maximo = d;
+      if (d > limiar) fortes++;
+    }
+    let regiao = 0;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        let cheia = true;
+        for (let dy = -1; dy <= 1 && cheia; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (delta[(y + dy) * w + x + dx] <= limiarRegiao) { cheia = false; break; }
+          }
+        }
+        if (cheia) regiao++;
+      }
+    }
+    return { total: w * h, diferentes, fortes, maximo, regiao };
+  }, [b64(pngWeb), b64(pngJava), LIMIAR, LIMIAR_REGIAO, LARGURA, ALTURA]);
+}
+
+/** Imprime a tabela e devolve true se tudo passou. */
+export function relatar(resultados) {
+  console.log('');
+  console.log('cena            idênticos   visíveis   regiões    máx   fps');
+  let ok = true;
+  for (const r of resultados) {
+    const fracao = r.fortes / r.total;
+    const passou = fracao <= TETO && r.regiao / r.total <= TETO_REGIAO && (r.erros || []).length === 0;
+    if (!passou) ok = false;
+    console.log(
+      `${r.nome.padEnd(15)} ${(100 * (1 - r.diferentes / r.total)).toFixed(2).padStart(7)}%  ` +
+      `${(100 * fracao).toFixed(3).padStart(7)}%  ${String(r.regiao).padStart(7)}px  ` +
+      `${String(r.maximo).padStart(5)}  ${(r.fps || '?').padStart(5)}` + (passou ? '' : '   <- FALHOU'));
+    for (const e of r.erros || []) console.log(`    erro no navegador: ${e}`);
+  }
+  if (!ok) {
+    console.error(`\nFALHOU: acima do teto de ${(100 * TETO).toFixed(1)}% de pixels visivelmente diferentes,` +
+      ` ou de ${Math.round(TETO_REGIAO * LARGURA * ALTURA)} px em regiões divergentes.`);
+  }
+  return ok;
+}

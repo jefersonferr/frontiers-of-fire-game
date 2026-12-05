@@ -98,6 +98,44 @@ canvas calcula cobertura analítica e o MSAA amostra pontos — com 4 amostras
 Não é tradução: mesmas penas, mesmas cores, mesmas posições. Numa GPU a
 Tela pede 8 amostras.
 
+## O campo da batalha
+
+`Campo.java` desenha o chão e o cenário da cena 06 — tabuleiro, grade,
+relevo, araucárias de fundo, piso do fortim, rio, lagoa, vaus e 569 itens
+de mata e pedra em ordem de profundidade.
+
+**O mapa é dado, não código.** O cenário da batalha não sai de uma função
+só: depois de semeada, a mata perde as árvores que caíram no leito do rio,
+abre clareira para as frentes, recebe o vau. Copiar esse encadeamento para
+Java seria a segunda cópia que apodrece. Então ele é exportado do jogo
+real para `src/main/resources/mapa-batalha.json`, e o
+`tools/espelho-campo.mjs` reexporta a cada rodada e **falha se o arquivo
+commitado divergir do que o jogo gera hoje** (provado por mutação: uma
+árvore 5 px mais alta reprova).
+
+O mesmo espelho carrega a cena 06 de verdade, começa uma partida, esconde
+tudo menos as duas camadas de fundo e compara com o Java em cinco
+câmeras — início (o fortim), aldeia, lagoa, meio do rio e o canto do mapa,
+onde a câmera bate no limite:
+
+| câmera | visíveis | regiões |
+|---|---|---|
+| início (fortim) | 0,115% | 1 px |
+| aldeia | 0,075% | 0 |
+| lagoa | 0,077% | 0 |
+| meio do rio | 0,092% | 0 |
+| canto | 0,103% | 1 px |
+
+A fração é maior que nas cenas de arte porque cada vista tem centenas de
+araucárias, e a diferença está toda no contorno dos tufos.
+
+**Desempenho, ainda não resolvido:** o campo inteiro sai a 12–19 fps sob
+llvmpipe com MSAA 4x. É CPU fazendo o trabalho de GPU, mas também é
+desenho refeito à toa — chão e cenário não mudam de um quadro para o
+outro. O jogo no navegador já repinta o cenário só quando a câmera anda
+260 px; aqui o caminho é pintar as duas camadas uma vez numa textura e só
+deslocá-la. Fica para o sprint da janela.
+
 ## As duas decisões que fazem o port caber
 
 **1. O eixo Y não é convertido.** O Phaser cresce Y para baixo e a libGDX
