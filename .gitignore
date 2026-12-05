@@ -16,3 +16,9 @@ sim-java/target/
 undefined/
 *.png
 !docs/**/*.png
+
+# Phaser baixado por npm pack, para o espelho da arte
+vendor/
+
+# Phaser baixado por npm pack, para o espelho da arte
+vendor/
