@@ -75,6 +75,12 @@ await pagina.waitForFunction(() => {
   return s && s.cenario && s.fortBounds && s.camBounds;
 }, null, { timeout: 30000 });
 await pagina.waitForTimeout(300);
+// O LAÇO DORME JÁ. A primeira versão deixava o jogo correndo em tempo real
+// durante as câmeras do campo — e enquanto a Sonda rodava, a partida andou
+// cem segundos: o retrato "t0" saiu aos 106 s. Daqui em diante o tempo da
+// partida só anda quando a ferramenta manda, e cada quadro é renderizado à
+// mão (preRender, render da cena, postRender).
+await pagina.evaluate(() => window.__jogo.loop.sleep());
 
 // ------------------------------------------------------------- o mapa
 const mapa = await pagina.evaluate(() => {
@@ -145,9 +151,12 @@ for (const [nome, alvo] of alvos) {
     s.children.list.forEach(o => o.setVisible(o === s.bgGraphics || o === s.cenarioGraphics));
     s.bgGraphics.setPosition(-s.camRX, -s.camRY);
     s.cenarioGraphics.setPosition(-s.camRX, -s.camRY);
+    const jogo = window.__jogo;
+    jogo.renderer.preRender();
+    s.sys.render(jogo.renderer);
+    jogo.renderer.postRender();
     return { x: s.camRX, y: s.camRY };
   }, alvo);
-  await pagina.waitForTimeout(250);
   // o canvas é transparente fora do tabuleiro; compõe sobre preto, que é o
   // fundo do lado Java
   const dataUrl = await pagina.evaluate(async () => {
@@ -169,6 +178,117 @@ for (const [nome, alvo] of alvos) {
   const r = await medir(pagina, pngWeb, pngJava);
   resultados.push({ nome: `${nome} ${cam.x},${cam.y}`.slice(0, 15), fps, erros: [], ...r });
 }
+
+// ------------------------------------------------------- os retratos
+// O MUNDO DINÂMICO. As unidades do JS nascem com Math.random, então nenhum
+// motor reproduziria as mesmas posições; em vez disso o estado de UM quadro
+// é exportado (o "retrato", ver Retrato.java) e o Java desenha esse mesmo
+// estado. Isto confere a tradução do draw(), não a regra — a regra é do
+// núcleo, e tem o seu próprio espelho.
+//
+// A partida é adiantada com o laço do Phaser dormindo e update() chamado à
+// mão, com o desenho desligado (rápido); depois um único update() com
+// desenho, na câmera do retrato, e a renderização daquele estado.
+// Sem jogador, a guarnição cai por volta dos 150 s; nenhum retrato passa
+// disso. Se a partida acabar antes de um deles, a ferramenta diz.
+const RETRATOS = [
+  ['t0-fortim', 200, null],
+  ['economia', 45000, null],
+  ['eco-aldeia', 45000, { x: 420, y: 1000 }],
+  ['assalto', 100000, { x: mapa.fortim.x, y: mapa.fortim.y + mapa.fortim.h / 2 }],
+  ['fim', 135000, { x: mapa.fortim.x + mapa.fortim.w / 2, y: mapa.fortim.y + mapa.fortim.h / 2 }]
+];
+const camInicial = mapa.camera;
+for (const [nome, alvoMs, alvo] of RETRATOS) {
+  const res = await pagina.evaluate(({ alvoMs, alvo, camInicial }) => {
+    const jogo = window.__jogo, s = jogo.scene.scenes[0];
+    jogo.loop.sleep();
+    const draw = s.draw, mini = s.drawMinimapa;
+    s.draw = () => {};
+    s.drawMinimapa = () => {};
+    let t = s.__t || 0;
+    while (s.elapsed < alvoMs && !s.result) { t += 16.667; s.update(t, 16.667); }
+    s.draw = draw;
+    s.drawMinimapa = mini;
+    if (s.result) return { fim: s.result, elapsed: s.elapsed };
+
+    if (alvo) {
+      const p = { x: 350 + (alvo.x - alvo.y) * 0.9, y: 90 + (alvo.x + alvo.y) * 0.45 };
+      s.camX = p.x - 800; s.camY = p.y - 450;
+    } else {
+      s.camX = camInicial.x; s.camY = camInicial.y;
+    }
+    s.pointerActive = false;
+    s.updateCamera(0);
+    s.pintarCenario();
+    t += 16.667;
+    s.update(t, 16.667);           // o quadro do retrato, com desenho
+    s.__t = t;
+
+    s.children.list.forEach(o => o.setVisible(
+      o === s.bgGraphics || o === s.cenarioGraphics || o === s.graphics));
+    jogo.renderer.preRender();
+    s.sys.render(jogo.renderer);
+    jogo.renderer.postRender();
+
+    const pt = p => p ? { x: p.x, y: p.y } : null;
+    const retrato = {
+      elapsed: s.elapsed, lado: window.__config().side, selecionados: s.selectedIds || [],
+      muralha: s.wallSegments.map(w => ({ x: w.x, y0: w.y0, y1: w.y1, hp: w.hp, maxHp: w.maxHp,
+                                          breached: !!w.breached })),
+      portao: { a: pt(s.gateWorld.a), b: pt(s.gateWorld.b), abertura: s.gateAbertura || 0,
+                realce: !!s.gateHover },
+      pecas: (s.palicadaPecas || []).map(c => ({ p0: pt(c.p0), p1: pt(c.p1), altura: c.altura, d: c.d })),
+      frentes: s.resources.map(r => ({ tipo: r.tipo, x: r.x, y: r.y, amount: r.amount,
+        maxAmount: r.maxAmount, variante: r.variante || 0, id: r.id,
+        maduro: r.maduro === undefined ? 1 : r.maduro })),
+      aldeia: pt(s.aldeia), fogueiraAldeia: pt(s.fogueiraAldeia),
+      ocas: (s.ocas || []).map(o => ({ x: o.x, y: o.y, variante: o.variante || 0 })),
+      lenhaAldeia: s.woodKaingang || 0,
+      paiol: pt(s.paiol), capela: pt(s.capela),
+      barracas: (s.barracas || []).map(pt), fogueiras: (s.fogueiras || []).map(pt),
+      lenha: s.wood || 0,
+      lobos: (s.lobos || []).map(l => ({ x: l.x, y: l.y, fase: l.fase || 0, dir: l.dir || 0 })),
+      unidades: s.units.map(u => ({ id: u.id, team: u.team, kind: u.kind, x: u.x, y: u.y,
+        hp: u.hp, maxHp: u.maxHp, alive: !!u.alive, hidden: !!u.hidden,
+        carrying: u.carrying || 0, carryType: u.carryType || '',
+        arrivalDelay: u.arrivalDelay || 0, tiros: u.tiros || 0,
+        formando: u.formando ? { restante: u.formando.restante, total: u.formando.total } : null,
+        variante: u.variante || 0 }))
+    };
+    // a camada é transparente fora do tabuleiro: compõe sobre preto
+    const c = jogo.canvas;
+    const tela = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
+    const ctx = tela.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.drawImage(c, 0, 0);
+    const vivos = s.units.filter(u => u.alive && !u.hidden);
+    return { cam: { x: s.camRX, y: s.camRY }, retrato, png: tela.toDataURL('image/png'),
+             resumo: { unidades: vivos.length,
+                       kaingangVisiveis: vivos.filter(u => u.team === 'kaingang').length,
+                       trechosFeridos: s.wallSegments.filter(w => w.hp < w.maxHp).length } };
+  }, { alvoMs, alvo, camInicial });
+
+  if (res.fim) {
+    console.log(`retrato ${nome}: a batalha acabou (${res.fim}) em ${Math.round(res.elapsed / 1000)} s — pulado`);
+    continue;
+  }
+  const pngWeb = path.join(saida, `${nome}-web.png`);
+  fs.writeFileSync(pngWeb, Buffer.from(res.png.split(',')[1], 'base64'));
+  const arqRetrato = path.join(saida, `${nome}-retrato.json`);
+  fs.writeFileSync(arqRetrato, JSON.stringify(res.retrato));
+  const cena = path.join(saida, `${nome}.json`);
+  fs.writeFileSync(cena, JSON.stringify([['campo', res.cam.x, res.cam.y],
+                                         ['mundo', arqRetrato, res.cam.x, res.cam.y]]));
+  const pngJava = path.join(saida, `${nome}-java.png`);
+  const fps = rodarSonda(classpath, cena, pngJava);
+  const r = await medir(pagina, pngWeb, pngJava);
+  console.log(`retrato ${nome}: ${Math.round(res.retrato.elapsed / 1000)} s, ` +
+    `${res.resumo.unidades} unidades à vista no mundo (${res.resumo.kaingangVisiveis} kaingang), ` +
+    `${res.resumo.trechosFeridos} trechos de paliçada feridos`);
+  resultados.push({ nome: nome.slice(0, 15), fps, erros: [], ...r });
+}
+
 await navegador.close();
 
 const passou = relatar(resultados);

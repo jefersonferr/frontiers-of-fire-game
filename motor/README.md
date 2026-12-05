@@ -28,7 +28,7 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, 6 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 20 px** em regiões |
+| Diferença de pixel, 6 cenas de arte + 5 câmeras do campo + 5 retratos da partida | **≤ 0,058%** de borda; **≤ 6 px** em regiões (régua de 16 amostras) |
 | fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
 O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
@@ -120,14 +120,13 @@ onde a câmera bate no limite:
 
 | câmera | visíveis | regiões |
 |---|---|---|
-| início (fortim) | 0,115% | 1 px |
-| aldeia | 0,075% | 0 |
-| lagoa | 0,077% | 0 |
-| meio do rio | 0,092% | 0 |
-| canto | 0,103% | 1 px |
+| início (fortim) | 0,022% | 0 |
+| aldeia | 0,021% | 0 |
+| lagoa | 0,008% | 0 |
+| meio do rio | 0,034% | 0 |
+| canto | 0,020% | 0 |
 
-A fração é maior que nas cenas de arte porque cada vista tem centenas de
-araucárias, e a diferença está toda no contorno dos tufos.
+(Com a régua de 16 amostras; ver "A paliçada e a régua".)
 
 **Desempenho, ainda não resolvido:** o campo inteiro sai a 12–19 fps sob
 llvmpipe com MSAA 4x. É CPU fazendo o trabalho de GPU, mas também é
@@ -135,6 +134,47 @@ desenho refeito à toa — chão e cenário não mudam de um quadro para o
 outro. O jogo no navegador já repinta o cenário só quando a câmera anda
 260 px; aqui o caminho é pintar as duas camadas uma vez numa textura e só
 deslocá-la. Fica para o sprint da janela.
+
+## O mundo dinâmico
+
+`Mundo.java` traduz o `draw()` da cena 06: dano e fogo da paliçada,
+frentes de trabalho (roça, pinhão, caça, pesca, madeira, fruta), aldeia,
+paiol e abarracamento, lobos, e a lista única ordenada por profundidade
+com gente, prédios, peças da paliçada e portão — barras de vida, munição
+dos canhões, formação nos prédios, seleção.
+
+Ele desenha um **Retrato** (`Retrato.java`): o estado de um quadro, do
+jeito que o desenho precisa. No espelho o retrato é exportado do jogo real;
+no jogo, vai ser preenchido pelo núcleo. É o que permite conferir o
+desenho antes de o núcleo ter combate — as unidades do JS nascem com
+`Math.random`, e nenhum motor reproduziria as mesmas posições.
+
+O espelho adianta a partida com o laço do Phaser dormindo e `update()`
+chamado à mão, e tira cinco retratos: 0 s, 45 s (no fortim e na aldeia),
+100 s e 135 s, com 70–78 unidades à vista e paliçada ferida. Todos passam:
+borda ≤ 0,058%, regiões ≤ 3 px.
+
+### Três erros que o espelho do mundo pegou
+
+**`save()` guardava um nível só.** O canvas usa pilha. O Mundo faz
+`save()` para deslocar a câmera; o lobo andando para a direita faz o seu
+para se espelhar — e sobrescrevia o do Mundo. O deslocamento se somava a
+cada quadro e o mundo saía da tela: **tela preta, sem erro nenhum**. Agora
+é pilha, e `novoQuadro()` acusa `save()` sem `restore()` pelo nome.
+
+**O tempo da partida andava sozinho.** O laço do jogo seguia em tempo real
+enquanto a Sonda rodava, e o retrato "t0" saiu aos 106 s. Agora o laço
+dorme assim que a partida começa, e cada quadro é renderizado à mão.
+
+**A paliçada e a régua.** Todas as vistas do fortim falhavam com ~140 px
+de região, e a da aldeia, sem paliçada, passava com 3. As estacas têm
+3,9 px: com as duas bordas parcialmente cobertas, quatro amostras de MSAA
+e a cobertura analítica do canvas discordam na estaca inteira. Antes de
+mudar a régua, a hipótese foi **testada**: com 16 amostras por pixel
+(superamostragem 2× com MSAA 4×), regiões 137 → 0 e borda 0,220% →
+0,059%. Era amostragem, não tradução. Os espelhos passaram a medir com 16
+amostras — e a prova por mutação foi refeita com a régua nova: o tronco
+`0x5a4126` ainda reprova, com 7.848 px. O jogo, numa GPU, usa MSAA 8×.
 
 ## As duas decisões que fazem o port caber
 

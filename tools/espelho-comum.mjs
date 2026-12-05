@@ -47,12 +47,23 @@ export function compilarMotor() {
     fs.readFileSync(cpArq, 'utf8').trim();
 }
 
-/** Roda a Sonda numa cena JSON e devolve o fps medido. */
+/**
+ * A RÉGUA FINA. O Java desenha em 2x com MSAA 4x — 16 amostras por pixel
+ * final — antes de comparar. As vistas do fortim falhavam com ~140 px de
+ * região, todas na paliçada: estacas de 3,9 px, onde quatro amostras e a
+ * cobertura analítica do canvas mais discordam. Testado antes de mudar a
+ * régua: com 16 amostras, regiões 137 -> 0 e borda 0,220% -> 0,059%. Era
+ * amostragem, não tradução. O jogo, numa GPU, usa MSAA 8x.
+ */
+export const SUPERAMOSTRA = 2;
+
+/** Roda a Sonda numa cena JSON, só para o quadro (sem medir fps). */
 export function rodarSonda(classpath, cenaJson, pngSaida) {
-  const log = execFileSync('xvfb-run', ['-a', '-s', `-screen 0 ${LARGURA}x${ALTURA}x24`,
-    'java', '-cp', classpath, 'fronteiras.motor.Sonda', cenaJson, pngSaida],
+  execFileSync('xvfb-run', ['-a', '-s', `-screen 0 ${LARGURA}x${ALTURA}x24`,
+    'java', `-Dsonda.super=${SUPERAMOSTRA}`, '-Dsonda.rapida=true',
+    '-cp', classpath, 'fronteiras.motor.Sonda', cenaJson, pngSaida],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  return (log.match(/fps: ([\d.]+)/) || [])[1];
+  return '';
 }
 
 /**
@@ -99,7 +110,7 @@ export async function medir(pagina, pngWeb, pngJava) {
 /** Imprime a tabela e devolve true se tudo passou. */
 export function relatar(resultados) {
   console.log('');
-  console.log('cena            idênticos   visíveis   regiões    máx   fps');
+  console.log('cena            idênticos   visíveis   regiões    máx');
   let ok = true;
   for (const r of resultados) {
     const fracao = r.fortes / r.total;
@@ -108,7 +119,7 @@ export function relatar(resultados) {
     console.log(
       `${r.nome.padEnd(15)} ${(100 * (1 - r.diferentes / r.total)).toFixed(2).padStart(7)}%  ` +
       `${(100 * fracao).toFixed(3).padStart(7)}%  ${String(r.regiao).padStart(7)}px  ` +
-      `${String(r.maximo).padStart(5)}  ${(r.fps || '?').padStart(5)}` + (passou ? '' : '   <- FALHOU'));
+      `${String(r.maximo).padStart(5)}` + (passou ? '' : '   <- FALHOU'));
     for (const e of r.erros || []) console.log(`    erro no navegador: ${e}`);
   }
   if (!ok) {

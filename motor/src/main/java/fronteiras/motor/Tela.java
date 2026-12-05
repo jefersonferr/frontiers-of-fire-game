@@ -34,8 +34,28 @@ public final class Tela implements Disposable {
   private final int largura;
   private final int altura;
   private final int amostras;
+  /**
+   * Superamostragem: o quadro é desenhado em `fator` vezes a resolução e
+   * reduzido na cópia. Com fator 2 e MSAA 4x são 16 amostras por pixel
+   * final. Serve para o espelho separar erro de tradução de diferença de
+   * rasterização (ver motor/README.md, "A paliçada e a régua").
+   */
+  private final int fator;
+  /** Framebuffer intermediário, sem amostras, para reduzir depois de resolver. */
+  private int fboResolvido;
+  private int rboResolvido;
+  /** Tamanho em que o quadro é de fato desenhado. */
+  private final int lw;
+  private final int la;
 
   public Tela(int largura, int altura, int amostrasDesejadas) {
+    this(largura, altura, amostrasDesejadas, 1);
+  }
+
+  public Tela(int largura, int altura, int amostrasDesejadas, int fator) {
+    this.fator = Math.max(1, fator);
+    this.lw = largura * this.fator;
+    this.la = altura * this.fator;
     this.largura = largura;
     this.altura = altura;
     GL30 gl = Gdx.gl30;
@@ -48,12 +68,11 @@ public final class Tela implements Disposable {
 
     rbo = gl.glGenRenderbuffer();
     gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rbo);
-    gl.glRenderbufferStorageMultisample(GL20.GL_RENDERBUFFER, amostras, GL30.GL_RGBA8,
-        largura, altura);
+    gl.glRenderbufferStorageMultisample(GL20.GL_RENDERBUFFER, amostras, GL30.GL_RGBA8, lw, la);
     rboStencil = gl.glGenRenderbuffer();
     gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rboStencil);
     gl.glRenderbufferStorageMultisample(GL20.GL_RENDERBUFFER, amostras,
-        GL30.GL_DEPTH24_STENCIL8, largura, altura);
+        GL30.GL_DEPTH24_STENCIL8, lw, la);
     fbo = gl.glGenFramebuffer();
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);
     gl.glFramebufferRenderbuffer(GL20.GL_FRAMEBUFFER, GL20.GL_COLOR_ATTACHMENT0,
@@ -66,6 +85,18 @@ public final class Tela implements Disposable {
     if (estado != GL20.GL_FRAMEBUFFER_COMPLETE) {
       throw new IllegalStateException("framebuffer incompleto: 0x" + Integer.toHexString(estado));
     }
+    if (this.fator > 1) {
+      // resolver as amostras exige o mesmo tamanho; reduzir vem depois
+      rboResolvido = gl.glGenRenderbuffer();
+      gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rboResolvido);
+      gl.glRenderbufferStorage(GL20.GL_RENDERBUFFER, GL30.GL_RGBA8, lw, la);
+      fboResolvido = gl.glGenFramebuffer();
+      gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fboResolvido);
+      gl.glFramebufferRenderbuffer(GL20.GL_FRAMEBUFFER, GL20.GL_COLOR_ATTACHMENT0,
+          GL20.GL_RENDERBUFFER, rboResolvido);
+      gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
+      gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, 0);
+    }
   }
 
   public int amostras() {
@@ -75,7 +106,7 @@ public final class Tela implements Disposable {
   /** Liga o quadro e zera o stencil — ver Pincel.novoQuadro. */
   public void comecar() {
     Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);
-    Gdx.gl.glViewport(0, 0, largura, altura);
+    Gdx.gl.glViewport(0, 0, lw, la);
     Gdx.gl.glStencilMask(0xff);
     Gdx.gl.glClearStencil(0);
     Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
@@ -85,9 +116,16 @@ public final class Tela implements Disposable {
   public void terminar() {
     GL30 gl = Gdx.gl30;
     int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
-    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+    int origem = fbo;
+    if (fator > 1) {
+      gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+      gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboResolvido);
+      gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, lw, la, GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
+      origem = fboResolvido;
+    }
+    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, origem);
     gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
-    gl.glBlitFramebuffer(0, 0, largura, altura, 0, 0, bw, bh,
+    gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, bw, bh,
         GL20.GL_COLOR_BUFFER_BIT, GL20.GL_LINEAR);
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
     gl.glViewport(0, 0, bw, bh);
@@ -98,5 +136,9 @@ public final class Tela implements Disposable {
     Gdx.gl.glDeleteFramebuffer(fbo);
     Gdx.gl.glDeleteRenderbuffer(rbo);
     Gdx.gl.glDeleteRenderbuffer(rboStencil);
+    if (fator > 1) {
+      Gdx.gl.glDeleteFramebuffer(fboResolvido);
+      Gdx.gl.glDeleteRenderbuffer(rboResolvido);
+    }
   }
 }

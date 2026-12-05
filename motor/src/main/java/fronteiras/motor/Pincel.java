@@ -48,7 +48,15 @@ public final class Pincel {
   private final ShapeRenderer sr;
   private final EarClippingTriangulator triangulador = new EarClippingTriangulator();
   private final FloatArray caminho = new FloatArray(512);
-  private final Matrix4 guardado = new Matrix4();
+  /**
+   * PILHA, como a do canvas. A primeira versão guardava um nível só, e
+   * isso bastou até o lobo andar para a direita dentro do Mundo: o Mundo
+   * faz save() para deslocar a câmera, o lobo faz o seu save() para se
+   * espelhar — e sobrescrevia o do Mundo. O restore() final devolvia a
+   * matriz já deslocada, o deslocamento se somava a cada quadro, e em um
+   * segundo o mundo inteiro tinha saído da tela. Tela preta, sem erro.
+   */
+  private final java.util.ArrayDeque<Matrix4> pilha = new java.util.ArrayDeque<>();
   private boolean fechado;
   /** Número do traço translúcido corrente no stencil; ver novoQuadro. */
   private int marca = 1;
@@ -68,6 +76,14 @@ public final class Pincel {
    */
   public void novoQuadro() {
     marca = 1;
+    // save() sem restore() deixa a transformação de um quadro vazar para o
+    // seguinte. Melhor parar aqui, com o nome do problema, do que desenhar
+    // o jogo fora da tela sem dizer nada.
+    if (!pilha.isEmpty()) {
+      int n = pilha.size();
+      pilha.clear();
+      throw new IllegalStateException("Pincel: " + n + " save() sem restore() no quadro anterior");
+    }
   }
 
   // ---------------------------------------------------------------- cores
@@ -324,12 +340,15 @@ public final class Pincel {
   // ------------------------------------------------------------ transform
 
   public Pincel save() {
-    guardado.set(sr.getTransformMatrix());
+    pilha.push(sr.getTransformMatrix().cpy());
     return this;
   }
 
   public Pincel restore() {
-    sr.setTransformMatrix(guardado);
+    if (pilha.isEmpty()) {
+      throw new IllegalStateException("Pincel: restore() sem save()");
+    }
+    sr.setTransformMatrix(pilha.pop());
     return this;
   }
 

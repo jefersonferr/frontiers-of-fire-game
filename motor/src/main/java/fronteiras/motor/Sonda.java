@@ -46,8 +46,19 @@ public final class Sonda extends ApplicationAdapter {
   private static final int LARGURA = 1600;
   private static final int ALTURA = 900;
   /** Quadros descartados antes de medir: os primeiros pagam compilação de shader e upload. */
-  private static final int AQUECIMENTO = 60;
-  private static final int MEDIDOS = 240;
+  private static final int AQUECIMENTO;
+  private static final int MEDIDOS;
+  /**
+   * Modo rápido, para o espelho: só interessa o quadro, não o fps. Com a
+   * superamostragem ligada, 300 quadros em software levariam quase um
+   * minuto por cena.
+   */
+  private static final boolean RAPIDA = Boolean.getBoolean("sonda.rapida");
+
+  static {
+    AQUECIMENTO = RAPIDA ? 2 : 60;
+    MEDIDOS = RAPIDA ? 1 : 240;
+  }
 
   private final String destino;
   private final JsonValue cena;
@@ -73,8 +84,9 @@ public final class Sonda extends ApplicationAdapter {
     // faz Y crescer para baixo, como no Phaser.
     camera.setToOrtho(true, LARGURA, ALTURA);
     sr.setProjectionMatrix(camera.combined);
-    tela = new Tela(LARGURA, ALTURA, 8);
-    System.out.println("msaa: " + tela.amostras() + "x");
+    int fator = Integer.getInteger("sonda.super", 1);
+    tela = new Tela(LARGURA, ALTURA, 8, fator);
+    System.out.println("msaa: " + tela.amostras() + "x, superamostra " + fator + "x");
   }
 
   @Override
@@ -97,7 +109,9 @@ public final class Sonda extends ApplicationAdapter {
     }
     if (quadro == AQUECIMENTO + MEDIDOS) {
       double seg = (System.nanoTime() - inicio) / 1e9;
-      System.out.printf("fps: %.1f  (%d quadros em %.2fs)%n", MEDIDOS / seg, MEDIDOS, seg);
+      if (!RAPIDA) {
+        System.out.printf("fps: %.1f  (%d quadros em %.2fs)%n", MEDIDOS / seg, MEDIDOS, seg);
+      }
       gravar();
       Gdx.app.exit();
     }
@@ -121,7 +135,7 @@ public final class Sonda extends ApplicationAdapter {
       }
       // Funções de desenho estáticas que recebem o Pincel primeiro: a arte,
       // e o campo da batalha.
-      for (Class<?> dono : new Class<?>[] {Arte.class, Campo.class}) {
+      for (Class<?> dono : new Class<?>[] {Arte.class, Campo.class, Mundo.class}) {
         for (Method m : dono.getMethods()) {
           if (m.getName().equals(nome) && Modifier.isStatic(m.getModifiers())
               && m.getParameterCount() == n + 1 && m.getParameterTypes()[0] == Pincel.class) {
