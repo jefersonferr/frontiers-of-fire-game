@@ -28,7 +28,7 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, por cena | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
+| Diferença de pixel entre navegador e Java, 4 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
 | fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
 O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
@@ -100,7 +100,7 @@ Por tamanho medido, em ordem de risco:
 
 | Peça | Linhas | Situação |
 |---|---|---|
-| `src/shared/art.js` | 2.292 | **11 de 27** funções públicas traduzidas — o espelho imprime a conta |
+| `src/shared/art.js` | 2.292 | **18 de 27** funções públicas traduzidas — o espelho imprime a conta |
 | `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |

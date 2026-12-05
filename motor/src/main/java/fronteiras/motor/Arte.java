@@ -839,4 +839,494 @@ public final class Arte {
       g.strokePath();
     }
   }
+
+  // ===================================================================
+  // CONSTRUÇÕES
+  // ===================================================================
+
+  public static void drawPaiol(Pincel g, float x, float baseY, float S, float cheio) {
+    cheio = Math.max(0, Math.min(1, cheio));
+    float w = 46 * S;          // meia largura do losango de base
+    float d = w * 0.5f;        // profundidade aparente, na mesma projeção
+    float h = 30 * S;          // altura da parede
+    int madeira = 0x6b4a2c, madeiraEsc = 0x4a3320, sombra = 0x33241a;
+
+    // sombra no chão
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.05f, d * 2.05f);
+
+    // esteios curtos, sob o assoalho
+    g.fillStyle(sombra, 1);
+    for (float[] p : new float[][] {{-w * 0.7f, 0}, {w * 0.7f, 0}, {0, -d * 0.7f}, {0, d * 0.7f}}) {
+      g.fillRect(x + p[0] - 2.4f * S, baseY + p[1] - 6 * S, 4.8f * S, 8 * S);
+    }
+
+    // assoalho: losango
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d - 6 * S);
+    g.lineTo(x + w, baseY - 6 * S);
+    g.lineTo(x, baseY + d - 6 * S);
+    g.lineTo(x - w, baseY - 6 * S);
+    g.closePath();
+    g.fillPath();
+
+    float pisoY = baseY - 6 * S;
+
+    // parede esquerda (face iluminada) e direita (face na sombra)
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - w, pisoY);
+    g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h);
+    g.lineTo(x - w, pisoY - h);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(madeiraEsc, 1);
+    g.beginPath();
+    g.moveTo(x + w, pisoY);
+    g.lineTo(x, pisoY + d);
+    g.lineTo(x, pisoY + d - h);
+    g.lineTo(x + w, pisoY - h);
+    g.closePath();
+    g.fillPath();
+
+    // tábuas: riscos acompanhando a inclinação de cada face
+    g.lineStyle(0.9f * S, sombra, 0.45f);
+    for (int i = 1; i < 5; i++) {
+      float t = i / 5f;
+      g.beginPath();
+      g.moveTo(x - w + w * t, pisoY + d * t);
+      g.lineTo(x - w + w * t, pisoY + d * t - h);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x + w - w * t, pisoY + d * t);
+      g.lineTo(x + w - w * t, pisoY + d * t - h);
+      g.strokePath();
+    }
+
+    // porta, na quina voltada para quem olha
+    g.fillStyle(0x2a1c10, 1);
+    g.beginPath();
+    g.moveTo(x - w * 0.42f, pisoY + d * 0.42f);
+    g.lineTo(x - w * 0.06f, pisoY + d * 0.78f);
+    g.lineTo(x - w * 0.06f, pisoY + d * 0.78f - h * 0.66f);
+    g.lineTo(x - w * 0.42f, pisoY + d * 0.42f - h * 0.66f);
+    g.closePath();
+    g.fillPath();
+
+    // telhado de duas águas, com a cumeeira em cima — ver telhadoDuasAguas
+    float topo = pisoY - h;
+    telhadoDuasAguas(g, x, topo, w, d, 34 * S, 7 * S, S, 0x7a5a34, 0x5c4327, 0x3c2b18,
+        0x54401f);
+
+    // pilha de toras encostada na lateral direita — cresce com o estoque
+    int toras = Math.round(cheio * 6);
+    for (int n = 0; n < toras; n++) {
+      int col = n % 3, lin = n / 3;
+      float tx = x + w * 0.72f + col * 5.4f * S - lin * 2.7f * S;
+      float ty = pisoY + d * 0.28f - lin * 4.4f * S;
+      g.fillStyle(0x8a6b45, 1);
+      g.fillEllipse(tx, ty, 5.2f * S, 4.2f * S);
+      g.fillStyle(0x5c4327, 1);
+      g.fillEllipse(tx, ty, 2.4f * S, 2 * S);
+    }
+  }
+
+  public static void drawBarraca(Pincel g, float x, float baseY, float S) {
+    float w = 22 * S, h = 20 * S, d = w * 0.5f;
+    g.fillStyle(0x000000, 0.2f);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.9f, d * 1.7f);
+    // água esquerda, iluminada
+    g.fillStyle(0xbdb094, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35f);
+    g.lineTo(x - w * 0.1f, baseY - h);
+    g.closePath();
+    g.fillPath();
+    // água direita, na sombra
+    g.fillStyle(0x93886f, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h * 0.35f);
+    g.lineTo(x + w * 0.1f, baseY - h);
+    g.closePath();
+    g.fillPath();
+    // cumeeira e vão da entrada
+    g.lineStyle(1.4f * S, 0x6b5230, 0.9f);
+    g.beginPath();
+    g.moveTo(x - w * 0.1f, baseY - h);
+    g.lineTo(x + w * 0.1f, baseY - h);
+    g.strokePath();
+    g.fillStyle(0x3a3327, 0.9f);
+    g.beginPath();
+    g.moveTo(x - w * 0.22f, baseY + d * 0.55f);
+    g.lineTo(x + w * 0.22f, baseY + d * 0.55f);
+    g.lineTo(x + w * 0.05f, baseY + d * 0.55f - h * 0.58f);
+    g.lineTo(x - w * 0.05f, baseY + d * 0.55f - h * 0.58f);
+    g.closePath();
+    g.fillPath();
+    // estacas e cordas
+    g.lineStyle(0.9f * S, 0x6b5230, 0.7f);
+    g.beginPath();
+    g.moveTo(x - w, baseY);
+    g.lineTo(x - w * 1.35f, baseY + 4 * S);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(x + w, baseY);
+    g.lineTo(x + w * 1.35f, baseY + 4 * S);
+    g.strokePath();
+  }
+
+  /**
+   * Habitação da aldeia Kaingang.
+   *
+   * RESSALVA: a forma aqui é uma construção plausível — estrutura de varas
+   * arqueadas coberta de palha, sobre planta ovalada —, NÃO a réplica de um
+   * tipo documentado. Vale a mesma regra do cocar: o que está no código é a
+   * melhor construção possível com o que se tem, e está registrado como
+   * pendente de fonte no guia de estilo.
+   */
+  public static void drawOca(Pincel g, float x, float baseY, float S, int variante) {
+    float w = 30 * S + variante % 3 * 2 * S, h = 22 * S;
+    g.fillStyle(0x000000, 0.2f);
+    g.fillEllipse(x, baseY + 2 * S, w * 1.5f, w * 0.6f);
+    // palha: duas meias-cúpulas, a da frente mais clara
+    g.fillStyle(0x7a6436, 1);
+    g.fillEllipse(x, baseY - h * 0.2f, w * 1.35f, h * 1.25f);
+    g.fillStyle(0x8f7742, 1);
+    g.fillEllipse(x - w * 0.12f, baseY - h * 0.28f, w * 1.05f, h * 1.02f);
+    // fiadas de palha
+    g.lineStyle(0.9f * S, 0x5c4a28, 0.45f);
+    for (int i = 1; i <= 3; i++) {
+      g.beginPath();
+      g.arc(x, baseY - h * 0.2f, w * 0.68f * (i / 3.4f), PI, PI * 2);
+      g.strokePath();
+    }
+    // entrada baixa
+    g.fillStyle(0x2b2318, 0.92f);
+    g.beginPath();
+    g.moveTo(x - 5 * S, baseY);
+    g.lineTo(x + 5 * S, baseY);
+    g.lineTo(x + 4 * S, baseY - 9 * S);
+    g.lineTo(x - 4 * S, baseY - 9 * S);
+    g.closePath();
+    g.fillPath();
+    // varas aparecendo na cumeeira
+    g.lineStyle(1.1f * S, 0x4a3320, 0.8f);
+    g.beginPath();
+    g.moveTo(x - w * 0.5f, baseY - h * 0.9f);
+    g.lineTo(x - w * 0.35f, baseY - h * 1.15f);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(x + w * 0.4f, baseY - h * 0.85f);
+    g.lineTo(x + w * 0.25f, baseY - h * 1.12f);
+    g.strokePath();
+  }
+
+  /**
+   * Ponto de pesca: juncos na margem e um covo — o cesto de vara em que o
+   * peixe entra e não sai. `cheio` de 0 a 1 encolhe conforme o ponto rende.
+   */
+  public static void drawPesca(Pincel g, float x, float baseY, float S, float cheio) {
+    // juncos
+    g.lineStyle(1.2f * S, 0x6f8c3a, 0.9f);
+    for (int i = -3; i <= 3; i++) {
+      float jx = x + i * 3.4f * S;
+      g.beginPath();
+      g.moveTo(jx, baseY);
+      g.lineTo(jx + sin(i * 1.7) * 3 * S, baseY - (9 + Math.abs(i) * 2) * S);
+      g.strokePath();
+    }
+    // covo deitado na água
+    g.fillStyle(0x9a7b4a, 0.95f);
+    g.fillEllipse(x + 7 * S, baseY + 2 * S, 13 * S, 6 * S);
+    g.fillStyle(0x6b5230, 0.9f);
+    g.fillEllipse(x + 12 * S, baseY + 2 * S, 4.4f * S, 4.4f * S);
+    g.lineStyle(0.7f * S, 0x5c4327, 0.8f);
+    for (int k = -1; k <= 1; k++) {
+      g.beginPath();
+      g.moveTo(x + (7 + k * 4) * S, baseY - 1 * S);
+      g.lineTo(x + (7 + k * 4) * S, baseY + 5 * S);
+      g.strokePath();
+    }
+    // peixe à tona, enquanto o ponto rende
+    if (cheio > 0.3f) {
+      g.fillStyle(0x8fa8b5, 0.8f);
+      g.fillEllipse(x - 9 * S, baseY + 4 * S, 7 * S, 3 * S);
+      g.fillTriangle(x - 13 * S, baseY + 4 * S, x - 15 * S, baseY + 2 * S, x - 15 * S, baseY + 6 * S);
+    }
+  }
+
+  /**
+   * OCA-GRANDE — a casa comunal da aldeia, e o centro de vida kaingang.
+   *
+   * Não é a `drawOca` numa escala maior: é outra construção. A oca comum é
+   * uma meia-cúpula de palha para uma família; esta é COMPRIDA, com as
+   * varas da armação aparecendo, entrada de gente em pé e um jirau de
+   * secagem encostado. A diferença de forma é o que faz o jogador achar o
+   * prédio no meio da aldeia sem precisar de rótulo.
+   */
+  public static void drawOcaGrande(Pincel g, float x, float baseY, float S) {
+    float w = 62 * S, h = 46 * S;
+    g.fillStyle(0x000000, 0.24f);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.2f, w * 0.8f);
+
+    // o corpo é uma abóbada COMPRIDA: dois meios-cilindros de palha, um
+    // recuado, para a casa ter profundidade em vez de virar um monte
+    g.fillStyle(0x6d5930, 1);
+    g.fillEllipse(x + w * 0.22f, baseY - h * 0.26f, w * 1.9f, h * 1.35f);
+    g.fillStyle(0x836c3c, 1);
+    g.fillEllipse(x, baseY - h * 0.34f, w * 1.76f, h * 1.28f);
+    g.fillStyle(0x977c45, 1);
+    g.fillEllipse(x - w * 0.16f, baseY - h * 0.40f, w * 1.34f, h * 1.12f);
+
+    // fiadas de palha, acompanhando a curva
+    g.lineStyle(1.0f * S, 0x574522, 0.42f);
+    for (int i = 1; i <= 4; i++) {
+      g.beginPath();
+      g.arc(x, baseY - h * 0.30f, w * 0.80f * (i / 4.2f), PI * 1.02f, PI * 1.98f);
+      g.strokePath();
+    }
+
+    // ENTRADA DE GENTE EM PÉ. Na oca comum a entrada é baixa, de agachar;
+    // aqui é alta, e é a leitura imediata de que a casa é outra.
+    g.fillStyle(0x241d13, 0.95f);
+    g.beginPath();
+    g.moveTo(x - 10 * S, baseY);
+    g.lineTo(x + 10 * S, baseY);
+    g.lineTo(x + 10 * S, baseY - 17 * S);
+    g.lineTo(x, baseY - 23 * S);
+    g.lineTo(x - 10 * S, baseY - 17 * S);
+    g.closePath();
+    g.fillPath();
+    // esteios da entrada
+    g.lineStyle(2.2f * S, 0x4a3a22, 0.95f);
+    g.beginPath();
+    g.moveTo(x - 10 * S, baseY);
+    g.lineTo(x - 10 * S, baseY - 17 * S);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(x + 10 * S, baseY);
+    g.lineTo(x + 10 * S, baseY - 17 * S);
+    g.strokePath();
+
+    // AS VARAS DA ARMAÇÃO saindo pela crista. Elas nascem NA palha e sobem
+    // pouco: desenhadas soltas acima da cúpula, liam como gravetos caídos
+    // em cima do telhado. O pé de cada uma fica sobre a elipse da abóbada,
+    // que passa por (x + 1,34·w·cos θ, baseY − 0,40·h + 1,12·h·sen θ / 2).
+    g.lineStyle(1.3f * S, 0x46321e, 0.9f);
+    for (float ang : new float[] {-2.55f, -2.05f, -1.55f, -1.05f, -0.6f}) {
+      float px = x - w * 0.16f + cos(ang) * w * 0.67f;
+      float py = baseY - h * 0.40f + sin(ang) * h * 0.56f;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(px + 3 * S, py - 8 * S);
+      g.strokePath();
+    }
+
+    // JIRAU: o estrado de varas onde se seca o que se traz do mato —
+    // encostado na casa, do lado direito, e não solto no terreiro. É o que
+    // diz, sem texto, que esta casa é onde a aldeia guarda o sustento.
+    float jx = x + w * 1.28f, jy = baseY + 1 * S;
+    g.lineStyle(1.7f * S, 0x6b5230, 1);
+    for (float dx : new float[] {-9, -3, 3, 9}) {
+      g.beginPath();
+      g.moveTo(jx + dx * S, jy);
+      g.lineTo(jx + dx * S, jy - 15 * S);
+      g.strokePath();
+    }
+    g.fillStyle(0x8a6d40, 1);
+    g.fillRect(jx - 12 * S, jy - 18 * S, 26 * S, 3.4f * S);
+    g.lineStyle(0.8f * S, 0x5c4728, 0.7f);
+    for (int v2 = 1; v2 <= 4; v2++) {
+      g.beginPath();
+      g.moveTo(jx - 12 * S + (26 * S) * (v2 / 5f), jy - 18 * S);
+      g.lineTo(jx - 12 * S + (26 * S) * (v2 / 5f), jy - 14.6f * S);
+      g.strokePath();
+    }
+    g.fillStyle(0x9c7f4e, 0.95f);
+    g.fillEllipse(jx - 5 * S, jy - 20 * S, 10 * S, 4.2f * S);
+    g.fillEllipse(jx + 6 * S, jy - 20 * S, 8 * S, 3.6f * S);
+  }
+
+  /**
+   * CASA DO COMANDO — a casa do comandante, dentro da paliçada, e o centro
+   * de vida do lado colonial.
+   *
+   * Taipa caiada como a capela, mas MAIS BAIXA E MAIS LARGA, com uma janela
+   * ao lado da porta. Sem cruz e sem campanário: a capela continua sendo a
+   * construção alta do pátio, e as duas não podem ser confundidas de longe.
+   */
+  public static void drawCasaComando(Pincel g, float x, float baseY, float S) {
+    float w = 44 * S, d = w * 0.5f, h = 26 * S;
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1f, d * 2.1f);
+
+    // embasamento de pedra
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d);
+    g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x - w, baseY);
+    g.closePath();
+    g.fillPath();
+
+    // paredes de taipa: a face da esquerda pega luz, a da direita fica na
+    // sombra — mesma convenção da capela e do paiol
+    g.fillStyle(0xcfc0a2, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h);
+    g.lineTo(x - w, baseY - h);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0xa89878, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h);
+    g.lineTo(x + w, baseY - h);
+    g.closePath();
+    g.fillPath();
+
+    // porta e janela na fachada — a face que vai da quina da frente
+    // (x, baseY+d) à quina da direita (x+w, baseY), a mesma em que a
+    // capela abre a sua. Ver drawCapela: centrar em x poria as duas em
+    // cima da aresta.
+    Ponto pA = porta(x, baseY, w, d, 0.26f), pB = porta(x, baseY, w, d, 0.50f);
+    g.fillStyle(0x3a2a18, 1);
+    g.beginPath();
+    g.moveTo(pA.x(), pA.y());
+    g.lineTo(pB.x(), pB.y());
+    g.lineTo(pB.x(), pB.y() - h * 0.66f);
+    g.lineTo(pA.x(), pA.y() - h * 0.66f);
+    g.closePath();
+    g.fillPath();
+    Ponto jA = porta(x, baseY, w, d, 0.66f), jB = porta(x, baseY, w, d, 0.86f);
+    g.fillStyle(0x4a3a26, 1);
+    g.beginPath();
+    g.moveTo(jA.x(), jA.y() - h * 0.26f);
+    g.lineTo(jB.x(), jB.y() - h * 0.26f);
+    g.lineTo(jB.x(), jB.y() - h * 0.60f);
+    g.lineTo(jA.x(), jA.y() - h * 0.60f);
+    g.closePath();
+    g.fillPath();
+
+    // degrau de pedra na soleira
+    g.fillStyle(0x7d7466, 1);
+    g.beginPath();
+    g.moveTo(pA.x() - 2 * S, pA.y() + 2 * S);
+    g.lineTo(pB.x() + 2 * S, pB.y() + 2 * S);
+    g.lineTo(pB.x() + 2 * S, pB.y() - 1.6f * S);
+    g.lineTo(pA.x() - 2 * S, pA.y() - 1.6f * S);
+    g.closePath();
+    g.fillPath();
+
+    // telhado de telha, mais raso que o da capela
+    Cumeeira cum = telhadoDuasAguas(g, x, baseY - h, w, d, 24 * S, 7 * S, S,
+        0x9c5b34, 0x7d4527, 0x5c3119, 0xc4bba6);
+
+    // CHAMINÉ. É o que separa a casa do comandante de um galpão: ali se
+    // cozinha e se mora. Fica na água da frente, entre a cumeeira e o
+    // beiral, e não em cima da cumeeira — chaminé montada na linha de topo
+    // não existe em telhado de duas águas.
+    float chx = cum.c1().x() + (cum.c2().x() - cum.c1().x()) * 0.26f - 9 * S;
+    float chy = cum.c1().y() + (cum.c2().y() - cum.c1().y()) * 0.26f + 6 * S;
+    g.fillStyle(0xb8ac93, 1);
+    g.fillRect(chx - 4 * S, chy - 15 * S, 8 * S, 15 * S);
+    g.fillStyle(0x8f8470, 1);
+    g.fillRect(chx - 4 * S, chy - 17 * S, 8 * S, 2.6f * S);
+  }
+
+  /**
+   * QUARTEL — o alojamento da tropa paga, levantado em partida.
+   *
+   * Comprido e baixo, de tábua e não de taipa: é construção de campanha,
+   * feita depressa com a madeira que o fortim tem. Três portas na fachada,
+   * uma por camarata, e o cavalete de armas encostado na parede — que é o
+   * que diz de onde saem soldado e dragão.
+   */
+  public static void drawQuartel(Pincel g, float x, float baseY, float S) {
+    float w = 52 * S, d = w * 0.46f, h = 24 * S;
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, baseY + 3 * S, w * 2.1f, d * 2.2f);
+
+    // soco de pedra solta
+    g.fillStyle(0x6b6358, 1);
+    g.beginPath();
+    g.moveTo(x, baseY - d);
+    g.lineTo(x + w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x - w, baseY);
+    g.closePath();
+    g.fillPath();
+
+    // paredes de tábua
+    g.fillStyle(0x8a6f4a, 1);
+    g.beginPath();
+    g.moveTo(x - w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h);
+    g.lineTo(x - w, baseY - h);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x6d5738, 1);
+    g.beginPath();
+    g.moveTo(x + w, baseY);
+    g.lineTo(x, baseY + d);
+    g.lineTo(x, baseY + d - h);
+    g.lineTo(x + w, baseY - h);
+    g.closePath();
+    g.fillPath();
+    // juntas das tábuas, no rumo das duas faces
+    g.lineStyle(0.8f * S, 0x4f3d25, 0.45f);
+    for (int k = 1; k <= 5; k++) {
+      float t = k / 6f;
+      g.beginPath();
+      g.moveTo(x - w + w * t, baseY + d * t);
+      g.lineTo(x - w + w * t, baseY + d * t - h);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(x + w * t, baseY + d - d * t);
+      g.lineTo(x + w * t, baseY + d - d * t - h);
+      g.strokePath();
+    }
+
+    // TRÊS PORTAS na fachada — uma por camarata. Mesma face da capela e da
+    // Casa do Comando, pelo mesmo motivo: a quina não é parede.
+    g.fillStyle(0x2f2316, 1);
+    for (float t0 : new float[] {0.16f, 0.46f, 0.76f}) {
+      Ponto a = porta(x, baseY, w, d, t0), b = porta(x, baseY, w, d, t0 + 0.14f);
+      g.beginPath();
+      g.moveTo(a.x(), a.y());
+      g.lineTo(b.x(), b.y());
+      g.lineTo(b.x(), b.y() - h * 0.62f);
+      g.lineTo(a.x(), a.y() - h * 0.62f);
+      g.closePath();
+      g.fillPath();
+    }
+
+    // telhado raso de sapé
+    telhadoDuasAguas(g, x, baseY - h, w, d, 21 * S, 8 * S, S,
+        0x7d6a3c, 0x635430, 0x463a20, 0x7a6144);
+
+    // CAVALETE DE ARMAS encostado na ponta esquerda: três hastes cruzadas
+    // em pé. É o sinal de quartel, e não de depósito.
+    float ax = x - w * 0.92f, ay = baseY + 2 * S;
+    g.lineStyle(1.5f * S, 0x4a3a22, 1);
+    for (float dx : new float[] {-5, 0, 5}) {
+      g.beginPath();
+      g.moveTo(ax + dx * S, ay);
+      g.lineTo(ax - dx * 0.5f * S, ay - 20 * S);
+      g.strokePath();
+    }
+    g.fillStyle(0x3a2f1e, 1);
+    g.fillEllipse(ax, ay - 21 * S, 7 * S, 3 * S);
+  }
 }
