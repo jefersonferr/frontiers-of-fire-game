@@ -28,7 +28,7 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, 4 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
+| Diferença de pixel entre navegador e Java, 5 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
 | fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
 O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
@@ -68,6 +68,19 @@ vizinhança; cor errada numa área enche.
 de borda dá 0,045% — a mesma da versão correta, aprovaria de novo. A de
 regiões dá **8.115 px contra teto de 72**, e reprova.
 
+### O traço translúcido
+
+No riacho, o brilho da corrente é um traço largo com alfa 0,5. O Pincel
+desenha traço como retângulos e cunhas, que se sobrepõem nas juntas — e
+com alfa a sobreposição acumula: cada curva do rio ganhava um quadrado
+mais claro, 0,75 em vez de 0,5. O canvas pinta a *união* da forma. O
+espelho passou raspando (67 px de região contra teto de 72), e passar
+raspando foi tratado como sinal, não como aprovação: as regiões estavam
+todas nos vértices do riacho.
+
+Agora o traço translúcido com junta é pintado sob stencil: cada pixel uma
+vez por traço. Terreno caiu de 67 para 6 px.
+
 ## As duas decisões que fazem o port caber
 
 **1. O eixo Y não é convertido.** O Phaser cresce Y para baixo e a libGDX
@@ -100,7 +113,7 @@ Por tamanho medido, em ordem de risco:
 
 | Peça | Linhas | Situação |
 |---|---|---|
-| `src/shared/art.js` | 2.292 | **18 de 27** funções públicas traduzidas — o espelho imprime a conta |
+| `src/shared/art.js` | 2.292 | **24 de 27** funções públicas traduzidas — o espelho imprime a conta |
 | `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |

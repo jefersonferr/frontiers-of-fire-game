@@ -474,6 +474,17 @@ public final class Arte {
    * `sway` desloca o topo: passado como seno do tempo, o milharal balança.
    */
   public static void drawMilho(Pincel g, float x, float baseY, float h, float sway, float maduro) {
+    milho(g, x, baseY, h, sway, maduro);
+  }
+
+  /**
+   * O corpo do drawMilho, com `x` em double. A roça calcula a posição de
+   * cada pé em double, como o JS; se ela chegasse aqui já arredondada para
+   * float, `Math.round(x) % 3` — que decide quem tem espiga — poderia
+   * virar para o outro lado num pé que caísse perto de ,5.
+   */
+  private static void milho(Pincel g, double xd, float baseY, float h, float sway, float maduro) {
+    float x = (float) xd;
     float topX = x + sway, topY = baseY - h;
     float midX = x + sway * 0.4f, midY = baseY - h * 0.45f;
     float esc = h / 26f;   // a cena 01 desenha a ~26px de altura; o resto escala
@@ -491,7 +502,7 @@ public final class Arte {
 
     // espiga, com bainha e grãos marcados, só em parte dos talos — e só
     // depois que a roça amadurece
-    if (maduro > 0.55f && Math.round(x) % 3 == 0) {
+    if (maduro > 0.55f && Math.round(xd) % 3 == 0) {
       float ex = midX + 2.5f * esc, ey = midY + 5 * esc;
       g.fillStyle(0x4c7a2a, 0.9f);
       g.fillEllipse(ex, ey + 1.5f * esc, 3.6f * esc, 7.5f * esc);
@@ -1328,5 +1339,228 @@ public final class Arte {
     }
     g.fillStyle(0x3a2f1e, 1);
     g.fillEllipse(ax, ay - 21 * S, 7 * S, 3 * S);
+  }
+
+  // ===================================================================
+  // TERRENO, ÁGUA E FOGO
+  // ===================================================================
+
+  /**
+   * Uma roça de milho vista de cima na projeção isométrica: o talhão de
+   * terra revolvida e os pés em fileiras. `maduro` vai de 0 (recém-plantada,
+   * só a terra e os brotos) a 1 (pronta para colher).
+   *
+   * Os laços dos pés vão em double, não float. O JS acumula `px2 += rx·0,2`
+   * em double; acumulando em float, o último pé de cada fileira pode cair
+   * do outro lado do limite e a roça ganha ou perde um pé na borda.
+   */
+  public static void drawRoca(Pincel g, float cx, float cy, float raio, float maduro,
+                              float time, float seed) {
+    float rx = raio, ry = raio * 0.5f;   // o mesmo achatamento da projeção
+
+    // terra revolvida
+    g.fillStyle(0x5a4429, 0.95f);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x6b5233, 0.6f);
+    g.fillEllipse(cx - rx * 0.18f, cy - ry * 0.18f, rx * 1.5f, ry * 1.5f);
+    // sulcos do arado
+    g.lineStyle(1.1f, 0x46351f, 0.55f);
+    for (int f = -2; f <= 2; f++) {
+      float off = f * ry * 0.34f;
+      g.beginPath();
+      g.moveTo(cx - rx * 0.88f, cy + off);
+      g.lineTo(cx + rx * 0.88f, cy + off);
+      g.strokePath();
+    }
+
+    // pés de milho, em fileiras, de trás para a frente. O pé é BAIXO em
+    // relação à largura do talhão: um milharal visto de longe é uma mancha
+    // rente ao chão, não uma moita alta — com o pé alto demais a roça virava
+    // um arbusto do tamanho da torre de vigia.
+    float alt = 4 + maduro * 13;
+    for (int linha = -2; linha <= 2; linha++) {
+      double ly = cy + linha * (double) ry * 0.34;
+      double largura = rx * Math.sqrt(Math.max(0, 1 - (linha / 2.6) * (linha / 2.6)));
+      for (double px2 = -largura * 0.82; px2 <= largura * 0.82; px2 += rx * 0.2) {
+        double sx = cx + px2;
+        double balanco = Math.sin(time * 0.0016 + (sx + linha * 13 + seed) * 0.09) * 1.6 * maduro;
+        milho(g, sx, (float) ly, alt, (float) balanco, maduro);
+      }
+    }
+  }
+
+  /**
+   * Fogo. Usado para mostrar que uma estrutura está sendo batida: a torre e
+   * os trechos de muralha pegam fogo conforme apanham, e é assim que se lê
+   * de longe onde o assalto está concentrado.
+   *
+   * `forca` de 0 a 1 controla o tamanho da labareda e a quantidade de
+   * fumaça. `tempo` faz o fogo bailar — é seno, não aleatório, para não
+   * tremer de um quadro para o outro.
+   */
+  public static void drawFogo(Pincel g, float x, float baseY, float escala, float forca,
+                              float tempo, float semente) {
+    forca = Math.max(0, Math.min(1, forca));
+    if (forca <= 0.01f) {
+      return;
+    }
+    float S = escala * (0.55f + forca * 0.45f);
+    double t = tempo * 0.006 + semente * 1.7;
+
+    // fumaça primeiro: sai por trás da labareda
+    for (int f = 0; f < 3; f++) {
+      double sobe = ((tempo * 0.03 + f * 70 + semente * 33) % 210) / 210;
+      float fx = x + sin(t + f * 2.1 + sobe * 3) * 6 * S;
+      float fy = (float) (baseY - 14 * S - sobe * 46 * S);
+      g.fillStyle(0x3c3630, (float) (0.26 * forca * (1 - sobe)));
+      g.fillCircle(fx, fy, (float) ((3.5 + sobe * 9) * S));
+    }
+
+    // três línguas de fogo, do escuro para o claro
+    float[] alturas = {1, 0.72f, 0.44f};
+    int[] cores = {0x8f2d18, 0xd07a1e, 0xf0c04a};
+    for (int i = 0; i < 3; i++) {
+      float h = 20 * S * alturas[i];
+      float bal = sin(t * (1.3 + i * 0.4) + i) * 2.6f * S * alturas[i];
+      float larg = 6.5f * S * alturas[i];
+      g.fillStyle(cores[i], 0.85f);
+      g.beginPath();
+      g.moveTo(x - larg, baseY);
+      g.lineTo(x + larg, baseY);
+      g.lineTo(x + bal * 0.4f, baseY - h * 0.55f);
+      g.lineTo(x + bal, baseY - h);
+      g.lineTo(x - bal * 0.3f, baseY - h * 0.5f);
+      g.closePath();
+      g.fillPath();
+    }
+    // brasa na base
+    g.fillStyle(0xf0c04a, 0.5f * forca);
+    g.fillEllipse(x, baseY, 12 * S, 4 * S);
+  }
+
+  /**
+   * Fogueira de acampamento: pedras em roda, achas cruzadas e chama.
+   * `viva` de 0 a 1 — em zero sobra só a roda de pedra e o carvão, que é o
+   * que se vê quando acaba a lenha.
+   */
+  public static void drawFogueira(Pincel g, float x, float baseY, float S, float viva,
+                                  float tempo, float semente) {
+    viva = Math.max(0, Math.min(1, viva));
+    // roda de pedras
+    for (int i = 0; i < 7; i++) {
+      float a = (i / 7f) * PI * 2;
+      g.fillStyle(i % 2 != 0 ? 0x6b6358 : 0x565049, 1);
+      g.fillEllipse(x + cos(a) * 13 * S, baseY + sin(a) * 6.5f * S, 5.4f * S, 4 * S);
+    }
+    // achas cruzadas
+    g.lineStyle(2.6f * S, viva > 0.05f ? 0x4a3320 : 0x2e2620, 1);
+    g.beginPath();
+    g.moveTo(x - 8 * S, baseY + 2 * S);
+    g.lineTo(x + 8 * S, baseY - 4 * S);
+    g.strokePath();
+    g.beginPath();
+    g.moveTo(x + 8 * S, baseY + 2 * S);
+    g.lineTo(x - 8 * S, baseY - 4 * S);
+    g.strokePath();
+    if (viva > 0.05f) {
+      drawFogo(g, x, baseY - 2 * S, S * 0.8f, viva, tempo, semente);
+    } else {
+      g.fillStyle(0x241a10, 0.8f);
+      g.fillEllipse(x, baseY - 1 * S, 9 * S, 3.4f * S);
+    }
+  }
+
+  /**
+   * Riacho: uma faixa d'água com curva, margem e brilho. Desenhado em
+   * coordenadas de tela já projetadas — quem chama passa a lista de pontos.
+   */
+  public static void drawRiacho(Pincel g, Ponto[] pontos, float largura) {
+    if (pontos == null || pontos.length < 2) {
+      return;
+    }
+    if (largura == 0) {
+      largura = 18;
+    }
+    traca(g, pontos, largura + 7, 0x6f7a4a, 0.55f);    // margem de barro e capim
+    traca(g, pontos, largura, 0x3f6478, 0.95f);        // água funda
+    traca(g, pontos, largura * 0.45f, 0x7ba3bb, 0.5f); // brilho no meio da corrente
+  }
+
+  private static void traca(Pincel g, Ponto[] pontos, float w, int cor, float alpha) {
+    g.lineStyle(w, cor, alpha);
+    g.beginPath();
+    g.moveTo(pontos[0].x(), pontos[0].y());
+    for (int i = 1; i < pontos.length; i++) {
+      g.lineTo(pontos[i].x(), pontos[i].y());
+    }
+    g.strokePath();
+  }
+
+  /**
+   * Vau: o trecho raso onde se atravessa o rio, marcado por pedras no
+   * leito. `a` e `b` são as duas cabeceiras já projetadas — o vau é a
+   * travessia entre elas, e as pedras vão em fila de uma margem à outra.
+   *
+   * SÓ AS PEDRAS, e só SOBRE O RIO. Havia uma faixa de água rasa por
+   * baixo, e ela nunca funcionou: no verde lia como capim (o rio parecia
+   * interrompido), no azul e larga virava um balão saindo do leito. A
+   * pedra sozinha basta para dizer "aqui se atravessa".
+   *
+   * `largura` é a largura do LEITO na tela: as pedras ficam dentro dela, e
+   * não avançam pela margem.
+   */
+  public static void drawVau(Pincel g, Ponto a, Ponto b, float largura, float seed) {
+    if (largura == 0) {
+      largura = 36;
+    }
+    float dx = b.x() - a.x(), dy = b.y() - a.y();
+    float comp = (float) Math.sqrt(dx * dx + dy * dy);
+    if (comp == 0) {
+      comp = 1;
+    }
+    float px = -dy / comp, py = dx / comp;     // atravessado a travessia
+    // fração do trecho que cai sobre a água, centrada
+    float meia = Math.min(0.48f, (largura / 2) / comp);
+    float f0 = 0.5f - meia, f1 = 0.5f + meia;
+
+    int n = 8;
+    for (int i = 0; i < n; i++) {
+      float f = f0 + (f1 - f0) * ((i + 0.5f) / n);
+      float lado = sin((i + seed) * 2.4) * 3.2f;
+      float cx = a.x() + dx * f + px * lado;
+      float cy = a.y() + dy * f + py * lado;
+      float r = 2.1f + Math.abs(cos((i + seed) * 1.7)) * 1.5f;
+      g.fillStyle(0x000000, 0.22f);
+      g.fillEllipse(cx + 0.5f, cy + 0.8f, r * 2.0f, r * 1.1f);
+      g.fillStyle(0x9a9285, 1);
+      g.fillEllipse(cx, cy, r * 2, r * 1.2f);
+      g.fillStyle(0xb7b0a0, 0.95f);
+      g.fillEllipse(cx - r * 0.25f, cy - r * 0.2f, r * 1.05f, r * 0.55f);
+    }
+  }
+
+  /**
+   * Lagoa: água parada, com margem de barro e capim e um brilho deslocado
+   * do centro. `rx`/`ry` já vêm no achatamento da projeção.
+   */
+  public static void drawLagoa(Pincel g, float cx, float cy, float rx, float ry) {
+    g.fillStyle(0x6f7a4a, 0.55f);
+    g.fillEllipse(cx, cy, rx * 2.16f, ry * 2.16f);
+    g.fillStyle(0x3f6478, 0.95f);
+    g.fillEllipse(cx, cy, rx * 2, ry * 2);
+    g.fillStyle(0x4f7890, 0.6f);
+    g.fillEllipse(cx - rx * 0.18f, cy - ry * 0.22f, rx * 1.3f, ry * 1.2f);
+    g.fillStyle(0x7ba3bb, 0.35f);
+    g.fillEllipse(cx - rx * 0.3f, cy - ry * 0.35f, rx * 0.7f, ry * 0.5f);
+    // juncos na borda de baixo
+    g.lineStyle(1.2f, 0x6f8c3a, 0.85f);
+    for (int i = -5; i <= 5; i++) {
+      float jx = cx + i * rx * 0.16f;
+      float jy = cy + ry * (float) Math.sqrt(Math.max(0, 1 - (i / 6.0) * (i / 6.0))) * 0.96f;
+      g.beginPath();
+      g.moveTo(jx, jy);
+      g.lineTo(jx + (i % 2 != 0 ? 2 : -2), jy - 9);
+      g.strokePath();
+    }
   }
 }

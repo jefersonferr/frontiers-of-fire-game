@@ -80,6 +80,7 @@ public final class Sonda extends ApplicationAdapter {
   @Override
   public void render() {
     tela.comecar();
+    g.novoQuadro();
     Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -170,6 +171,17 @@ public final class Sonda extends ApplicationAdapter {
       }
       return new Opcoes(m);
     }
+    if (tipo == Arte.Ponto.class) {
+      return new Arte.Ponto(v.getFloat("x"), v.getFloat("y"));
+    }
+    if (tipo == Arte.Ponto[].class) {
+      Arte.Ponto[] ps = new Arte.Ponto[v.size];
+      int i = 0;
+      for (JsonValue c = v.child; c != null; c = c.next) {
+        ps[i++] = new Arte.Ponto(c.getFloat("x"), c.getFloat("y"));
+      }
+      return ps;
+    }
     if (tipo == Arte.Nuvem[].class) {
       Arte.Nuvem[] ns = new Arte.Nuvem[v.size];
       int i = 0;
@@ -233,7 +245,7 @@ public final class Sonda extends ApplicationAdapter {
     // de um framebuffer de 8 amostras para uma janela com outro número de
     // amostras é erro de GL.
     cfg.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
-    cfg.setBackBufferConfig(8, 8, 8, 8, 0, 0, 0);
+    cfg.setBackBufferConfig(8, 8, 8, 8, 0, 0, 0);   // stencil fica na Tela
     // Medição honesta de fps exige o vsync fora do caminho.
     cfg.useVsync(false);
     cfg.setForegroundFPS(0);

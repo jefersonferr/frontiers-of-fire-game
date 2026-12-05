@@ -1,5 +1,7 @@
 package fronteiras.motor;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.EarClippingTriangulator;
 import com.badlogic.gdx.math.Matrix4;
@@ -31,6 +33,15 @@ import com.badlogic.gdx.utils.ShortArray;
  * A primeira versão punha um círculo de 8 lados em cada junta — parecia
  * mais caprichado e era errado: os galhos da araucária saíam com calombos
  * octogonais nas forquilhas, que o espelho mostrou ampliado.
+ *
+ * E O TRAÇO TRANSLÚCIDO É PINTADO COMO UMA FORMA SÓ, como no canvas. Um
+ * traço é um conjunto de retângulos e cunhas que se sobrepõem nas juntas;
+ * opaco, tanto faz, mas com alfa a sobreposição acumula — no brilho do
+ * riacho (alfa 0,5) cada curva ganhava um quadrado mais claro, 0,75 em vez
+ * de 0,5. O canvas pinta a UNIÃO da forma. Aqui isso sai do stencil: cada
+ * traço translúcido recebe um número, e só pinta onde o stencil ainda não
+ * tem esse número. O primeiro triângulo a cobrir um pixel pinta e marca;
+ * os que vêm depois no mesmo traço passam reto.
  */
 public final class Pincel {
 
@@ -39,6 +50,8 @@ public final class Pincel {
   private final FloatArray caminho = new FloatArray(512);
   private final Matrix4 guardado = new Matrix4();
   private boolean fechado;
+  /** Número do traço translúcido corrente no stencil; ver novoQuadro. */
+  private int marca = 1;
 
   /** cor de preenchimento */
   private float pr, pg, pb, pa = 1f;
@@ -47,6 +60,14 @@ public final class Pincel {
 
   public Pincel(ShapeRenderer sr) {
     this.sr = sr;
+  }
+
+  /**
+   * Chamado a cada quadro, logo depois de Tela.comecar(), que zera o
+   * stencil. Os traços translúcidos voltam a contar do 1.
+   */
+  public void novoQuadro() {
+    marca = 1;
   }
 
   // ---------------------------------------------------------------- cores
@@ -124,6 +145,12 @@ public final class Pincel {
 
   public Pincel strokePath() {
     int n = caminho.size / 2;
+    // Só traço com junta pode se sobrepor a si mesmo; um segmento só com
+    // ponta reta é um retângulo, e opaco a sobreposição não aparece.
+    boolean exclusivo = ta < 1f && n >= 3;
+    if (exclusivo) {
+      comecarExclusivo();
+    }
     if (n >= 2) {
       sr.setColor(tr, tg, tb, ta);
       for (int i = 0; i < n - 1; i++) {
@@ -138,7 +165,30 @@ public final class Pincel {
         junta(n - 1, 0, 1);
       }
     }
+    if (exclusivo) {
+      terminarExclusivo();
+    }
     return this;
+  }
+
+  private void comecarExclusivo() {
+    sr.flush();
+    Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);
+    Gdx.gl.glStencilMask(0xff);
+    Gdx.gl.glStencilFunc(GL20.GL_NOTEQUAL, marca, 0xff);
+    Gdx.gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_REPLACE);
+  }
+
+  private void terminarExclusivo() {
+    sr.flush();
+    Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+    // O stencil tem 8 bits. Esgotados os números, zera e recomeça — a
+    // limpeza acontece uma vez a cada 255 traços, não a cada traço.
+    if (++marca > 255) {
+      Gdx.gl.glClearStencil(0);
+      Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
+      marca = 1;
+    }
   }
 
   private void segmento(int i, int j) {

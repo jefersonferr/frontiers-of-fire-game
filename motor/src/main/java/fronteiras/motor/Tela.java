@@ -29,6 +29,8 @@ public final class Tela implements Disposable {
 
   private final int fbo;
   private final int rbo;
+  /** Stencil: o Pincel usa para pintar traço translúcido uma vez por pixel. */
+  private final int rboStencil;
   private final int largura;
   private final int altura;
   private final int amostras;
@@ -48,10 +50,16 @@ public final class Tela implements Disposable {
     gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rbo);
     gl.glRenderbufferStorageMultisample(GL20.GL_RENDERBUFFER, amostras, GL30.GL_RGBA8,
         largura, altura);
+    rboStencil = gl.glGenRenderbuffer();
+    gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rboStencil);
+    gl.glRenderbufferStorageMultisample(GL20.GL_RENDERBUFFER, amostras,
+        GL30.GL_DEPTH24_STENCIL8, largura, altura);
     fbo = gl.glGenFramebuffer();
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);
     gl.glFramebufferRenderbuffer(GL20.GL_FRAMEBUFFER, GL20.GL_COLOR_ATTACHMENT0,
         GL20.GL_RENDERBUFFER, rbo);
+    gl.glFramebufferRenderbuffer(GL20.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT,
+        GL20.GL_RENDERBUFFER, rboStencil);
     int estado = gl.glCheckFramebufferStatus(GL20.GL_FRAMEBUFFER);
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
     gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, 0);
@@ -64,9 +72,13 @@ public final class Tela implements Disposable {
     return amostras;
   }
 
+  /** Liga o quadro e zera o stencil — ver Pincel.novoQuadro. */
   public void comecar() {
     Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);
     Gdx.gl.glViewport(0, 0, largura, altura);
+    Gdx.gl.glStencilMask(0xff);
+    Gdx.gl.glClearStencil(0);
+    Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
   }
 
   /** Resolve as amostras e copia o quadro para a janela. */
@@ -85,5 +97,6 @@ public final class Tela implements Disposable {
   public void dispose() {
     Gdx.gl.glDeleteFramebuffer(fbo);
     Gdx.gl.glDeleteRenderbuffer(rbo);
+    Gdx.gl.glDeleteRenderbuffer(rboStencil);
   }
 }
