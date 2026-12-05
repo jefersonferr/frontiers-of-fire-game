@@ -41,7 +41,7 @@ public final class Tela implements Disposable {
    * rasterização (ver motor/README.md, "A paliçada e a régua").
    */
   private final int fator;
-  /** Framebuffer intermediário, sem amostras, para reduzir depois de resolver. */
+  /** Framebuffer intermediário, sem amostras: resolve aqui, escala depois. */
   private int fboResolvido;
   private int rboResolvido;
   /** Tamanho em que o quadro é de fato desenhado. */
@@ -85,8 +85,15 @@ public final class Tela implements Disposable {
     if (estado != GL20.GL_FRAMEBUFFER_COMPLETE) {
       throw new IllegalStateException("framebuffer incompleto: 0x" + Integer.toHexString(estado));
     }
-    if (this.fator > 1) {
-      // resolver as amostras exige o mesmo tamanho; reduzir vem depois
+    {
+      // RESOLVER E ESCALAR SÃO DOIS PASSOS. Copiar de um framebuffer
+      // multiamostrado mudando o tamanho é GL_INVALID_OPERATION — e a
+      // primeira janela do jogo saiu preta assim: numa tela de 1600x900 o
+      // Desktop abre a janela em 90%, e a cópia direta, de 1600x900 para
+      // 1440x810, era recusada. O GLProfiler acusou; a Sonda nunca tinha
+      // acusado porque a janela dela tem o mesmo tamanho do quadro. Agora
+      // as amostras são resolvidas aqui, no mesmo tamanho, e só a cópia
+      // seguinte, sem amostras, escala para a janela.
       rboResolvido = gl.glGenRenderbuffer();
       gl.glBindRenderbuffer(GL20.GL_RENDERBUFFER, rboResolvido);
       gl.glRenderbufferStorage(GL20.GL_RENDERBUFFER, GL30.GL_RGBA8, lw, la);
@@ -112,23 +119,76 @@ public final class Tela implements Disposable {
     Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
   }
 
-  /** Resolve as amostras e copia o quadro para a janela. */
+  /**
+   * Onde o quadro cai na janela: o maior retângulo 16:9 que cabe, centrado,
+   * com tarjas pretas no que sobra. Esticar deformaria o losango da
+   * projeção, e a leitura do terreno depende dele.
+   */
+  public int[] encaixe(int bw, int bh) {
+    double escala = Math.min((double) bw / largura, (double) bh / altura);
+    int w = (int) Math.round(largura * escala), h = (int) Math.round(altura * escala);
+    return new int[] {(bw - w) / 2, (bh - h) / 2, w, h};
+  }
+
+  /**
+   * Converte uma posição da janela (em pixels de tela, origem no alto, como
+   * a libGDX entrega o ponteiro) para a tela virtual de 1600x900. Fora do
+   * quadro, devolve coordenadas fora de 0..1600 / 0..900, e a Câmera não
+   * rola.
+   */
+  public double[] paraVirtual(int janelaX, int janelaY) {
+    // o ponteiro vem em coordenadas lógicas; o quadro, em pixels do back
+    // buffer — numa tela HiDPI os dois diferem
+    double fx = (double) Gdx.graphics.getBackBufferWidth() / Gdx.graphics.getWidth();
+    double fy = (double) Gdx.graphics.getBackBufferHeight() / Gdx.graphics.getHeight();
+    int[] e = encaixe(Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+    double bx = janelaX * fx, by = janelaY * fy;
+    return new double[] {(bx - e[0]) * largura / e[2], (by - e[1]) * altura / e[3]};
+  }
+
+  /**
+   * Volta a desenhar neste quadro sem apagar nada — depois que outro
+   * framebuffer foi usado no meio dele (a repintura da CamadaFixa).
+   */
+  public void religar() {
+    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);
+    Gdx.gl.glViewport(0, 0, lw, la);
+  }
+
+  /** Resolve as amostras e copia o quadro para a janela, em letterbox. */
   public void terminar() {
     GL30 gl = Gdx.gl30;
-    int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
-    int origem = fbo;
-    if (fator > 1) {
-      gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
-      gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboResolvido);
-      gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, lw, la, GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
-      origem = fboResolvido;
-    }
+    int jbw = Gdx.graphics.getBackBufferWidth(), jbh = Gdx.graphics.getBackBufferHeight();
+    int[] e = encaixe(jbw, jbh);
+    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+    gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboResolvido);
+    gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, lw, la, GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
+    int origem = fboResolvido;
+    // as tarjas: a janela inteira em preto, e o quadro por cima
+    gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
+    gl.glViewport(0, 0, jbw, jbh);
+    gl.glClearColor(0, 0, 0, 1);
+    gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, origem);
     gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
-    gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, bw, bh,
+    // o GL conta y de baixo para cima: a tarja de baixo é e[1] também
+    gl.glBlitFramebuffer(0, 0, lw, la, e[0], e[1], e[0] + e[2], e[1] + e[3],
         GL20.GL_COLOR_BUFFER_BIT, GL20.GL_LINEAR);
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
-    gl.glViewport(0, 0, bw, bh);
+    gl.glViewport(0, 0, jbw, jbh);
+  }
+
+  /**
+   * Resolve as amostras num framebuffer de textura do mesmo tamanho, em
+   * vez de copiar para a janela. É o que a CamadaFixa usa para guardar o
+   * campo pintado e só deslocá-lo a cada quadro.
+   */
+  public void resolverEm(int fboDestino) {
+    GL30 gl = Gdx.gl30;
+    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+    gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboDestino);
+    gl.glBlitFramebuffer(0, 0, lw, la, 0, 0, lw, la, GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
+    gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
   }
 
   @Override
@@ -136,9 +196,7 @@ public final class Tela implements Disposable {
     Gdx.gl.glDeleteFramebuffer(fbo);
     Gdx.gl.glDeleteRenderbuffer(rbo);
     Gdx.gl.glDeleteRenderbuffer(rboStencil);
-    if (fator > 1) {
-      Gdx.gl.glDeleteFramebuffer(fboResolvido);
-      Gdx.gl.glDeleteRenderbuffer(rboResolvido);
-    }
+    Gdx.gl.glDeleteFramebuffer(fboResolvido);
+    Gdx.gl.glDeleteRenderbuffer(rboResolvido);
   }
 }

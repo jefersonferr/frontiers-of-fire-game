@@ -96,7 +96,19 @@ const mapa = await pagina.evaluate(() => {
     // a mesma profundidade saem na ordem em que foram semeados
     cenario: s.cenario.filter(o => o.tipo !== 'estrutura' && o.tipo !== 'agua')
       .map(o => ({ tipo: o.tipo, x: o.x, y: o.y, h: o.h, variante: o.variante })),
-    camera: { x: s.camRX, y: s.camRY }
+    camera: { x: s.camRX, y: s.camRY },
+    // A MOBÍLIA FIXA do campo: o que o jogo monta uma vez e o núcleo não
+    // modela. O retrato do jogo de PC tira daqui o que não vem do núcleo.
+    // Se alguma destas posições fosse sorteada, a guarda do mapa acusaria
+    // na rodada seguinte — o mapa só passa se sair igual toda vez.
+    paiol: pt(s.paiol), capela: pt(s.capela),
+    barracas: (s.barracas || []).map(pt), fogueiras: (s.fogueiras || []).map(pt),
+    aldeia: s.aldeia ? pt(s.aldeia) : null,
+    fogueiraAldeia: s.fogueiraAldeia ? pt(s.fogueiraAldeia) : null,
+    ocas: (s.ocas || []).map(o => ({ x: o.x, y: o.y, variante: o.variante || 0 })),
+    pecas: (s.palicadaPecas || []).map(c => ({ p0: pt(c.p0), p1: pt(c.p1), altura: c.altura, d: c.d })),
+    portao: { a: pt(s.gateWorld.a), b: pt(s.gateWorld.b) },
+    muralha: s.wallSegments.map(w => ({ x: w.x, y0: w.y0, y1: w.y1, maxHp: w.maxHp }))
   };
 });
 const texto = JSON.stringify(mapa, null, 1) + '\n';
@@ -111,6 +123,10 @@ if (exportar) {
     'Se a mudança no jogo foi de propósito, rode com --exportar e commite o arquivo.');
 } else {
   console.log(`mapa confere com o jogo: ${mapa.cenario.length} itens de cenário`);
+}
+if (argv.includes('--so-mapa')) {
+  await navegador.close();
+  process.exit(mapaOk ? 0 : 1);
 }
 
 // ------------------------------------------------------- as câmeras

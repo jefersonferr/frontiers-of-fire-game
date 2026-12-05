@@ -48,6 +48,15 @@ public final class Mapa {
   /** A câmera com que a batalha começa, já limitada e arredondada. */
   public final double camX, camY;
 
+  // A mobília fixa: o que o jogo monta uma vez e o núcleo não modela.
+  public final Retrato.Ponto paiol, capela, aldeia, fogueiraAldeia, portaoA, portaoB;
+  public final List<Retrato.Ponto> barracas = new ArrayList<>();
+  public final List<Retrato.Ponto> fogueiras = new ArrayList<>();
+  public final List<Retrato.Oca> ocas = new ArrayList<>();
+  public final List<Retrato.Peca> pecas = new ArrayList<>();
+  /** Os trechos da muralha, inteiros: o dano é do núcleo, quando houver combate. */
+  public final List<Retrato.Trecho> muralha = new ArrayList<>();
+
   private Mapa(JsonValue v) {
     terreno = v.getString("terreno");
     JsonValue f = v.get("fortim");
@@ -80,6 +89,35 @@ public final class Mapa {
     JsonValue c = v.get("camera");
     camX = c.getDouble("x");
     camY = c.getDouble("y");
+
+    paiol = pto(v.get("paiol"));
+    capela = pto(v.get("capela"));
+    aldeia = pto(v.get("aldeia"));
+    fogueiraAldeia = pto(v.get("fogueiraAldeia"));
+    portaoA = pto(v.get("portao").get("a"));
+    portaoB = pto(v.get("portao").get("b"));
+    for (JsonValue b = v.get("barracas").child; b != null; b = b.next) {
+      barracas.add(pto(b));
+    }
+    for (JsonValue b = v.get("fogueiras").child; b != null; b = b.next) {
+      fogueiras.add(pto(b));
+    }
+    for (JsonValue o = v.get("ocas").child; o != null; o = o.next) {
+      ocas.add(new Retrato.Oca(o.getDouble("x"), o.getDouble("y"), o.getInt("variante", 0)));
+    }
+    for (JsonValue k = v.get("pecas").child; k != null; k = k.next) {
+      pecas.add(new Retrato.Peca(pto(k.get("p0")), pto(k.get("p1")), k.getDouble("altura"),
+          k.getDouble("d")));
+    }
+    for (JsonValue t = v.get("muralha").child; t != null; t = t.next) {
+      double hp = t.getDouble("maxHp");
+      muralha.add(new Retrato.Trecho(t.getDouble("x"), t.getDouble("y0"), t.getDouble("y1"),
+          hp, hp, false));
+    }
+  }
+
+  private static Retrato.Ponto pto(JsonValue v) {
+    return (v == null || v.isNull()) ? null : new Retrato.Ponto(v.getDouble("x"), v.getDouble("y"));
   }
 
   private static Mapa daBatalha;

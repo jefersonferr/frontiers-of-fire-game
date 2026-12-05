@@ -1,5 +1,39 @@
 # Motor desktop — libGDX
 
+## Jogar no PC
+
+Precisa só de Java 21 (OpenJDK serve). Da raiz do repositório:
+
+```
+mvn -q package                           # núcleo + motor + testes, e monta o jogo
+java -jar motor/target/fronteiras-de-fogo.jar
+```
+
+O jar (14 MB) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
+de Windows, macOS e Linux — o mesmo arquivo roda nos três.
+
+| Tecla | |
+|---|---|
+| ponteiro na borda, setas | rola o mapa |
+| P | abre e fecha o portão |
+| espaço | pausa |
+| F11 | tela cheia |
+| Esc | sai |
+
+**O que esta versão é, e o que ainda não é.** É o campo da batalha do
+Fortim Atalaia com a economia do núcleo andando: gente indo às frentes,
+colhendo e voltando ao paiol, a aldeia vivendo do outro lado, a despensa
+enchendo e esvaziando. Ainda **não** há combate (o núcleo não tem), nem
+seleção, ordens ou HUD desenhado — o título da janela mostra o tempo, a
+despensa e a gente até haver fonte. A coluna do assalto fica parada onde
+nasce, porque a regra que a faria marchar ainda está só no JS.
+
+Para conferir sem ninguém na frente, o jogo tem um modo de foto:
+`-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
+quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra
+a câmera num ponto do mundo; `-Djogo.telaCheia=true` abre em tela cheia.
+
+
 Porte de *Fronteiras de Fogo* para jogo de PC em Java. Este diretório é o
 começo dele, e existe para ser medido, não para ser acreditado.
 
@@ -175,6 +209,32 @@ mudar a régua, a hipótese foi **testada**: com 16 amostras por pixel
 0,059%. Era amostragem, não tradução. Os espelhos passaram a medir com 16
 amostras — e a prova por mutação foi refeita com a régua nova: o tronco
 `0x5a4126` ainda reprova, com 7.848 px. O jogo, numa GPU, usa MSAA 8×.
+
+## A janela
+
+`Jogo.java` é o laço de um RTS determinístico: a tela roda no ritmo do
+monitor, e o núcleo anda em passos fixos de 1/60 s, quantos couberem no
+tempo que passou (no máximo 12 por quadro, para quem atrasa não entrar em
+espiral). `Camera.java` traduz o `updateCamera` — rolagem de borda a
+0,65 px/ms, setas 35% mais rápidas, a faixa do HUD que não rola, limite do
+tabuleiro com folga de 120 px. `RetratoDoNucleo.java` monta o retrato do
+quadro a partir da `Batalha`; o que o núcleo não modela vem do mapa.
+
+### Dois achados que só a janela mostrou
+
+**Tela preta ao redimensionar.** Numa tela de 1600×900 a janela abre em
+90%, e copiar de um framebuffer multiamostrado mudando o tamanho é
+`GL_INVALID_OPERATION`. O `GLProfiler` acusou na primeira foto do jogo —
+a Sonda nunca acusaria, porque a janela dela tem o tamanho do quadro.
+Agora as amostras são resolvidas num quadro do mesmo tamanho, e só a
+cópia seguinte escala, em letterbox (testado em tela cheia 5:4).
+
+**2.988 chamadas de desenho por quadro, 2.117 do campo** — chão e mata
+que não mudam. `CamadaFixa.java` pinta o campo numa textura com 420 px de
+folga e só repinta quando a câmera anda 260 px, os números do jogo no
+navegador. Quadro: **2.988 → 872 chamadas**. E o cache desenha igual ao
+direto: 0 pixel acima do limiar visível e 0 de região, no fortim e na
+aldeia.
 
 ## As duas decisões que fazem o port caber
 

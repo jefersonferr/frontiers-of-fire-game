@@ -38,11 +38,14 @@ export function phaserLocal(argv) {
   return p;
 }
 
-/** Compila o motor uma vez e devolve o classpath para rodar a Sonda. */
+/**
+ * Compila o motor (e o núcleo, de que ele depende) pela raiz do
+ * repositório, e devolve o classpath para rodar a Sonda.
+ */
 export function compilarMotor() {
   const cpArq = path.join(MOTOR, 'target', 'cp.txt');
-  execFileSync('mvn', ['-B', '-q', 'compile', 'dependency:build-classpath',
-    `-Dmdep.outputFile=${cpArq}`], { cwd: MOTOR, stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('mvn', ['-B', '-q', '-pl', 'motor', '-am', 'compile', 'dependency:build-classpath',
+    `-Dmdep.outputFile=${cpArq}`], { cwd: RAIZ, stdio: ['ignore', 'ignore', 'inherit'] });
   return path.join(MOTOR, 'target', 'classes') + path.delimiter +
     fs.readFileSync(cpArq, 'utf8').trim();
 }
