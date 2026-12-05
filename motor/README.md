@@ -131,12 +131,21 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
+| `cenas/06-batalha-atalaia.html` | 6.155 | só **economia e coleta** espelhadas em `sim-java`; combate, IA, paliçada, névoa, catequese, cura, fauna e colisão **não** — e falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Áudio | — | libGDX toca mp3/ogg; falta ligar a preferência de mudo |
 | Texto | — | ainda nenhuma fonte carregada (`BitmapFont`/FreeType) |
+
+**Correção do que este README dizia antes:** a linha da batalha afirmava
+"lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio
+cabeçalho da `Batalha.java` diz que o núcleo modela duas fatias — economia
+e coleta — e não tem combate. O que falta da batalha é a maior parte da
+lógica dela, não só a tela. As 18 constantes de regra que o núcleo ainda
+não usa estão listadas, com a fatia de cada uma, em `AINDA_NAO_MODELADAS`
+no `EspelhamentoTest` — e o teste quebra se aparecer constante nova no JS
+sem destino declarado.
 
 **A dívida que mais importa:** todo o balanceamento da Fase 1 foi medido
 no navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior

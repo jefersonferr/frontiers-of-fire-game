@@ -62,9 +62,8 @@ class EspelhamentoTest {
   // constantes escalares
   // ------------------------------------------------------------------
 
-  @Test
-  @DisplayName("as constantes escalares batem com o JS")
-  void escalares() {
+  /** As constantes escalares que o motor usa, com o valor que ele usa. */
+  private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
     esperado.put("FOME_DANO", Constantes.FOME_DANO);
@@ -80,9 +79,18 @@ class EspelhamentoTest {
     esperado.put("URGENCIA", Constantes.URGENCIA);
     esperado.put("ALDEIA_PASSO", Constantes.ALDEIA_PASSO);
     esperado.put("PESCA_NOVA", (double) Constantes.PESCA_NOVA);
+    // Estas duas o motor já usava, pelo nome, sem que ninguém conferisse o
+    // valor. Batiam por sorte; o inventário abaixo as encontrou.
+    esperado.put("RIO_MEIA", Geometria.RIO_MEIA);
+    esperado.put("RAIO_ENTREGA", Geometria.RAIO_ENTREGA);
+    return esperado;
+  }
 
+  @Test
+  @DisplayName("as constantes escalares batem com o JS")
+  void escalares() {
     List<String> divergencias = new ArrayList<>();
-    esperado.forEach((nome, valorJava) -> {
+    espelhadas().forEach((nome, valorJava) -> {
       Double valorJs = escalarDoJs(nome);
       if (valorJs == null) {
         divergencias.add(nome + ": não existe mais no JS");
@@ -107,6 +115,96 @@ class EspelhamentoTest {
     assertEquals(campoDeObjeto("ALDEIA", "crianca"), Constantes.ALDEIA_CRIANCA, 1e-12);
     assertEquals(campoDeObjeto("ALDEIA", "ocas"), Constantes.ALDEIA_OCAS, 1e-12);
     assertEquals(campoDeObjeto("ALDEIA", "coletores"), Constantes.ALDEIA_COLETORES, 1e-12);
+  }
+
+
+  // ------------------------------------------------------------------
+  // inventário: TODA constante numérica do JS tem destino declarado
+  // ------------------------------------------------------------------
+
+  /**
+   * Constantes de regra que o motor AINDA NÃO modela, com a fatia a que
+   * pertencem. Estar aqui não é estar resolvido: é estar à vista. Quando a
+   * fatia entrar no motor, a constante sai daqui e vai para espelhadas().
+   */
+  private static final Map<String, String> AINDA_NAO_MODELADAS = Map.ofEntries(
+      Map.entry("CANHAO_TIROS", "combate: munição contada do canhão"),
+      Map.entry("COBERTURA_PALICADA", "combate: paliçada como abrigo de tiro"),
+      Map.entry("CORPO_A_CORPO", "combate: distância do corpo a corpo"),
+      Map.entry("SEM_ACERTAR", "combate: desiste do alvo que não acerta"),
+      Map.entry("GUARDA_FORTIM", "IA da defesa: raio de guarda do fortim"),
+      Map.entry("REACAO_EXTRA", "IA da defesa: alcance extra de reação"),
+      Map.entry("REACAO_TEMPO", "IA da defesa: quanto dura a reação"),
+      Map.entry("ALARME_PERTO", "IA da defesa: distância do alarme"),
+      Map.entry("IMPACIENCIA", "IA do assalto: quando a coluna parte"),
+      Map.entry("MARCHA_PRAZO", "IA do assalto: prazo da marcha"),
+      Map.entry("CHEGOU_MARCHA", "IA do assalto: quando conta como chegada"),
+      Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"),
+      Map.entry("SONDA_DESVIO", "caminho: sonda de desvio de obstáculo"),
+      Map.entry("TEMPO_DESVIO", "caminho: duração do desvio"),
+      Map.entry("VAU_VAO", "caminho: o vau como passagem pelo rio"),
+      Map.entry("RAIO_UNIDADE", "colisão: corpo da unidade"),
+      Map.entry("RAIO_PESSOAL", "colisão: separação entre pessoas"),
+      Map.entry("RAIO_PAIOL", "colisão: chão ocupado pelo paiol"));
+
+  /** Constantes que só existem para a tela — desenho e clique. */
+  private static final Map<String, String> SO_DA_TELA = Map.ofEntries(
+      Map.entry("ALTURA_PALICADA", "altura das peças da paliçada no desenho"),
+      Map.entry("ALTURA_PORTAO", "altura do portão no desenho e no clique"),
+      Map.entry("PASSO_ESTACA", "espaçamento das estacas no desenho"));
+
+  /**
+   * O TESTE QUE TERIA PEGADO O CANHÃO.
+   *
+   * <p>O commit "Seis tiros por canhão" pôs no JS a constante CANHAO_TIROS,
+   * e este teste continuou verde — porque ele conferia uma lista escrita à
+   * mão, e constante nova não entra na lista sozinha. Das 37 constantes
+   * numéricas da batalha, 14 eram conferidas, e as outras 23 não tinham
+   * destino declarado: nem espelhadas, nem dadas como fora do motor.
+   *
+   * <p>Agora toda constante numérica de topo do JS precisa estar em um de
+   * três lugares — espelhada, ainda não modelada (com a fatia), ou só da
+   * tela. Constante nova no JS quebra o build até alguém decidir onde ela
+   * mora. E constante que sumiu do JS e continua classificada também
+   * quebra, para a lista não apodrecer.
+   */
+  @Test
+  @DisplayName("toda constante numérica do JS tem destino declarado")
+  void inventario() {
+    Pattern topo = Pattern.compile(
+        "(?m)^  const ([A-Z][A-Z0-9_]*) = -?[\\d.]+(?: \\* [\\d.]+)*;");
+    Matcher m = topo.matcher(js);
+    java.util.Set<String> noJs = new java.util.TreeSet<>();
+    while (m.find()) {
+      noJs.add(m.group(1));
+    }
+    assertTrue(noJs.size() > 20, "o inventário leu poucas constantes (" + noJs.size()
+        + ") — o padrão de leitura provavelmente quebrou");
+
+    java.util.Set<String> classificadas = new java.util.TreeSet<>();
+    classificadas.addAll(espelhadas().keySet());
+    classificadas.addAll(AINDA_NAO_MODELADAS.keySet());
+    classificadas.addAll(SO_DA_TELA.keySet());
+
+    List<String> problemas = new ArrayList<>();
+    for (String nome : noJs) {
+      if (!classificadas.contains(nome)) {
+        problemas.add(nome + ": está no JS e não tem destino — espelhe no motor, ou "
+            + "declare em AINDA_NAO_MODELADAS (com a fatia) ou em SO_DA_TELA");
+      }
+    }
+    for (String nome : AINDA_NAO_MODELADAS.keySet()) {
+      if (!noJs.contains(nome)) {
+        problemas.add(nome + ": declarada como não modelada, mas não existe mais no JS");
+      }
+    }
+    for (String nome : SO_DA_TELA.keySet()) {
+      if (!noJs.contains(nome)) {
+        problemas.add(nome + ": declarada como só da tela, mas não existe mais no JS");
+      }
+    }
+    assertTrue(problemas.isEmpty(), () -> "inventário de constantes:\n  "
+        + String.join("\n  ", problemas));
   }
 
   // ------------------------------------------------------------------
@@ -295,6 +393,9 @@ class EspelhamentoTest {
   //     cura. Número igual não garante regra igual, e é para isso que
   //     serve o harness que roda o próprio jogo.
   //   - as fórmulas de heranca() além das três dos estoques.
+  //   - CONSTANTE QUE NÃO É `const NOME = número;` no topo da cena: objetos,
+  //     listas e números calculados ficam fora do inventário. O inventário
+  //     fecha a porta por onde o CANHAO_TIROS passou, não todas.
   //
   // Ou seja: ele garante que os NÚMEROS não divergem, não que os MODELOS
   // concordam. A segunda garantia é do harness, e por isso os dois existem.
