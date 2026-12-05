@@ -267,21 +267,33 @@ public final class Pincel {
     return this;
   }
 
-  /** Phaser mede a elipse pelo centro e pelos diâmetros; a libGDX pelo canto. */
+  /**
+   * A ELIPSE DO PHASER NÃO É ELIPSE: é um polígono de 32 pontos. Está no
+   * código do Phaser 3.70 — fillEllipse e strokeEllipse fazem
+   * `new Ellipse(...).getPoints(32)` e preenchem os pontos. Só o círculo é
+   * arco de verdade (fillCircle chama arc, que vira ctx.arc). O desenho do
+   * jogo foi afinado em cima do 32-ágono, então é ele que vai aqui; numa
+   * lagoa de 320 px a flecha de cada lado passa de meio pixel.
+   */
+  private static final int LADOS_ELIPSE = 32;
+
   public Pincel fillEllipse(float x, float y, float w, float h) {
-    sr.setColor(pr, pg, pb, pa);
-    sr.ellipse(x - w / 2f, y - h / 2f, w, h, segmentos(Math.max(w, h) / 2f));
-    return this;
+    pontosElipse(x, y, w, h);
+    return closePath().fillPath();
   }
 
   public Pincel strokeEllipse(float x, float y, float w, float h) {
-    int n = segmentos(Math.max(w, h) / 2f);
-    beginPath();
-    for (int i = 0; i < n; i++) {
-      double t = i * 2 * Math.PI / n;
-      moveTo(x + (float) Math.cos(t) * w / 2f, y + (float) Math.sin(t) * h / 2f);
-    }
+    pontosElipse(x, y, w, h);
     return closePath().strokePath();
+  }
+
+  /** Ellipse.getPoints do Phaser: ângulo i/n·2π, a partir da direita. */
+  private void pontosElipse(float x, float y, float w, float h) {
+    beginPath();
+    for (int i = 0; i < LADOS_ELIPSE; i++) {
+      double a = (double) i / LADOS_ELIPSE * 2 * Math.PI;
+      lineTo(x + (float) (w / 2.0 * Math.cos(a)), y + (float) (h / 2.0 * Math.sin(a)));
+    }
   }
 
   public Pincel fillTriangle(float x1, float y1, float x2, float y2, float x3, float y3) {

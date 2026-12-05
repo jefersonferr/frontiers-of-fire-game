@@ -28,7 +28,7 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, 5 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
+| Diferença de pixel entre navegador e Java, 6 cenas | **≤ 0,045%** acima do limiar de borda; **≤ 20 px** em regiões |
 | fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
 O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
@@ -81,6 +81,23 @@ todas nos vértices do riacho.
 Agora o traço translúcido com junta é pintado sob stencil: cada pixel uma
 vez por traço. Terreno caiu de 67 para 6 px.
 
+### A elipse do Phaser não é elipse
+
+`fillEllipse` e `strokeEllipse` do Phaser 3.70 fazem
+`new Ellipse(...).getPoints(32)` e preenchem o polígono: são 32-ágonos.
+Só o círculo é arco de verdade. O desenho foi afinado em cima disso, então
+o Pincel faz o mesmo. Medido: a cena de terreno, que é a das elipses
+grandes, caiu de 0,039% para 0,009%; a capela, de 8 px de região para 0.
+
+### O limite conhecido do espelho
+
+Os 20 px de região da cena de figuras estão todos no cocar dos arqueiros:
+penas de 3 px com nervura de **0,56 px**, translúcida. Abaixo de um pixel o
+canvas calcula cobertura analítica e o MSAA amostra pontos — com 4 amostras
+(o máximo do llvmpipe) a nervura sai mais cheia ou mais rala conforme cai.
+Não é tradução: mesmas penas, mesmas cores, mesmas posições. Numa GPU a
+Tela pede 8 amostras.
+
 ## As duas decisões que fazem o port caber
 
 **1. O eixo Y não é convertido.** O Phaser cresce Y para baixo e a libGDX
@@ -113,7 +130,7 @@ Por tamanho medido, em ordem de risco:
 
 | Peça | Linhas | Situação |
 |---|---|---|
-| `src/shared/art.js` | 2.292 | **24 de 27** funções públicas traduzidas — o espelho imprime a conta |
+| `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
 | `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |

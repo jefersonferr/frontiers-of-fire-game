@@ -1563,4 +1563,870 @@ public final class Arte {
       g.strokePath();
     }
   }
+
+  // ===================================================================
+  // FIGURAS
+  // ===================================================================
+
+  /**
+   * Figura de unidade, desenhada a partir de um único fator de escala S.
+   * Todas as juntas são preenchidas, nunca linhas soltas.
+   *
+   * kind: 'soldado' | 'miliciano' | 'colono' | 'padre' | 'kaingang' | 'paje'
+   *     | 'kaingang-arqueiro' | 'aldeao' | 'trabalhador' | 'dragao'
+   *     | 'aldeia-mulher' | 'aldeia-crianca'
+   *
+   * 'trabalhador' desenha a mesma figura de 'aldeao'. São os lavradores
+   *     pobres agregados e as pessoas escravizadas que sustentavam a
+   *     tropa. NÃO existe marcador visual separando quem era escravizado:
+   *     inventar um seria, na prática, tom de pele ou correntes, sem
+   *     lastro em fonte e degradante. A composição do grupo fica no
+   *     texto histórico, que é onde as fontes a colocam.
+   *
+   * Kaingang em grupo NÃO leva cocar nem pintura de guerra: são tratados
+   * com o mesmo cuidado visual que as figuras europeias. O cocar aparece
+   * só em 'kaingang-arqueiro', a figura solo/liderança.
+   *
+   * opts.anchor: 'top' (padrão — `y` é o topo da figura) ou 'ground'
+   *     (`y` é o chão sob os pés, e o bob de respiração entra aqui).
+   * opts.pose: 'musket' | 'rest' para armados; 'enxada' | 'none' no colono.
+   * opts.espelho: o dragão olha para o outro lado.
+   */
+  public static void drawFigure(Pincel g, String kind, float x, float y, float S,
+                                float time, int seed, Opcoes opts) {
+    int skin = Paleta.SKIN_TONES[seed % 3];
+    int coat = Paleta.COAT_TONES[seed % 3];
+    int shirt = Paleta.SHIRT_TONES[seed % 3];
+
+    // sombra de contato — sempre no chão, antes de qualquer bob, para que a
+    // figura pareça respirar sobre a sombra em vez de arrastá-la consigo.
+    if ("ground".equals(opts.texto("anchor", ""))) {
+      float groundY = y;
+      g.fillStyle(0x000000, 0.24f);
+      g.fillEllipse(x, groundY + 2, 15 * S, 5 * S);
+      y = groundY - 47 * S + sin(time * 0.0022 + seed * 1.7) * 1.2f * S;
+    } else {
+      g.fillStyle(0x000000, 0.24f);
+      g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
+    }
+
+    switch (kind) {
+      case "dragao" -> dragao(g, x, y, S, time, seed, opts, skin, coat);
+      case "aldeia-mulher", "aldeia-crianca" -> aldeia(g, kind, x, y, S, seed, skin);
+      case "aldeao", "trabalhador" -> aldeao(g, x, y, S, skin);
+      case "soldado", "miliciano", "colono" -> armado(g, kind, x, y, S, opts, skin, coat, shirt);
+      case "padre" -> padre(g, x, y, S, skin);
+      case "kaingang", "kaingang-arqueiro", "paje" -> kaingang(g, kind, x, y, S, skin);
+      default -> {
+      }
+    }
+  }
+
+  /**
+   * DRAGÃO — cavalaria da Real Expedição. A montaria é desenhada de
+   * perfil, olhando para o lado do avanço: é a silhueta que se lê num
+   * tabuleiro isométrico, onde a figura tem uns quarenta pixels de alto.
+   * O cavaleiro reaproveita a farda do soldado (mesmo azul, mesmos
+   * botões de latão), porque é a mesma tropa — o que muda é a montaria,
+   * a espada no lugar do mosquetão e a bota alta de montaria.
+   */
+  private static void dragao(Pincel g, float x, float y, float S, float time, int seed,
+                             Opcoes opts, int skin, int coat) {
+    float chao = y + 47 * S;
+    float lado = opts.verdade("espelho") ? -1 : 1;
+    // X(d) e Y(d) do original
+    final float fx0 = x, fs = S * lado, fy0 = chao;
+    java.util.function.DoubleUnaryOperator X = d -> fx0 + d * fs;
+    java.util.function.DoubleUnaryOperator Y = d -> fy0 + d * S;
+    int pelagem = new int[] {0x4a3526, 0x6b4a30, 0x2e2620}[seed % 3];
+    int pelagemEscura = new int[] {0x33241a, 0x4c3420, 0x1d1814}[seed % 3];
+    int crina = new int[] {0x241a10, 0x3a2a18, 0x120f0c}[seed % 3];
+    float passo = sin(time * 0.006 + seed * 2.1) * 1.6f * S;
+
+    // patas de trás, depois o corpo, depois as da frente: é o que dá
+    // profundidade sem precisar de duas camadas de Graphics
+    g.fillStyle(pelagemEscura, 1);
+    g.fillRect(f(X, -13), f(Y, -15), 3.4f * S, 15 * S);
+    g.fillRect(f(X, 6), f(Y, -15), 3.4f * S, 15 * S);
+    g.fillStyle(0x1a1410, 0.9f);
+    g.fillRect(f(X, -13.4), f(Y, -2.6), 4.2f * S, 2.6f * S);
+    g.fillRect(f(X, 5.6), f(Y, -2.6), 4.2f * S, 2.6f * S);
+
+    // tronco
+    g.fillStyle(pelagem, 1);
+    g.fillEllipse(f(X, -2), f(Y, -22), 26 * S, 13 * S);
+    // garupa e peito, para o corpo não ficar um ovo
+    g.fillEllipse(f(X, -12), f(Y, -23), 12 * S, 12 * S);
+    g.fillEllipse(f(X, 8), f(Y, -22), 11 * S, 11 * S);
+
+    // patas da frente, com o passo
+    g.fillStyle(pelagem, 1);
+    g.fillRect(f(X, 7) + passo, f(Y, -15), 3.4f * S, 15 * S);
+    g.fillRect(f(X, -11) - passo, f(Y, -15), 3.4f * S, 15 * S);
+    g.fillStyle(0x1a1410, 0.9f);
+    g.fillRect(f(X, 6.6) + passo, f(Y, -2.6), 4.2f * S, 2.6f * S);
+    g.fillRect(f(X, -11.4) - passo, f(Y, -2.6), 4.2f * S, 2.6f * S);
+
+    // pescoço e cabeça
+    g.fillStyle(pelagem, 1);
+    g.beginPath();
+    g.moveTo(f(X, 9), f(Y, -27));
+    g.lineTo(f(X, 16), f(Y, -40));
+    g.lineTo(f(X, 21), f(Y, -39));
+    g.lineTo(f(X, 14), f(Y, -23));
+    g.closePath();
+    g.fillPath();
+    g.fillEllipse(f(X, 20), f(Y, -40), 10 * S, 6 * S);
+    g.fillStyle(pelagemEscura, 1);
+    g.fillEllipse(f(X, 24), f(Y, -38.5), 5 * S, 3.6f * S);
+    // orelha
+    g.fillStyle(pelagem, 1);
+    g.fillTriangle(f(X, 17), f(Y, -43), f(X, 19), f(Y, -43), f(X, 17.6), f(Y, -46.5));
+    // olho
+    g.fillStyle(0x0d0a07, 0.9f);
+    g.fillCircle(f(X, 21), f(Y, -41), 0.9f * S);
+    // crina, do topo do pescoço até a cernelha
+    g.fillStyle(crina, 0.95f);
+    g.beginPath();
+    g.moveTo(f(X, 16), f(Y, -42));
+    g.lineTo(f(X, 9), f(Y, -30));
+    g.lineTo(f(X, 6), f(Y, -28));
+    g.lineTo(f(X, 13), f(Y, -41));
+    g.closePath();
+    g.fillPath();
+    // rabo
+    g.beginPath();
+    g.moveTo(f(X, -15), f(Y, -28));
+    g.lineTo(f(X, -21), f(Y, -18));
+    g.lineTo(f(X, -18), f(Y, -8));
+    g.lineTo(f(X, -15), f(Y, -9));
+    g.lineTo(f(X, -17), f(Y, -19));
+    g.lineTo(f(X, -13), f(Y, -27));
+    g.closePath();
+    g.fillPath();
+    // rédea
+    g.lineStyle(0.7f * S, 0x3a2a18, 0.9f);
+    g.beginPath();
+    g.moveTo(f(X, 21), f(Y, -40));
+    g.lineTo(f(X, 4), f(Y, -30));
+    g.strokePath();
+
+    // xairel e sela
+    g.fillStyle(Paleta.FACING, 0.95f);
+    g.fillRect(f(X, -9), f(Y, -29), 13 * S, 6 * S);
+    g.fillStyle(Paleta.BRASS, 0.9f);
+    g.fillRect(f(X, -9), f(Y, -24), 13 * S, 1.2f * S);
+    g.fillStyle(0x3a2a18, 1);
+    g.fillEllipse(f(X, -2.5), f(Y, -30), 12 * S, 4 * S);
+
+    // --- cavaleiro ---
+    float cy = f(Y, -30);   // assento
+    // perna, dobrada no estribo
+    g.fillStyle(coat, 0.98f);
+    g.fillRect(f(X, -3), cy - 1 * S, 4.5f * S, 8 * S);
+    g.fillStyle(Paleta.BOOT, 0.95f);
+    g.fillRect(f(X, -3.4), cy + 6 * S, 5 * S, 7 * S);   // bota alta de montaria
+    g.fillStyle(0x2a1d10, 0.9f);
+    g.fillRect(f(X, -4), cy + 11 * S, 6 * S, 2.4f * S); // estribo
+    // tronco fardado
+    g.fillStyle(coat, 0.98f);
+    g.fillRect(f(X, -4), cy - 17 * S, 10 * S, 17 * S);
+    g.fillStyle(Paleta.FACING, 0.92f);
+    g.fillRect(f(X, -0.5), cy - 17 * S, 3 * S, 17 * S);
+    g.fillStyle(Paleta.LEATHER, 0.9f);
+    g.fillRect(f(X, -4), cy - 7 * S, 10 * S, 2.2f * S);
+    // botões de latão — o guia lista botões na farda, e aqui é a mesma
+    g.fillStyle(Paleta.BRASS, 0.95f);
+    for (int bt = 0; bt < 3; bt++) {
+      g.fillCircle(f(X, 2.4), cy - (14 - bt * 3.4f) * S, 0.75f * S);
+    }
+    // braço da rédea
+    g.fillStyle(coat, 0.95f);
+    g.fillRect(f(X, 4), cy - 13 * S, 5 * S, 3 * S);
+    // cabeça
+    g.fillStyle(skin, 1);
+    g.fillCircle(f(X, 1), cy - 21 * S, 4.4f * S);
+    g.fillStyle(0x000000, 0.16f);
+    g.fillCircle(f(X, 2.6), cy - 20 * S, 3 * S);
+    // tricórnio
+    g.fillStyle(Paleta.TRICORN, 1);
+    g.beginPath();
+    g.moveTo(f(X, -6), cy - 23 * S);
+    g.lineTo(f(X, 1), cy - 28 * S);
+    g.lineTo(f(X, 8), cy - 23 * S);
+    g.lineTo(f(X, 5), cy - 21.5f * S);
+    g.lineTo(f(X, 1), cy - 24.5f * S);
+    g.lineTo(f(X, -3), cy - 21.5f * S);
+    g.closePath();
+    g.fillPath();
+    // espada erguida — a arma do dragão na planilha
+    g.fillStyle(skin, 1);
+    g.fillRect(f(X, -8), cy - 17 * S, 4 * S, 3 * S);
+    g.lineStyle(1.5f * S, 0xc9c4b4, 0.95f);
+    g.beginPath();
+    g.moveTo(f(X, -7), cy - 16 * S);
+    g.lineTo(f(X, -14), cy - 30 * S);
+    g.strokePath();
+    g.lineStyle(1.1f * S, Paleta.BRASS, 0.95f);
+    g.beginPath();
+    g.moveTo(f(X, -9.5), cy - 18 * S);
+    g.lineTo(f(X, -5), cy - 15 * S);
+    g.strokePath();
+  }
+
+  private static float f(java.util.function.DoubleUnaryOperator op, double d) {
+    return (float) op.applyAsDouble(d);
+  }
+
+  /**
+   * POPULAÇÃO CIVIL DA ALDEIA KAINGANG — não combatentes.
+   *
+   * ONDE ISTO VALE, E ONDE NÃO VALE. O guia veta figura feminina do
+   * EPISÓDIO DAS MULHERES NO ABARRACAMENTO: aquilo fica só em texto, e
+   * a regra não muda. Isto aqui é outra coisa — uma aldeia com gente
+   * vivendo nela, do lado oposto do mapa. Mostrar os Kaingang só como
+   * coluna de assalto é que seria a leitura pobre.
+   *
+   * Estas figuras não são alvo: a cena 06 recusa ordem de ataque contra
+   * elas. Um jogo sobre esta fronteira não precisa oferecer isso.
+   */
+  private static void aldeia(Pincel g, String kind, float x, float y, float S, int seed,
+                             int skin) {
+    boolean crianca = "aldeia-crianca".equals(kind);
+    float E = crianca ? 0.66f : 1;          // criança é a mesma figura, menor
+    float yb = y + (crianca ? 14 * S : 0);
+    int[] panoTons = {0x8a6b45, 0x7d5f3c, 0x96764e};
+    int pano = panoTons[seed % 3];
+
+    // pernas
+    g.fillStyle(skin, 1);
+    g.fillRect(x - 3.4f * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+    g.fillRect(x + 0.6f * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+    // veste de pano, presa no ombro
+    g.fillStyle(pano, 1);
+    g.beginPath();
+    g.moveTo(x - 6.5f * S * E, yb + 15 * S);
+    g.lineTo(x + 6.5f * S * E, yb + 15 * S);
+    g.lineTo(x + 7.6f * S * E, yb + 35 * S);
+    g.lineTo(x - 7.6f * S * E, yb + 35 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x000000, 0.12f);
+    g.fillRect(x + 1 * S * E, yb + 15 * S, 5.5f * S * E, 20 * S);
+    // braços
+    g.fillStyle(skin, 1);
+    g.fillRect(x - 9 * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E);
+    g.fillRect(x + 6.2f * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E);
+    // cabeça e cabelo — franja reta e cabelo longo escuro
+    g.fillStyle(skin, 1);
+    g.fillCircle(x, yb + 10 * S, 4.4f * S * E);
+    g.fillStyle(0x000000, 0.16f);
+    g.fillCircle(x + 1.8f * S * E, yb + 11 * S, 3 * S * E);
+    g.fillStyle(Paleta.HAIR, 1);
+    g.fillEllipse(x, yb + 6.6f * S, 9.2f * S * E, 4.4f * S * E);
+    if (!crianca) {
+      g.fillRect(x - 4.6f * S * E, yb + 7.5f * S, 2.4f * S * E, 11 * S * E);
+      g.fillRect(x + 2.2f * S * E, yb + 7.5f * S, 2.4f * S * E, 11 * S * E);
+      // cesto ao quadril, de quem está no serviço da aldeia
+      g.fillStyle(0x9a7b4a, 0.95f);
+      g.fillEllipse(x + 9.6f * S, yb + 26 * S, 5.2f * S, 5.6f * S);
+      g.lineStyle(0.6f * S, 0x6b5230, 0.8f);
+      g.beginPath();
+      g.moveTo(x + 6.6f * S, yb + 25 * S);
+      g.lineTo(x + 12.6f * S, yb + 25 * S);
+      g.strokePath();
+    }
+  }
+
+  /** Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo. */
+  private static void aldeao(Pincel g, float x, float y, float S, int skin) {
+    g.fillStyle(0x6b6248, 1);
+    g.fillRect(x - 4 * S, y + 33 * S, 3.4f * S, 12 * S);
+    g.fillRect(x + 1.4f * S, y + 33 * S, 3.4f * S, 12 * S);
+    g.fillStyle(0x8a7d54, 1);
+    g.fillRect(x - 7 * S, y + 15 * S, 14 * S, 21 * S);
+    g.fillStyle(0x6b6248, 0.7f);
+    g.fillRect(x - 7 * S, y + 27 * S, 14 * S, 3 * S);
+    g.fillStyle(0x8a7d54, 1);
+    g.fillRect(x - 9.5f * S, y + 17 * S, 3 * S, 12 * S);
+    g.fillRect(x + 6.5f * S, y + 17 * S, 3 * S, 12 * S);
+    g.fillStyle(0x5a5240, 0.85f);
+    g.fillEllipse(x + 9 * S, y + 25 * S, 5 * S, 6 * S);
+    g.fillStyle(skin, 1);
+    g.fillCircle(x, y + 10 * S, 4.6f * S);
+    g.fillStyle(0x000000, 0.16f);
+    g.fillCircle(x + 2 * S, y + 11 * S, 3.2f * S);
+    g.fillStyle(0x3a2c1c, 1);
+    g.fillEllipse(x, y + 6 * S, 6.6f * S, 3.6f * S);
+  }
+
+  /** Soldado de linha, miliciano e colono — a mesma base de corpo. */
+  private static void armado(Pincel g, String kind, float x, float y, float S, Opcoes opts,
+                             int skin, int coat, int shirt) {
+    boolean soldado = "soldado".equals(kind);
+    boolean miliciano = "miliciano".equals(kind);
+    boolean armed = soldado || miliciano;
+    // `opts.pose || padrão`: ausente e vazio caem no padrão
+    String pose = opts.texto("pose", "");
+    if (pose.isEmpty()) {
+      pose = armed ? "musket" : "enxada";
+    }
+
+    // botas
+    g.fillStyle(Paleta.BOOT, 0.95f);
+    g.fillRect(x - 5 * S, y + 39 * S, 4 * S, 7 * S);
+    g.fillRect(x + 1 * S, y + 39 * S, 4 * S, 7 * S);
+    // calça / coxa
+    g.fillStyle(soldado ? Paleta.TROUSER : 0x8a7048, 0.95f);
+    g.fillRect(x - 5 * S, y + 31 * S, 4 * S, 9 * S);
+    g.fillRect(x + 1 * S, y + 31 * S, 4 * S, 9 * S);
+
+    if (armed) {
+      // Torso: farda azul de debrum vermelho e botões de latão só no
+      // soldado de linha. O miliciano é morador armado, de camisa de
+      // pano e talabarte de couro cruzado — sem farda, sem botões.
+      int torso = soldado ? coat : shirt;
+      g.fillStyle(torso, 0.98f);
+      g.fillRect(x - 7 * S, y + 13 * S, 14 * S, 19 * S);
+      if (soldado) {
+        // debrum central no peitoral
+        g.fillStyle(Paleta.FACING, 0.92f);
+        g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 19 * S);
+      } else {
+        // talabarte cruzado sobre o peito
+        g.lineStyle(2.2f * S, Paleta.LEATHER, 0.85f);
+        g.beginPath();
+        g.moveTo(x - 6.5f * S, y + 14 * S);
+        g.lineTo(x + 5.5f * S, y + 27 * S);
+        g.strokePath();
+      }
+      // cinturão
+      g.fillStyle(Paleta.LEATHER, 0.9f);
+      g.fillRect(x - 7 * S, y + 25 * S, 14 * S, 2.5f * S);
+      if (soldado) {
+        // botões de latão — o guia lista "botões" na farda do soldado
+        g.fillStyle(Paleta.BRASS, 0.95f);
+        g.fillCircle(x - 2 * S, y + 17 * S, 1.1f * S);
+        g.fillCircle(x - 2 * S, y + 21 * S, 1.1f * S);
+      }
+      // braço traseiro, encolhido junto ao corpo
+      g.fillStyle(torso, 0.9f);
+      g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 11 * S);
+
+      g.fillStyle(torso, 0.98f);
+      if ("musket".equals(pose)) {
+        // braço da frente erguido, segurando o mosquete
+        g.beginPath();
+        g.moveTo(x + 5 * S, y + 16 * S);
+        g.lineTo(x + 13 * S, y + 10 * S);
+        g.lineTo(x + 15 * S, y + 13 * S);
+        g.lineTo(x + 7 * S, y + 20 * S);
+        g.closePath();
+        g.fillPath();
+        g.fillStyle(skin, 1);
+        g.fillCircle(x + 14 * S, y + 11 * S, 2 * S);
+      } else {
+        // braço da frente relaxado ao lado do corpo
+        g.beginPath();
+        g.moveTo(x + 5 * S, y + 16 * S);
+        g.lineTo(x + 12 * S, y + 16 * S);
+        g.lineTo(x + 12 * S, y + 20 * S);
+        g.lineTo(x + 7 * S, y + 20 * S);
+        g.closePath();
+        g.fillPath();
+      }
+
+      // cabeça com sombreamento
+      g.fillStyle(skin, 1);
+      g.fillCircle(x, y + 10 * S, 4.6f * S);
+      g.fillStyle(0x000000, 0.16f);
+      g.fillCircle(x + 2 * S, y + 11 * S, 3.2f * S);
+      if (soldado) {
+        // tricórnio: aba dobrada em três pontas
+        g.fillStyle(Paleta.TRICORN, 1);
+        g.beginPath();
+        g.moveTo(x - 7 * S, y + 8 * S);
+        g.lineTo(x, y + 3 * S);
+        g.lineTo(x + 7 * S, y + 8 * S);
+        g.lineTo(x + 4 * S, y + 9.5f * S);
+        g.lineTo(x, y + 6.5f * S);
+        g.lineTo(x - 4 * S, y + 9.5f * S);
+        g.closePath();
+        g.fillPath();
+        // escarcela de latão no chapéu
+        g.fillStyle(Paleta.BRASS, 0.95f);
+        g.fillCircle(x, y + 5 * S, 1.1f * S);
+      } else {
+        // chapéu redondo de feltro, aba curta e copa baixa
+        g.fillStyle(0x3a2f23, 1);
+        g.fillEllipse(x, y + 7.4f * S, 10 * S, 2.8f * S);
+        g.fillStyle(0x4a3c2c, 1);
+        g.fillEllipse(x, y + 5.2f * S, 5.8f * S, 3.4f * S);
+      }
+
+      if ("musket".equals(pose)) {
+        // mosquete: coronha, cano e baioneta
+        g.fillStyle(0x2c1e10, 1);
+        g.fillRect(x + 9 * S, y + 9 * S, 6 * S, 2.6f * S);
+        g.lineStyle(1.6f * S, 0x1a1208, 1);
+        g.beginPath();
+        g.moveTo(x + 13 * S, y + 9 * S);
+        g.lineTo(x + 24 * S, y - 1 * S);
+        g.strokePath();
+        g.fillStyle(0xcfcfc4, 1);
+        g.fillCircle(x + 24 * S, y - 1 * S, 1.1f * S);
+      }
+    } else {
+      // camisa
+      g.fillStyle(shirt, 0.98f);
+      g.fillRect(x - 7 * S, y + 13 * S, 14 * S, 18 * S);
+      // peito mais claro, camisa aberta
+      g.fillStyle(0xd8c48f, 0.5f);
+      g.fillRect(x - 2 * S, y + 13 * S, 4 * S, 9 * S);
+      // faixa na cintura
+      g.fillStyle(0x3a2a14, 0.7f);
+      g.fillRect(x - 7 * S, y + 25 * S, 14 * S, 2 * S);
+      // saco a tiracolo
+      g.fillStyle(0x5a4326, 0.9f);
+      g.fillEllipse(x - 8 * S, y + 22 * S, 6 * S, 8 * S);
+      // braço traseiro
+      g.fillStyle(shirt, 0.9f);
+      g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 10 * S);
+      // braço da frente segurando a enxada
+      g.fillStyle(shirt, 0.98f);
+      g.beginPath();
+      g.moveTo(x + 5 * S, y + 16 * S);
+      g.lineTo(x + 11 * S, y + 11 * S);
+      g.lineTo(x + 13 * S, y + 13 * S);
+      g.lineTo(x + 7 * S, y + 19 * S);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(skin, 1);
+      g.fillCircle(x + 12 * S, y + 12 * S, 1.9f * S);
+      // cabeça com sombreamento
+      g.fillStyle(skin, 1);
+      g.fillCircle(x, y + 10 * S, 4.6f * S);
+      g.fillStyle(0x000000, 0.16f);
+      g.fillCircle(x + 2 * S, y + 11 * S, 3.2f * S);
+      // chapéu de palha, aba larga e copa baixa
+      g.fillStyle(0xc9a34a, 1);
+      g.fillEllipse(x, y + 6.5f * S, 9.5f * S, 3 * S);
+      g.fillStyle(0xb4903f, 1);
+      g.fillEllipse(x, y + 4.5f * S, 5 * S, 3.2f * S);
+      if (!"none".equals(pose)) {
+        // cabo da enxada e lâmina
+        g.lineStyle(1.8f * S, Paleta.WOOD_POST, 1);
+        g.beginPath();
+        g.moveTo(x + 4 * S, y + 27 * S);
+        g.lineTo(x + 12 * S, y + 12 * S);
+        g.strokePath();
+        g.fillStyle(0x2c2317, 1);
+        g.fillRect(x + 10 * S, y + 10 * S, 6 * S, 2.6f * S);
+      }
+    }
+  }
+
+  /** Padre: sotaina preta de dobras, cíngulo, sem adorno. */
+  private static void padre(Pincel g, float x, float y, float S, int skin) {
+    g.fillStyle(Paleta.BOOT, 0.95f);
+    g.fillRect(x - 3 * S, y + 41 * S, 3 * S, 5 * S);
+    g.fillRect(x + 0.5f * S, y + 41 * S, 3 * S, 5 * S);
+    g.fillStyle(Paleta.CASSOCK, 0.98f);
+    g.beginPath();
+    g.moveTo(x - 4 * S, y + 20 * S);
+    g.lineTo(x + 4 * S, y + 20 * S);
+    g.lineTo(x + 9 * S, y + 42 * S);
+    g.lineTo(x - 9 * S, y + 42 * S);
+    g.closePath();
+    g.fillPath();
+    // dobras da sotaina
+    g.lineStyle(0.9f * S, 0x000000, 0.3f);
+    for (float dx : new float[] {-5, -1.5f, 2, 5.5f}) {
+      g.beginPath();
+      g.moveTo(x + dx * 0.5f * S, y + 22 * S);
+      g.lineTo(x + dx * S, y + 41 * S);
+      g.strokePath();
+    }
+    // cíngulo
+    g.lineStyle(1.6f * S, Paleta.CORD, 0.9f);
+    g.beginPath();
+    g.moveTo(x - 6 * S, y + 29 * S);
+    g.lineTo(x + 6 * S, y + 29 * S);
+    g.strokePath();
+    // colarinho
+    g.fillStyle(0xf1e6c8, 0.95f);
+    g.fillRect(x - 2.4f * S, y + 12 * S, 4.8f * S, 5 * S);
+    // braços
+    g.fillStyle(Paleta.CASSOCK, 0.96f);
+    g.fillRect(x - 8 * S, y + 19 * S, 3 * S, 10 * S);
+    g.fillRect(x + 5 * S, y + 19 * S, 3 * S, 10 * S);
+    g.fillStyle(skin, 1);
+    g.fillCircle(x - 6.5f * S, y + 30 * S, 1.9f * S);
+    g.fillCircle(x + 6.5f * S, y + 30 * S, 1.9f * S);
+    // cabeça
+    g.fillStyle(skin, 1);
+    g.fillCircle(x, y + 10 * S, 4.6f * S);
+    g.fillStyle(0x000000, 0.16f);
+    g.fillCircle(x + 2 * S, y + 11 * S, 3.2f * S);
+    g.fillStyle(Paleta.HAIR, 1);
+    g.fillEllipse(x, y + 6.6f * S, 8.6f * S, 4 * S);
+  }
+
+  /** Kaingang, arqueiro e pajé — a mesma base de corpo. */
+  private static void kaingang(Pincel g, String kind, float x, float y, float S, int skin) {
+    boolean arqueiro = "kaingang-arqueiro".equals(kind);
+    boolean paje = "paje".equals(kind);
+    // pernas
+    g.fillStyle(skin, 1);
+    g.fillRect(x - 4 * S, y + 33 * S, 3.4f * S, 13 * S);
+    g.fillRect(x + 1.4f * S, y + 33 * S, 3.4f * S, 13 * S);
+    g.fillStyle(Paleta.SASH, 0.7f);
+    g.fillRect(x - 4.2f * S, y + 40 * S, 3.8f * S, 2 * S);
+    g.fillRect(x + 1.2f * S, y + 40 * S, 3.8f * S, 2 * S);
+    // torso — pele à mostra, sem pintura de guerra
+    g.fillStyle(skin, 1);
+    g.fillRect(x - 6 * S, y + 14 * S, 12 * S, 20 * S);
+    g.fillStyle(0x000000, 0.12f);
+    g.fillRect(x + 1 * S, y + 14 * S, 5 * S, 20 * S);
+    // faixa de cintura simples
+    g.fillStyle(Paleta.SASH, 0.9f);
+    g.fillRect(x - 6 * S, y + 27 * S, 12 * S, 3.5f * S);
+    // braço traseiro
+    g.fillStyle(skin, 1);
+    g.fillRect(x - 8.5f * S, y + 16 * S, 3 * S, 12 * S);
+    // braço da frente, relaxado ao lado do corpo
+    g.beginPath();
+    g.moveTo(x + 5 * S, y + 17 * S);
+    g.lineTo(x + 9 * S, y + 22 * S);
+    g.lineTo(x + 6 * S, y + 25 * S);
+    g.lineTo(x + 3 * S, y + 20 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x6b4f30, 0.75f);
+    g.fillCircle(x - 8 * S, y + 20 * S, 0.9f * S);
+    g.fillCircle(x - 8 * S, y + 23 * S, 0.9f * S);
+
+    if (arqueiro) {
+      // arco relaxado, com corda visível — só na figura solo
+      double d200 = Math.toRadians(200), d340 = Math.toRadians(340);
+      g.lineStyle(1.7f * S, Paleta.WOOD_POST, 0.95f);
+      g.beginPath();
+      g.arc(x + 10 * S, y + 30 * S, 11 * S, (float) d200, (float) d340);
+      g.strokePath();
+      float sx1 = x + 10 * S + 11 * S * (float) Math.cos(d200);
+      float sy1 = y + 30 * S + 11 * S * (float) Math.sin(d200);
+      float sx2 = x + 10 * S + 11 * S * (float) Math.cos(d340);
+      float sy2 = y + 30 * S + 11 * S * (float) Math.sin(d340);
+      g.lineStyle(0.7f * S, 0xcfc4a0, 0.55f);
+      g.beginPath();
+      g.moveTo(sx1, sy1);
+      g.lineTo(sx2, sy2);
+      g.strokePath();
+      // flecha encaixada na corda, apontando para a frente
+      float nockX = (sx1 + sx2) / 2, nockY = (sy1 + sy2) / 2;
+      float tipX = x + 21 * S, tipY = y + 21 * S;
+      g.lineStyle(1.1f * S, 0x6a4a28, 0.95f);
+      g.beginPath();
+      g.moveTo(nockX, nockY);
+      g.lineTo(tipX, tipY);
+      g.strokePath();
+      g.fillStyle(0x8a8a8a, 0.95f);
+      g.beginPath();
+      g.moveTo(tipX, tipY);
+      g.lineTo(tipX - 2.6f * S, tipY - 1.2f * S);
+      g.lineTo(tipX - 2.6f * S, tipY + 1.2f * S);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(0.8f * S, 0x3a2c1c, 0.8f);
+      g.beginPath();
+      g.moveTo(nockX, nockY);
+      g.lineTo(nockX - 2.2f * S, nockY - 1.6f * S);
+      g.strokePath();
+      g.beginPath();
+      g.moveTo(nockX, nockY);
+      g.lineTo(nockX - 2.2f * S, nockY + 1.6f * S);
+      g.strokePath();
+    }
+
+    if (paje) {
+      // O KUJÀ — o pajé Kaingang. SEM COCAR, de propósito: a fonte do
+      // cocar no guia diz que o contexto de uso é festa e ritual, não
+      // combate. O que distingue a figura é o ofício: o maço de ervas na
+      // mão e a bolsa a tiracolo onde ele as carrega.
+      //
+      // As duas marcas no ombro são o traço Kamé (preto) e o ponto Kairu
+      // (vermelho) já usados no projeto — a dualidade que está nas fontes
+      // e na paleta do cocar, aqui sem inventar peça nova.
+      g.fillStyle(0x6b5a3a, 0.95f);
+      g.beginPath();
+      g.moveTo(x - 7 * S, y + 18 * S);
+      g.lineTo(x + 7 * S, y + 24 * S);
+      g.lineTo(x + 6 * S, y + 26 * S);
+      g.lineTo(x - 8 * S, y + 20 * S);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(0x5a4a2e, 1);
+      g.fillEllipse(x + 7 * S, y + 28 * S, 7 * S, 6 * S);
+
+      g.fillStyle(0x1b1b1b, 0.9f);
+      g.fillRect(x - 5.4f * S, y + 16 * S, 4 * S, 1.3f * S);
+      g.fillStyle(0x8f2f22, 0.9f);
+      g.fillCircle(x + 3.4f * S, y + 16.6f * S, 1.2f * S);
+
+      // maço de ervas na mão da frente
+      g.lineStyle(1.1f * S, 0x4f6b32, 0.95f);
+      for (float a : new float[] {-0.5f, 0, 0.5f, 1}) {
+        g.beginPath();
+        g.moveTo(x + 8 * S, y + 24 * S);
+        g.lineTo(x + 8 * S + a * 3.4f * S, y + 14 * S - Math.abs(a) * 1.5f * S);
+        g.strokePath();
+      }
+      g.fillStyle(0x6f8c3a, 0.9f);
+      g.fillEllipse(x + 8 * S, y + 15 * S, 5 * S, 3 * S);
+      g.lineStyle(0.9f * S, 0x8a6a3a, 0.95f);
+      g.beginPath();
+      g.moveTo(x + 6.6f * S, y + 22 * S);
+      g.lineTo(x + 9.4f * S, y + 22 * S);
+      g.strokePath();
+    }
+
+    // cabeça, cabelo preso
+    g.fillStyle(skin, 1);
+    g.fillCircle(x, y + 10 * S, 4.6f * S);
+    g.fillStyle(0x000000, 0.16f);
+    g.fillCircle(x + 2 * S, y + 11 * S, 3.2f * S);
+    g.fillStyle(Paleta.HAIR, 1);
+    g.fillEllipse(x - 1 * S, y + 6.5f * S, 5.6f * S, 4.2f * S);
+    g.fillRect(x - 5.5f * S, y + 8 * S, 3 * S, 7 * S);
+
+    if (arqueiro) {
+      // Cocar — faixa de cordão trançado com penas de ave doméstica
+      // TINGIDAS de preto e vermelho, as cores da dualidade ritual Kamé
+      // (preto/traço) e Kairu (vermelho/ponto). Baseado em pesquisa de
+      // cultura material Kaingang (artigo da UNOCHAPECÓ; peças
+      // catalogadas do acervo do Museu Índia Vanuíre, que descrevem
+      // penas de galinha e pato tingidas).
+      //
+      // NÃO é um cocar pan-indígena genérico: nada de leque radial de
+      // penas exóticas multicoloridas, que é o estereótipo do "war
+      // bonnet" das Grandes Planícies norte-americanas e não tem lastro
+      // na cultura material Kaingang.
+      //
+      // A estrutura exata (faixa simples vs. leque radial) não está
+      // confirmada por fonte — isto é a melhor construção possível a
+      // partir do que foi encontrado, não uma réplica verificada.
+      g.fillStyle(Paleta.CORD, 0.92f);
+      g.fillRect(x - 5.4f * S, y + 4.6f * S, 10.8f * S, 1.7f * S);
+      float[][] feathers = {
+          {-4.6f, Paleta.KAME_BLACK, 6.0f}, {-3.0f, Paleta.KAIRU_RED, 7.2f},
+          {-1.4f, Paleta.KAME_BLACK, 8.0f}, {0.2f, Paleta.KAIRU_RED, 8.2f},
+          {1.8f, Paleta.KAME_BLACK, 7.4f}, {3.4f, Paleta.KAIRU_RED, 6.4f}
+      };
+      for (float[] pena : feathers) {
+        float fx = x + pena[0] * S, len = pena[2];
+        int col = (int) pena[1];
+        g.fillStyle(col, 0.94f);
+        g.beginPath();
+        g.moveTo(fx - 0.9f * S, y + 4.8f * S);
+        g.lineTo(fx + 0.9f * S, y + 4.8f * S);
+        g.lineTo(fx + 0.35f * S, y + (4.8f - len) * S);
+        g.lineTo(fx - 0.35f * S, y + (4.8f - len) * S);
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(0.35f * S, 0xcfc4a0, 0.4f);
+        g.beginPath();
+        g.moveTo(fx, y + 4.6f * S);
+        g.lineTo(fx, y + (4.9f - len) * S);
+        g.strokePath();
+      }
+    }
+  }
+
+  /** Fileira de figuras com o anel de seleção do grupo (leitura de RTS). */
+  public static void drawFigureRow(Pincel g, float baseX, float baseY, int count, String kind,
+                                   float time, float scale, Opcoes opts) {
+    float S = scale;
+
+    if (!opts.falso("ring")) {
+      g.lineStyle(2, Paleta.GOLD, opts.num("ringAlpha", 0.45f) * S);
+      g.strokeEllipse(baseX, baseY + 46 * S, Math.max(count, 2) * 15 * S, 11 * S);
+    }
+
+    for (int i = 0; i < count; i++) {
+      float bob = sin(time * 0.0022 + i * 1.7) * 1.6f * S;
+      float x = baseX + (i * 24 - (count * 12)) * S;
+      float y = baseY + (i % 2 == 0 ? 0 : 5 * S) + bob;
+      drawFigure(g, kind, x, y, S, time, i, opts);
+    }
+  }
+
+  /**
+   * Lobo-guará, de perfil. Veio da cena 02, onde era um método privado com
+   * a posição presa ao quadro daquela cena. Aqui a posição, a escala e a
+   * fase entram por parâmetro — o campo da batalha tem o mesmo bicho, e
+   * duas cópias divergem.
+   *
+   * `dir` é o rumo em x: positivo anda para a DIREITA. O corpo é desenhado
+   * virado para a esquerda — que é o único rumo da cena 02 — então andar
+   * para a direita é o desenho espelhado. Sem isto o lobo andava de ré no
+   * campo da batalha, que é onde ele vai e volta.
+   */
+  public static void drawLoboGuara(Pincel g, float X, float BASE, float S, float time,
+                                   float fase, float dir) {
+    if (dir > 0) {
+      // espelha em torno do próprio X: translada para lá, inverte o eixo, e
+      // desenha na origem. Restaura logo depois, senão o espelho valeria
+      // para o resto do quadro.
+      g.save();
+      g.translateCanvas(X, 0);
+      g.scaleCanvas(-1, 1);
+      loboCorpo(g, 0, BASE, S, time, fase);
+      g.restore();
+      return;
+    }
+    loboCorpo(g, X, BASE, S, time, fase);
+  }
+
+  private static void loboCorpo(Pincel g, float X, float BASE, float S, float time0, float fase) {
+    double time = time0 + fase * 900.0;
+    double stepPhase = time * 0.0095;
+    float bodyBob = sin(time * 0.006) * 0.55f * S;
+    float headBob = sin(time * 0.0026 + 1.1) * 0.5f * S;
+    float tailSway = sin(time * 0.0032) * 2.0f * S;
+    float earTwitch = Math.max(0, sin(time * 0.0021 + 2.4)) * 0.9f * S;
+
+    g.fillStyle(0x000000, 0.20f);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4f * S);
+
+    int wR = 0xc46b2d, wRDark = 0xa85822, wBlack = 0x171009, wCream = 0xe9dcc1, wWarm = 0xd6ad86;
+    float legLen = 16 * S, hipY = BASE - legLen + bodyBob, bodyCy = hipY - 5 * S;
+
+    g.fillStyle(0x000000, 0.20f);
+    g.fillEllipse(X + 1, BASE + 1, 20 * S, 3.4f * S);
+
+    // pernas traseiras ao fundo e dianteiras em primeiro plano — pares
+    // diagonais em fase oposta
+    perna(g, S, BASE, hipY, stepPhase, wR, wBlack, X + 8.5f * S, 0.8f, true, 0);
+    perna(g, S, BASE, hipY, stepPhase, wR, wBlack, X - 9.8f * S, 0.4f, false, Math.PI);
+    perna(g, S, BASE, hipY, stepPhase, wR, wBlack, X + 11.2f * S, -0.3f, true, Math.PI);
+    perna(g, S, BASE, hipY, stepPhase, wR, wBlack, X - 6.7f * S, -0.2f, false, 0);
+
+    // corpo principal e peito
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 2 * S, bodyCy, 15.8f * S, 6.2f * S);
+    g.fillStyle(wRDark, 0.45f);
+    g.fillEllipse(X + 9 * S, bodyCy + 1.2f * S, 6.2f * S, 4.0f * S);
+    g.fillStyle(wCream, 0.50f);
+    g.fillEllipse(X - 1 * S, bodyCy + 3.5f * S, 11.2f * S, 2.4f * S);
+    g.fillStyle(wWarm, 0.45f);
+    g.fillEllipse(X - 9 * S, bodyCy + 1 * S, 4.0f * S, 5.8f * S);
+
+    // quadris e ombros, para integração com as pernas
+    g.fillStyle(wR, 1);
+    g.fillEllipse(X + 9 * S, hipY - 0.2f * S, 5.0f * S, 3.7f * S);
+    g.fillEllipse(X - 8.5f * S, hipY - 1.0f * S, 4.9f * S, 3.8f * S);
+
+    // crina preta serrilhada, mais alta e mais nítida. O laço acumula em
+    // double, como o JS — é ele que decide quantos dentes a crina tem.
+    g.fillStyle(wBlack, 0.94f);
+    double maneX0 = X - 14.0 * S, maneX1 = X + 2.5 * S;
+    float maneY = bodyCy - 5.7f * S;
+    for (double mx = maneX0; mx < maneX1; mx += 2.1 * S) {
+      double peak = ((mx / S) % 4 > 2) ? 2.8 : 2.0;
+      float m = (float) mx;
+      g.fillTriangle(m, maneY + 2.5f * S, m + 2.2f * S, maneY + 2.5f * S, m + 1.1f * S,
+          (float) (maneY - peak * S));
+    }
+
+    // pescoço alongado
+    float headX = X - 17.6f * S, headY = bodyCy - 4.9f * S + headBob;
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X - 10 * S, bodyCy - 4.7f * S);
+    g.lineTo(X - 5 * S, bodyCy + 1.2f * S);
+    g.lineTo(headX + 4.5f * S, headY + 3.2f * S);
+    g.lineTo(headX + 1.2f * S, headY - 3.0f * S);
+    g.closePath();
+    g.fillPath();
+
+    // cabeça, focinho e garganta
+    g.fillStyle(wR, 1);
+    g.fillEllipse(headX + 1.8f * S, headY, 5.6f * S, 4.1f * S);
+    g.fillStyle(wBlack, 1);
+    g.beginPath();
+    g.moveTo(headX + 2.3f * S, headY - 2.1f * S);
+    g.lineTo(headX - 5.2f * S, headY - 0.7f * S);
+    g.lineTo(headX - 4.9f * S, headY + 1.8f * S);
+    g.lineTo(headX + 2.5f * S, headY + 2.4f * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(wCream, 0.95f);
+    g.beginPath();
+    g.moveTo(headX + 3.8f * S, headY + 1.4f * S);
+    g.lineTo(headX + 7.4f * S, headY + 3.9f * S);
+    g.lineTo(headX + 3.2f * S, headY + 6.6f * S);
+    g.lineTo(headX + 0.2f * S, headY + 3.9f * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x000000, 0.16f);
+    g.fillEllipse(headX - 1.1f * S, headY + 2.6f * S, 3.2f * S, 1.0f * S);
+    g.fillStyle(0x0c0804, 1);
+    g.fillCircle(headX + 0.2f * S, headY - 0.7f * S, 0.85f * S);
+    g.fillCircle(headX - 5.3f * S, headY + 0.2f * S, 0.92f * S);
+    g.lineStyle(0.7f * S, 0x000000, 0.55f);
+    g.beginPath();
+    g.moveTo(headX - 3.9f * S, headY + 0.5f * S);
+    g.lineTo(headX - 3.1f * S, headY + 1.2f * S);
+    g.strokePath();
+
+    // orelhas grandes, com interior claro — uma delas com leve tremor
+    for (int side : new int[] {-1, 1}) {
+      float ex = headX + 1.9f * S + side * 1.5f * S;
+      float twitch = side == 1 ? earTwitch : 0;
+      g.fillStyle(wR, 1);
+      g.fillTriangle(ex - 2.8f * S, headY - 0.8f * S, ex + 2.8f * S, headY - 0.8f * S,
+          ex + twitch * 0.4f, headY - 9.4f * S - twitch);
+      g.fillStyle(0xd7ab7e, 0.80f);
+      g.fillTriangle(ex - 1.25f * S, headY - 1.8f * S, ex + 1.25f * S, headY - 1.8f * S,
+          ex + twitch * 0.3f, headY - 7.0f * S - twitch * 0.7f);
+    }
+
+    // cauda com ponta clara, balançando devagar
+    g.fillStyle(wR, 1);
+    g.beginPath();
+    g.moveTo(X + 10 * S, bodyCy - 1.4f * S);
+    g.lineTo(X + 16.5f * S, bodyCy + 2.2f * S + tailSway * 0.3f);
+    g.lineTo(X + 22 * S, bodyCy + 8.5f * S + tailSway);
+    g.lineTo(X + 18 * S, bodyCy + 9.5f * S + tailSway);
+    g.lineTo(X + 12 * S, bodyCy + 3.0f * S + tailSway * 0.3f);
+    g.closePath();
+    g.fillPath();
+    g.fillEllipse(X + 21.4f * S, bodyCy + 8.8f * S + tailSway, 4.8f * S, 3.2f * S);
+    g.fillStyle(wCream, 0.96f);
+    g.fillEllipse(X + 23.8f * S, bodyCy + 9.4f * S + tailSway, 2.5f * S, 2.1f * S);
+  }
+
+  private static void perna(Pincel g, float S, float BASE, float hipY, double stepPhase,
+                            int wR, int wBlack, float lx, float offset, boolean rear,
+                            double phase) {
+    float lift = Math.max(0, sin(stepPhase + phase)) * 2.3f * S;
+    float strideShift = sin(stepPhase + phase) * 1.5f * S;
+    float shoulderY = hipY - offset * 0.2f;
+    float kneeX = lx + (rear ? 1.8f : -0.8f) * S + strideShift * 0.4f;
+    float kneeY = shoulderY + 5.2f * S - lift * 0.3f;
+    float ankleX = kneeX + (rear ? -0.4f : 0.2f) * S + strideShift;
+    float ankleY = BASE - 3.2f * S - lift;
+    g.lineStyle(2.4f * S, wR, 1);
+    g.beginPath();
+    g.moveTo(lx, shoulderY);
+    g.lineTo(kneeX, kneeY);
+    g.strokePath();
+    g.lineStyle(2.5f * S, wBlack, 1);
+    g.beginPath();
+    g.moveTo(kneeX, kneeY - 0.4f * S);
+    g.lineTo(ankleX, ankleY);
+    g.strokePath();
+    g.fillStyle(wBlack, 1);
+    g.fillEllipse(ankleX, BASE - 0.8f * S - lift, 2.1f * S, 1.2f * S);
+  }
 }
