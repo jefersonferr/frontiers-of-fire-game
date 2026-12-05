@@ -25,6 +25,22 @@ public final class Arte {
   public record Cumeeira(Ponto c1, Ponto c2, Ponto meio) {
   }
 
+  // Math.sin devolve double; o art.js não distingue. Estes atalhos deixam a
+  // tradução com a mesma cara do original em vez de um cast por linha.
+  private static float sin(double a) {
+    return (float) Math.sin(a);
+  }
+
+  private static float cos(double a) {
+    return (float) Math.cos(a);
+  }
+
+  private static float hypot(double x, double y) {
+    return (float) Math.hypot(x, y);
+  }
+
+  private static final float PI = (float) Math.PI;
+
   private static Ponto lerp(Ponto a, Ponto b, float f) {
     return new Ponto(a.x() + (b.x() - a.x()) * f, a.y() + (b.y() - a.y()) * f);
   }
@@ -225,11 +241,14 @@ public final class Arte {
    */
   public static void drawAraucaria(Pincel g, float x, float h, int color, float alpha,
                                    int variant, float baseY) {
-    drawAraucaria(g, x, h, color, alpha, variant, baseY, Paleta.WOOD_DARK, true);
+    drawAraucaria(g, x, h, color, alpha, variant, baseY, Opcoes.VAZIA);
   }
 
   public static void drawAraucaria(Pincel g, float x, float h, int color, float alpha,
-                                   int variant, float baseY, int wood, boolean roots) {
+                                   int variant, float baseY, Opcoes opts) {
+    int wood = opts.cor("wood", Paleta.WOOD_DARK);
+    boolean roots = !opts.falso("roots");
+
     float topY = baseY - h;
     float lean = (float) Math.sin((x + variant * 31) * 0.08) * h * 0.012f;
     float trunkW = Math.max(1.2f, h * 0.030f);
@@ -311,7 +330,8 @@ public final class Arte {
 
   /** Nuvens — elipses sobrepostas com deriva horizontal e bob em seno. */
   public static void drawClouds(Pincel g, Nuvem[] clouds, float time, float width,
-                                Paleta.Ceu p) {
+                                Opcoes opts) {
+    Paleta.Ceu p = "dusk".equals(opts.texto("sky", "")) ? Paleta.CLOUD_DUSK : Paleta.CLOUD_DAY;
     float span = width + 140;
     for (int i = 0; i < clouds.length; i++) {
       Nuvem c = clouds[i];
@@ -508,6 +528,315 @@ public final class Arte {
       case "arbusto" -> drawArbusto(g, x, baseY, h, 0x5c7a3d, alpha, variant);
       case "frutifera" -> drawFrutifera(g, x, baseY, h, alpha, variant, extra);
       default -> drawAraucaria(g, x, h, Paleta.FOLIAGE, alpha, variant, baseY);
+    }
+  }
+
+  // ===================================================================
+  // FORTIFICAÇÕES
+  // ===================================================================
+
+  public static void drawCanhao(Pincel g, float x, float y, float S, float municao) {
+    float mun = Math.max(0, Math.min(1, municao));
+    int madeira = 0x4b3219, escura = 0x2c2010;
+    int bronze = mun > 0 ? 0x8a6b2f : 0x4a4038;   // sem municao, o tubo apaga
+    int brilho = mun > 0 ? 0xb08a3e : 0x5a5045;
+
+    // sombra no chao
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, y + 2, 34 * S, 11 * S);
+
+    // carreta: duas longarinas em cunha, da roda ate a cauda
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - 16 * S, y - 7 * S);
+    g.lineTo(x + 15 * S, y - 2 * S);
+    g.lineTo(x + 15 * S, y + 2 * S);
+    g.lineTo(x - 16 * S, y - 3 * S);
+    g.closePath();
+    g.fillPath();
+
+    // tubo, inclinado para cima e apontado a oeste
+    g.fillStyle(bronze, 1);
+    g.beginPath();
+    g.moveTo(x - 22 * S, y - 16 * S);
+    g.lineTo(x + 10 * S, y - 8 * S);
+    g.lineTo(x + 10 * S, y - 3 * S);
+    g.lineTo(x - 22 * S, y - 12 * S);
+    g.closePath();
+    g.fillPath();
+    // reforco da boca e a culatra
+    g.fillStyle(brilho, 1);
+    g.fillEllipse(x - 22 * S, y - 14 * S, 4.5f * S, 5 * S);
+    g.fillCircle(x + 9 * S, y - 5.5f * S, 3.4f * S);
+
+    // rodas: a de tras menor, para dar profundidade
+    float[][] rodas = {{-4, -1, 9}, {6, 3, 7.5f}};
+    for (float[] r : rodas) {
+      float rx = x + r[0] * S, ry = y + r[1] * S, rr = r[2] * S;
+      g.fillStyle(escura, 1);
+      g.fillCircle(rx, ry, rr);
+      g.fillStyle(madeira, 1);
+      g.fillCircle(rx, ry, rr * 0.72f);
+      g.lineStyle(1.1f, escura, 0.9f);
+      for (int k = 0; k < 6; k++) {
+        float a = (k / 6f) * PI * 2;
+        g.beginPath();
+        g.moveTo(rx, ry);
+        g.lineTo(rx + cos(a) * rr * 0.68f, ry + sin(a) * rr * 0.68f);
+        g.strokePath();
+      }
+    }
+  }
+
+  public static void drawWatchtower(Pincel g, float x, float y, float S, Opcoes opts) {
+    float fw = 26 * S;              // meia-largura do losango da base
+    float fh = fw * 0.5f;           // meia-altura: proporção isométrica
+    float H = 78 * S;               // altura dos esteios
+    float estreita = 0.72f;         // convergência para o topo
+    int madeira = 0x4b3219, escura = 0x2c2010, clara = 0x6e4a28;
+
+    // sombra no chão
+    g.fillStyle(0x000000, 0.26f);
+    g.fillEllipse(x, y + 2 * S, fw * 1.7f, fh * 1.7f);
+
+    // os quatro cantos do losango, e o mesmo losango encolhido no topo
+    float[][] base = {{0, -fh}, {fw, 0}, {0, fh}, {-fw, 0}};
+    float[][] topo = new float[4][];
+    for (int i = 0; i < 4; i++) {
+      topo[i] = new float[] {base[i][0] * estreita, base[i][1] * estreita - H};
+    }
+
+    // escoras diagonais entre esteios vizinhos, antes dos esteios para
+    // ficarem por trás deles
+    g.lineStyle(1.6f * S, escura, 0.7f);
+    for (int i = 0; i < 4; i++) {
+      int j = (i + 1) % 4;
+      g.beginPath();
+      g.moveTo(x + base[i][0], y + base[i][1]);
+      g.lineTo(x + topo[j][0], y + topo[j][1] + H * 0.42f);
+      g.strokePath();
+    }
+    // travessas horizontais, em dois níveis
+    for (float f : new float[] {0.38f, 0.68f}) {
+      g.lineStyle(1.5f * S, escura, 0.8f);
+      g.beginPath();
+      for (int k = 0; k < 4; k++) {
+        float ax = base[k][0] + (topo[k][0] - base[k][0]) * f;
+        float ay = base[k][1] + (topo[k][1] - base[k][1]) * f;
+        if (k == 0) {
+          g.moveTo(x + ax, y + ay);
+        } else {
+          g.lineTo(x + ax, y + ay);
+        }
+      }
+      g.closePath();
+      g.strokePath();
+    }
+
+    // esteios
+    g.lineStyle(3.4f * S, madeira, 1);
+    for (int m = 0; m < 4; m++) {
+      g.beginPath();
+      g.moveTo(x + base[m][0], y + base[m][1]);
+      g.lineTo(x + topo[m][0], y + topo[m][1]);
+      g.strokePath();
+    }
+
+    // escada encostada na face voltada para o observador
+    float peX = x - fw * 0.55f, peY = y + fh * 0.5f;
+    float altoX = x - fw * 0.30f, altoY = y - H + fh * 0.2f;
+    g.lineStyle(1.7f * S, madeira, 0.95f);
+    for (float dx : new float[] {-2.6f * S, 2.6f * S}) {
+      g.beginPath();
+      g.moveTo(peX + dx, peY);
+      g.lineTo(altoX + dx, altoY);
+      g.strokePath();
+    }
+    g.lineStyle(1.1f * S, clara, 0.9f);
+    for (int r = 1; r <= 7; r++) {
+      float f2 = r / 8f;
+      float rx = peX + (altoX - peX) * f2, ry = peY + (altoY - peY) * f2;
+      g.beginPath();
+      g.moveTo(rx - 2.6f * S, ry);
+      g.lineTo(rx + 2.6f * S, ry);
+      g.strokePath();
+    }
+
+    // patamar: losango de tábuas, um pouco maior que a boca dos esteios
+    float pw = fw * 0.95f, ph = fh * 0.95f, py = y - H;
+    float[][] plat = {{0, -ph}, {pw, 0}, {0, ph}, {-pw, 0}};
+    g.fillStyle(0x4d341c, 1);
+    g.beginPath();
+    g.moveTo(x + plat[0][0], py + plat[0][1]);
+    for (int i = 1; i < plat.length; i++) {
+      g.lineTo(x + plat[i][0], py + plat[i][1]);
+    }
+    g.closePath();
+    g.fillPath();
+    // espessura do patamar
+    g.fillStyle(0x33220f, 1);
+    g.beginPath();
+    g.moveTo(x - pw, py);
+    g.lineTo(x, py + ph);
+    g.lineTo(x + pw, py);
+    g.lineTo(x + pw, py + 3.4f * S);
+    g.lineTo(x, py + ph + 3.4f * S);
+    g.lineTo(x - pw, py + 3.4f * S);
+    g.closePath();
+    g.fillPath();
+    // tábuas
+    g.lineStyle(0.8f * S, clara, 0.5f);
+    for (int t = -3; t <= 3; t++) {
+      float fx2 = t / 4f;
+      g.beginPath();
+      g.moveTo(x + pw * fx2, py - ph * (1 - Math.abs(fx2)));
+      g.lineTo(x + pw * fx2, py + ph * (1 - Math.abs(fx2)));
+      g.strokePath();
+    }
+
+    // guarda-corpo nas duas faces voltadas para o observador
+    float railH = 13 * S;
+    g.fillStyle(0x241a0e, 0.95f);
+    float[][] faces = {{-pw, 0, 0, ph}, {pw, 0, 0, ph}};
+    for (float[] seg : faces) {
+      for (int b = 0; b <= 4; b++) {
+        float f3 = b / 4f;
+        float bx = x + seg[0] + (seg[2] - seg[0]) * f3;
+        float by = py + seg[1] + (seg[3] - seg[1]) * f3;
+        g.fillRect(bx - 0.9f * S, by - railH, 1.8f * S, railH);
+      }
+      g.lineStyle(1.5f * S, 0x241a0e, 0.95f);
+      g.beginPath();
+      g.moveTo(x + seg[0], py + seg[1] - railH);
+      g.lineTo(x + seg[2], py + seg[3] - railH);
+      g.strokePath();
+    }
+
+    // telhado de quatro águas
+    if (!opts.falso("telhado")) {
+      float ry2 = py - railH - 2 * S;
+      float apice = ry2 - 20 * S;
+      float beiral = 1.25f;
+      float[][] cantos = {{0, -ph * beiral}, {pw * beiral, 0}, {0, ph * beiral}, {-pw * beiral, 0}};
+      int[][] aguas = {{0, 1, 0x3a2a16}, {1, 2, 0x2c1e10}, {2, 3, 0x33240f}, {3, 0, 0x452f18}};
+      for (int[] face : aguas) {
+        g.fillStyle(face[2], 1);
+        g.beginPath();
+        g.moveTo(x + cantos[face[0]][0], ry2 + cantos[face[0]][1]);
+        g.lineTo(x + cantos[face[1]][0], ry2 + cantos[face[1]][1]);
+        g.lineTo(x, apice);
+        g.closePath();
+        g.fillPath();
+      }
+    }
+  }
+
+  /**
+   * Trecho de paliçada entre dois pontos de chão, com estacas
+   * pontiagudas e duas travessas. `altura` em pixels de tela.
+   */
+  public static void drawPalisade(Pincel g, float x1, float y1, float x2, float y2,
+                                  float altura, Opcoes opts) {
+    // `opts.passo || 11`: zero também cai no padrão
+    float passo = opts.num("passo", 0);
+    if (passo == 0) {
+      passo = 11;
+    }
+    float dano = opts.num("dano", 0);   // 0..1
+    float comp = hypot(x2 - x1, y2 - y1);
+    int n = Math.max(2, Math.round(comp / passo));
+
+    // travessas por trás das estacas
+    g.lineStyle(Math.max(1.2f, altura * 0.055f), 0x3a2a16, 0.85f);
+    for (float f : new float[] {0.42f, 0.74f}) {
+      g.beginPath();
+      g.moveTo(x1, y1 - altura * f);
+      g.lineTo(x2, y2 - altura * f);
+      g.strokePath();
+    }
+
+    for (int i = 0; i <= n; i++) {
+      float f4 = (float) i / n;
+      float px = x1 + (x2 - x1) * f4;
+      float py = y1 + (y2 - y1) * f4;
+      // altura irregular: estacas cortadas a mão nao ficam no esquadro
+      float h = altura * (0.9f + 0.1f * Math.abs(sin(px * 0.7 + py * 0.3)));
+      if (dano > 0) {
+        h *= (1 - dano * 0.45f * Math.abs(cos(px * 0.5)));
+      }
+      float w = Math.max(2.2f, altura * 0.085f);
+
+      g.fillStyle(0x5a4126, 1);
+      g.fillRect(px - w / 2, py - h, w, h);
+      // face iluminada
+      g.fillStyle(0x6e5231, 1);
+      g.fillRect(px - w / 2, py - h, w * 0.42f, h);
+      // ponta
+      g.fillStyle(0x46321d, 1);
+      g.fillTriangle(px - w / 2, py - h, px + w / 2, py - h, px, py - h - w * 1.5f);
+      g.lineStyle(0.7f, 0x2e2114, 0.55f);
+      g.strokeRect(px - w / 2, py - h, w, h);
+    }
+  }
+
+  /** Portão de duas folhas. `abertura` de 0 (fechado) a 1 (escancarado). */
+  public static void drawGate(Pincel g, float x1, float y1, float x2, float y2,
+                              float altura, float abertura, Opcoes opts) {
+    boolean realce = opts.verdade("realce");
+    float mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+
+    // batentes, mais grossos que as estacas comuns
+    for (float[] p : new float[][] {{x1, y1}, {x2, y2}}) {
+      float w = Math.max(2.6f, altura * 0.12f);
+      g.fillStyle(0x46321d, 1);
+      g.fillRect(p[0] - w / 2, p[1] - altura * 1.12f, w, altura * 1.12f);
+      g.fillStyle(0x5c4327, 1);
+      g.fillRect(p[0] - w / 2, p[1] - altura * 1.12f, w * 0.4f, altura * 1.12f);
+    }
+
+    // as duas folhas giram para dentro a partir dos batentes
+    float ang = abertura * 0.85f;
+    for (float[] p : new float[][] {{x1, y1, 1}, {x2, y2, -1}}) {
+      float hx = p[0], hy = p[1], dir = p[2];
+      float lx = (mx - hx), ly = (my - hy);
+      // rotação simplificada: a folha encolhe na direção do vão e avança
+      // para dentro conforme abre
+      float fx = hx + lx * cos(ang) - ly * 0.20f * sin(ang) * dir;
+      float fy = hy + ly * cos(ang) + lx * 0.10f * sin(ang) * dir;
+
+      g.fillStyle(realce ? 0x7a5a33 : 0x63482a, 1);
+      g.beginPath();
+      g.moveTo(hx, hy - altura);
+      g.lineTo(fx, fy - altura);
+      g.lineTo(fx, fy);
+      g.lineTo(hx, hy);
+      g.closePath();
+      g.fillPath();
+
+      // tábuas verticais
+      g.lineStyle(0.9f, 0x3a2a16, 0.7f);
+      for (int b2 = 1; b2 <= 4; b2++) {
+        float f5 = b2 / 5f;
+        g.beginPath();
+        g.moveTo(hx + (fx - hx) * f5, hy + (fy - hy) * f5 - altura);
+        g.lineTo(hx + (fx - hx) * f5, hy + (fy - hy) * f5);
+        g.strokePath();
+      }
+      // ferragem em diagonal
+      g.lineStyle(1.6f, 0x2e2114, 0.85f);
+      g.beginPath();
+      g.moveTo(hx, hy - altura * 0.85f);
+      g.lineTo(fx, fy - altura * 0.25f);
+      g.strokePath();
+      // contorno
+      g.lineStyle(realce ? 1.8f : 1f, realce ? Paleta.GOLD : 0x2e2114, realce ? 0.95f : 0.6f);
+      g.beginPath();
+      g.moveTo(hx, hy - altura);
+      g.lineTo(fx, fy - altura);
+      g.lineTo(fx, fy);
+      g.lineTo(hx, hy);
+      g.closePath();
+      g.strokePath();
     }
   }
 }

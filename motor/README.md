@@ -28,7 +28,7 @@ Medido neste repositório, não estimado:
 |---|---|
 | Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
 | Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
-| Diferença de pixel entre navegador e Java, por cena | **0,004%** (capela), **0,047%** (vegetação) acima do limiar |
+| Diferença de pixel entre navegador e Java, por cena | **≤ 0,045%** acima do limiar de borda; **≤ 8 px** em regiões |
 | fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
 
 O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
@@ -49,6 +49,24 @@ limite 10) e ponta reta; a primeira versão punha um círculo de 8 lados
 em cada junta, e os galhos da araucária saíam com calombos. Junto com
 círculos de mais segmentos, as duas correções derrubaram a divergência
 10× nas duas cenas — sem mexer no teto do teste.
+
+### E um furo que o espelho tinha
+
+A primeira cena de vegetação mandava **argumentos diferentes para cada
+motor**: o `opts` da araucária tinha sido desdobrado em argumentos soltos
+no Java, e o JS recebia um número no lugar do objeto. O tronco saiu
+`0x5a4126` de um lado e `0x4a3626` do outro — delta 16 por canal, abaixo
+do limiar de 24. O teste aprovou.
+
+Duas correções. `Opcoes.java` espelha o `opts` do JS, e a assinatura Java
+passa a ser a do JS argumento por argumento. E o espelho ganhou uma
+segunda métrica: pixels cuja vizinhança 3×3 *inteira* diverge acima de 6.
+Suavização de borda tem um ou dois pixels de largura e nunca enche uma
+vizinhança; cor errada numa área enche.
+
+**Prova por mutação:** com o erro antigo reintroduzido no Java, a métrica
+de borda dá 0,045% — a mesma da versão correta, aprovaria de novo. A de
+regiões dá **8.115 px contra teto de 72**, e reprova.
 
 ## As duas decisões que fazem o port caber
 
@@ -82,7 +100,7 @@ Por tamanho medido, em ordem de risco:
 
 | Peça | Linhas | Situação |
 |---|---|---|
-| `src/shared/art.js` | 2.292 | **7 de 27** funções públicas traduzidas — o espelho imprime a conta |
+| `src/shared/art.js` | 2.292 | **11 de 27** funções públicas traduzidas — o espelho imprime a conta |
 | `cenas/06-batalha-atalaia.html` | 6.155 | lógica já espelhada em `sim-java`; falta a tela |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |

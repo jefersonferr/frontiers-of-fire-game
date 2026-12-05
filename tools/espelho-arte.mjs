@@ -38,6 +38,17 @@ const LARGURA = 1600, ALTURA = 900;
 const LIMIAR = 24;
 /** Teto aceito de pixels visivelmente diferentes, em fração do quadro. */
 const TETO = 0.002;
+/**
+ * SEGUNDA MÉTRICA: regiões. O limiar de 24 por canal deixa passar cor
+ * errada se a diferença for sutil — e deixou: a primeira cena de
+ * vegetação mandava argumentos diferentes para cada motor, o tronco de
+ * uma araucária saiu 0x5a4126 num lado e 0x4a3626 no outro (delta 16), e
+ * o teste aprovou. Suavização de borda tem um ou dois pixels de largura,
+ * então nunca enche uma vizinhança 3x3; cor errada numa área enche. Conta
+ * os pixels cuja vizinhança INTEIRA difere acima de um limiar baixo.
+ */
+const LIMIAR_REGIAO = 6;
+const TETO_REGIAO = 0.00005;
 
 const argv = process.argv.slice(2);
 const opcao = (nome, padrao) => {
@@ -91,7 +102,11 @@ for (const nome of escolhidas) {
   await pagina.addScriptTag({ path: phaser });
   await pagina.addScriptTag({ path: path.join(RAIZ, 'src', 'shared', 'art.js') });
   await pagina.evaluate(([cena, w, h]) => new Promise(ok => {
-    const cor = v => (typeof v === 'string' && v.startsWith('0x')) ? parseInt(v, 16) : v;
+    // recursiva: cores também vêm dentro de opts e de listas
+    const cor = v => (typeof v === 'string' && v.startsWith('0x')) ? parseInt(v, 16)
+      : Array.isArray(v) ? v.map(cor)
+      : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cor(x)]))
+      : v;
     new Phaser.Game({
       type: Phaser.CANVAS, width: w, height: h, parent: document.body,
       backgroundColor: '#000000',
@@ -114,7 +129,7 @@ for (const nome of escolhidas) {
 
   // ------------------------------------------------------ diferença
   const b64 = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
-  const r = await pagina.evaluate(async ([a, b, limiar, w, h]) => {
+  const r = await pagina.evaluate(async ([a, b, limiar, limiarRegiao, w, h]) => {
     const pixels = async src => {
       const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
       const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -123,16 +138,30 @@ for (const nome of escolhidas) {
       return ctx.getImageData(0, 0, w, h).data;
     };
     const A = await pixels(a), B = await pixels(b);
+    const delta = new Uint8Array(w * h);
     let diferentes = 0, fortes = 0, maximo = 0;
     for (let i = 0; i < w * h; i++) {
       const o = i * 4;
       const d = Math.max(Math.abs(A[o] - B[o]), Math.abs(A[o + 1] - B[o + 1]), Math.abs(A[o + 2] - B[o + 2]));
+      delta[i] = d;
       if (d > 0) diferentes++;
       if (d > maximo) maximo = d;
       if (d > limiar) fortes++;
     }
-    return { total: w * h, diferentes, fortes, maximo };
-  }, [b64(pngWeb), b64(pngJava), LIMIAR, LARGURA, ALTURA]);
+    let regiao = 0;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        let cheia = true;
+        for (let dy = -1; dy <= 1 && cheia; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (delta[(y + dy) * w + x + dx] <= limiarRegiao) { cheia = false; break; }
+          }
+        }
+        if (cheia) regiao++;
+      }
+    }
+    return { total: w * h, diferentes, fortes, maximo, regiao };
+  }, [b64(pngWeb), b64(pngJava), LIMIAR, LIMIAR_REGIAO, LARGURA, ALTURA]);
   await pagina.close();
 
   const fracao = r.fortes / r.total;
@@ -141,14 +170,14 @@ for (const nome of escolhidas) {
 await navegador.close();
 
 console.log('');
-console.log('cena            idênticos   visíveis      máx   fps');
+console.log('cena            idênticos   visíveis   regiões    máx   fps');
 let falhou = false;
 for (const r of resultados) {
-  const ok = r.fracao <= TETO && r.erros.length === 0;
+  const ok = r.fracao <= TETO && r.regiao / r.total <= TETO_REGIAO && r.erros.length === 0;
   if (!ok) falhou = true;
   console.log(
     `${r.nome.padEnd(15)} ${(100 * (1 - r.diferentes / r.total)).toFixed(2).padStart(7)}%  ` +
-    `${(100 * r.fracao).toFixed(3).padStart(7)}%  ${String(r.maximo).padStart(5)}  ${(r.fps || '?').padStart(5)}` +
+    `${(100 * r.fracao).toFixed(3).padStart(7)}%  ${String(r.regiao).padStart(7)}px  ${String(r.maximo).padStart(5)}  ${(r.fps || '?').padStart(5)}` +
     (ok ? '' : '   <- FALHOU'));
   for (const e of r.erros) console.log(`    erro no navegador: ${e}`);
 }
@@ -172,7 +201,8 @@ const faltam = exportadas.filter(n => !traduzidas.has(n));
 if (faltam.length) console.log(`  faltam: ${faltam.join(', ')}`);
 
 if (falhou) {
-  console.error(`\nFALHOU: acima do teto de ${(100 * TETO).toFixed(1)}% de pixels visivelmente diferentes.`);
+  console.error(`\nFALHOU: acima do teto de ${(100 * TETO).toFixed(1)}% de pixels visivelmente diferentes,` +
+    ` ou de ${Math.round(TETO_REGIAO * LARGURA * ALTURA)} px em regiões divergentes.`);
   console.error('Isso é tradução divergente, não suavização. Compare as imagens *-web e *-java.');
   process.exit(1);
 }

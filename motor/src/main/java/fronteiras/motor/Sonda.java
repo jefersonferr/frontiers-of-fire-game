@@ -161,8 +161,14 @@ public final class Sonda extends ApplicationAdapter {
     if (tipo == String.class) {
       return v.asString();
     }
-    if (tipo == Paleta.Ceu.class) {
-      return "dusk".equals(v.getString("sky", "day")) ? Paleta.CLOUD_DUSK : Paleta.CLOUD_DAY;
+    if (tipo == Opcoes.class) {
+      java.util.Map<String, Object> m = new java.util.HashMap<>();
+      for (JsonValue c = v.child; c != null; c = c.next) {
+        m.put(c.name, c.isBoolean() ? (Object) c.asBoolean()
+            : c.isNumber() ? (Object) c.asDouble()
+            : c.isString() ? (Object) c.asString() : null);
+      }
+      return new Opcoes(m);
     }
     if (tipo == Arte.Nuvem[].class) {
       Arte.Nuvem[] ns = new Arte.Nuvem[v.size];
