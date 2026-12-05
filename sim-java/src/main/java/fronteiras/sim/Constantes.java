@@ -112,4 +112,19 @@ public final class Constantes {
   public static int sementesIniciais(double suprimento) {
     return (int) Math.max(4, Math.round(4 + suprimento / 6));
   }
+
+  // ------------------------------------------------------------------
+  // movimento (ver Caminho) — os nomes são os da cena 06
+  // ------------------------------------------------------------------
+
+  /** Quão à frente a unidade sonda o caminho antes de desviar. */
+  public static final double SONDA_DESVIO = 34;
+  /** Quanto tempo o lado escolhido para contornar um obstáculo vale, em ms. */
+  public static final double TEMPO_DESVIO = 1400;
+  /** Raio, em torno do centro de um vau, em que a água deixa de ser água. */
+  public static final double VAU_VAO = 62;
+  /** O corpo da unidade, para colisão com obstáculo. */
+  public static final double RAIO_UNIDADE = 5;
+  /** Meio espaço pessoal: duas pessoas não ficam a menos de 2x isto. */
+  public static final double RAIO_PESSOAL = 9;
 }

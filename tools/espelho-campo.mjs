@@ -19,68 +19,16 @@ import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { RAIZ, MOTOR, LARGURA, ALTURA, phaserLocal, compilarMotor, rodarSonda, medir, relatar }
-  from './espelho-comum.mjs';
+import { RAIZ, MOTOR, LARGURA, ALTURA, phaserLocal, compilarMotor, rodarSonda, medir, relatar,
+  abrirBatalha } from './espelho-comum.mjs';
 
 const argv = process.argv.slice(2);
 const exportar = argv.includes('--exportar');
 phaserLocal(argv);   // a cena cai no vendor/phaser.min.js quando a CDN falha
 const ARQ_MAPA = path.join(MOTOR, 'src', 'main', 'resources', 'mapa-batalha.json');
 
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-
-/**
- * Ganchos na cena, aplicados no que é servido — o arquivo no disco não
- * muda. Cada um tem de casar exatamente uma vez; se a cena mudar e um
- * gancho deixar de casar, a ferramenta para em vez de medir outra coisa.
- */
-const GANCHOS = [
-  ['currentGame = new Phaser.Game({', 'window.__jogo = currentGame = new Phaser.Game({'],
-  ['  function startBattle(){', '  window.__comecar = () => startBattle();\n  function startBattle(){'],
-  ["  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };",
-   "  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };\n" +
-   '  window.__config = () => config;']
-];
-
 const navegador = await chromium.launch({ args: ['--no-sandbox'] });
-const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
-const erros = [];
-pagina.on('pageerror', e => erros.push(e.message));
-await pagina.route('**/*', async rota => {
-  const url = new URL(rota.request().url());
-  if (url.host !== 'jogo.local') return rota.abort();   // CDN e fontes: cai no fallback
-  const arq = path.join(RAIZ, decodeURIComponent(url.pathname));
-  if (!arq.startsWith(RAIZ) || !fs.existsSync(arq)) return rota.fulfill({ status: 404, body: '' });
-  let corpo = fs.readFileSync(arq);
-  if (arq.endsWith('06-batalha-atalaia.html')) {
-    let html = corpo.toString('utf8');
-    for (const [de, para] of GANCHOS) {
-      const n = html.split(de).length - 1;
-      if (n !== 1) { console.error(`gancho casou ${n} vezes: ${de}`); process.exit(2); }
-      html = html.replace(de, para);
-    }
-    corpo = Buffer.from(html, 'utf8');
-  }
-  return rota.fulfill({ status: 200, body: corpo,
-    contentType: TIPOS[path.extname(arq)] || 'application/octet-stream' });
-});
-
-await pagina.goto('http://jogo.local/cenas/06-batalha-atalaia.html');
-await pagina.waitForFunction(() => typeof window.__comecar === 'function', null, { timeout: 30000 });
-await pagina.evaluate(() => window.__comecar());
-await pagina.waitForFunction(() => {
-  const s = window.__jogo && window.__jogo.scene.scenes[0];
-  return s && s.cenario && s.fortBounds && s.camBounds;
-}, null, { timeout: 30000 });
-await pagina.waitForTimeout(300);
-// O LAÇO DORME JÁ. A primeira versão deixava o jogo correndo em tempo real
-// durante as câmeras do campo — e enquanto a Sonda rodava, a partida andou
-// cem segundos: o retrato "t0" saiu aos 106 s. Daqui em diante o tempo da
-// partida só anda quando a ferramenta manda, e cada quadro é renderizado à
-// mão (preRender, render da cena, postRender).
-await pagina.evaluate(() => window.__jogo.loop.sleep());
+const { pagina, erros } = await abrirBatalha(navegador);
 
 // ------------------------------------------------------------- o mapa
 const mapa = await pagina.evaluate(() => {
@@ -124,6 +72,42 @@ if (exportar) {
 } else {
   console.log(`mapa confere com o jogo: ${mapa.cenario.length} itens de cenário`);
 }
+// --------------------------------------------------- o terreno do núcleo
+// O núcleo (sim-java) não tem dependência nenhuma — nem leitor de JSON —,
+// então o terreno vai para ele em texto simples, uma linha por coisa. É o
+// que ele precisa para andar como o jogo: o fortim, o portão, a muralha,
+// o rio lógico, os vaus, a lagoa e TODO obstáculo com raio — mata, pedra,
+// água e as estruturas, que o mapa do desenho deixa de fora. Mesma guarda
+// do mapa: reexporta e falha se o arquivo commitado divergir.
+const ARQ_TERRENO = path.join(RAIZ, 'sim-java', 'src', 'main', 'resources', 'terreno-batalha.txt');
+const terreno = await pagina.evaluate(() => {
+  const s = window.__jogo.scene.scenes[0];
+  const L = ['# Terreno da batalha do Fortim Atalaia, exportado do jogo pelo tools/espelho-campo.mjs.',
+             '# Não editar à mão: o espelho reexporta e falha se divergir do jogo.'];
+  const linha = (...v) => L.push(v.map(String).join(' '));
+  const b = s.fortBounds;
+  linha('fortim', b.x, b.y, b.w, b.h);
+  linha('portao', s.fortGate.x, s.fortGate.y, s.gateHalfW);
+  s.wallSegments.forEach(w => linha('trecho', w.x, w.y0, w.y1, w.maxHp));
+  (s.rio || []).forEach(q => linha('rio', q.x, q.y));
+  (s.vaus || []).forEach(v => linha('vau', v.x, v.y, v.a.x, v.a.y, v.b.x, v.b.y));
+  if (s.lagoa) linha('lagoa', s.lagoa.x, s.lagoa.y, s.lagoa.rx, s.lagoa.ry);
+  s.cenario.forEach(o => linha('obstaculo', o.id, o.tipo, o.x, o.y, o.raio));
+  return L.join('\n') + '\n';
+});
+if (exportar) {
+  fs.mkdirSync(path.dirname(ARQ_TERRENO), { recursive: true });
+  fs.writeFileSync(ARQ_TERRENO, terreno);
+  console.log(`terreno exportado: ${path.relative(RAIZ, ARQ_TERRENO)} — ` +
+    `${terreno.split('\n').filter(l => l.startsWith('obstaculo')).length} obstáculos`);
+} else if (!fs.existsSync(ARQ_TERRENO) || fs.readFileSync(ARQ_TERRENO, 'utf8') !== terreno) {
+  mapaOk = false;
+  console.error('FALHOU: o terreno que o jogo gera hoje difere do terreno-batalha.txt commitado.\n' +
+    'Se a mudança no jogo foi de propósito, rode com --exportar e commite o arquivo.');
+} else {
+  console.log('terreno do núcleo confere com o jogo');
+}
+
 if (argv.includes('--so-mapa')) {
   await navegador.close();
   process.exit(mapaOk ? 0 : 1);

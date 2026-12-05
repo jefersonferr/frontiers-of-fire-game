@@ -32,9 +32,13 @@ import java.util.Random;
  * esgota, e o portão como condição de alcance — com ele fechado, o fortim
  * só chega às duas roças de dentro.
  *
- * <p><b>Não</b> estão: colisão e desvio de obstáculo, combate, paliçada
- * como barreira de tiro, névoa de guerra, ondas do assalto, catequese e
- * cura. Enquanto isso não existir, {@link #desfecho()} responde apenas pela
+ * <p>A <b>fatia 3</b> é o movimento, desde o porte para desktop: desvio
+ * de mata e pedra, contorno do fortim, vau, paliçada que ninguém atravessa
+ * fechada, e espaço pessoal entre as pessoas — o {@link Caminho}, conferido
+ * passo a passo contra trajetórias gravadas no jogo (CaminhoTest).
+ *
+ * <p><b>Não</b> estão: combate, paliçada como barreira de tiro, guarda do
+ * posto, névoa de guerra, ondas do assalto, catequese e cura. Enquanto isso não existir, {@link #desfecho()} responde apenas pela
  * fome — e é por isso que ele distingue {@code FOME} de {@code INDEFINIDO}
  * em vez de fingir vitória e derrota.
  */
@@ -65,6 +69,9 @@ public final class Batalha {
   private int proximoId;
   private final Map<Lado, Integer> mortosDeFome = new EnumMap<>(Lado.class);
   private Desfecho desfecho = Desfecho.INDEFINIDO;
+
+  /** O movimento do jogo: desvio, colisão, paliçada, vau. Ver Caminho. */
+  private final Caminho caminho = new Caminho(Terreno.daBatalha());
 
   public Batalha(Config config) {
     this.config = config;
@@ -104,7 +111,12 @@ public final class Batalha {
   public Despensa despensa(Lado lado) { return despensas.get(lado); }
   public List<Frente> frentes() { return List.copyOf(frentes); }
   public boolean portaoAberto() { return portaoAberto; }
-  public void abrirPortao(boolean aberto) { this.portaoAberto = aberto; }
+  public void abrirPortao(boolean aberto) {
+    this.portaoAberto = aberto;
+    caminho.portaoAberto(aberto);
+  }
+
+  public Caminho caminho() { return caminho; }
 
   public Frente frente(int id) {
     for (Frente f : frentes) if (f.id() == id) return f;
@@ -180,6 +192,10 @@ public final class Batalha {
       nascidos.clear();
     }
 
+    // espaço pessoal, uma vez por quadro e depois de todos andarem — a
+    // ordem do update() do jogo
+    caminho.separarUnidades(unidades);
+
     conferirDesfecho();
   }
 
@@ -229,34 +245,24 @@ public final class Batalha {
   // COLETA: ida, colheita e volta
   // ------------------------------------------------------------------
 
-  /**
-   * O QUANTO DO PASSO NOMINAL SE APROVEITA NUM LUGAR.
-   *
-   * <p>Esta é a única aproximação deliberada do motor, e ela é calibrada,
-   * não chutada. No jogo o movimento passa por desvio de obstáculo e por
-   * {@code separarUnidades}, que empurra todo mundo a cada quadro; o efeito
-   * foi cronometrado no navegador, num percurso conhecido:
-   *
-   * <ul>
-   *   <li><b>dentro do pátio</b>: trabalhador a 0,044 (44/s nominal) fez
-   *       17,2/s — <b>39%</b>. São quinze trabalhadores e cinquenta de
-   *       tropa num quadrado de 470.</li>
-   *   <li><b>em campo aberto</b>: coletor a 0,092 (92/s nominal) fez
-   *       82,5/s no terreiro da aldeia — <b>90%</b>. O que sobra são os
-   *       desvios de árvore e pedra.</li>
-   * </ul>
-   *
-   * <p>Modelar a separação de verdade é O(n²) e fica para quando o motor
-   * precisar de posição exata — no porte para desktop. Enquanto o que se
-   * quer é a TAXA de entrega, um fator medido dá o mesmo resultado por um
-   * centésimo do custo. {@code ColetaTest} confere a taxa que isto produz
-   * contra a que foi medida no jogo.
-   */
-  public static final double EFICIENCIA_PATEO = 0.39;
-  public static final double EFICIENCIA_CAMPO = 0.90;
 
-  private double eficiencia(double x, double y) {
-    return Geometria.dentroDoForte(x, y) ? EFICIENCIA_PATEO : EFICIENCIA_CAMPO;
+  /**
+   * Um passo até (x, y) pelo caminho do jogo — desviando da mata, dando a
+   * volta no fortim, atravessando no vau — e a distância que ainda falta.
+   *
+   * <p>Antes do porte para desktop, o núcleo andava em linha reta e
+   * descontava o que não simulava com dois fatores medidos no navegador:
+   * 0,39 do passo dentro do pátio (quinze trabalhadores entre cinquenta de
+   * tropa num quadrado de 470) e 0,90 em campo (os desvios de árvore e
+   * pedra). Com o Caminho, desvio e congestionamento acontecem de verdade,
+   * e os fatores saíram. A taxa de entrega contra o jogo, no ColetaTest:
+   * aldeia de -23% para -13%; fortim de -12% para +22% — o congestionamento
+   * do pátio agora depende de onde a tropa está, e o núcleo ainda a põe em
+   * pontos de agrupamento, não nas posições do jogo.
+   */
+  private double andar(Unidade u, double x, double y, double dtMs) {
+    caminho.moveToward(u, x, y, dtMs, decorridoMs);
+    return Math.hypot(x - u.x(), y - u.y());
   }
 
   /** Onde este lado guarda o que colhe: o paiol do fortim, ou a aldeia. */
@@ -342,7 +348,7 @@ public final class Batalha {
     // voltando carregado
     if (u.carga() > 0) {
       double[] casa = pontoDeEntrega(u.lado());
-      double falta = u.andarPara(casa[0], casa[1], dtMs, eficiencia(u.x(), u.y()));
+      double falta = andar(u, casa[0], casa[1], dtMs);
       if (falta <= Geometria.RAIO_ENTREGA) {
         Despensa d = despensas.get(u.lado());
         if (u.cargaTipo() == Despensa.Rendimento.MADEIRA) d.guardarMadeira(u.carga());
@@ -368,7 +374,7 @@ public final class Batalha {
 
     double dist = f.distanciaDe(u.x(), u.y());
     if (dist > f.tipo().alcance()) {
-      u.andarPara(f.x(), f.y(), dtMs, eficiencia(u.x(), u.y()));
+      andar(u, f.x(), f.y(), dtMs);
       return;
     }
 

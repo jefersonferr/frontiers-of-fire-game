@@ -83,6 +83,12 @@ class EspelhamentoTest {
     // valor. Batiam por sorte; o inventário abaixo as encontrou.
     esperado.put("RIO_MEIA", Geometria.RIO_MEIA);
     esperado.put("RAIO_ENTREGA", Geometria.RAIO_ENTREGA);
+    // o movimento (Caminho), desde o sprint 10
+    esperado.put("SONDA_DESVIO", Constantes.SONDA_DESVIO);
+    esperado.put("TEMPO_DESVIO", Constantes.TEMPO_DESVIO);
+    esperado.put("VAU_VAO", Constantes.VAU_VAO);
+    esperado.put("RAIO_UNIDADE", Constantes.RAIO_UNIDADE);
+    esperado.put("RAIO_PESSOAL", Constantes.RAIO_PESSOAL);
     return esperado;
   }
 
@@ -139,13 +145,16 @@ class EspelhamentoTest {
       Map.entry("IMPACIENCIA", "IA do assalto: quando a coluna parte"),
       Map.entry("MARCHA_PRAZO", "IA do assalto: prazo da marcha"),
       Map.entry("CHEGOU_MARCHA", "IA do assalto: quando conta como chegada"),
-      Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"),
-      Map.entry("SONDA_DESVIO", "caminho: sonda de desvio de obstáculo"),
-      Map.entry("TEMPO_DESVIO", "caminho: duração do desvio"),
-      Map.entry("VAU_VAO", "caminho: o vau como passagem pelo rio"),
-      Map.entry("RAIO_UNIDADE", "colisão: corpo da unidade"),
-      Map.entry("RAIO_PESSOAL", "colisão: separação entre pessoas"),
-      Map.entry("RAIO_PAIOL", "colisão: chão ocupado pelo paiol"));
+      Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"));
+
+  /**
+   * Constantes cujo valor entra no núcleo pelo TERRENO exportado do jogo
+   * (terreno-batalha.txt), e não por constante Java: o raio do paiol, por
+   * exemplo, vira o raio de um obstáculo. A guarda delas é a do espelho do
+   * campo, que reexporta o terreno e falha se ele divergir.
+   */
+  private static final Map<String, String> VEM_DO_TERRENO = Map.ofEntries(
+      Map.entry("RAIO_PAIOL", "raio do obstáculo do paiol, no terreno exportado"));
 
   /** Constantes que só existem para a tela — desenho e clique. */
   private static final Map<String, String> SO_DA_TELA = Map.ofEntries(
@@ -185,12 +194,13 @@ class EspelhamentoTest {
     classificadas.addAll(espelhadas().keySet());
     classificadas.addAll(AINDA_NAO_MODELADAS.keySet());
     classificadas.addAll(SO_DA_TELA.keySet());
+    classificadas.addAll(VEM_DO_TERRENO.keySet());
 
     List<String> problemas = new ArrayList<>();
     for (String nome : noJs) {
       if (!classificadas.contains(nome)) {
         problemas.add(nome + ": está no JS e não tem destino — espelhe no motor, ou "
-            + "declare em AINDA_NAO_MODELADAS (com a fatia) ou em SO_DA_TELA");
+            + "declare em AINDA_NAO_MODELADAS (com a fatia), VEM_DO_TERRENO ou SO_DA_TELA");
       }
     }
     for (String nome : AINDA_NAO_MODELADAS.keySet()) {
@@ -201,6 +211,11 @@ class EspelhamentoTest {
     for (String nome : SO_DA_TELA.keySet()) {
       if (!noJs.contains(nome)) {
         problemas.add(nome + ": declarada como só da tela, mas não existe mais no JS");
+      }
+    }
+    for (String nome : VEM_DO_TERRENO.keySet()) {
+      if (!noJs.contains(nome)) {
+        problemas.add(nome + ": declarada como vinda do terreno, mas não existe mais no JS");
       }
     }
     assertTrue(problemas.isEmpty(), () -> "inventário de constantes:\n  "

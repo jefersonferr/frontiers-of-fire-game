@@ -37,6 +37,11 @@ public final class Unidade {
   /** O que ela carrega de volta, e de que espécie. */
   private double carga;
   private Despensa.Rendimento cargaTipo;
+
+  // DESVIO DE OBSTÁCULO (ver Caminho.rumoLivre): até quando o lado
+  // escolhido para contornar vale, e qual é. Do Caminho, não da regra.
+  double desvioAte;
+  double desvioLado = 1;
   /** Quanto tempo já passou enchendo os braços nesta viagem. */
   private double tempoNaFrente;
   /**
@@ -107,21 +112,7 @@ public final class Unidade {
 
   public void posicionar(double x, double y) { this.x = x; this.y = y; }
 
-  /**
-   * Anda em direção a (ax, ay) o que couber no passo, e devolve a distância
-   * que ainda falta. {@code eficiencia} é o quanto do passo nominal se
-   * aproveita ali — ver {@code Batalha.eficiencia}.
-   */
-  public double andarPara(double ax, double ay, double dtMs, double eficiencia) {
-    double dx = ax - x, dy = ay - y;
-    double d = Math.hypot(dx, dy);
-    if (d < 1e-9) return 0;
-    double anda = passo() * eficiencia * dtMs;
-    if (anda >= d) { x = ax; y = ay; return 0; }
-    x += dx / d * anda;
-    y += dy / d * anda;
-    return d - anda;
-  }
+
   public void marcarDaAldeia() { this.daAldeia = true; }
   public void encomendar(Encomenda e) { this.encomenda = e; }
   public void limparEncomenda() { this.encomenda = null; }

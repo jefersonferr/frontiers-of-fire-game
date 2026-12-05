@@ -131,3 +131,62 @@ export function relatar(resultados) {
   }
   return ok;
 }
+
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+
+/**
+ * Ganchos na cena 06, aplicados no que é servido — o arquivo no disco não
+ * muda. Cada um tem de casar exatamente uma vez; se a cena mudar e um
+ * gancho deixar de casar, a ferramenta para em vez de medir outra coisa.
+ */
+const GANCHOS = [
+  ['currentGame = new Phaser.Game({', 'window.__jogo = currentGame = new Phaser.Game({'],
+  ['  function startBattle(){', '  window.__comecar = () => startBattle();\n  function startBattle(){'],
+  ["  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };",
+   "  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };\n" +
+   '  window.__config = () => config;']
+];
+
+/**
+ * Abre a cena 06 de verdade, servida do disco pelo próprio Playwright (sem
+ * servidor), começa uma partida e põe o laço do jogo para dormir: daí em
+ * diante o tempo só anda quando a ferramenta manda. Devolve a página e a
+ * lista de erros do navegador.
+ */
+export async function abrirBatalha(navegador) {
+  const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
+  const erros = [];
+  pagina.on('pageerror', e => erros.push(e.message));
+  await pagina.route('**/*', async rota => {
+    const url = new URL(rota.request().url());
+    if (url.host !== 'jogo.local') return rota.abort();   // CDN e fontes: cai no fallback
+    const arq = path.join(RAIZ, decodeURIComponent(url.pathname));
+    if (!arq.startsWith(RAIZ) || !fs.existsSync(arq)) return rota.fulfill({ status: 404, body: '' });
+    let corpo = fs.readFileSync(arq);
+    if (arq.endsWith('06-batalha-atalaia.html')) {
+      let html = corpo.toString('utf8');
+      for (const [de, para] of GANCHOS) {
+        const n = html.split(de).length - 1;
+        if (n !== 1) { console.error(`gancho casou ${n} vezes: ${de}`); process.exit(2); }
+        html = html.replace(de, para);
+      }
+      corpo = Buffer.from(html, 'utf8');
+    }
+    return rota.fulfill({ status: 200, body: corpo,
+      contentType: TIPOS[path.extname(arq)] || 'application/octet-stream' });
+  });
+  await pagina.goto('http://jogo.local/cenas/06-batalha-atalaia.html');
+  await pagina.waitForFunction(() => typeof window.__comecar === 'function', null, { timeout: 30000 });
+  await pagina.evaluate(() => window.__comecar());
+  await pagina.waitForFunction(() => {
+    const s = window.__jogo && window.__jogo.scene.scenes[0];
+    return s && s.cenario && s.fortBounds && s.camBounds;
+  }, null, { timeout: 30000 });
+  await pagina.waitForTimeout(300);
+  // O LAÇO DORME JÁ. A primeira versão deixava o jogo correndo em tempo
+  // real, e enquanto a Sonda rodava a partida andou cem segundos.
+  await pagina.evaluate(() => window.__jogo.loop.sleep());
+  return { pagina, erros };
+}

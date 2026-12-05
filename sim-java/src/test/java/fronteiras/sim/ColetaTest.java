@@ -111,6 +111,7 @@ class ColetaTest {
     rodar(b, 60);
     double porSegundo = (b.colhido(Lado.KAINGANG) - antes) / (b.decorridoS() - t0);
 
+    System.out.printf(java.util.Locale.ROOT, "taxa da aldeia: %.2f/s (jogo: 11,39/s)%n", porSegundo);
     assertEquals(11.39, porSegundo, 11.39 * 0.40,
         "medido no jogo: 4 coletores da aldeia entregam 11,39/s; o motor deu " + porSegundo);
   }
@@ -129,6 +130,7 @@ class ColetaTest {
 
     // no jogo, 14–15 trabalhadores entregaram 10,33 de alimento + 3,11 de
     // madeira = 13,44 por segundo somados, que é o que este número mede
+    System.out.printf(java.util.Locale.ROOT, "taxa do fortim: %.2f/s (jogo: 13,44/s)%n", porSegundo);
     assertEquals(13.44, porSegundo, 13.44 * 0.40,
         "medido no jogo: 13,44/s somando alimento e madeira; o motor deu " + porSegundo);
   }

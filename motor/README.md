@@ -236,6 +236,46 @@ navegador. Quadro: **2.988 → 872 chamadas**. E o cache desenha igual ao
 direto: 0 pixel acima do limiar visível e 0 de região, no fortim e na
 aldeia.
 
+## O movimento, no núcleo
+
+`sim-java/.../Caminho.java` traduz a pilha de movimento da cena 06 —
+`moveToward`, `planWaypoint` (vau, contorno do fortim, portão e brecha),
+`rumoLivre` (desvio com memória do lado), `resolverColisao`,
+`respeitarPalicada`, `separarUnidades`. O terreno vem do jogo em texto
+(`terreno-batalha.txt`: 775 obstáculos de mata, pedra, água e estrutura),
+porque o núcleo não tem dependência nenhuma, e é guardado pelo espelho do
+campo como o mapa.
+
+**Conferido por trajetória.** `tools/espelho-caminho.mjs` faz caminhantes
+andarem com o `moveToward` do próprio jogo e grava a posição passo a
+passo; o `CaminhoTest` reproduz no Java. Nove cenários de 20 s — campo
+aberto, mata, contorno do fortim, portão aberto e fechado, saída pelo
+portão, rio pelo vau, lagoa, multidão de dez —, erro máximo **10⁻¹³ px**
+(7,5·10⁻⁸ na multidão). Daí em diante o `mvn test` confere comportamento
+contra o jogo, sem navegador. Mutação: 0,26 → 0,27 rad no desvio reprova
+em três cenários, apontando o passo.
+
+**O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
+e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
+Taxa de entrega contra o medido no navegador: aldeia de −23% para −13%;
+fortim de −12% para +22%. O congestionamento do pátio agora depende de
+onde a tropa está — e o núcleo ainda a põe em pontos de agrupamento. As
+posições iniciais do jogo são determinísticas (só a coluna do assalto é
+sorteada), e exportá-las é o próximo passo.
+
+**Dois comportamentos do jogo que as trajetórias mostraram**, e que o
+núcleo reproduz porque a tradução é fiel:
+
+- um dragão mandado contornar o fortim emperra a ~12 px do canto
+  noroeste da paliçada e fica ali;
+- um trabalhador mandado atravessar a lagoa emperra na margem oeste — o
+  desvio é local e não contorna um corpo d'água de 400 px.
+
+Corrigir é decisão de jogo, e se for tomada, é nos dois.
+
+O núcleo com movimento real roda a ~15 mil passos por segundo, 250× o
+tempo real: uma batalha de 3 minutos em 0,7 s.
+
 ## As duas decisões que fazem o port caber
 
 **1. O eixo Y não é convertido.** O Phaser cresce Y para baixo e a libGDX
@@ -269,7 +309,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | só **economia e coleta** espelhadas em `sim-java`; combate, IA, paliçada, névoa, catequese, cura, fauna e colisão **não** — e falta a tela |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, coleta e **movimento**; combate, IA, guarda do posto, névoa, catequese, cura e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
