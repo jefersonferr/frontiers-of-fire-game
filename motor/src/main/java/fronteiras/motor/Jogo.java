@@ -53,9 +53,12 @@ public final class Jogo extends ApplicationAdapter {
   private CamadaFixa campo;
   private Comando comando;
   private Hud hud;
+  private Nevoa nevoa;
   private OrthographicCamera ortho;
   /** Desliga o cache do campo — para conferir que o cache desenha igual. */
   private final boolean semCache = Boolean.getBoolean("jogo.semCache");
+  /** Desliga a névoa — para as fotos de conferência do campo. */
+  private final boolean semNevoa = Boolean.getBoolean("jogo.semNevoa");
 
   // modo de foto, para verificar o jogo sem ninguém na frente dele
   private final String foto = System.getProperty("jogo.foto");
@@ -85,7 +88,8 @@ public final class Jogo extends ApplicationAdapter {
     campo = new CamadaFixa();
     comando = new Comando(batalha, mapa, camera, tela);
     hud = new Hud(batalha, comando, tela);
-    hud.criar(ortho);
+    hud.criar(ortho, camera);
+    nevoa = new Nevoa(camera);
     // o HUD fica na frente: o clique num botão não vira ordem no mapa
     Gdx.input.setInputProcessor(new com.badlogic.gdx.InputMultiplexer(hud, comando));
     perfil = new GLProfiler(Gdx.graphics);
@@ -151,6 +155,7 @@ public final class Jogo extends ApplicationAdapter {
     int chamadasCampo = perfil.getDrawCalls();
     Mundo.desenhar(g, RetratoDoNucleo.de(batalha, mapa, abertura, comando.selecionados),
         camera.camRX, camera.camRY);
+    if (!semNevoa) nevoa.desenhar(g, batalha, camera.camRX, camera.camRY);
     comando.desenhar(g);
     sr.end();
     hud.desenhar(sr, g);

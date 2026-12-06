@@ -78,6 +78,19 @@ public final class Camera {
     limitar();
   }
 
+  public double minX() { return minX; }
+  public double maxX() { return maxX; }
+  public double minY() { return minY; }
+  public double maxY() { return maxY; }
+
+  /** Centra a câmera num ponto do mundo — o irParaNoMinimapa do jogo. */
+  public void centrarEm(double wx, double wy) {
+    Arte.Ponto alvo = Campo.proj(wx, wy);
+    camX = alvo.x() - Campo.VIEW_W / 2.0;
+    camY = alvo.y() - Campo.VIEW_H / 2.0;
+    limitar();
+  }
+
   private void limitar() {
     camX = Math.max(minX, Math.min(maxX, camX));
     camY = Math.max(minY, Math.min(maxY, camY));

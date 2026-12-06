@@ -40,6 +40,9 @@ public final class Hud extends InputAdapter {
   private final Batalha b;
   private final Comando c;
   private final Tela tela;
+  private Camera camera;
+  /** O minimapa: 238 x 140 como o canvas do jogo, no canto de cima à direita. */
+  static final float MINI_W = 238, MINI_H = 140, MINI_X = Campo.VIEW_W - 10 - 238, MINI_Y = 64;
   private SpriteBatch lote;
   private BitmapFont rotulo, valor, botao, titulo;
   private final GlyphLayout medida = new GlyphLayout();
@@ -61,7 +64,8 @@ public final class Hud extends InputAdapter {
   }
 
   /** Gera as fontes: precisa do GL, por isso fora do construtor. */
-  public void criar(OrthographicCamera ortho) {
+  public void criar(OrthographicCamera ortho, Camera camera) {
+    this.camera = camera;
     lote = new SpriteBatch();
     lote.setProjectionMatrix(ortho.combined);
     String acentos = "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÇ—–·×";
@@ -103,6 +107,13 @@ public final class Hud extends InputAdapter {
 
   /** Um clique em tela virtual: true se o HUD o tomou para si. */
   public boolean clicar(double px, double py) {
+    if (noMinimapa(px, py)) {
+      // centra a câmera no ponto do mundo — o irParaNoMinimapa do jogo
+      double fx = Math.max(0, Math.min(1, (px - MINI_X) / MINI_W));
+      double fy = Math.max(0, Math.min(1, (py - MINI_Y) / MINI_H));
+      if (camera != null) camera.centrarEm(fx * Campo.WORLD_W, fy * Campo.WORLD_H);
+      return true;
+    }
     Botao bt = dentroDeBotao(px, py);
     if (bt != null) {
       if (bt.ativo()) bt.acao().run();
@@ -119,7 +130,11 @@ public final class Hud extends InputAdapter {
   private float rodapeY = Float.MAX_VALUE;
 
   private boolean sobreOHud(double px, double py) {
-    return py < 64 || py >= rodapeY;
+    return py < 64 || py >= rodapeY || noMinimapa(px, py);
+  }
+
+  private static boolean noMinimapa(double px, double py) {
+    return px >= MINI_X && px <= MINI_X + MINI_W && py >= MINI_Y && py <= MINI_Y + MINI_H;
   }
 
   // ------------------------------------------------------------ desenho
@@ -130,6 +145,7 @@ public final class Hud extends InputAdapter {
     List<Texto> textos = new ArrayList<>();
     sr.begin(ShapeRenderer.ShapeType.Filled);
     barraDeCima(g, textos);
+    minimapa(g);
     rodape(g, textos);
     desfecho(g, textos);
     sr.end();
@@ -232,6 +248,91 @@ public final class Hud extends InputAdapter {
     t.add(new Texto(botao, nome, x + 9, y + 6, corNome));
     if (custo != null) t.add(new Texto(rotulo, custo, x + 9, y + h - 21, armado ? INK : CREAM_DIM));
     botoes.add(new Botao(x, y, w, h, nome, custo, ativo, armado, acao));
+  }
+
+  /** O drawMinimapa do jogo: chão, água, névoa, frentes, gente e o quadro da câmera. */
+  private void minimapa(Pincel g) {
+    float ox = MINI_X, oy = MINI_Y;
+    double ex = MINI_W / Campo.WORLD_W, ey = MINI_H / Campo.WORLD_H;
+    Terreno t = b.caminho().terreno();
+    g.fillStyle(0x5c6b3c, 1);
+    g.fillRect(ox, oy, MINI_W, MINI_H);
+    if (t.temLagoa) {
+      g.fillStyle(0x3f6478, 1);
+      g.fillEllipse((float) (ox + t.lagoaX * ex), (float) (oy + t.lagoaY * ey),
+          (float) (t.lagoaRx * 2 * ex), (float) (t.lagoaRy * 2 * ey));
+    }
+    if (t.rio.size() > 1) {
+      g.lineStyle((float) Math.max(2, 30 * 2 * ex), 0x3f6478, 1);
+      g.beginPath();
+      for (int i = 0; i < t.rio.size(); i++) {
+        Terreno.Ponto p = t.rio.get(i);
+        float x = (float) (ox + p.x() * ex), y = (float) (oy + p.y() * ey);
+        if (i == 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokePath();
+      g.fillStyle(0xb9b2a1, 1);
+      for (Terreno.Vau v : t.vaus) {
+        g.fillCircle((float) (ox + v.x() * ex), (float) (oy + v.y() * ey),
+            (float) Math.max(1.8, 62 * 0.5 * ex));
+      }
+    }
+    double c = 90;
+    double cw = c * ex, ch = c * ey;
+    g.fillStyle(0x0a0d08, 0.86f);
+    for (int i = 0; i < Math.ceil(Campo.WORLD_W / c); i++) {
+      for (int j = 0; j < Math.ceil(Campo.WORLD_H / c); j++) {
+        if (b.explorado((i + 0.5) * c, (j + 0.5) * c)) continue;
+        float w = (float) Math.min(Math.ceil(cw) + 0.5, MINI_W - i * cw);
+        float h = (float) Math.min(Math.ceil(ch) + 0.5, MINI_H - j * ch);
+        g.fillRect((float) (ox + i * cw), (float) (oy + j * ch), w, h);
+      }
+    }
+    for (fronteiras.sim.Frente f : b.frentes()) {
+      if (f.acabou() || !b.explorado(f.x(), f.y())) continue;
+      int cor = switch (f.tipo().chaveJs()) {
+        case "madeira" -> 0x6b4f30;
+        case "pinhao" -> 0x93702f;
+        case "fruta" -> 0xc4562c;
+        case "caca" -> 0xa88a52;
+        default -> 0x9ab84e;
+      };
+      g.fillStyle(cor, 1);
+      g.fillRect((float) (ox + f.x() * ex - 1), (float) (oy + f.y() * ey - 1), 3, 3);
+    }
+    g.lineStyle(1.5f, 0xc99f4a, 1);
+    g.strokeRect((float) (ox + t.fx * ex), (float) (oy + t.fy * ey), (float) (t.fw * ex), (float) (t.fh * ey));
+    for (Unidade u : b.unidades()) {
+      if (!u.viva()) continue;
+      boolean meu = u.lado() == Lado.COLONIAL;
+      if (!meu && (u.escondida() || !b.explorado(u.x(), u.y()))) continue;
+      float x = (float) (ox + u.x() * ex), y = (float) (oy + u.y() * ey);
+      if (u.tipo() == Tipo.TORRE || u.tipo() == Tipo.CANHAO) {
+        g.fillStyle(meu ? 0xe0bb6f : 0x963826, 1);
+        g.fillRect(x - 2, y - 2, 4.5f, 4.5f);
+        continue;
+      }
+      boolean naoCombate = !u.tipo().entraNaBatalha() && !u.tipo().ehPredio();
+      g.fillStyle(meu ? (naoCombate ? 0xcfc4a0 : 0xe0bb6f) : 0xd1503a, 1);
+      g.fillCircle(x, y, naoCombate ? 1.3f : 1.9f);
+    }
+    if (camera != null) {
+      double[][] cantos = {
+          Campo.desproj(camera.camRX, camera.camRY),
+          Campo.desproj(camera.camRX + Campo.VIEW_W, camera.camRY),
+          Campo.desproj(camera.camRX + Campo.VIEW_W, camera.camRY + Campo.VIEW_H),
+          Campo.desproj(camera.camRX, camera.camRY + Campo.VIEW_H)};
+      g.lineStyle(1, 0xf3e7c9, 0.9f);
+      g.beginPath();
+      for (int i = 0; i < 4; i++) {
+        float x = (float) (ox + cantos[i][0] * ex), y = (float) (oy + cantos[i][1] * ey);
+        if (i == 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.strokePath();
+    }
+    g.lineStyle(1, BRASS, 1);
+    g.strokeRect(ox, oy, MINI_W, MINI_H);
   }
 
   /** O rodapé da seleção: a ficha e os botões que o atualizarBotoes mostra. */

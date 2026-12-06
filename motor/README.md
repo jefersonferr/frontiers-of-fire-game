@@ -40,8 +40,11 @@ pelas mesmas regras: catequese, tratar, 2ª torre, muralha, torre, roça,
 quartel, as receitas do prédio e o cancelamento, e a postura (atacar ou
 esperar). As fontes são as do jogo, IM Fell English SC e EB Garamond
 (OFL, com as licenças em `motor/src/main/resources/fontes/`), pela
-FreeType do libGDX. Ainda **não** há: névoa desenhada (quem está
-escondido não aparece, mas o campo não escurece), minimapa, caçar lobo,
+FreeType do libGDX. A névoa é pintada como no `draw()` do jogo (um
+losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
+minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
+água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
+câmera para lá. Ainda **não** há: caçar lobo,
 pescar em ponto novo, promover árvore a frente, jogar do lado kaingang (o
 fortim jogado pela máquina), as cenas narrativas e o som.
 
@@ -50,7 +53,7 @@ Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra
 a câmera num ponto do mundo; `-Djogo.selecionar=soldado` pré-seleciona um
 tipo (para a foto mostrar os anéis); `-Djogo.telaCheia=true` abre em tela
-cheia. A entrada é conferida sem janela pelo `ComandoTest`: clique, duplo
+cheia; `-Djogo.semNevoa=true` desliga a névoa. A entrada é conferida sem janela pelo `ComandoTest`: clique, duplo
 clique, caixa, ir em formação, colher, atacar, portão, plantar, encomendar
 e o botão direito.
 
