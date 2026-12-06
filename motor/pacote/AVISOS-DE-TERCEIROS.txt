@@ -1,0 +1,31 @@
+FRONTEIRAS DE FOGO — AVISOS DE TERCEIROS
+
+Este jogo inclui software e fontes de terceiros, todos de código aberto. Os
+textos completos das licenças estão na pasta "licencas", ao lado deste
+arquivo. O Java que acompanha o jogo (OpenJDK) traz as suas próprias
+licenças na pasta "legal" do runtime.
+
+libGDX 1.13.1 — https://libgdx.com
+  Apache License 2.0                         licencas/libgdx-Apache-2.0.txt
+  Inclui a extensão gdx-freetype, que usa o FreeType.
+
+LWJGL 3.3.3 — https://www.lwjgl.org
+  BSD 3-Clause                               licencas/LWJGL-BSD-3-Clause.txt
+  O LWJGL distribui, como bibliotecas nativas separadas:
+    GLFW — zlib/libpng                       licencas/GLFW-zlib.txt
+    OpenAL Soft — GNU LGPL 2                 licencas/OpenAL-Soft-LGPL-2.txt
+      (biblioteca dinâmica: OpenAL.dll / libopenal.so, substituível pelo
+       usuário; código-fonte em https://github.com/kcat/openal-soft)
+    jemalloc — BSD 2-Clause                  licencas/jemalloc-BSD-2-Clause.txt
+    stb — MIT ou domínio público             licencas/stb-MIT-ou-dominio-publico.txt
+
+FreeType — https://freetype.org
+  Partes deste software são copyright © The FreeType Project
+  (www.freetype.org). Todos os direitos reservados.
+  The FreeType Project License (FTL)         licencas/FreeType-FTL.txt
+
+IM Fell English SC — Igino Marini
+  SIL Open Font License 1.1                  licencas/IM-Fell-English-SC-OFL-1.1.txt
+
+EB Garamond — The EB Garamond Project Authors
+  SIL Open Font License 1.1                  licencas/EB-Garamond-OFL-1.1.txt

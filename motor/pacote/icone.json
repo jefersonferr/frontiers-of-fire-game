@@ -1,0 +1,10 @@
+[
+  ["fillStyle", "0x000000", 1], ["fillRect", 0, 0, 1600, 900],
+  ["fillStyle", "0xb0863e", 1], ["fillRect", 500, 150, 600, 600],
+  ["fillStyle", "0x8fa9c4", 1], ["fillRect", 524, 174, 552, 552],
+  ["fillStyle", "0xa9bccb", 1], ["fillRect", 524, 174, 552, 170],
+  ["fillStyle", "0x5d7b45", 1], ["fillRect", 524, 600, 552, 126],
+  ["fillStyle", "0x6b8b4f", 1], ["fillEllipse", 800, 610, 600, 90],
+  ["drawAraucaria", 640, 250, "0x3f5a38", 1, 1, 640],
+  ["drawWatchtower", 860, 705, 3.1, {}]
+]

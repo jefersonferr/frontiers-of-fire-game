@@ -10,9 +10,28 @@ public final class Desktop {
   private Desktop() {
   }
 
+  /**
+   * Argumentos {@code --nome=valor} viram a propriedade {@code jogo.nome}:
+   * o executável empacotado não recebe {@code -D}, e é assim que o teste do
+   * pacote pede a foto ({@code --foto=saida.png --adiantar=60}). Sem valor,
+   * vale {@code true} ({@code --direto}, {@code --telaCheia}).
+   */
+  static void argumentos(String[] args) {
+    for (String a : args) {
+      if (!a.startsWith("--") || a.length() < 3) continue;
+      int eq = a.indexOf('=');
+      String nome = eq < 0 ? a.substring(2) : a.substring(2, eq);
+      String valor = eq < 0 ? "true" : a.substring(eq + 1);
+      System.setProperty("jogo." + nome, valor);
+    }
+  }
+
   public static void main(String[] args) {
+    argumentos(args);
     Lwjgl3ApplicationConfiguration cfg = new Lwjgl3ApplicationConfiguration();
     cfg.setTitle("Fronteiras de Fogo");
+    cfg.setWindowIcon(com.badlogic.gdx.Files.FileType.Classpath,
+        "icone/icone-256.png", "icone/icone-64.png", "icone/icone-32.png", "icone/icone-16.png");
     // 1600x900 se couber; senão, 90% da tela, sempre 16:9 — o quadro é
     // virtual e a Tela encaixa em qualquer janela, mas abrir maior que o
     // monitor esconde a borda de rolagem

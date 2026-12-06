@@ -49,6 +49,33 @@ minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
 e os instaladores.
 
+## Versão para quem joga (Linux e Windows)
+
+`tools/empacotar.sh <versão>` monta o jogo com o Java dentro: o `jlink`
+recorta um Java só com os três módulos que o jogo usa (`java.base`,
+`java.desktop`, `jdk.unsupported`, ~54 MB) e o `jpackage` gera, no Linux,
+um `.tar.gz` (~52 MB, qualquer distribuição x64) e um `.deb` (~49 MB; as
+dependências são as do Ubuntu 24.04, então serve dele em diante); no
+Windows, um `.zip` portátil e, com o WiX no PATH, um `.msi` com atalho e
+menu. Cada sistema empacota no próprio sistema — o `jpackage` não faz
+pacote cruzado. O pacote leva `AVISOS-DE-TERCEIROS.txt` e a pasta
+`licencas/` (libGDX, LWJGL com GLFW, OpenAL Soft, jemalloc e stb,
+FreeType, as duas fontes), e o `LICENSE` do jogo quando existir.
+
+O ícone é a torre de vigia diante de uma araucária, desenhada pela
+própria arte do jogo: a cena está em `motor/pacote/icone.json`, a `Sonda`
+a renderiza, e `java tools/icone/Icone.java <png> motor/pacote` recorta e
+grava os tamanhos e o `.ico`.
+
+O executável aceita `--nome=valor` no lugar de `-Djogo.nome=valor`
+(`--foto=saida.png --adiantar=60`, `--lado=kaingang`, `--direto`).
+
+`.github/workflows/release.yml` faz isso nos dois sistemas: uma tag `v*`
+publica uma Release com os pacotes; um push que mexa no empacotamento, ou
+o disparo manual, só gera e testa. O teste de fumaça abre o executável
+empacotado numa partida adiantada 60 s e grava a foto — no Windows com o
+Mesa para Windows (llvmpipe) posto só na cópia de teste.
+
 ## CI
 
 `.github/workflows/ci.yml` roda a cada push e pull request, em três

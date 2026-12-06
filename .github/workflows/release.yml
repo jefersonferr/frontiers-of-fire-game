@@ -1,0 +1,157 @@
+# VERSÃO PARA QUEM JOGA: Linux e Windows, com o Java dentro.
+#
+# Cada sistema empacota no próprio sistema (o jpackage não faz pacote
+# cruzado), com tools/empacotar.sh. Antes de guardar, cada pacote passa por
+# um teste de fumaça: o executável empacotado abre uma partida adiantada
+# 60 s e grava a foto — no Linux sob Xvfb com Mesa; no Windows, que não
+# tem placa de vídeo no runner, com o Mesa para Windows (mesa-dist-win,
+# llvmpipe) posto só na cópia de teste, nunca no pacote.
+#
+# Uma tag v* (git tag v0.1.0 && git push origin v0.1.0) publica uma
+# Release com os pacotes. Rodado à mão (workflow_dispatch) ou por um push
+# que mexa no empacotamento, só gera e testa os pacotes como artefatos.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    # mexeu no empacotamento: gera e testa os pacotes (sem publicar)
+    paths:
+      - 'tools/empacotar.sh'
+      - 'motor/pacote/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão dos pacotes (ex.: 0.1.0)'
+        required: true
+        default: '0.1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  versao:
+    runs-on: ubuntu-24.04
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - id: v
+        env:
+          ENTRADA: ${{ github.event.inputs.versao }}
+        run: |
+          if [ -n "$ENTRADA" ]; then v="$ENTRADA"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"
+          else v=0.1.0; fi
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "versão inválida: $v"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: versao
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Ferramentas do pacote e do teste
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Build e testes
+        run: mvn -B package
+      - name: Empacotar (.tar.gz e .deb)
+        run: tools/empacotar.sh "${{ needs.versao.outputs.v }}"
+      - name: Teste de fumaça do pacote
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/teste"
+          tar -xzf motor/target/pacote/fronteiras-de-fogo-*-linux-x64.tar.gz -C "$RUNNER_TEMP/teste"
+          xvfb-run -a -s "-screen 0 1600x900x24" \
+            "$RUNNER_TEMP/teste/fronteiras-de-fogo/bin/fronteiras-de-fogo" \
+            --foto="$RUNNER_TEMP/foto-linux.png" --adiantar=60
+          test -s "$RUNNER_TEMP/foto-linux.png"
+          cp "$RUNNER_TEMP/foto-linux.png" motor/target/pacote/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            motor/target/pacote/*.tar.gz
+            motor/target/pacote/*.deb
+            motor/target/pacote/foto-linux.png
+          if-no-files-found: error
+
+  windows:
+    needs: versao
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: WiX no PATH (para o .msi), se o runner tiver
+        shell: pwsh
+        run: |
+          $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Directory -Filter "WiX Toolset v3*" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($wix) { Add-Content $env:GITHUB_PATH "$($wix.FullName)\bin"; "WiX: $($wix.FullName)" } else { "sem WiX: só o .zip" }
+      - name: Build (os testes já rodam no Linux e no CI)
+        run: mvn -B package -DskipTests
+      - name: Empacotar (.zip e .msi)
+        run: tools/empacotar.sh "${{ needs.versao.outputs.v }}"
+      - name: Mesa para Windows, só para o teste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo pal1000/mesa-dist-win --pattern '*release-msvc.7z' --dir "$RUNNER_TEMP/mesa"
+          7z x -y -o"$RUNNER_TEMP/mesa/x" "$RUNNER_TEMP"/mesa/*.7z > /dev/null
+          ls "$RUNNER_TEMP/mesa/x/x64"
+      - name: Teste de fumaça do pacote
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          mkdir -p "$RUNNER_TEMP/teste"
+          cd "$RUNNER_TEMP/teste"
+          7z x -y "$GITHUB_WORKSPACE"/motor/target/pacote/fronteiras-de-fogo-*-windows-x64.zip > /dev/null
+          # o opengl32.dll do Mesa ao lado do executável: o Windows procura ali primeiro
+          cp "$RUNNER_TEMP"/mesa/x/x64/*.dll "Fronteiras de Fogo/"
+          "./Fronteiras de Fogo/Fronteiras de Fogo.exe" --foto="$RUNNER_TEMP/foto-windows.png" --adiantar=60 || true
+          test -s "$RUNNER_TEMP/foto-windows.png"
+          cp "$RUNNER_TEMP/foto-windows.png" "$GITHUB_WORKSPACE/motor/target/pacote/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            motor/target/pacote/*.zip
+            motor/target/pacote/*.msi
+            motor/target/pacote/foto-windows.png
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacotes
+      - name: Release com os pacotes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Fronteiras de Fogo $GITHUB_REF_NAME" \
+            --notes "A batalha do Fortim Atalaia, jogável dos dois lados. Linux: .tar.gz (qualquer distribuição x64) ou .deb (Ubuntu 24.04 ou mais novo). Windows: .zip portátil ou .msi. O Java vai dentro; não é preciso instalar nada." \
+            pacotes/linux/*.tar.gz pacotes/linux/*.deb pacotes/windows/*.zip $(ls pacotes/windows/*.msi 2>/dev/null)

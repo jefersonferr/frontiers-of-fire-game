@@ -22,3 +22,7 @@ vendor/
 
 # Phaser baixado por npm pack, para o espelho da arte
 vendor/
+
+# o ícone do jogo é gerado uma vez (tools/icone) e versionado
+!motor/pacote/*.png
+!motor/src/main/resources/icone/*.png
