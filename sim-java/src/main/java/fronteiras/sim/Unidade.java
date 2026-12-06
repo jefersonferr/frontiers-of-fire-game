@@ -158,6 +158,9 @@ public final class Unidade {
   public int variante() { return variante; }
   public boolean emEspera() { return emEspera; }
 
+  /** Da surtida, a caminho de volta ao fortim. */
+  boolean voltaAoFortim;
+
   /** Qual receita o prédio da máquina encomenda na próxima vez. */
   int vez;
   /** Munição do canhão. Ver CANHAO_TIROS. */

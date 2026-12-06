@@ -77,6 +77,23 @@ class PartidaEspelhoTest {
     for (Unidade u : b.unidades()) if (u.tipo() == Tipo.PADRE && u.viva()) { padre = u; break; }
     switch (o[0]) {
       case "portao" -> b.abrirPortao(true);
+      case "assalto" -> {
+        Terreno t = b.caminho().terreno();
+        for (Unidade u : b.unidades()) {
+          if (u.viva() && u.lado() == Lado.KAINGANG && !u.daAldeia()
+              && (u.tipo() == Tipo.KAINGANG || u.tipo() == Tipo.KAINGANG_ARQUEIRO)) {
+            b.mandarIr(u, t.portaoX - 120, t.portaoY);
+          }
+        }
+      }
+      case "arqueiros" -> {
+        Terreno t = b.caminho().terreno();
+        for (Unidade u : b.unidades()) {
+          if (u.viva() && u.lado() == Lado.KAINGANG && u.tipo() == Tipo.KAINGANG_ARQUEIRO) {
+            b.mandarIr(u, t.portaoX - num(o[1]), t.portaoY);
+          }
+        }
+      }
       case "torre" -> b.construirTorre();
       case "quartel" -> b.construirQuartel();
       case "oca" -> b.construirOca();
@@ -189,7 +206,7 @@ class PartidaEspelhoTest {
   @DisplayName("o passo do núcleo é o update() do jogo, partida inteira, amostra a amostra")
   void partida() throws IOException {
     List<Partida> partidas = ler();
-    assertTrue(partidas.size() >= 6, "a fixture tem " + partidas.size() + " partidas");
+    assertTrue(partidas.size() >= 8, "a fixture tem " + partidas.size() + " partidas");
     List<String> falhas = new ArrayList<>();
     for (Partida pt : partidas) {
       String f = rodar(pt);
@@ -282,6 +299,9 @@ class PartidaEspelhoTest {
             || b.convertidos() != Integer.parseInt(m[base + 12]))) {
           primeiro = String.format("passo %d: núcleo %d sementes, %d frentes, %d convertidos; jogo %s, %s, %s",
               k, dc.sementes(), b.frentes().size(), b.convertidos(), m[base + 10], m[base + 11], m[base + 12]);
+        }
+        if (primeiro == null && b.portaoAberto() != "1".equals(m[base + 13])) {
+          primeiro = "passo " + k + ": portão " + (b.portaoAberto() ? "aberto" : "fechado") + " no núcleo";
         }
       }
     }

@@ -50,7 +50,7 @@ public final class Comando extends InputAdapter {
   private final Mapa mapa;
   private final Camera camera;
   private final Tela tela;
-  private final Lado eu = Lado.COLONIAL;
+  private final Lado eu;
 
   /** Na ordem em que entraram, como o selectedIds do jogo. */
   public final List<Integer> selecionados = new ArrayList<>();
@@ -66,6 +66,7 @@ public final class Comando extends InputAdapter {
     this.mapa = mapa;
     this.camera = camera;
     this.tela = tela;
+    this.eu = b.config().lado();
   }
 
   // ------------------------------------------------------- projeção
@@ -210,8 +211,10 @@ public final class Comando extends InputAdapter {
     inicio = atual = null;
     arrastando = false;
 
+    // o portão é do fortim: jogando de kaingang o clique nele não abre nada
+    // (quem guarda a paliçada é que decide), mas também não vira ordem
     if (sobreOPortao(px, py)) {
-      b.abrirPortao(!b.portaoAberto());
+      if (eu == Lado.COLONIAL) b.abrirPortao(!b.portaoAberto());
       return;
     }
     if (curando) {

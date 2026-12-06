@@ -79,7 +79,7 @@ public final class Hud extends InputAdapter {
     gara.dispose();
   }
 
-  private static BitmapFont fonte(FreeTypeFontGenerator g, int px, String extra) {
+  static BitmapFont fonte(FreeTypeFontGenerator g, int px, String extra) {
     FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
     p.size = px;
     p.flip = true;   // a câmera é de Y para baixo, como a tela do jogo
@@ -177,22 +177,35 @@ public final class Hud extends InputAdapter {
   }
 
   private void barraDeCima(Pincel g, List<Texto> t) {
-    Lado eu = Lado.COLONIAL;
+    Lado eu = b.config().lado();
+    boolean daAldeia = eu == Lado.KAINGANG;
     long meus = b.unidades().stream().filter(u -> u.lado() == eu && u.viva() && u.entraNaBatalha()).count();
     long trab = b.unidades().stream().filter(u -> u.lado() == eu && u.viva()
-        && (u.tipo() == Tipo.TRABALHADOR || u.tipo() == Tipo.ALDEAO || u.tipo() == Tipo.PADRE)).count();
+        && !u.tipo().entraNaBatalha() && !u.tipo().ehPredio()).count();
     long inimigos = b.unidades().stream().filter(u -> u.lado() != eu && u.viva() && !u.escondida()
         && u.entraNaBatalha()).count();
+    // A BASE DE QUEM JOGA: a paliçada do fortim, ou a vida dos prédios da
+    // aldeia — o atualizarIndicadorDeBase do jogo
     double hp = 0, max = 0;
-    for (Terreno.Trecho s : b.caminho().terreno().muralha) {
-      max += s.maxHp;
-      hp += s.breached ? 0 : s.hp;
+    if (daAldeia) {
+      for (Unidade u : b.unidades()) {
+        if (u.lado() != eu || !u.tipo().ehPredio()) continue;
+        max += u.vidaMaxima();
+        if (u.viva()) hp += Math.max(0, u.vida());
+      }
+    } else {
+      for (Terreno.Trecho s : b.caminho().terreno().muralha) {
+        max += s.maxHp;
+        hp += s.breached ? 0 : s.hp;
+      }
     }
     double pct = max > 0 ? hp / max : 0;
 
     float x = 10, y = 8, h = 48;
-    String[][] grandes = {{"Seus combatentes", String.valueOf(meus)},
-        {"Trabalhadores", String.valueOf(trab)}, {"Inimigos à vista", String.valueOf(inimigos)}};
+    String[][] grandes = daAldeia
+        ? new String[][] {{"Seus combatentes", String.valueOf(meus)}, {"Inimigos à vista", String.valueOf(inimigos)}}
+        : new String[][] {{"Seus combatentes", String.valueOf(meus)},
+            {"Trabalhadores", String.valueOf(trab)}, {"Inimigos à vista", String.valueOf(inimigos)}};
     for (String[] gr : grandes) {
       chip(g, x, y, 168, h, false);
       t.add(new Texto(rotulo, gr[0], x + 9, y + 5, CREAM_DIM));
@@ -200,7 +213,7 @@ public final class Hud extends InputAdapter {
       x += 176;
     }
     chip(g, x, y, 200, h, false);
-    t.add(new Texto(rotulo, "Muralha", x + 9, y + 5, CREAM_DIM));
+    t.add(new Texto(rotulo, daAldeia ? "Aldeia" : "Muralha", x + 9, y + 5, CREAM_DIM));
     g.fillStyle(0x000000, 0.5f);
     g.fillRect(x + 9, y + 30, 182, 8);
     int corBarra = pct < 0.30 ? 0x963826 : pct < 0.65 ? 0xb8862f : 0x5c7a3d;
@@ -210,9 +223,12 @@ public final class Hud extends InputAdapter {
 
     var dc = b.despensa(eu);
     boolean fome = dc.emFome();
-    String[][] minis = {{"Madeira", String.valueOf((int) Math.floor(dc.madeira()))},
-        {"Alimento", String.valueOf((int) Math.floor(dc.alimento()))},
-        {"Sementes", String.valueOf(dc.sementes())}};
+    String[][] minis = daAldeia
+        ? new String[][] {{"Madeira", String.valueOf((int) Math.floor(dc.madeira()))},
+            {"Alimento", String.valueOf((int) Math.floor(dc.alimento()))}}
+        : new String[][] {{"Madeira", String.valueOf((int) Math.floor(dc.madeira()))},
+            {"Alimento", String.valueOf((int) Math.floor(dc.alimento()))},
+            {"Sementes", String.valueOf(dc.sementes())}};
     for (int i = 0; i < minis.length; i++) {
       boolean f = i == 1 && fome;
       // a fome pulsa, como no CSS (1,1 s)
@@ -304,7 +320,7 @@ public final class Hud extends InputAdapter {
     g.strokeRect((float) (ox + t.fx * ex), (float) (oy + t.fy * ey), (float) (t.fw * ex), (float) (t.fh * ey));
     for (Unidade u : b.unidades()) {
       if (!u.viva()) continue;
-      boolean meu = u.lado() == Lado.COLONIAL;
+      boolean meu = u.lado() == b.config().lado();
       if (!meu && (u.escondida() || !b.explorado(u.x(), u.y()))) continue;
       float x = (float) (ox + u.x() * ex), y = (float) (oy + u.y() * ey);
       if (u.tipo() == Tipo.TORRE || u.tipo() == Tipo.CANHAO) {
@@ -361,7 +377,8 @@ public final class Hud extends InputAdapter {
     t.add(new Texto(rotulo, vida, 24, y + 36, CREAM_DIM));
 
     float x = 300, bw = 118, bh = h;
-    var dc = b.despensa(Lado.COLONIAL);
+    Lado eu = b.config().lado();
+    var dc = b.despensa(eu);
     Unidade padre = sel.stream().filter(u -> u.tipo() == Tipo.PADRE).findFirst().orElse(null);
     if (padre != null) {
       botao(g, t, x, y, bw, bh, "Catequizar", "clique", padre.descanso() <= 0, c.catequizando,
@@ -369,13 +386,20 @@ public final class Hud extends InputAdapter {
       x += bw + 6;
     }
     Unidade tratador = sel.stream().filter(u -> (u.tipo() == Tipo.PAJE || u.tipo() == Tipo.PADRE)
-        && u.lado() == Lado.COLONIAL).findFirst().orElse(null);
+        && u.lado() == eu).findFirst().orElse(null);
     if (tratador != null) {
       botao(g, t, x, y, bw, bh, "Tratar", "clique", tratador.descanso() <= 0, c.curando,
           () -> { c.curando = !c.curando; c.catequizando = c.plantando = false; });
       x += bw + 6;
     }
-    boolean comTrabalhador = sel.stream().anyMatch(u -> u.tipo() == Tipo.TRABALHADOR || u.tipo() == Tipo.ALDEAO);
+    boolean comTrabalhador = eu == Lado.COLONIAL
+        && sel.stream().anyMatch(u -> u.tipo() == Tipo.TRABALHADOR || u.tipo() == Tipo.ALDEAO);
+    boolean comColetor = eu == Lado.KAINGANG
+        && sel.stream().anyMatch(u -> u.lado() == Lado.KAINGANG && u.daAldeia());
+    if (comColetor && b.ocasNovas() < fronteiras.sim.Constantes.MAX_OCAS_NOVAS) {
+      botao(g, t, x, y, bw, bh, "Oca", "madeira 45", dc.madeira() >= 45, false, b::construirOca);
+      x += bw + 6;
+    }
     if (comTrabalhador) {
       botao(g, t, x, y, bw, bh, "2ª torre", "madeira 100",
           !b.segundaTorre() && dc.madeira() >= 100, false, b::construirTorre);
@@ -395,7 +419,7 @@ public final class Hud extends InputAdapter {
         x += bw + 6;
       }
     }
-    Unidade predio = sel.stream().filter(u -> u.tipo().ehPredio() && u.lado() == Lado.COLONIAL)
+    Unidade predio = sel.stream().filter(u -> u.tipo().ehPredio() && u.lado() == eu)
         .findFirst().orElse(null);
     if (predio != null) {
       List<Receita> rs = Receita.de(predio.tipo());
@@ -413,7 +437,7 @@ public final class Hud extends InputAdapter {
         x += bw + 6;
       }
     }
-    List<Unidade> lutam = sel.stream().filter(u -> u.lado() == Lado.COLONIAL && u.ataque() > 0 && u.passo() > 0).toList();
+    List<Unidade> lutam = sel.stream().filter(u -> u.lado() == eu && u.ataque() > 0 && u.passo() > 0).toList();
     if (!lutam.isEmpty()) {
       long emEspera = lutam.stream().filter(Unidade::emEspera).count();
       botao(g, t, x, y, bw, bh, "Atacar", "engaja sozinho", true, emEspera == 0,
@@ -426,15 +450,16 @@ public final class Hud extends InputAdapter {
 
   private void desfecho(Pincel g, List<Texto> t) {
     if (b.desfecho() == Batalha.Desfecho.INDEFINIDO) return;
-    boolean vitoria = b.desfecho() == Batalha.Desfecho.KAINGANG_ACABOU;
-    String linha = vitoria ? "O fortim resistiu" : "O fortim caiu";
+    boolean fortimDePe = b.desfecho() == Batalha.Desfecho.KAINGANG_ACABOU;
+    boolean vitoria = fortimDePe == (b.config().lado() == Lado.COLONIAL);
+    String linha = (vitoria ? "Vitória — " : "Derrota — ") + (fortimDePe ? "o fortim resistiu" : "o fortim caiu");
     float w = 560, h = 110, x = (Campo.VIEW_W - w) / 2, y = Campo.VIEW_H / 2f - h;
     g.fillStyle(WOOD_DARK, 0.92f);
     g.fillRect(x, y, w, h);
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(x, y, w, h);
     t.add(new Texto(titulo, linha, x + (w - largura(titulo, linha)) / 2, y + 18, BRASS_LIGHT));
-    String sub = "Esc para sair";
+    String sub = "Enter para outra batalha · Esc para sair";
     t.add(new Texto(rotulo, sub, x + (w - largura(rotulo, sub)) / 2, y + 72, CREAM_DIM));
   }
 

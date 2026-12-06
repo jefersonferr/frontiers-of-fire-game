@@ -81,14 +81,18 @@ const PARTIDAS = [
   ['escassez', 1817, [], [12, 30, 105, 20], []],
   ['ordens', 1817, [], [200, 210, 170, 120], ORDENS],
   ['cura', 1817, [], [200, 210, 170, 120], CURA],
-  ['obras', 1817, [], [200, 210, 170, 120], OBRAS]
+  ['obras', 1817, [], [200, 210, 170, 120], OBRAS],
+  // JOGANDO DE KAINGANG: o fortim é da máquina (comandarFortim — surtidas e
+  // portão), a produção da máquina é a do fortim, e a vista é da aldeia
+  ['kaingang', 1817, [], [200, 210, 170, 120], [[600, 'assalto'], [9000, 'assalto']], 'kaingang'],
+  ['kaingang-2', 2024, [], [200, 210, 170, 120], [[600, 'arqueiros 380'], [6000, 'arqueiros 900']], 'kaingang']
 ];
 
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
 const todas = [];
 const erros = [];
-for (const [nome, semente, sem, estoque, ordens] of PARTIDAS) {
-const { pagina, erros: e } = await abrirBatalha(nav, { semente });
+for (const [nome, semente, sem, estoque, ordens, lado = 'colonial'] of PARTIDAS) {
+const { pagina, erros: e } = await abrirBatalha(nav, { semente, config: { side: lado } });
 const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA }) => {
   const s = window.__jogo.scene.scenes[0];
   const FORA = [...sem];
@@ -119,7 +123,7 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
     ultimoCombate: 0, ordensDeAssalto: 0, elapsed: 0,
     food: estoque[0], wood: estoque[1], foodKaingang: estoque[2], woodKaingang: estoque[3],
     fome: { colonial: false, kaingang: false }, mortosDeFome: 0, iaProdCd: 0,
-    result: null, pausado: false });
+    result: null, pausado: false, surtida: null });
   grupo.forEach(u => { if (u.formando !== undefined) { u.formando = null; u.vez = 0; u.saidas = 0; } });
   // sem desenho: o que se grava é a simulação
   s.draw = () => {};
@@ -139,6 +143,24 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
   const ordenar = o => {
     const [q, a, b, c] = o.split(' ');
     if (q === 'portao') s.gateOpen = true;
+    // ASSALTO do jogador kaingang: a coluna inteira vai ao portão, com as
+    // atribuições do clique de mover do jogo (dest, posto, ordenado)
+    if (q === 'assalto') {
+      s.units.filter(u => u.alive && u.team === 'kaingang' && !u.daAldeia
+                       && ['kaingang', 'kaingang-arqueiro'].indexOf(u.kind) !== -1).forEach(u => {
+        u.dest = { x: s.fortGate.x - 120, y: s.fortGate.y };
+        u.targetId = null; u.gatherNodeId = null; u.ordenado = true;
+        u.posto = { x: u.dest.x, y: u.dest.y };
+      });
+    }
+    // ARQUEIROS a uma distância do portão: provoca a surtida sem se jogar nela
+    if (q === 'arqueiros') {
+      s.units.filter(u => u.alive && u.team === 'kaingang' && u.kind === 'kaingang-arqueiro').forEach(u => {
+        u.dest = { x: s.fortGate.x - Number(a), y: s.fortGate.y };
+        u.targetId = null; u.gatherNodeId = null; u.ordenado = true;
+        u.posto = { x: u.dest.x, y: u.dest.y };
+      });
+    }
     if (q === 'torre') s.buildSecondTower();
     if (q === 'quartel') s.buildQuartel();
     if (q === 'oca') s.buildOca();
@@ -177,7 +199,7 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
              ` ${s.exploredCells.size} ${s.alarmeDado ? 1 : 0} ${s.ordensDeAssalto}` +
              ` ${s.food} ${s.wood} ${s.foodKaingang} ${s.woodKaingang}` +
              ` ${s.fome.colonial ? 1 : 0} ${s.fome.kaingang ? 1 : 0} ${s.result || '-'}` +
-             ` ${s.sementes} ${s.resources.length} ${s.convertidos || 0}`);
+             ` ${s.sementes} ${s.resources.length} ${s.convertidos || 0} ${s.gateOpen ? 1 : 0}`);
     }
     if (fim) { fimEm = k; break; }
   }

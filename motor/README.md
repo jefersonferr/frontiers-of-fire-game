@@ -27,7 +27,9 @@ de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 | Esc | sai |
 
 **O que esta versão é, e o que ainda não é.** É a batalha do Fortim
-Atalaia jogável do lado colonial, com o núcleo que reproduz o `update()`
+Atalaia jogável **dos dois lados** — a tela inicial escolhe a dificuldade,
+o terreno tático (Decisão 5) e o lado (Decisão 6), como o painel do jogo;
+Enter, no fim, volta a ela —, com o núcleo que reproduz o `update()`
 do jogo **bit a bit** (ver as seções de espelho abaixo): economia, coleta,
 combate, a coluna do assalto marchando escondida e aparecendo, a produção
 da aldeia mandando reforço, padre, pajé, civis, roças. A seleção e as
@@ -45,14 +47,16 @@ losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
 minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
 câmera para lá. Ainda **não** há: caçar lobo,
-pescar em ponto novo, promover árvore a frente, jogar do lado kaingang (o
-fortim jogado pela máquina), as cenas narrativas e o som.
+pescar em ponto novo, promover árvore a frente, as cenas narrativas e o
+som.
 
 Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 `-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
 quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra
 a câmera num ponto do mundo; `-Djogo.selecionar=soldado` pré-seleciona um
-tipo (para a foto mostrar os anéis); `-Djogo.telaCheia=true` abre em tela
+tipo (para a foto mostrar os anéis); `-Djogo.lado=kaingang` joga do outro
+lado; `-Djogo.direto=true` pula a tela inicial, e `-Djogo.menu=true` com a
+foto fotografa a tela inicial; `-Djogo.telaCheia=true` abre em tela
 cheia; `-Djogo.semNevoa=true` desliga a névoa. A entrada é conferida sem janela pelo `ComandoTest`: clique, duplo
 clique, caixa, ir em formação, colher, atacar, portão, plantar, encomendar
 e o botão direito.
@@ -567,6 +571,17 @@ vence aos 201 s com 20 de 35 vivos, contra 3 de 35 na mesma semente sem
 ordem nenhuma. Mutação: o obstáculo da torre, os dois consertos, a
 espera que larga o alvo e a que não pega reprovam; "brecha primeiro" é
 equivalente por construção (brecha ⇔ vida zero).
+
+**Jogando de kaingang**, o fortim é da máquina: o `comandarFortim` do
+jogo, no núcleo — a guarnição sai em surtida quando os atacantes à vista
+são poucos (dragões primeiro, até um terço da tropa), volta quando a
+surtida acaba, e o portão abre e fecha sozinho. Duas partidas de
+kaingang no espelho: o assalto frontal ao portão (que perde aos 47,5 s —
+a guarnição sai e o recebe) e os arqueiros a meia distância provocando
+surtidas. Bit a bit, com o estado do portão conferido em cada amostra.
+Mutação: a conta da surtida, dragão primeiro, o raio de vigia, o ponto de
+volta e o respiro reprovam; o prazo de 30 s e a ameaça a 520 não mudam
+nada nessas partidas.
 
 **Um comportamento do jogo que a partida mostrou:** mandado tratar um
 ferido do fortim depois da catequese, o capelão não chega — fica preso

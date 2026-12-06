@@ -216,6 +216,7 @@ public final class Batalha {
     // todos (prédio entrega gente ali dentro) e o espaço pessoal.
     vigiar();
     for (Frente f : frentes) f.crescer(dt);
+    if (config.lado() != Lado.COLONIAL) comandarFortim(dt);
     for (Lado lado : Lado.values()) {
       despensas.get(lado).queimarFogueiras(fogueiras.get(lado), dt);
     }
@@ -613,6 +614,115 @@ public final class Batalha {
       u.avancarParaX = Double.NaN; u.avancarParaY = Double.NaN; u.escondida = false; return;
     }
     mover(u, u.avancarParaX, u.avancarParaY, dt, decorridoMs);
+  }
+
+  // ------------------------------------------ o fortim jogado pela máquina
+
+  /** A surtida em curso: quem saiu, até quando, e o respiro antes da próxima. */
+  private final List<Integer> surtidaIds = new ArrayList<>();
+  private double surtidaAte, surtidaSaiuAte, surtidaEspera;
+
+  public int emSurtida() { return surtidaIds.size(); }
+
+  /**
+   * O FORTIM JOGADO PELA MÁQUINA — o comandarFortim do jogo. A guarnição
+   * sai quando os atacantes à vista são poucos diante dela (dragões
+   * primeiro, até um terço da tropa), volta quando a surtida acaba —
+   * inimigo some, prazo vence, ninguém conseguiu sair ou metade caiu —, e o
+   * portão fica aberto enquanto houver gente fora ou nenhuma ameaça perto.
+   */
+  private void comandarFortim(double dt) {
+    Terreno t = caminho.terreno();
+    double cx = t.fx + t.fw / 2, cy = t.fy + t.fh / 2;
+    List<Unidade> inimigos = new ArrayList<>();
+    List<Unidade> meus = new ArrayList<>();
+    for (Unidade u : unidades) {
+      if (u.lado() == Lado.KAINGANG && u.viva() && !u.escondida && u.entraNaBatalha()
+          && Caminho.hypot(u.x() - cx, u.y() - cy) < 620) inimigos.add(u);
+      if (u.lado() == Lado.COLONIAL && u.viva() && u.atk > 0 && u.passo() > 0) meus.add(u);
+    }
+    List<Unidade> grupo = new ArrayList<>();
+    for (int id : surtidaIds) {
+      Unidade u = porId(id);
+      if (u != null && u.viva()) grupo.add(u);
+    }
+    surtidaEspera -= dt;
+    if (grupo.isEmpty() && surtidaEspera <= 0 && !inimigos.isEmpty()
+        && inimigos.size() <= Math.max(3, meus.size() * 0.55)) {
+      Unidade alvo = inimigos.get(0);
+      double dAlvo = Double.POSITIVE_INFINITY;
+      for (Unidade o : inimigos) {
+        double d2 = Caminho.hypot(o.x() - cx, o.y() - cy);
+        if (d2 < dAlvo) { dAlvo = d2; alvo = o; }
+      }
+      int quantos = (int) Math.min(Math.max(2, Math.ceil(inimigos.size() * 1.2)),
+          Math.floor(meus.size() / 3.0));
+      final Unidade a = alvo;
+      List<Unidade> fila = new ArrayList<>(meus);
+      // o sort do jogo é estável, e o List.sort também
+      fila.sort((p, q) -> {
+        int pp = p.tipo() == Tipo.DRAGAO ? 0 : 1, pq = q.tipo() == Tipo.DRAGAO ? 0 : 1;
+        if (pp != pq) return pp - pq;
+        return Double.compare(Caminho.hypot(p.x() - a.x(), p.y() - a.y()),
+            Caminho.hypot(q.x() - a.x(), q.y() - a.y()));
+      });
+      if (quantos < fila.size()) fila = new ArrayList<>(fila.subList(0, Math.max(0, quantos)));
+      if (!fila.isEmpty()) {
+        surtidaIds.clear();
+        for (Unidade u : fila) surtidaIds.add(u.id());
+        surtidaAte = decorridoMs + 30000;
+        surtidaSaiuAte = decorridoMs + 14000;   // prazo para cruzar o portão
+        for (Unidade u : fila) {
+          u.ordenado = true;
+          u.guarda = Double.POSITIVE_INFINITY;
+          u.emEspera = false;
+          u.destX = a.x();
+          u.destY = a.y();
+          u.voltaAoFortim = false;
+        }
+      }
+    }
+    if (!grupo.isEmpty()) {
+      boolean algumSaiu = false;
+      for (Unidade u : grupo) if (!caminho.dentro(u.x(), u.y())) { algumSaiu = true; break; }
+      boolean acabou = inimigos.isEmpty() || decorridoMs > surtidaAte
+          || (!algumSaiu && decorridoMs > surtidaSaiuAte)
+          || grupo.size() <= Math.ceil(surtidaIds.size() / 2.0);
+      if (acabou) {
+        for (Unidade u : grupo) {
+          if (!u.voltaAoFortim) {
+            u.voltaAoFortim = true;
+            u.destX = cx - t.fw * 0.2;
+            u.destY = cy;
+            u.alvoId = -1;
+          }
+        }
+        boolean todosDentro = true;
+        for (Unidade u : grupo) if (!caminho.dentro(u.x(), u.y())) { todosDentro = false; break; }
+        if (todosDentro) {
+          for (Unidade u : grupo) {
+            u.ordenado = false;
+            u.guarda = Constantes.guarda(50);
+            u.postoX = u.x();
+            u.postoY = u.y();
+            u.semDestino();
+            u.voltaAoFortim = false;
+          }
+          surtidaIds.clear();
+          surtidaEspera = 12000;   // respira antes da próxima
+        }
+      }
+    }
+    boolean emSurtida = !surtidaIds.isEmpty();
+    boolean alguemFora = false;
+    for (Unidade u : unidades) {
+      if (u.lado() == Lado.COLONIAL && u.viva() && !caminho.dentro(u.x(), u.y())) { alguemFora = true; break; }
+    }
+    boolean ameacaPerto = false;
+    for (Unidade o : inimigos) {
+      if (Caminho.hypot(o.x() - cx, o.y() - cy) < 520) { ameacaPerto = true; break; }
+    }
+    abrirPortao(emSurtida || alguemFora || !ameacaPerto);
   }
 
   /**

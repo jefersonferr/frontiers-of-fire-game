@@ -51,6 +51,7 @@ public final class Jogo extends ApplicationAdapter {
   private double proximoTitulo;
   private GLProfiler perfil;
   private CamadaFixa campo;
+  private Menu menu;
   private Comando comando;
   private Hud hud;
   private Nevoa nevoa;
@@ -75,7 +76,27 @@ public final class Jogo extends ApplicationAdapter {
     sr.setProjectionMatrix(ortho.combined);
     tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, 8);
     mapa = Mapa.daBatalha();
-    batalha = new Batalha(Config.padrao(Long.getLong("jogo.semente", 1L)));
+    campo = new CamadaFixa();
+    perfil = new GLProfiler(Gdx.graphics);
+    perfil.enable();
+    menu = new Menu(tela, this::iniciar);
+    menu.criar(ortho);
+    // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
+    // do outro lado
+    if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
+      Config pad = Config.padrao(Long.getLong("jogo.semente", 1L));
+      Lado lado = "kaingang".equals(System.getProperty("jogo.lado")) ? Lado.KAINGANG : Lado.COLONIAL;
+      iniciar(new Config(pad.terreno(), lado, pad.dificuldade(), pad.semente()));
+    } else {
+      Gdx.input.setInputProcessor(menu);
+    }
+    System.out.println("msaa: " + tela.amostras() + "x");
+  }
+
+  /** Começa uma batalha com a configuração escolhida. */
+  private void iniciar(Config config) {
+    if (hud != null) hud.dispose();
+    batalha = new Batalha(config);
     camera = new Camera(mapa.camX, mapa.camY);
     // -Djogo.alvo=x,y centra a câmera num ponto do mundo (para conferir
     // uma região do mapa sem ninguém rolando a tela)
@@ -85,15 +106,14 @@ public final class Jogo extends ApplicationAdapter {
       Arte.Ponto p = Campo.proj(Double.parseDouble(xy[0]), Double.parseDouble(xy[1]));
       camera = new Camera(p.x() - Campo.VIEW_W / 2.0, p.y() - Campo.VIEW_H / 2.0);
     }
-    campo = new CamadaFixa();
     comando = new Comando(batalha, mapa, camera, tela);
     hud = new Hud(batalha, comando, tela);
     hud.criar(ortho, camera);
     nevoa = new Nevoa(camera);
+    acumulado = 0;
+    abertura = 0;
     // o HUD fica na frente: o clique num botão não vira ordem no mapa
     Gdx.input.setInputProcessor(new com.badlogic.gdx.InputMultiplexer(hud, comando));
-    perfil = new GLProfiler(Gdx.graphics);
-    perfil.enable();
 
     if (adiantarS > 0) {
       while (batalha.decorridoS() < adiantarS && batalha.desfecho() == Batalha.Desfecho.INDEFINIDO) {
@@ -105,18 +125,41 @@ public final class Jogo extends ApplicationAdapter {
     String tipoSel = System.getProperty("jogo.selecionar");
     if (tipoSel != null) {
       for (fronteiras.sim.Unidade u : batalha.unidades()) {
-        if (u.viva() && u.lado() == Lado.COLONIAL && u.tipo().chaveJs().equals(tipoSel)) {
+        if (u.viva() && u.lado() == config.lado() && u.tipo().chaveJs().equals(tipoSel)) {
           comando.selecionados.add(u.id());
         }
       }
     }
-    System.out.println("msaa: " + tela.amostras() + "x");
+  }
+
+  /** A tela inicial, enquanto não há batalha. */
+  private void renderMenu() {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    menu.desenhar(sr, g);
+    tela.terminar();
+    Gdx.graphics.setTitle("Fronteiras de Fogo — Fortim Atalaia");
+    // -Djogo.foto com -Djogo.menu=true fotografa a tela inicial
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      Gdx.app.exit();
+    }
   }
 
   @Override
   public void render() {
+    if (batalha == null) {
+      renderMenu();
+      return;
+    }
     double dt = Math.min(100, Gdx.graphics.getDeltaTime() * 1000.0);
     entrada(dt);
+    if (batalha == null) return;   // voltou à tela inicial
     pausado = hud.pausado;   // o botão de pausa do HUD e o espaço mexem no mesmo lugar
 
     if (!pausado && foto == null) {
@@ -179,8 +222,15 @@ public final class Jogo extends ApplicationAdapter {
     if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
       hud.pausado = !hud.pausado;
     }
-    if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.P) && batalha.config().lado() == Lado.COLONIAL) {
       batalha.abrirPortao(!batalha.portaoAberto());
+    }
+    // acabou: Enter volta à tela inicial para outra batalha
+    if (batalha.desfecho() != Batalha.Desfecho.INDEFINIDO && foto == null
+        && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+      batalha = null;
+      Gdx.input.setInputProcessor(menu);
+      return;
     }
     if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
       if (Gdx.graphics.isFullscreen()) {
@@ -220,10 +270,10 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.graphics.setTitle(String.format(Locale.ROOT,
         "Fronteiras de Fogo — %d:%02d · alimento %d · madeira %d · sementes %d · gente %d · portão %s%s%s%s",
         s / 60, s % 60,
-        (int) batalha.despensa(Lado.COLONIAL).alimento(),
-        (int) batalha.despensa(Lado.COLONIAL).madeira(),
+        (int) batalha.despensa(batalha.config().lado()).alimento(),
+        (int) batalha.despensa(batalha.config().lado()).madeira(),
         batalha.despensa(Lado.COLONIAL).sementes(),
-        batalha.bocas(Lado.COLONIAL),
+        batalha.bocas(batalha.config().lado()),
         batalha.portaoAberto() ? "aberto" : "fechado",
         sel > 0 ? " · " + sel + " selecionado(s)" : "", modo, fim));
   }
@@ -248,7 +298,8 @@ public final class Jogo extends ApplicationAdapter {
   @Override
   public void dispose() {
     sr.dispose();
-    hud.dispose();
+    if (hud != null) hud.dispose();
+    menu.dispose();
     tela.dispose();
     campo.dispose();
   }

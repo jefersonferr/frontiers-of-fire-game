@@ -39,7 +39,7 @@ public final class RetratoDoNucleo {
     Retrato r = new Retrato();
     r.selecionados.addAll(selecionados);
     r.elapsed = b.decorridoMs();
-    r.lado = Lado.COLONIAL.chaveJs();
+    r.lado = b.config().lado().chaveJs();
     // A MURALHA É A DO NÚCLEO: ela apanha, e o trecho derrubado tem de
     // aparecer derrubado. A do mapa é a do instante zero.
     for (fronteiras.sim.Terreno.Trecho t : b.caminho().terreno().muralha) {
