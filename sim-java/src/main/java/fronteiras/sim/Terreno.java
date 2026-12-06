@@ -62,12 +62,23 @@ public final class Terreno {
   public final List<Trecho> muralha = new ArrayList<>();
   public final List<Ponto> rio = new ArrayList<>();
   public final List<Vau> vaus = new ArrayList<>();
+  /** Pontos de referência de onde o povo nasce: paiol, capela, aldeia... */
+  public final Map<String, Ponto> pontos = new HashMap<>();
   public boolean temLagoa;
   public double lagoaX, lagoaY, lagoaRx, lagoaRy;
   private final List<Obstaculo> obstaculos = new ArrayList<>();
   private final Map<Long, List<Obstaculo>> grade = new HashMap<>();
 
   private Terreno() {
+  }
+
+  /** Um ponto de referência; falha alto se o terreno não o tiver. */
+  public Ponto ponto(String nome) {
+    Ponto p = pontos.get(nome);
+    if (p == null) {
+      throw new IllegalStateException("o terreno não tem o ponto " + nome);
+    }
+    return p;
   }
 
   public List<Obstaculo> obstaculos() {
@@ -138,6 +149,7 @@ public final class Terreno {
     }
     t.rio.addAll(rio);
     t.vaus.addAll(vaus);
+    t.pontos.putAll(pontos);
     t.temLagoa = temLagoa;
     t.lagoaX = lagoaX;
     t.lagoaY = lagoaY;
@@ -175,6 +187,7 @@ public final class Terreno {
           }
           case "trecho" -> t.muralha.add(new Trecho(d(c[1]), d(c[2]), d(c[3]), d(c[4])));
           case "rio" -> t.rio.add(new Ponto(d(c[1]), d(c[2])));
+          case "ponto" -> t.pontos.put(c[1], new Ponto(d(c[2]), d(c[3])));
           case "vau" -> t.vaus.add(new Vau(d(c[1]), d(c[2]), d(c[3]), d(c[4]), d(c[5]), d(c[6])));
           case "lagoa" -> {
             t.temLagoa = true;

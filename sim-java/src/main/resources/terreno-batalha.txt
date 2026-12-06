@@ -2,6 +2,12 @@
 # Não editar à mão: o espelho reexporta e falha se divergir do jogo.
 fortim 2740 765 470 470
 portao 2740 1000 32
+ponto paiol 3069 1075.2
+ponto capela 2881 906
+ponto casaComando 2899.8 1103.4
+ponto ocaGrande 420 1000
+ponto aldeia 420 1000
+ponto fogueiraAldeia 548 1092
 trecho 2740 765 882.5 1500
 trecho 2740 882.5 1000 1500
 trecho 2740 1000 1117.5 1500

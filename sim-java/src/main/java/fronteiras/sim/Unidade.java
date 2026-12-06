@@ -38,6 +38,34 @@ public final class Unidade {
   private double carga;
   private Despensa.Rendimento cargaTipo;
 
+  // --- nascimento (ver Batalha.povoar, a tradução de spawnUnits) -----
+  /**
+   * Escondida: a coluna do assalto nasce fora da vista e marcha assim até
+   * aparecer. Não é alvo, não é desenhada e não entra no espaço pessoal.
+   */
+  boolean escondida;
+  /**
+   * Até onde a unidade sai do posto atrás de alvo — infinito para quem
+   * trabalha e para quem ataca; GUARDA_FORTIM, na herança, para a
+   * guarnição. Regra de combate: quem a usa é a fatia de combate.
+   */
+  double guarda = Double.POSITIVE_INFINITY;
+  double postoX, postoY;
+  /** Atraso de chegada da tropa no terreno de dois postos, em ms. */
+  double chegadaMs;
+  /** A marcha do assalto: grupo, quando parte, para onde vai, até quando. */
+  String grupo;
+  double avanco;
+  double avancarParaX = Double.NaN, avancarParaY = Double.NaN;
+  double marchaAte;
+  /** O ponto em torno do qual os civis da aldeia vagueiam. */
+  double perambulaX = Double.NaN, perambulaY = Double.NaN;
+
+  public boolean escondida() { return escondida; }
+  public double guarda() { return guarda; }
+  public double chegadaMs() { return chegadaMs; }
+  public String grupo() { return grupo; }
+
   // DESVIO DE OBSTÁCULO (ver Caminho.rumoLivre): até quando o lado
   // escolhido para contornar vale, e qual é. Do Caminho, não da regra.
   double desvioAte;
@@ -63,6 +91,8 @@ public final class Unidade {
     this.y = y;
     this.vidaMaxima = vidaMaxima;
     this.vida = vidaMaxima;
+    this.postoX = x;
+    this.postoY = y;
   }
 
   public int id() { return id; }

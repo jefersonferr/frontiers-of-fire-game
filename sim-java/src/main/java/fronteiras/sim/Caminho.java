@@ -477,7 +477,7 @@ public final class Caminho {
     Map<Long, List<Unidade>> grade = new HashMap<>();
     List<Unidade> lista = new ArrayList<>();
     for (Unidade u : unidades) {
-      if (!u.viva() || u.passo() == 0) {
+      if (!u.viva() || u.escondida || u.passo() == 0) {
         continue;
       }
       lista.add(u);

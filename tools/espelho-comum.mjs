@@ -146,7 +146,14 @@ const GANCHOS = [
   ['  function startBattle(){', '  window.__comecar = () => startBattle();\n  function startBattle(){'],
   ["  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };",
    "  let config = { terrain: 'alto_defensavel', side: 'colonial', difficulty: 'medio' };\n" +
-   '  window.__config = () => config;']
+   '  window.__config = () => config;'],
+  // O POVO NO INSTANTE EM QUE NASCE, antes do primeiro quadro: depois dele
+  // a gente já andou. É o que o núcleo tem de reproduzir no povoar().
+  ['      this.terrainDefBonus = t.defenseBonus;',
+   '      this.terrainDefBonus = t.defenseBonus;\n' +
+   '      window.__povo0 = this.units.map(u => ({ id: u.id, team: u.team, kind: u.kind, x: u.x, y: u.y,' +
+   ' hp: u.hp, guarda: u.guarda, hidden: !!u.hidden, daAldeia: !!u.daAldeia,' +
+   ' arrivalDelay: u.arrivalDelay || 0 }));']
 ];
 
 /**
@@ -155,7 +162,7 @@ const GANCHOS = [
  * diante o tempo só anda quando a ferramenta manda. Devolve a página e a
  * lista de erros do navegador.
  */
-export async function abrirBatalha(navegador) {
+export async function abrirBatalha(navegador, opcoes = {}) {
   const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
   const erros = [];
   pagina.on('pageerror', e => erros.push(e.message));
@@ -179,7 +186,10 @@ export async function abrirBatalha(navegador) {
   });
   await pagina.goto('http://jogo.local/cenas/06-batalha-atalaia.html');
   await pagina.waitForFunction(() => typeof window.__comecar === 'function', null, { timeout: 30000 });
-  await pagina.evaluate(() => window.__comecar());
+  // opcoes.config muda a configuração da partida antes de começar — o lado
+  // do jogador, o terreno, a dificuldade —, como os botões da tela fariam
+  await pagina.evaluate(cfg => { Object.assign(window.__config(), cfg || {}); window.__comecar(); },
+    opcoes.config || null);
   await pagina.waitForFunction(() => {
     const s = window.__jogo && window.__jogo.scene.scenes[0];
     return s && s.cenario && s.fortBounds && s.camBounds;

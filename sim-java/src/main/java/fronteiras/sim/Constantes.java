@@ -127,4 +127,31 @@ public final class Constantes {
   public static final double RAIO_UNIDADE = 5;
   /** Meio espaço pessoal: duas pessoas não ficam a menos de 2x isto. */
   public static final double RAIO_PESSOAL = 9;
+
+  // ------------------------------------------------------------------
+  // nascimento (ver Batalha.povoar)
+  // ------------------------------------------------------------------
+
+  /** Raio de guarda da guarnição: até onde sai do posto atrás de alvo. */
+  public static final double GUARDA_FORTIM = 110;
+  /** Prazo da marcha do assalto, contado a partir da partida, em ms. */
+  public static final double MARCHA_PRAZO = 150000;
+
+  /**
+   * heranca().firmeza: a vida de trabalhador e miliciano escala com a
+   * autoridade da cena 03. Sem partida narrativa, autoridade 50.
+   */
+  public static double firmeza(int autoridade) {
+    return 0.85 + autoridade / 100.0 * 0.3;
+  }
+
+  /** heranca().guarda: a tensão das cenas 01 e 03 alarga a guarda. */
+  public static double guarda(int tensao) {
+    return Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100.0 * 0.7));
+  }
+
+  /** heranca().forcaAtaque: atrito (03) e confiança das parcialidades (05). */
+  public static double forcaAtaque(int atrito, int unidade) {
+    return 1 + ((atrito - 50) + (unidade - 50)) / 400.0;
+  }
 }

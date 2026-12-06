@@ -136,7 +136,12 @@ class BatalhaTest {
     assertEquals(15, medio.vivosDoTipo(Lado.COLONIAL, Tipo.SOLDADO));
     assertEquals(14, medio.vivosDoTipo(Lado.COLONIAL, Tipo.DRAGAO));
     assertEquals(15, medio.vivosDoTipo(Lado.COLONIAL, Tipo.TRABALHADOR));
-    assertEquals(23, medio.vivosDoTipo(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO));
+    // Este teste afirmava 23 arqueiros, e passava: o povoar antigo usava 12
+    // de mãos e 23 arqueiros, e o teste tinha sido escrito a partir dele,
+    // não do jogo. O EFETIVO da cena 06 é 20 e 15 (ver PovoarTest). Na
+    // coluna escondida, mais os 3 coletores da aldeia, que também são de mãos.
+    assertEquals(15, medio.vivosDoTipo(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO));
+    assertEquals(20 + Constantes.ALDEIA_COLETORES, medio.vivosDoTipo(Lado.KAINGANG, Tipo.KAINGANG));
 
     var facil = new Batalha(new Config(
         Config.Terreno.ALTO_DEFENSAVEL, Lado.COLONIAL, Config.Dificuldade.FACIL, 7L));
@@ -144,7 +149,7 @@ class BatalhaTest {
         "no fácil o jogador ganha 20% de combatentes: 15 x 1,2");
     assertEquals(15, facil.vivosDoTipo(Lado.COLONIAL, Tipo.TRABALHADOR),
         "mas o trabalhador não é combatente: fica em 15");
-    assertEquals(23, facil.vivosDoTipo(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO),
+    assertEquals(15, facil.vivosDoTipo(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO),
         "e o efetivo do outro lado não muda");
   }
 

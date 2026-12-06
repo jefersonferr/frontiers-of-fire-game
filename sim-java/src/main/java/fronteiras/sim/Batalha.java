@@ -443,43 +443,260 @@ public final class Batalha {
     return (int) Math.max(1, Math.round(base * config.dificuldade().fator()));
   }
 
-  private void somar(Lado lado, Tipo tipo, int base, double x, double y, boolean daAldeia) {
-    int n = quantos(lado, tipo, base);
-    for (int i = 0; i < n; i++) {
-      // espalha em torno do ponto: o sorteio é da semente, e por isso a
-      // mesma semente sempre monta o mesmo tabuleiro
-      Unidade u = new Unidade(proximoId++, lado, tipo,
-          x + (sorte.nextDouble() - 0.5) * 120,
-          y + (sorte.nextDouble() - 0.5) * 120);
-      if (daAldeia) u.marcarDaAldeia();
+  /**
+   * QUEM NASCE ONDE — tradução do spawnUnits da cena 06, na mesma ordem de
+   * ids e com os sorteios na mesma ordem de chamadas (a semente do núcleo
+   * no lugar do Math.random). Conferido contra o povo exportado do jogo no
+   * PovoarTest: exato onde o jogo é determinístico — a guarnição inteira,
+   * os prédios, os coletores da aldeia —, e por regra onde ele sorteia —
+   * a coluna do assalto e os civis da aldeia.
+   *
+   * <p>Substitui uma aproximação: a gente nascia em pontos de agrupamento
+   * espalhados ao acaso, e a coluna do assalto tinha 12 de mãos e 23
+   * arqueiros, quando o EFETIVO do jogo diz 20 e 15. O total batia (35), e
+   * por isso ninguém viu; o EspelhamentoTest conferia o texto do EFETIVO no
+   * JS, não o número que o núcleo usava.
+   */
+  private void povoar() {
+    Terreno t = caminho.terreno();
+    double gx = t.portaoX, gy = t.portaoY;
+    double bx = t.fx, by = t.fy, bw = t.fw, bh = t.fh;
+    // herança das cenas narrativas: sem partida jogada, todo medidor em 50
+    double firmeza = Constantes.firmeza(50);
+    double guarda = Constantes.guarda(50);
+    boolean dividida = config.terreno().defesaDividida();
+
+    int nTrab = quantos(Lado.COLONIAL, Tipo.TRABALHADOR, 15);
+    for (double[] p : formacao(bx + bw * 0.42, by + bh * 0.62, nTrab, 26)) {
+      double[] q = dentro(t, p);
+      unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.TRABALHADOR, q[0], q[1],
+          Math.round(Tipo.TRABALHADOR.vida() * firmeza)));
+    }
+    for (int lado : new int[] {-1, 1}) {
+      double cxC = prender(gx + 46, bx + 20, bx + bw - 20);
+      double cyC = prender(gy + lado * 74, by + 20, by + bh - 20);
+      unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.CANHAO, cxC, cyC));
+    }
+    unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.TORRE, bx + 30, by + 30));
+    Terreno.Ponto casa = t.ponto("casaComando");
+    unidades.add(predio(Lado.COLONIAL, Tipo.CASA_COMANDO, casa.x(), casa.y()));
+    boolean temAldeia = t.pontos.containsKey("aldeia");
+    if (temAldeia) {
+      Terreno.Ponto oca = t.ponto("ocaGrande");
+      unidades.add(predio(Lado.KAINGANG, Tipo.OCA_GRANDE, oca.x(), oca.y()));
+    }
+
+    int nSold = quantos(Lado.COLONIAL, Tipo.SOLDADO, 15);
+    List<double[]> pSold = formacao(gx + 78, gy, nSold, 30);
+    for (int i = 0; i < pSold.size(); i++) {
+      double[] q = dentro(t, pSold.get(i));
+      Unidade u = new Unidade(proximoId++, Lado.COLONIAL, Tipo.SOLDADO, q[0], q[1]);
+      u.chegadaMs = atrasoDe(dividida, i, nSold);
+      u.guarda = guarda;
+      unidades.add(u);
+    }
+    int nMil = quantos(Lado.COLONIAL, Tipo.MILICIANO, 6);
+    int metade = (int) Math.ceil(nMil / 2.0);
+    List<double[]> flancos = new ArrayList<>(formacao(gx + 54, gy - bh * 0.30, metade, 28));
+    flancos.addAll(formacao(gx + 54, gy + bh * 0.30, nMil - metade, 28));
+    for (int i = 0; i < flancos.size(); i++) {
+      double[] q = dentro(t, flancos.get(i));
+      Unidade u = new Unidade(proximoId++, Lado.COLONIAL, Tipo.MILICIANO, q[0], q[1],
+          Math.round(Tipo.MILICIANO.vida() * firmeza));
+      u.chegadaMs = atrasoDe(dividida, i, nMil);
+      u.guarda = guarda;
+      unidades.add(u);
+    }
+    int nDrag = quantos(Lado.COLONIAL, Tipo.DRAGAO, 14);
+    List<double[]> pDrag = formacao(gx + 132, gy, nDrag, 40);
+    for (int i = 0; i < pDrag.size(); i++) {
+      double[] q = dentro(t, pDrag.get(i));
+      Unidade u = new Unidade(proximoId++, Lado.COLONIAL, Tipo.DRAGAO, q[0], q[1]);
+      u.chegadaMs = atrasoDe(dividida, i, nDrag);
+      u.guarda = guarda;
+      unidades.add(u);
+    }
+    Terreno.Ponto capela = t.ponto("capela");
+    unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.PADRE,
+        capela.x() + 36, capela.y() + 30));
+    Terreno.Ponto fogo = t.ponto("fogueiraAldeia");
+    unidades.add(new Unidade(proximoId++, Lado.KAINGANG, Tipo.PAJE, fogo.x() + 48, fogo.y() + 26));
+
+    // A COLUNA DO ASSALTO nasce sorteada a oeste do fortim, escondida
+    double fcx = bx + bw / 2, fcy = by + bh / 2;
+    double angle = Math.PI * 0.5 + sorte.nextDouble() * Math.PI;   // 90 a 270 graus
+    double dist = 900 + sorte.nextDouble() * 700;
+    double baseX = Math.min(prender(fcx + StrictMath.cos(angle) * dist, 150, Constantes.WORLD_W - 150),
+        fcx - 700);
+    double baseY = prender(fcy + StrictMath.sin(angle) * dist, 150, Constantes.WORLD_H - 150);
+    double espalha = 34 * config.terreno().espalhaAtacante();
+    double forca = Constantes.forcaAtaque(50, 50);
+    int nCorpo = quantos(Lado.KAINGANG, Tipo.KAINGANG, (int) Math.round(20 * forca));
+    int nArco = quantos(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO, (int) Math.round(15 * forca));
+    List<double[]> linhaFrente = formacao(baseX, baseY - espalha * 1.6, nCorpo, espalha);
+    List<double[]> linhaArco = formacao(baseX, baseY + espalha * 1.8, nArco, espalha);
+
+    Terreno.Trecho trecho = escolherTrechoAlvo();
+    double[][] pontosDeOnda = {
+        {trecho != null ? trecho.x - 130 : gx - 130, trecho != null ? trecho.yMid : gy},
+        {bx - 90, by - 120},
+        {bx - 90, by + bh + 120}
+    };
+    double[] voltaIsca = {bx - 300, by + bh + 220};
+    boolean atacando = config.lado() == Lado.KAINGANG;
+    int n = 0;
+    List<Object[]> coluna = new ArrayList<>();
+    for (double[] p : linhaFrente) {
+      coluna.add(new Object[] {p, Tipo.KAINGANG, false});
+    }
+    for (double[] p : linhaArco) {
+      coluna.add(new Object[] {p, Tipo.KAINGANG_ARQUEIRO, true});
+    }
+    for (Object[] c : coluna) {
+      double[] p = foraDeObstaculo(t, (double[]) c[0]);
+      boolean arco = (boolean) c[2];
+      int i = n++;
+      boolean isca = !arco && (i % 5 == 4);
+      int onda = isca ? 0 : (i % 3);
+      Unidade u = new Unidade(proximoId++, Lado.KAINGANG, (Tipo) c[1], p[0], p[1]);
+      u.escondida = true;
+      u.avanco = atacando ? 0
+          : ((isca ? 30000 : 48000 + onda * 24000) + sorte.nextDouble() * 6000);
+      u.guarda = atacando ? Constantes.GUARDA_FORTIM : Double.POSITIVE_INFINITY;
+      assaltoPronto = Math.max(assaltoPronto, u.avanco);
+      u.grupo = isca ? "isca" : ("onda" + onda);
+      if (!atacando) {
+        double[] destino = isca ? voltaIsca : pontosDeOnda[onda];
+        double espalhaAng = i * 2.39996;   // ângulo de ouro: distribui sem alinhar
+        double espalhaR = 40 + (i % 5) * 26;
+        double[] para = foraDeObstaculo(t, new double[] {
+            destino[0] + StrictMath.cos(espalhaAng) * espalhaR + (p[0] - baseX) * 0.25,
+            destino[1] + StrictMath.sin(espalhaAng) * espalhaR * 0.7
+                + (p[1] - baseY) * 0.25 + (arco ? 30 : 0)});
+        u.avancarParaX = para[0];
+        u.avancarParaY = para[1];
+        u.marchaAte = u.avanco + Constantes.MARCHA_PRAZO;
+      }
+      unidades.add(u);
+    }
+
+    if (temAldeia) {
+      Terreno.Ponto av = t.ponto("aldeia");
+      povoarCivis(av, Tipo.ALDEIA_MULHER, Constantes.ALDEIA_MULHER, 120);
+      povoarCivis(av, Tipo.ALDEIA_CRIANCA, Constantes.ALDEIA_CRIANCA, 88);
+      for (int i = 0; i < Constantes.ALDEIA_COLETORES; i++) {
+        double ang = ((double) i / Constantes.ALDEIA_COLETORES) * Math.PI * 2 + 1.2;
+        double x = av.x() + StrictMath.cos(ang) * 150;
+        double y = av.y() + StrictMath.sin(ang) * 86;
+        Unidade u = new Unidade(proximoId++, Lado.KAINGANG, Tipo.KAINGANG,
+            prender(x, 60, Constantes.WORLD_W - 60), prender(y, 60, Constantes.WORLD_H - 60));
+        u.guarda = 420;
+        u.postoX = av.x();
+        u.postoY = av.y();
+        u.marcarDaAldeia();
+        unidades.add(u);
+      }
+    }
+  }
+
+  /** O instante em que a última onda do assalto parte, em ms. */
+  private double assaltoPronto;
+
+  public double assaltoPronto() { return assaltoPronto; }
+
+  private void povoarCivis(Terreno.Ponto av, Tipo tipo, int quantos, double raio) {
+    for (int i = 0; i < quantos; i++) {
+      double ang = ((double) i / quantos) * Math.PI * 2 + (tipo == Tipo.ALDEIA_CRIANCA ? 0.7 : 0);
+      double x = av.x() + StrictMath.cos(ang) * raio * (0.5 + sorte.nextDouble() * 0.6);
+      double y = av.y() + StrictMath.sin(ang) * raio * 0.55 * (0.5 + sorte.nextDouble() * 0.6);
+      Unidade u = new Unidade(proximoId++, Lado.KAINGANG, tipo, x, y);
+      u.perambulaX = x;
+      u.perambulaY = y;
       unidades.add(u);
     }
   }
 
-  private void povoar() {
-    // fortim, encostado na borda leste do mundo
-    double fx = Constantes.WORLD_W - 425, fy = Constantes.WORLD_H / 2.0;
-    somar(Lado.COLONIAL, Tipo.SOLDADO, 15, fx, fy, false);
-    somar(Lado.COLONIAL, Tipo.MILICIANO, 6, fx, fy - 140, false);
-    somar(Lado.COLONIAL, Tipo.DRAGAO, 14, fx + 130, fy, false);
-    somar(Lado.COLONIAL, Tipo.TRABALHADOR, 15, fx - 40, fy + 60, false);
-    somar(Lado.COLONIAL, Tipo.PADRE, 1, fx - 90, fy - 90, false);
-    somar(Lado.COLONIAL, Tipo.TORRE, 1, fx - 190, fy - 190, false);
-    somar(Lado.COLONIAL, Tipo.CASA_COMANDO, 1, fx - 75, fy + 105, false);
-
-    // aldeia, no lado oposto
-    double ax = 420, ay = Constantes.WORLD_H / 2.0;
-    somar(Lado.KAINGANG, Tipo.OCA_GRANDE, 1, ax, ay, false);
-    somar(Lado.KAINGANG, Tipo.PAJE, 1, ax + 48, ay + 26, false);
-    somar(Lado.KAINGANG, Tipo.ALDEIA_MULHER, Constantes.ALDEIA_MULHER, ax, ay, false);
-    somar(Lado.KAINGANG, Tipo.ALDEIA_CRIANCA, Constantes.ALDEIA_CRIANCA, ax, ay, false);
-    somar(Lado.KAINGANG, Tipo.KAINGANG, Constantes.ALDEIA_COLETORES, ax, ay, true);
-
-    // coluna de assalto, a oeste do fortim
-    double cx = fx - 1100, cy = ay;
-    somar(Lado.KAINGANG, Tipo.KAINGANG, 12, cx, cy - 60, false);
-    somar(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO, 23, cx, cy + 60, false);
+  /** fazerPredio: prédio não sai atrás de ninguém. */
+  private Unidade predio(Lado lado, Tipo tipo, double x, double y) {
+    Unidade u = new Unidade(proximoId++, lado, tipo, x, y);
+    u.guarda = Double.POSITIVE_INFINITY;
+    return u;
   }
+
+  /** Pontos em grade quadrada centrada em (cx, cy) — a formacao() do jogo. */
+  static List<double[]> formacao(double cx, double cy, int n, double passo) {
+    int cols = Math.max(1, (int) Math.ceil(Math.sqrt(n)));
+    List<double[]> pontos = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      int col = i % cols, row = i / cols;
+      int linhas = (int) Math.ceil((double) n / cols);
+      pontos.add(new double[] {
+          cx + (col - (cols - 1) / 2.0) * passo,
+          cy + (row - (linhas - 1) / 2.0) * passo});
+    }
+    return pontos;
+  }
+
+  private static double[] dentro(Terreno t, double[] p) {
+    return new double[] {prender(p[0], t.fx + 16, t.fx + t.fw - 16),
+        prender(p[1], t.fy + 16, t.fy + t.fh - 16)};
+  }
+
+  /** No terreno de dois postos, metade da tropa chega atrasada, em fila. */
+  private static double atrasoDe(boolean dividida, int i, int n) {
+    return (dividida && i >= n / 2) ? 1800 + (i - n / 2) * 260 : 0;
+  }
+
+  /** Empurra o ponto para fora de obstáculo, até dez vezes. */
+  private double[] foraDeObstaculo(Terreno t, double[] pt) {
+    double x2 = pt[0], y2 = pt[1];
+    for (int tent = 0; tent < 10; tent++) {
+      Terreno.Obstaculo o = caminho.bloqueadoSalvo(x2, y2, 6, null);
+      if (o == null) {
+        break;
+      }
+      double dx = x2 - o.x(), dy = y2 - o.y();
+      double d = Math.hypot(dx, dy);
+      if (d == 0) {
+        d = 1;
+      }
+      x2 = o.x() + (dx / d) * (o.raio() + 9);
+      y2 = o.y() + (dy / d) * (o.raio() + 9);
+    }
+    return new double[] {prender(x2, 40, Constantes.WORLD_W - 40),
+        prender(y2, 40, Constantes.WORLD_H - 40)};
+  }
+
+  /**
+   * O trecho da muralha que o assalto vai derrubar: o mais longe das torres,
+   * porque bater no que a torre cobre é trabalhar debaixo de fogo.
+   */
+  Terreno.Trecho escolherTrechoAlvo() {
+    Terreno.Trecho melhor = null;
+    double melhorD = -1;
+    for (Terreno.Trecho seg : caminho.terreno().muralha) {
+      if (seg.breached) {
+        continue;
+      }
+      double perto = Double.POSITIVE_INFINITY;
+      for (Unidade tw : unidades) {
+        if (tw.tipo() == Tipo.TORRE && tw.viva()) {
+          perto = Math.min(perto, Math.hypot(seg.x - tw.x(), seg.yMid - tw.y()));
+        }
+      }
+      if (perto > melhorD) {
+        melhorD = perto;
+        melhor = seg;
+      }
+    }
+    return melhor;
+  }
+
+  private static double prender(double v, double min, double max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+
 
   private void conferirDesfecho() {
     // Registra o PRIMEIRO desfecho e não o revisa: quem acabou, acabou.

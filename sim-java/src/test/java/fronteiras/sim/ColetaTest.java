@@ -111,9 +111,15 @@ class ColetaTest {
     rodar(b, 60);
     double porSegundo = (b.colhido(Lado.KAINGANG) - antes) / (b.decorridoS() - t0);
 
-    System.out.printf(java.util.Locale.ROOT, "taxa da aldeia: %.2f/s (jogo: 11,39/s)%n", porSegundo);
-    assertEquals(11.39, porSegundo, 11.39 * 0.40,
-        "medido no jogo: 4 coletores da aldeia entregam 11,39/s; o motor deu " + porSegundo);
+    // REFERÊNCIA REMEDIDA em 2026-12-06 com tools/medir-coleta.mjs: 9,24/s,
+    // com 5,1 coletores em média (a máquina da aldeia forma gente). A antiga,
+    // 11,39/s, era de uma versão anterior da economia e tinha vencido. O
+    // núcleo tem 3 coletores e chega perto do total — mas por coletor rende
+    // 3,2/s contra 1,82/s do jogo: o total bate por coincidência. A regra de
+    // coleta do jogo (stepVillager) ainda não foi portada.
+    System.out.printf(java.util.Locale.ROOT, "taxa da aldeia: %.2f/s (jogo: 9,24/s)%n", porSegundo);
+    assertEquals(9.24, porSegundo, 9.24 * 0.40,
+        "medido no jogo: a aldeia entrega 9,24/s; o motor deu " + porSegundo);
   }
 
   @Test
@@ -128,11 +134,14 @@ class ColetaTest {
     rodar(b, 60);
     double porSegundo = (b.colhido(Lado.COLONIAL) - antes) / (b.decorridoS() - t0);
 
-    // no jogo, 14–15 trabalhadores entregaram 10,33 de alimento + 3,11 de
-    // madeira = 13,44 por segundo somados, que é o que este número mede
-    System.out.printf(java.util.Locale.ROOT, "taxa do fortim: %.2f/s (jogo: 13,44/s)%n", porSegundo);
-    assertEquals(13.44, porSegundo, 13.44 * 0.40,
-        "medido no jogo: 13,44/s somando alimento e madeira; o motor deu " + porSegundo);
+    // REFERÊNCIA REMEDIDA em 2026-12-06 com tools/medir-coleta.mjs: 18,00/s
+    // somando alimento e madeira, com 19,2 trabalhadores em média — a
+    // máquina do fortim forma gente. A antiga (13,44/s com 14–15) tinha
+    // vencido. O núcleo, sem a IA de produção, fica com 15; por trabalhador
+    // rende 1,11/s contra 0,94/s do jogo (+18%).
+    System.out.printf(java.util.Locale.ROOT, "taxa do fortim: %.2f/s (jogo: 18,00/s)%n", porSegundo);
+    assertEquals(18.00, porSegundo, 18.00 * 0.40,
+        "medido no jogo: 18,00/s somando alimento e madeira; o motor deu " + porSegundo);
   }
 
   @Test

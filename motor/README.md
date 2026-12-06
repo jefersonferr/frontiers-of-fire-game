@@ -255,6 +255,40 @@ portão, rio pelo vau, lagoa, multidão de dez —, erro máximo **10⁻¹³ px*
 contra o jogo, sem navegador. Mutação: 0,26 → 0,27 rad no desvio reprova
 em três cenários, apontando o passo.
 
+## Quem nasce onde
+
+`Batalha.povoar()` é a tradução do `spawnUnits` da cena 06: mesma ordem de
+ids, mesmas formações, sorteios na mesma ordem de chamadas (com a semente
+do núcleo). O `PovoarTest` confere contra o povo exportado do jogo antes do
+primeiro quadro: **60 unidades em posição exata até o último bit** (a
+guarnição inteira, os prédios, os coletores da aldeia) e 46 conferidas pela
+regra onde o jogo sorteia (a coluna do assalto e os civis da aldeia).
+
+Duas coisas o núcleo fazia errado, e ninguém via: os **dois canhões** não
+nasciam, e a coluna do assalto tinha **12 de mãos e 23 arqueiros**, quando o
+`EFETIVO` do jogo diz 20 e 15. O total batia (35). Pior: o `BatalhaTest`
+afirmava 23, porque tinha sido escrito a partir do núcleo e não do jogo.
+
+### A referência que venceu
+
+Eu esperava que o povo no lugar certo corrigisse a coleta do fortim. Não
+corrigiu — e a investigação mostrou outra coisa: a referência do
+`ColetaTest` (13,44/s no fortim, 11,39/s na aldeia) tinha sido cronometrada
+numa versão anterior da economia. `tools/medir-coleta.mjs` remede no jogo
+de hoje: **18,00/s** no fortim (com 19,2 trabalhadores, porque a máquina
+passou a formar gente) e **9,24/s** na aldeia. O núcleo dá 16,64 e 9,60.
+
+Por coletor, que é o que separa regra de produção:
+
+| | jogo | núcleo |
+|---|---|---|
+| fortim | 0,94/s | 1,11/s (+18%) |
+| aldeia | 1,82/s | 3,20/s (+76%) |
+
+O total da aldeia batia por coincidência — menos coletores, cada um mais
+rápido. A causa é a **regra de coleta**: o `passoColeta` do núcleo tem ~40
+linhas, o `stepVillager` do jogo, 157. É o próximo sprint.
+
 **O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
 e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
 Taxa de entrega contra o medido no navegador: aldeia de −23% para −13%;

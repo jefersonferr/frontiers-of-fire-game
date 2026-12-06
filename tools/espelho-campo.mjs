@@ -88,6 +88,10 @@ const terreno = await pagina.evaluate(() => {
   const b = s.fortBounds;
   linha('fortim', b.x, b.y, b.w, b.h);
   linha('portao', s.fortGate.x, s.fortGate.y, s.gateHalfW);
+  // os pontos de referência de onde o povo nasce (ver Batalha.povoar)
+  [['paiol', s.paiol], ['capela', s.capela], ['casaComando', s.casaComando],
+   ['ocaGrande', s.ocaGrande], ['aldeia', s.aldeia], ['fogueiraAldeia', s.fogueiraAldeia]]
+    .forEach(([nome, q]) => { if (q) linha('ponto', nome, q.x, q.y); });
   s.wallSegments.forEach(w => linha('trecho', w.x, w.y0, w.y1, w.maxHp));
   (s.rio || []).forEach(q => linha('rio', q.x, q.y));
   (s.vaus || []).forEach(v => linha('vau', v.x, v.y, v.a.x, v.a.y, v.b.x, v.b.y));
@@ -106,6 +110,37 @@ if (exportar) {
     'Se a mudança no jogo foi de propósito, rode com --exportar e commite o arquivo.');
 } else {
   console.log('terreno do núcleo confere com o jogo');
+}
+
+// ------------------------------------------------------- o povo inicial
+// Quem nasce onde, exportado do jogo antes do primeiro quadro, para o
+// PovoarTest conferir o povoar() do núcleo. Quem nasce SORTEADO no jogo —
+// a coluna do assalto e os civis da aldeia, que usam Math.random — vai sem
+// posição: o teste confere o que é regra (quantos, de que tipo, com que
+// guarda) e o núcleo sorteia com a semente dele.
+const ARQ_POVO = path.join(RAIZ, 'sim-java', 'src', 'test', 'resources', 'povo-inicial.txt');
+const povo = await pagina.evaluate(() => {
+  const L = ['# O povo da batalha no instante em que nasce (cena 06, alto defensável, médio,',
+             '# lado colonial, todo medidor da herança em 50). Exportado pelo tools/espelho-campo.mjs.',
+             '# u id lado tipo x y vida guarda escondida daAldeia chegada — "-" onde o jogo sorteia.'];
+  const num = v => v === Infinity ? 'inf' : String(v);
+  window.__povo0.forEach(u => {
+    const sorteado = u.hidden || u.kind === 'aldeia-mulher' || u.kind === 'aldeia-crianca';
+    L.push(['u', u.id, u.team, u.kind, sorteado ? '-' : num(u.x), sorteado ? '-' : num(u.y),
+            num(u.hp), num(u.guarda), u.hidden ? 1 : 0, u.daAldeia ? 1 : 0, num(u.arrivalDelay)].join(' '));
+  });
+  return L.join('\n') + '\n';
+});
+if (exportar) {
+  fs.mkdirSync(path.dirname(ARQ_POVO), { recursive: true });
+  fs.writeFileSync(ARQ_POVO, povo);
+  console.log(`povo exportado: ${path.relative(RAIZ, ARQ_POVO)} — ${povo.split('\n').filter(l => l.startsWith('u ')).length} unidades`);
+} else if (!fs.existsSync(ARQ_POVO) || fs.readFileSync(ARQ_POVO, 'utf8') !== povo) {
+  mapaOk = false;
+  console.error('FALHOU: o povo que o jogo cria hoje difere do povo-inicial.txt commitado.\n' +
+    'Se a mudança no jogo foi de propósito, rode com --exportar e commite o arquivo.');
+} else {
+  console.log('povo inicial confere com o jogo');
 }
 
 if (argv.includes('--so-mapa')) {

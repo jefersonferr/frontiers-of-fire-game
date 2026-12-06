@@ -56,7 +56,8 @@ public final class RetratoDoNucleo {
       Unidade.Encomenda e = u.encomenda();
       String carga = u.cargaTipo() == Despensa.Rendimento.MADEIRA ? "wood" : "food";
       r.unidades.add(new Retrato.Unidade(u.id(), u.lado().chaveJs(), u.tipo().chaveJs(),
-          u.x(), u.y(), u.vida(), u.vidaMaxima(), u.viva(), false, u.carga(), carga, 0,
+          u.x(), u.y(), u.vida(), u.vidaMaxima(), u.viva(), u.escondida(), u.carga(), carga,
+          u.chegadaMs(),
           u.tipo() == Tipo.CANHAO ? CANHAO_TIROS : 0,
           e == null ? 0 : e.restanteMs(), e == null ? 0 : e.receita().tempoMs(), 0));
     }
