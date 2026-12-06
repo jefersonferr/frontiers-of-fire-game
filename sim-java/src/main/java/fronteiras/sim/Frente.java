@@ -19,6 +19,11 @@ public final class Frente {
   private final boolean daAldeia;
 
   private double quantidade;
+  /**
+   * A roça cresce de 0 a 1 e só se colhe a partir de 0,6. Tudo o que não é
+   * roça plantada nasce maduro.
+   */
+  private double maduro = 1;
 
   public Frente(int id, Trabalho tipo, double x, double y, double quantidade, boolean daAldeia) {
     this.id = id;
@@ -29,6 +34,11 @@ public final class Frente {
     this.quantidadeInicial = quantidade;
     this.daAldeia = daAldeia;
   }
+
+  public double maduro() { return maduro; }
+  public void amadurecer(double maduro) { this.maduro = maduro; }
+  /** No jogo: roça verde (maduro abaixo de 0,6) não se colhe nem se procura. */
+  public boolean verde() { return maduro < 0.6; }
 
   public int id() { return id; }
   public Trabalho tipo() { return tipo; }
@@ -47,6 +57,6 @@ public final class Frente {
   }
 
   public double distanciaDe(double px, double py) {
-    return Math.hypot(x - px, y - py);
+    return Caminho.hypot(x - px, y - py);
   }
 }

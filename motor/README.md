@@ -251,7 +251,7 @@ andarem com o `moveToward` do próprio jogo e grava a posição passo a
 passo; o `CaminhoTest` reproduz no Java. Nove cenários de 20 s — campo
 aberto, mata, contorno do fortim, portão aberto e fechado, saída pelo
 portão, rio pelo vau, lagoa, multidão de dez —, erro máximo **10⁻¹³ px**
-(7,5·10⁻⁸ na multidão). Daí em diante o `mvn test` confere comportamento
+(7,5·10⁻⁸ na multidão; hoje zero em todos — ver a coleta, abaixo). Daí em diante o `mvn test` confere comportamento
 contra o jogo, sem navegador. Mutação: 0,26 → 0,27 rad no desvio reprova
 em três cenários, apontando o passo.
 
@@ -287,7 +287,49 @@ Por coletor, que é o que separa regra de produção:
 
 O total da aldeia batia por coincidência — menos coletores, cada um mais
 rápido. A causa é a **regra de coleta**: o `passoColeta` do núcleo tem ~40
-linhas, o `stepVillager` do jogo, 157. É o próximo sprint.
+linhas, o `stepVillager` do jogo, 157. Foi o sprint seguinte:
+
+## A coleta do jogo no núcleo
+
+O `passoColeta` saiu; entrou a tradução do ramo de coletor do `stepUnit`
+e do `stepVillager`: `procurarTrabalho` com a mesma conta de custo (260 por
+ocupante, 620 no quintal dos outros, −700 no que falta), `alcancavel`
+(mesmo lado da paliçada, portão aberto ou brecha), recarga `gatherCd` que
+começa em zero, espera junto ao portão com carga quando ele fecha, e os
+trabalhadores do jogador parados no portão sem ordem. As frentes também
+vêm do jogo agora: as 35, com quantidade e maturação, exportadas no
+nascimento (linhas `frente` do `terreno-batalha.txt`) — o sorteio
+`Geometria.semear` do núcleo saiu.
+
+`tools/espelho-coleta.mjs` grava, no jogo, oito cenários isolados de 60 s
+(aldeia com e sem comida; trabalhadores da máquina com portão aberto,
+fechado, fechando no meio, sem comida, começando junto à aldeia; e os do
+jogador). O `ColetaEspelhoTest` refaz cada um com `Batalha.passoSoColeta`
+e compara posição, carga e frente em cada amostra, e o estoque no fim.
+
+**Resultado: bit a bit.** Erro 0 em todas as amostras, e a tolerância do
+teste é zero. Para chegar lá foi preciso uma descoberta: o `Math.hypot` do
+Java (fdlibm) e o do V8 (divide pelo maior, soma com Kahan) diferem no
+último bit. Sozinho isso some; numa multidão de quinze em volta de uma
+frente, o espaço pessoal amplifica — 2e-6 px no passo 810 viraram 197 px
+no fim. Com `Caminho.hypot` reproduzindo o do V8, o erro foi a zero aqui
+**e** no `CaminhoTest`, cuja multidão tinha 7,5e-8 px e agora também tem
+tolerância zero.
+
+Provado por mutação: penalidade do outro lado 620 → 310, custo de
+ocupante 260 → 130, sem urgência, espera fora do portão 46 → 40, e o
+alcance ignorando o portão — todos reprovam. Um ajuste fino, 260 → 250,
+passa: nenhum cenário fica tão perto de um empate. É o limite honesto da
+fixture.
+
+**O que isso diz das taxas.** Isolados, os três coletores da aldeia rendem
+no jogo exatamente o que rendem no núcleo: 576 em 60 s, **3,20/s cada**.
+Então os 1,82/s por coletor medidos na partida inteira não são regra de
+coleta — são o resto da partida: mais gente coletando (5,1 em média),
+padre e pajé interrompendo, ordens, plantio, produção da IA. No fortim, os
+quinze trabalhadores isolados rendem 15,5/s (portão aberto) a 16,7/s
+(fechado); o núcleo na partida dá 16,54/s, e o jogo inteiro 18,00/s com
+19,2 trabalhadores. A distância que sobra é do que o núcleo ainda não tem.
 
 **O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
 e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
@@ -343,7 +385,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, coleta e **movimento**; combate, IA, guarda do posto, névoa, catequese, cura e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta (bit a bit)** e **movimento**; combate, IA, guarda do posto, névoa, catequese, cura e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |

@@ -153,7 +153,9 @@ const GANCHOS = [
    '      this.terrainDefBonus = t.defenseBonus;\n' +
    '      window.__povo0 = this.units.map(u => ({ id: u.id, team: u.team, kind: u.kind, x: u.x, y: u.y,' +
    ' hp: u.hp, guarda: u.guarda, hidden: !!u.hidden, daAldeia: !!u.daAldeia,' +
-   ' arrivalDelay: u.arrivalDelay || 0 }));']
+   ' arrivalDelay: u.arrivalDelay || 0 }));\n' +
+   '      window.__frentes0 = this.resources.map(r => ({ id: r.id, tipo: r.tipo, x: r.x, y: r.y,' +
+   ' amount: r.amount, daAldeia: !!r.daAldeia, maduro: r.maduro === undefined ? 1 : r.maduro }));']
 ];
 
 /**

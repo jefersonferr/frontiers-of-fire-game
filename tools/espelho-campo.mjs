@@ -97,6 +97,11 @@ const terreno = await pagina.evaluate(() => {
   (s.vaus || []).forEach(v => linha('vau', v.x, v.y, v.a.x, v.a.y, v.b.x, v.b.y));
   if (s.lagoa) linha('lagoa', s.lagoa.x, s.lagoa.y, s.lagoa.rx, s.lagoa.ry);
   s.cenario.forEach(o => linha('obstaculo', o.id, o.tipo, o.x, o.y, o.raio));
+  // AS FRENTES DE TRABALHO, como nascem — antes de alguém colher. O jogo as
+  // semeia e depois empurra para fora de obstáculo; a cópia do semear que o
+  // núcleo tinha não fazia o empurrão, e duas árvores saíam 30 px fora.
+  window.__frentes0.forEach(r => linha('frente', r.id, r.tipo, r.x, r.y, r.amount,
+                                       r.daAldeia ? 1 : 0, r.maduro));
   return L.join('\n') + '\n';
 });
 if (exportar) {

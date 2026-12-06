@@ -31,8 +31,13 @@ import org.junit.jupiter.api.Test;
  */
 class CaminhoTest {
 
-  /** Tolerância em pixels de mundo. */
-  private static final double TOLERANCIA = 1e-6;
+  /**
+   * Tolerância em pixels de mundo: ZERO. Com o hypot do V8 (Caminho.hypot)
+   * e o StrictMath na trigonometria, o núcleo reproduz o jogo bit a bit —
+   * medido, erro 0 em todas as amostras. Qualquer diferença, por menor que
+   * seja, é uma regra que não foi traduzida igual.
+   */
+  private static final double TOLERANCIA = 0;
 
   private record Andante(int id, String kind, double x, double y, double ax, double ay) {
   }

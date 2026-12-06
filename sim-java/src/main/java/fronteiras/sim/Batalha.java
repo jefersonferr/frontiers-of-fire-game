@@ -54,7 +54,7 @@ public final class Batalha {
   private final List<Unidade> nascidos = new ArrayList<>();
   private final Map<Lado, Despensa> despensas = new EnumMap<>(Lado.class);
   private final Map<Lado, Integer> fogueiras = new EnumMap<>(Lado.class);
-  private final List<Frente> frentes = Geometria.semear();
+  private final List<Frente> frentes = new ArrayList<>();
 
   /**
    * O PORTÃO COMEÇA FECHADO, como no jogo — e é a maior restrição da
@@ -73,7 +73,37 @@ public final class Batalha {
   /** O movimento do jogo: desvio, colisão, paliçada, vau. Ver Caminho. */
   private final Caminho caminho = new Caminho(Terreno.daBatalha());
 
+  /**
+   * Uma batalha sem povo, para os testes de espelho montarem só a gente de
+   * um cenário gravado no jogo.
+   */
+  static Batalha vazia(Config config) {
+    return new Batalha(config, false);
+  }
+
+  /** Acrescenta uma unidade já criada — só para os testes de espelho. */
+  void acrescentar(Unidade u) {
+    unidades.add(u);
+  }
+
+  /**
+   * Um passo SÓ de coleta, sem fome nem fogueira nem formação: é o que o
+   * espelho da coleta grava no jogo, chamando stepUnit e separarUnidades
+   * sobre um grupo isolado.
+   */
+  void passoSoColeta(double dt) {
+    decorridoMs += dt;
+    for (Unidade u : unidades) {
+      if (u.viva() && !u.escondida) stepColetor(u, dt);
+    }
+    caminho.separarUnidades(unidades);
+  }
+
   public Batalha(Config config) {
+    this(config, true);
+  }
+
+  private Batalha(Config config, boolean povoar) {
     this.config = config;
     this.sorte = new Random(config.semente());
 
@@ -95,7 +125,13 @@ public final class Batalha {
     mortosDeFome.put(Lado.COLONIAL, 0);
     mortosDeFome.put(Lado.KAINGANG, 0);
 
-    povoar();
+    for (Terreno.FrenteInicial fi : caminho.terreno().frentes) {
+      Frente f = new Frente(fi.id(), Trabalho.porChaveJs(fi.tipo()), fi.x(), fi.y(),
+          fi.quantidade(), fi.daAldeia());
+      f.amadurecer(fi.maduro());
+      frentes.add(f);
+    }
+    if (povoar) povoar();
   }
 
   // ------------------------------------------------------------------
@@ -178,7 +214,7 @@ public final class Batalha {
     }
 
     for (Unidade u : unidades) {
-      if (u.viva() && u.coleta()) passoColeta(u, dt);
+      if (u.viva() && !u.escondida) stepColetor(u, dt);
     }
 
     // OS NASCIDOS ENTRAM DEPOIS DA VARREDURA. Adicionar à lista no meio do
@@ -262,7 +298,7 @@ public final class Batalha {
    */
   private double andar(Unidade u, double x, double y, double dtMs) {
     caminho.moveToward(u, x, y, dtMs, decorridoMs);
-    return Math.hypot(x - u.x(), y - u.y());
+    return Caminho.hypot(x - u.x(), y - u.y());
   }
 
   /** Onde este lado guarda o que colhe: o paiol do fortim, ou a aldeia. */
@@ -302,20 +338,21 @@ public final class Batalha {
    */
   public boolean procurarTrabalho(Unidade u) {
     Frente melhor = null;
-    double melhorCusto = Double.MAX_VALUE;
+    double melhorCusto = Double.POSITIVE_INFINITY;
     Despensa d = despensas.get(u.lado());
 
     for (Frente f : frentes) {
       if (f.acabou()) continue;
-      double dist = f.distanciaDe(u.x(), u.y());
+      if (f.verde()) continue;   // roça ainda verde
+      double dist = Caminho.hypot(f.x() - u.x(), f.y() - u.y());
       if (dist > Constantes.ALCANCE_TRABALHO) continue;
-      if (!alcancavel(u, f)) continue;
+      boolean meu = f.daAldeia() == (u.lado() == Lado.KAINGANG);
+      if (!alcancavel(u, f.x(), f.y())) continue;
 
       int ocupados = 0;
       for (Unidade o : unidades) {
         if (o.viva() && o.frenteId() == f.id()) ocupados++;
       }
-      boolean meu = f.daAldeia() == (u.lado() == Lado.KAINGANG);
       double custo = dist + ocupados * 260 + (meu ? 0 : 620)
                    - (d.falta(f.tipo().rende()) ? Constantes.URGENCIA : 0);
       if (custo < melhorCusto) { melhorCusto = custo; melhor = f; }
@@ -325,67 +362,138 @@ public final class Batalha {
     return true;
   }
 
+
+  // ==================================================================
+  // COLETA — tradução do ramo de coletor do stepUnit e do stepVillager
+  // ==================================================================
+
   /**
-   * QUEM PROCURA SERVIÇO SOZINHO.
-   *
-   * <p>O trabalhador do fortim espera ordem <b>do jogador</b>: mandar quem
-   * colhe o quê, e quando, é uma das decisões da partida. Mas quando o
-   * fortim é da máquina não há quem mande — e com a ração sendo comida
-   * desde o primeiro segundo, quinze parados junto ao portão faziam a
-   * guarnição morrer de fome sem que o assalto encostasse na paliçada.
-   *
-   * <p>Quem vive na aldeia procura sozinho sempre: aquilo é a rotina de um
-   * lugar onde se mora, não a mão de obra do jogador.
+   * Quem coleta, e como decide, como no stepUnit do jogo: trabalhador e
+   * aldeão vão direto ao stepVillager; o kaingang vai quando já tem frente
+   * ou carga; o da aldeia, sem ordem e sem inimigo perto, procura serviço a
+   * cada 900 ms — e não 700, como o trabalhador: são ramos diferentes no
+   * jogo, e o núcleo usava 700 para todos.
    */
-  private boolean trabalhaSozinho(Unidade u) {
-    if (u.daAldeia()) return true;
-    if (u.lado() == Lado.COLONIAL) return config.lado() != Lado.COLONIAL;
-    return false;
+  private void stepColetor(Unidade u, double dt) {
+    Tipo t = u.tipo();
+    if (t == Tipo.TRABALHADOR || t == Tipo.ALDEAO) {
+      stepVillager(u, dt);
+      return;
+    }
+    if (t != Tipo.KAINGANG) {
+      return;
+    }
+    if (u.frenteId() >= 0 || u.carga() > 0) {
+      stepVillager(u, dt);
+      return;
+    }
+    if (u.daAldeia()) {
+      boolean perto = false;
+      for (Unidade o : unidades) {
+        if (o.lado() != u.lado() && o.viva() && !o.escondida
+            && Caminho.hypot(o.x() - u.x(), o.y() - u.y()) < t.alcance() + 60) {
+          perto = true;
+          break;
+        }
+      }
+      if (!perto) {
+        u.buscaCd -= dt;
+        if (u.buscaCd <= 0) {
+          u.buscaCd = 900;
+          procurarTrabalho(u);
+        }
+        if (u.frenteId() >= 0) {
+          stepVillager(u, dt);
+        }
+      }
+      // com inimigo perto, o jogo passa à lógica de combate — fatia futura
+    }
   }
 
-  /** O ciclo: procurar, ir, encher os braços, voltar, entregar. */
-  private void passoColeta(Unidade u, double dtMs) {
-    // voltando carregado
+  /**
+   * O stepVillager do jogo: entregar, colher, ir à frente, esperar ou
+   * procurar. Ficam de fora, por enquanto, as três coisas que dependem de
+   * fatias que o núcleo ainda não tem: plantar (ordem do jogador ou da IA),
+   * ir a um ponto mandado, e parar porque o padre veio conversar ou o pajé
+   * está tratando.
+   */
+  private void stepVillager(Unidade u, double dt) {
+    Terreno t = caminho.terreno();
     if (u.carga() > 0) {
-      double[] casa = pontoDeEntrega(u.lado());
-      double falta = andar(u, casa[0], casa[1], dtMs);
-      if (falta <= Geometria.RAIO_ENTREGA) {
-        Despensa d = despensas.get(u.lado());
-        if (u.cargaTipo() == Despensa.Rendimento.MADEIRA) d.guardarMadeira(u.carga());
-        else d.guardarAlimento(u.carga());
+      double[] drop = pontoDeEntrega(u.lado());
+      // sem passagem até a despensa (portão fechado, ele do lado de fora):
+      // espera junto ao portão, e a carga não se perde
+      if (!alcancavel(u, drop[0], drop[1])) {
+        double foraX = t.portaoX - 46, foraY = t.portaoY;
+        if (Caminho.hypot(foraX - u.x(), foraY - u.y()) > 24) {
+          caminho.moveToward(u, foraX, foraY, dt, decorridoMs);
+        }
+        return;
+      }
+      double d = Caminho.hypot(drop[0] - u.x(), drop[1] - u.y());
+      // a entrega acontece na porta: o paiol ocupa chão e a colisão empurra
+      if (d < Geometria.RAIO_ENTREGA) {
+        Despensa desp = despensas.get(u.lado());
+        if (u.cargaTipo() == Despensa.Rendimento.MADEIRA) desp.guardarMadeira(u.carga());
+        else desp.guardarAlimento(u.carga());
         colhido.merge(u.lado(), u.carga(), Double::sum);
         u.descarregar();
         Frente f = frente(u.frenteId());
         if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); }
+        return;
       }
+      caminho.moveToward(u, drop[0], drop[1], dt, decorridoMs);
       return;
     }
-
-    // sem frente: procura, se for de procurar sozinho
-    if (u.frenteId() < 0) {
-      if (!trabalhaSozinho(u)) return;
-      u.buscaCd -= dtMs;
-      if (u.buscaCd <= 0) { u.buscaCd = 700; procurarTrabalho(u); }
+    if (u.frenteId() >= 0) {
+      Frente f = frente(u.frenteId());
+      if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); return; }
+      Trabalho tr = f.tipo();
+      double d = Caminho.hypot(f.x() - u.x(), f.y() - u.y());
+      if (d < tr.alcance()) {
+        if (f.verde()) return;   // roça ainda verde: espera amadurecer
+        u.gatherCd -= dt;
+        if (u.gatherCd <= 0) {
+          double take = f.tirar(tr.porViagem());
+          u.carregar(take, tr.rende());
+          u.gatherCd = tr.tempoMs();
+        }
+        return;
+      }
+      caminho.moveToward(u, f.x(), f.y(), dt, decorridoMs);
       return;
     }
-
-    Frente f = frente(u.frenteId());
-    if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); return; }
-
-    double dist = f.distanciaDe(u.x(), u.y());
-    if (dist > f.tipo().alcance()) {
-      andar(u, f.x(), f.y(), dtMs);
+    // o trabalhador do JOGADOR não procura serviço sozinho: espera ordem
+    // junto ao portão, por dentro
+    if (u.lado() == Lado.COLONIAL && config.lado() == Lado.COLONIAL) {
+      double ex = t.portaoX + 70, ey = t.portaoY;
+      if (Caminho.hypot(ex - u.x(), ey - u.y()) > 60) caminho.moveToward(u, ex, ey, dt, decorridoMs);
       return;
     }
-
-    // na frente: enche os braços
-    u.encherOsBracos(dtMs);
-    if (u.tempoNaFrente() >= f.tipo().tempoMs()) {
-      double levou = f.tirar(f.tipo().porViagem());
-      if (levou <= 0) { u.largarFrente(); procurarTrabalho(u); return; }
-      u.carregar(levou, f.tipo().rende());
+    u.buscaCd -= dt;
+    if (u.buscaCd <= 0) {
+      u.buscaCd = 700;
+      if (!procurarTrabalho(u) && caminho.dentro(u.x(), u.y())) {
+        double ex = t.portaoX + 60, ey = t.portaoY;
+        if (Caminho.hypot(ex - u.x(), ey - u.y()) > 46) caminho.moveToward(u, ex, ey, dt, decorridoMs);
+      }
     }
   }
+
+  /**
+   * Dá para chegar lá? Do mesmo lado da paliçada, sempre; de lados
+   * opostos, só com o portão aberto ou um trecho no chão. O núcleo dava
+   * tudo por alcançável aos kaingang, e olhava só onde ficava a frente.
+   */
+  private boolean alcancavel(Unidade u, double x, double y) {
+    if (caminho.dentro(u.x(), u.y()) == caminho.dentro(x, y)) return true;
+    if (portaoAberto) return true;
+    for (Terreno.Trecho seg : caminho.terreno().muralha) {
+      if (seg.breached) return true;
+    }
+    return false;
+  }
+
 
   /** Quanto cada lado já trouxe do mato, desde o início. */
   public double colhido(Lado lado) { return colhido.getOrDefault(lado, 0.0); }
@@ -656,7 +764,7 @@ public final class Batalha {
         break;
       }
       double dx = x2 - o.x(), dy = y2 - o.y();
-      double d = Math.hypot(dx, dy);
+      double d = Caminho.hypot(dx, dy);
       if (d == 0) {
         d = 1;
       }
@@ -681,7 +789,7 @@ public final class Batalha {
       double perto = Double.POSITIVE_INFINITY;
       for (Unidade tw : unidades) {
         if (tw.tipo() == Tipo.TORRE && tw.viva()) {
-          perto = Math.min(perto, Math.hypot(seg.x - tw.x(), seg.yMid - tw.y()));
+          perto = Math.min(perto, Caminho.hypot(seg.x - tw.x(), seg.yMid - tw.y()));
         }
       }
       if (perto > melhorD) {

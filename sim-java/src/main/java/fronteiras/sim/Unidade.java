@@ -70,8 +70,13 @@ public final class Unidade {
   // escolhido para contornar vale, e qual é. Do Caminho, não da regra.
   double desvioAte;
   double desvioLado = 1;
-  /** Quanto tempo já passou enchendo os braços nesta viagem. */
-  private double tempoNaFrente;
+  /**
+   * A recarga da coleta, como gatherCd no jogo: COMEÇA EM ZERO, então a
+   * primeira chegada a uma frente pega a carga na hora, e só as viagens
+   * seguintes esperam o tempo de trabalho. Só corre enquanto a pessoa está
+   * na frente, e não zera quando ela troca de frente.
+   */
+  double gatherCd;
   /**
    * Espaçamento da busca por serviço. Varrer todas as frentes a cada quadro,
    * com a aldeia inteira ociosa, é trabalho para nada — no jogo é a mesma
@@ -110,25 +115,23 @@ public final class Unidade {
   public int frenteId() { return frenteId; }
   public double carga() { return carga; }
   public Despensa.Rendimento cargaTipo() { return cargaTipo; }
-  public double tempoNaFrente() { return tempoNaFrente; }
 
   public void mandarPara(int frenteId) {
     this.frenteId = frenteId;
-    this.tempoNaFrente = 0;
   }
+
 
   public void largarFrente() {
     this.frenteId = -1;
-    this.tempoNaFrente = 0;
   }
 
-  public void encherOsBracos(double dtMs) { this.tempoNaFrente += dtMs; }
+
 
   public void carregar(double quanto, Despensa.Rendimento tipo) {
     this.carga = quanto;
     this.cargaTipo = tipo;
-    this.tempoNaFrente = 0;
   }
+
 
   public void descarregar() {
     this.carga = 0;

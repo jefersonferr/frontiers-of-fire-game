@@ -33,6 +33,8 @@ public final class Despensa {
   public boolean emFome() { return emFome; }
 
   public void guardarAlimento(double quanto) { alimento += quanto; }
+  /** O estoque exato de um instante do jogo — para os testes de espelho. */
+  void definir(double alimento, double madeira) { this.alimento = alimento; this.madeira = madeira; }
   public void guardarMadeira(double quanto) { madeira += quanto; }
 
   /**

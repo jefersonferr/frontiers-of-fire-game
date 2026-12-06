@@ -38,6 +38,11 @@ public final class Terreno {
   public record Ponto(double x, double y) {
   }
 
+  /** Uma frente de trabalho como nasce no jogo: antes de alguém colher. */
+  public record FrenteInicial(int id, String tipo, double x, double y, double quantidade,
+                              boolean daAldeia, double maduro) {
+  }
+
   /** Um trecho da muralha do lado do portão. O dano e a brecha mudam; o resto não. */
   public static final class Trecho {
     public final double x, y0, y1, yMid, maxHp;
@@ -64,6 +69,7 @@ public final class Terreno {
   public final List<Vau> vaus = new ArrayList<>();
   /** Pontos de referência de onde o povo nasce: paiol, capela, aldeia... */
   public final Map<String, Ponto> pontos = new HashMap<>();
+  public final List<FrenteInicial> frentes = new ArrayList<>();
   public boolean temLagoa;
   public double lagoaX, lagoaY, lagoaRx, lagoaRy;
   private final List<Obstaculo> obstaculos = new ArrayList<>();
@@ -150,6 +156,7 @@ public final class Terreno {
     t.rio.addAll(rio);
     t.vaus.addAll(vaus);
     t.pontos.putAll(pontos);
+    t.frentes.addAll(frentes);
     t.temLagoa = temLagoa;
     t.lagoaX = lagoaX;
     t.lagoaY = lagoaY;
@@ -188,6 +195,8 @@ public final class Terreno {
           case "trecho" -> t.muralha.add(new Trecho(d(c[1]), d(c[2]), d(c[3]), d(c[4])));
           case "rio" -> t.rio.add(new Ponto(d(c[1]), d(c[2])));
           case "ponto" -> t.pontos.put(c[1], new Ponto(d(c[2]), d(c[3])));
+          case "frente" -> t.frentes.add(new FrenteInicial(Integer.parseInt(c[1]), c[2],
+              d(c[3]), d(c[4]), d(c[5]), "1".equals(c[6]), d(c[7])));
           case "vau" -> t.vaus.add(new Vau(d(c[1]), d(c[2]), d(c[3]), d(c[4]), d(c[5]), d(c[6])));
           case "lagoa" -> {
             t.temLagoa = true;

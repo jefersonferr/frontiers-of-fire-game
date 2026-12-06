@@ -47,8 +47,31 @@ public final class Caminho {
   private record Rumo(double dx, double dy, boolean ok) {
   }
 
-  private static double hypot(double x, double y) {
-    return Math.hypot(x, y);
+  /**
+   * O Math.hypot DO V8, não o do Java. Os dois diferem no último bit: o do
+   * Java é o do fdlibm; o do V8 divide pelo maior módulo, soma os quadrados
+   * com compensação de Kahan e multiplica de volta. Um bit por passo some
+   * num caminhante sozinho, mas numa multidão de quinze em volta de uma
+   * frente o espaço pessoal amplifica: medido, 2e-6 px no passo 810 viram
+   * 197 px no fim de 60 s.
+   */
+  static double hypot(double x, double y) {
+    double ax = Math.abs(x), ay = Math.abs(y);
+    if (Double.isInfinite(ax) || Double.isInfinite(ay)) return Double.POSITIVE_INFINITY;
+    if (Double.isNaN(ax) || Double.isNaN(ay)) return Double.NaN;
+    double max = Math.max(ax, ay);
+    if (max == 0) return 0;
+    double sum = 0, comp = 0;
+    double n = ax / max;
+    double summand = n * n - comp;
+    double prelim = sum + summand;
+    comp = (prelim - sum) - summand;
+    sum = prelim;
+    n = ay / max;
+    summand = n * n - comp;
+    prelim = sum + summand;
+    sum = prelim;
+    return Math.sqrt(sum) * max;
   }
 
   private static double prender(double v, double min, double max) {
