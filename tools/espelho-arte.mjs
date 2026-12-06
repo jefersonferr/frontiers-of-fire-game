@@ -24,7 +24,7 @@
  * alcança a CDN:  npm pack phaser@3.70.0, e copie dist/phaser.min.js do
  * pacote para vendor/phaser.min.js (ou passe --phaser <caminho>).
  */
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from './pw.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

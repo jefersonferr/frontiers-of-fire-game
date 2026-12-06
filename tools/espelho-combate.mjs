@@ -14,7 +14,7 @@
  *   node tools/espelho-combate.mjs              # confere com a fixture
  *   node tools/espelho-combate.mjs --exportar   # regrava a fixture
  */
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from './pw.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ, phaserLocal, abrirBatalha } from './espelho-comum.mjs';

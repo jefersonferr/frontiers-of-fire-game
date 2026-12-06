@@ -15,7 +15,7 @@
  *   node tools/espelho-campo.mjs              # confere mapa e pixels
  *   node tools/espelho-campo.mjs --exportar   # regrava o mapa a partir do jogo
  */
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from './pw.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

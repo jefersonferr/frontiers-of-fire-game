@@ -15,7 +15,7 @@
  *
  *   node tools/medir-coleta.mjs
  */
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from './pw.mjs';
 import { phaserLocal, abrirBatalha } from './espelho-comum.mjs';
 
 const argv = process.argv.slice(2);

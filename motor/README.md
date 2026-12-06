@@ -49,6 +49,25 @@ minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
 e os instaladores.
 
+## CI
+
+`.github/workflows/ci.yml` roda a cada push e pull request, em três
+trabalhos no `ubuntu-24.04`:
+
+- **nucleo** — `mvn -B package`: todos os testes, inclusive os espelhos bit
+  a bit do núcleo contra as gravações commitadas; guarda o jar como
+  artefato.
+- **espelhos** — regrava no jogo real (Chromium via Playwright, Phaser
+  3.70.0 baixado por `npm pack`) o mapa, o caminho, a coleta, o combate, a
+  guerra e as nove partidas, e falha se algo diferir do commitado: é o
+  aviso de que o jogo web mudou e o núcleo tem de acompanhar.
+- **pixels** — o espelho da arte e do campo (motor sob Xvfb com Mesa
+  llvmpipe contra o navegador, nos tetos de pixel), e o jar abrindo de
+  verdade numa partida adiantada 60 s, com a foto guardada como artefato.
+
+As ferramentas acham o Playwright do projeto (`npm install playwright`)
+ou o global do ambiente de desenvolvimento, por `tools/pw.mjs`.
+
 Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 `-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
 quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra

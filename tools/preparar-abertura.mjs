@@ -24,7 +24,7 @@
  * WebP e o Chromium. Os PNG originais tem de estar numa pasta servida
  * por HTTP — canvas nao le pixel de file://.
  * ===================================================================== */
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from './pw.mjs';
 import fs from 'fs';
 
 // A ordem e a do autor, pela numeracao dos arquivos — e ela e
