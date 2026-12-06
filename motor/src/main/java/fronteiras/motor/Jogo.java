@@ -24,15 +24,15 @@ import java.util.Locale;
  * quantos couberem no tempo que passou. Com passo variável, a mesma
  * semente daria batalhas diferentes em máquinas diferentes.
  *
- * Esta é a primeira fatia jogável no sentido estrito: o campo, o mundo e
- * a economia do núcleo andando — gente indo às frentes, colhendo,
- * voltando ao paiol, a aldeia vivendo do outro lado. Ainda NÃO há
- * combate, seleção, ordens nem HUD desenhado; o núcleo não tem combate, e
- * a tela não inventa o que a regra não faz. O título da janela faz de HUD
- * até haver fonte.
+ * O núcleo é a partida inteira do jogo, conferida bit a bit contra ele:
+ * economia, coleta, combate, a IA do assalto e a produção da aldeia,
+ * padre, pajé e civis. A seleção e as ordens são as do jogo (ver
+ * Comando). O título da janela faz de HUD até haver fonte.
  *
- * Controles: rolagem de borda e setas movem a câmera; P abre e fecha o
- * portão; espaço pausa; F11 alterna tela cheia; Esc sai.
+ * Controles: clique e arrasto selecionam, clique dá a ordem, botão direito
+ * limpa; 1, 2 e X encomendam e cancelam no prédio selecionado; R planta, C
+ * catequiza, U trata; clique no portão (ou P) abre e fecha; rolagem de
+ * borda e setas movem a câmera; espaço pausa; F11 tela cheia; Esc sai.
  */
 public final class Jogo extends ApplicationAdapter {
 
@@ -51,6 +51,7 @@ public final class Jogo extends ApplicationAdapter {
   private double proximoTitulo;
   private GLProfiler perfil;
   private CamadaFixa campo;
+  private Comando comando;
   private OrthographicCamera ortho;
   /** Desliga o cache do campo — para conferir que o cache desenha igual. */
   private final boolean semCache = Boolean.getBoolean("jogo.semCache");
@@ -81,12 +82,24 @@ public final class Jogo extends ApplicationAdapter {
       camera = new Camera(p.x() - Campo.VIEW_W / 2.0, p.y() - Campo.VIEW_H / 2.0);
     }
     campo = new CamadaFixa();
+    comando = new Comando(batalha, mapa, camera, tela);
+    Gdx.input.setInputProcessor(comando);
     perfil = new GLProfiler(Gdx.graphics);
     perfil.enable();
 
     if (adiantarS > 0) {
       while (batalha.decorridoS() < adiantarS && batalha.desfecho() == Batalha.Desfecho.INDEFINIDO) {
         batalha.passo();
+      }
+    }
+    // -Djogo.selecionar=soldado pré-seleciona um tipo — para a foto mostrar
+    // os anéis de seleção sem ninguém clicando
+    String tipoSel = System.getProperty("jogo.selecionar");
+    if (tipoSel != null) {
+      for (fronteiras.sim.Unidade u : batalha.unidades()) {
+        if (u.viva() && u.lado() == Lado.COLONIAL && u.tipo().chaveJs().equals(tipoSel)) {
+          comando.selecionados.add(u.id());
+        }
       }
     }
     System.out.println("msaa: " + tela.amostras() + "x");
@@ -131,7 +144,9 @@ public final class Jogo extends ApplicationAdapter {
       sr.begin(ShapeRenderer.ShapeType.Filled);
     }
     int chamadasCampo = perfil.getDrawCalls();
-    Mundo.desenhar(g, RetratoDoNucleo.de(batalha, mapa, abertura), camera.camRX, camera.camRY);
+    Mundo.desenhar(g, RetratoDoNucleo.de(batalha, mapa, abertura, comando.selecionados),
+        camera.camRX, camera.camRY);
+    comando.desenhar(g);
     sr.end();
     int chamadas = perfil.getDrawCalls();
     tela.terminar();
@@ -184,15 +199,22 @@ public final class Jogo extends ApplicationAdapter {
     int s = (int) agora;
     String fim = switch (batalha.desfecho()) {
       case INDEFINIDO -> pausado ? " · PAUSA" : "";
-      default -> " · " + batalha.desfecho();
+      case KAINGANG_ACABOU -> " · VITÓRIA";
+      case COLONIAL_ACABOU -> " · DERROTA";
     };
+    String modo = comando.plantando ? " · clique onde plantar"
+        : comando.catequizando ? " · clique em quem abordar"
+        : comando.curando ? " · clique em quem tratar" : "";
+    int sel = comando.selecao().size();
     Gdx.graphics.setTitle(String.format(Locale.ROOT,
-        "Fronteiras de Fogo — %d:%02d · alimento %d · madeira %d · gente %d · portão %s%s",
+        "Fronteiras de Fogo — %d:%02d · alimento %d · madeira %d · sementes %d · gente %d · portão %s%s%s%s",
         s / 60, s % 60,
         (int) batalha.despensa(Lado.COLONIAL).alimento(),
         (int) batalha.despensa(Lado.COLONIAL).madeira(),
+        batalha.despensa(Lado.COLONIAL).sementes(),
         batalha.bocas(Lado.COLONIAL),
-        batalha.portaoAberto() ? "aberto" : "fechado", fim));
+        batalha.portaoAberto() ? "aberto" : "fechado",
+        sel > 0 ? " · " + sel + " selecionado(s)" : "", modo, fim));
   }
 
   private static void gravar(String destino) {

@@ -12,26 +12,41 @@ java -jar motor/target/fronteiras-de-fogo.jar
 O jar (14 MB) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
 de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 
-| Tecla | |
+| Entrada | |
 |---|---|
+| clique numa unidade sua | seleciona (Ctrl soma ou tira; Alt ou duplo clique pega todas do tipo) |
+| arrastar | seleciona na caixa (Ctrl soma) |
+| clique, com seleção | no inimigo: atacar; numa frente: colher; no chão: ir em formação (vira o posto) |
+| clique no portão, ou P | abre e fecha o portão |
+| botão direito | limpa a seleção e desarma o modo |
+| 1, 2, X | com um prédio seu selecionado: encomenda a 1ª ou a 2ª receita, cancela |
+| R, C, U | arma plantar (trabalhador), catequese (capelão), cura (capelão ou pajé): o próximo clique escolhe |
 | ponteiro na borda, setas | rola o mapa |
-| P | abre e fecha o portão |
 | espaço | pausa |
 | F11 | tela cheia |
 | Esc | sai |
 
-**O que esta versão é, e o que ainda não é.** É o campo da batalha do
-Fortim Atalaia com a economia do núcleo andando: gente indo às frentes,
-colhendo e voltando ao paiol, a aldeia vivendo do outro lado, a despensa
-enchendo e esvaziando. Ainda **não** há combate (o núcleo não tem), nem
-seleção, ordens ou HUD desenhado — o título da janela mostra o tempo, a
-despensa e a gente até haver fonte. A coluna do assalto fica parada onde
-nasce, porque a regra que a faria marchar ainda está só no JS.
+**O que esta versão é, e o que ainda não é.** É a batalha do Fortim
+Atalaia jogável do lado colonial, com o núcleo que reproduz o `update()`
+do jogo **bit a bit** (ver as seções de espelho abaixo): economia, coleta,
+combate, a coluna do assalto marchando escondida e aparecendo, a produção
+da aldeia mandando reforço, padre, pajé, civis, roças. A seleção e as
+ordens são as do jogo (`Comando`, traduzido dos handlers de ponteiro). O
+título da janela faz de HUD — tempo, despensa, sementes, gente, portão,
+seleção, modo e o desfecho — até haver fonte. Ainda **não** há: névoa
+desenhada (quem está escondido não aparece, mas o campo não escurece),
+HUD desenhado, caçar lobo, pescar em ponto novo, promover árvore a frente,
+construir torre, quartel e oca, consertar a muralha, jogar do lado
+kaingang (o fortim jogado pela máquina), as cenas narrativas e o som.
 
 Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 `-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
 quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra
-a câmera num ponto do mundo; `-Djogo.telaCheia=true` abre em tela cheia.
+a câmera num ponto do mundo; `-Djogo.selecionar=soldado` pré-seleciona um
+tipo (para a foto mostrar os anéis); `-Djogo.telaCheia=true` abre em tela
+cheia. A entrada é conferida sem janela pelo `ComandoTest`: clique, duplo
+clique, caixa, ir em formação, colher, atacar, portão, plantar, encomendar
+e o botão direito.
 
 
 Porte de *Fronteiras de Fogo* para jogo de PC em Java. Este diretório é o

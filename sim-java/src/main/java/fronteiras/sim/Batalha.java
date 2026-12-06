@@ -1034,6 +1034,48 @@ public final class Batalha {
   }
 
   /**
+   * ATACAR: quem combate, entre os selecionados, marca o inimigo clicado.
+   * Quem não combate ignora — como o clique do jogo.
+   */
+  public void mandarAtacar(List<Unidade> sel, Unidade alvo) {
+    if (alvo == null || civil(alvo)) return;
+    for (Unidade u : sel) {
+      if (naoCombate(u.tipo())) continue;
+      u.alvoId = alvo.id();
+      u.semDestino();
+      u.largarFrente();
+      u.ordenado = true;
+    }
+  }
+
+  /** COLHER: quem coleta, entre os selecionados, vai à frente clicada. */
+  public void mandarColher(List<Unidade> sel, Frente f) {
+    if (f == null || f.acabou()) return;
+    for (Unidade u : sel) {
+      if (!u.coleta()) continue;
+      u.mandarPara(f.id());
+      u.zerarCarga();
+      u.semDestino();
+      u.alvoId = -1;
+      u.ordenado = true;
+    }
+  }
+
+  /**
+   * IR: a ordem de movimento, que vira o novo posto — e é o que tira a
+   * guarnição da muralha quando o jogador quer.
+   */
+  public void mandarIr(Unidade u, double x, double y) {
+    u.destX = x;
+    u.destY = y;
+    u.alvoId = -1;
+    u.largarFrente();
+    u.ordenado = true;
+    u.postoX = x;
+    u.postoY = y;
+  }
+
+  /**
    * Manda plantar uma roça: o trabalhador mais perto vai, gasta o tempo de
    * plantar e deixa a roça, que ainda leva para dar espiga.
    */

@@ -23,17 +23,28 @@ public final class RetratoDoNucleo {
   private RetratoDoNucleo() {
   }
 
-  private static final double CANHAO_TIROS = 6;
-
   /**
    * @param abertura do portão, de 0 a 1, já animada pela tela — o núcleo
    *     só sabe se o portão está aberto ou fechado
    */
   public static Retrato de(Batalha b, Mapa m, double abertura) {
+    return de(b, m, abertura, java.util.List.of());
+  }
+
+  /**
+   * @param selecionados os ids que o jogador tem selecionados — o anel
+   *     dourado no chão, como o jogo
+   */
+  public static Retrato de(Batalha b, Mapa m, double abertura, java.util.List<Integer> selecionados) {
     Retrato r = new Retrato();
+    r.selecionados.addAll(selecionados);
     r.elapsed = b.decorridoMs();
     r.lado = Lado.COLONIAL.chaveJs();
-    r.muralha.addAll(m.muralha);
+    // A MURALHA É A DO NÚCLEO: ela apanha, e o trecho derrubado tem de
+    // aparecer derrubado. A do mapa é a do instante zero.
+    for (fronteiras.sim.Terreno.Trecho t : b.caminho().terreno().muralha) {
+      r.muralha.add(new Retrato.Trecho(t.x, t.y0, t.y1, t.hp, t.maxHp, t.breached));
+    }
     r.portaoA = m.portaoA;
     r.portaoB = m.portaoB;
     r.portaoAbertura = abertura;
@@ -50,7 +61,7 @@ public final class RetratoDoNucleo {
 
     for (Frente f : b.frentes()) {
       r.frentes.add(new Retrato.Frente(f.tipo().chaveJs(), f.x(), f.y(), f.quantidade(),
-          f.quantidadeInicial(), 0, f.id(), 1));
+          f.quantidadeInicial(), 0, f.id(), f.maduro()));
     }
     for (Unidade u : b.unidades()) {
       Unidade.Encomenda e = u.encomenda();
@@ -58,7 +69,7 @@ public final class RetratoDoNucleo {
       r.unidades.add(new Retrato.Unidade(u.id(), u.lado().chaveJs(), u.tipo().chaveJs(),
           u.x(), u.y(), u.vida(), u.vidaMaxima(), u.viva(), u.escondida(), u.carga(), carga,
           u.chegadaMs(),
-          u.tipo() == Tipo.CANHAO ? CANHAO_TIROS : 0,
+          u.tiros(),
           e == null ? 0 : e.restanteMs(), e == null ? 0 : e.receita().tempoMs(), 0));
     }
     return r;

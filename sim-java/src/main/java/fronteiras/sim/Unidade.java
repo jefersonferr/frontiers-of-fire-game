@@ -159,6 +159,11 @@ public final class Unidade {
 
   public int alvoId() { return alvoId; }
   public boolean temDestino() { return !Double.isNaN(destX); }
+  public double destX() { return destX; }
+  public double destY() { return destY; }
+  public double postoX() { return postoX; }
+  public double postoY() { return postoY; }
+  public boolean ordenado() { return ordenado; }
   public double ataque() { return atk; }
   public double alcance() { return alcance; }
   public int tiros() { return tiros; }
@@ -231,6 +236,9 @@ public final class Unidade {
     this.cargaTipo = tipo;
   }
 
+
+  /** O carrying = 0 do jogo: zera a carga e mantém a espécie anotada. */
+  void zerarCarga() { this.carga = 0; }
 
   public void descarregar() {
     this.carga = 0;
