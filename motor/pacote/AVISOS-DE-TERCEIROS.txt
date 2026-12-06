@@ -1,6 +1,7 @@
 FRONTEIRAS DE FOGO — AVISOS DE TERCEIROS
 
-Este jogo inclui software e fontes de terceiros, todos de código aberto. Os
+O jogo é distribuído sob a licença MIT (arquivo LICENSE, ao lado deste).
+Ele inclui software e fontes de terceiros, todos de código aberto. Os
 textos completos das licenças estão na pasta "licencas", ao lado deste
 arquivo. O Java que acompanha o jogo (OpenJDK) traz as suas próprias
 licenças na pasta "legal" do runtime.
