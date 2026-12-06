@@ -2833,6 +2833,55 @@ como recurso, a pederneira/pólvora/chumbo como consumíveis e o espingardeiro
 como especialista raro **continuam sendo pesquisa, não código** — estão aqui
 para quem for mexer na economia saber que o desenho já tem lastro.
 
+## 8c. A Fase 1 da campanha, e o que ela trouxe para dentro do código
+
+A cena `cenas/11-trajeto-curitiba-sao-felipe.html` é a primeira fase de
+campanha construída. O desenho, os números e as hipóteses derrubadas estão em
+`docs/FASES-DA-CAMPANHA.md`, seção 14; aqui ficam só as regras que passam a
+valer **para o resto do projeto**.
+
+### O ferro não se produz
+
+Nenhum mapa do jogo deve ganhar frente de ferro. O estoque é trazido e só
+desce. Isso vem da pesquisa de HIST-16 e vale para as fases seguintes: se
+alguma precisar de mais ferro do que há, a resposta é a remessa que chega de
+fora, não uma mina. A regra é o que torna cada tecnologia uma escolha em vez
+de uma compra repetível.
+
+### A tecnologia é da PARTIDA e atravessa as FASES
+
+As tecnologias moram no saco da campanha (`state.lerCampanha().tecnologias`),
+que mora dentro da partida. Quem recomeça do zero perde o que conquistou —
+mas enquanto a partida dura, o que foi comprado na Fase 1 vale na batalha.
+É por isso que a batalha agora lê esse saco em `makeUnit`.
+
+### Uma tecnologia que não faz nada é pior que não existir
+
+As espadas prometiam efeito na batalha e não tinham nenhum: nenhuma linha da
+batalha lia a campanha. Gastava ferro — que não volta — por nada. **Nenhuma
+tecnologia entra na lista sem o efeito implementado e medido do outro lado.**
+
+### O estado derrotado não apaga o que aconteceu
+
+Vale na Fase 1 como vale na batalha: quando a expedição se dissolve, a tela
+de fim diz, com todas as letras, que a partida acabou e que **o documentado
+não muda** — o fortim erguido em 17 de junho de 1810, o ataque de 29 de
+agosto repelido, a freguesia fundada em 9 de dezembro de 1819.
+
+### A escala de intensidade é de três posições, e nenhuma pode dominar
+
+Branda, firme, forçada. A primeira calibração tinha firme dominando as três
+— mais rápida *e* sem custo —, o que não é uma decisão, é um botão. Quem
+mexer nesses números confere, com a sonda, que **as três continuam tendo um
+uso em que são a melhor**: branda para não perder degredado, firme para
+fechar depressa, forçada só em rajada curta.
+
+### O que anda vê pouco; quem foi olhar vê longe
+
+Dois raios de revelação, não um. Enquanto valiam o mesmo, o vaivém das
+entregas destapava o mapa sozinho e a névoa não cobrava nada de ninguém.
+Qualquer fase nova com névoa herda essa separação.
+
 ## 9. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento

@@ -8,7 +8,21 @@ package fronteiras.sim;
  * resultado que não se consegue repetir não serve para comparar antes e
  * depois de uma mudança —, e no futuro não haveria replay no desktop.
  */
-public record Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente) {
+public record Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente,
+                     boolean espadas) {
+
+  /**
+   * Sem campanha jogada: nenhuma tecnologia comprada. {@code espadas} é a
+   * ferraria da Fase 1 — os dragões coloniais nascem com o ataque × 1,35.
+   */
+  public Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente) {
+    this(terreno, lado, dificuldade, semente, false);
+  }
+
+  /** A mesma configuração, com ou sem as espadas da ferraria. */
+  public Config comEspadas(boolean sim) {
+    return new Config(terreno, lado, dificuldade, semente, sim);
+  }
 
   public static Config padrao(long semente) {
     return new Config(Terreno.ALTO_DEFENSAVEL, Lado.COLONIAL, Dificuldade.MEDIO, semente);

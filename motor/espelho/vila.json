@@ -1,0 +1,11 @@
+[
+  ["fillStyle", "0x8fa9c4", 1], ["fillRect", 0, 0, 1600, 360],
+  ["fillStyle", "0x6b8b4f", 1], ["fillRect", 0, 360, 1600, 540],
+  ["drawCasaVila", 180, 560, 1.4, 0], ["drawCasaVila", 360, 580, 1.4, 1],
+  ["drawCasaVila", 540, 600, 1.4, 2], ["drawCasaVila", 720, 620, 1.4, 3],
+  ["drawCasaVila", 300, 800, 2.2, 1],
+  ["drawFerraria", 980, 560, 1.6], ["drawFerraria", 1300, 760, 2.4],
+  ["drawMonjolo", 1000, 820, 1.8], ["drawMonjolo", 1480, 520, 1.2],
+  ["drawCarroDeBoi", 640, 820, 1.6, true, -1, 0, 0],
+  ["drawCarroDeBoi", 1180, 420, 1.3, false, 1, 0, 0]
+]

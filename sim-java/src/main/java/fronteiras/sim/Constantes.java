@@ -199,4 +199,11 @@ public final class Constantes {
   // --- fauna --------------------------------------------------------------
   /** O alimento de um lobo-guará caçado. */
   public static final double LOBO_RENDE = 300;
+
+  // --- campanha -----------------------------------------------------------
+  /**
+   * AS ESPADAS DA FERRARIA, compradas na Fase 1 com ferro: o dragão colonial
+   * bate 1,35 vezes mais (arredondado, como o makeUnit do jogo).
+   */
+  public static final double BONUS_ESPADAS = 1.35;
 }

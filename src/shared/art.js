@@ -927,6 +927,192 @@
     });
   }
 
+  /**
+   * FERRARIA. Telheiro baixo, chamine de pedra e a bigorna na frente. O
+   * brilho da forja e o que a distingue de um barracao qualquer a distancia
+   * — e e tambem o que diz, sem rotulo, que ali se trabalha metal.
+   */
+  function drawFerraria(g, x, y, S) {
+    S = S || 1;
+    var madeira = 0x4b3219, escura = 0x2c2010, pedra = 0x6d6356;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, y + 2, 54 * S, 17 * S);
+    // corpo
+    g.fillStyle(madeira, 1);
+    g.fillRect(x - 24 * S, y - 30 * S, 48 * S, 30 * S);
+    // telhado de duas aguas, em losango achatado
+    g.fillStyle(escura, 1);
+    g.beginPath();
+    g.moveTo(x - 29 * S, y - 29 * S);
+    g.lineTo(x, y - 46 * S);
+    g.lineTo(x + 29 * S, y - 29 * S);
+    g.lineTo(x, y - 22 * S);
+    g.closePath();
+    g.fillPath();
+    // chamine de pedra, a esquerda
+    g.fillStyle(pedra, 1);
+    g.fillRect(x - 21 * S, y - 56 * S, 11 * S, 26 * S);
+    // a forja acesa: o unico ponto quente do desenho
+    g.fillStyle(0xd4762a, 0.85);
+    g.fillCircle(x + 7 * S, y - 13 * S, 5 * S);
+    g.fillStyle(0xf0c24a, 0.9);
+    g.fillCircle(x + 7 * S, y - 13 * S, 2.4 * S);
+    // bigorna
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 16 * S, y - 10 * S, 13 * S, 4 * S);
+    g.fillRect(x + 20 * S, y - 6 * S, 5 * S, 6 * S);
+  }
+
+  /**
+   * MONJOLO. O pilao movido a agua: a cuba enche, o braco desce, o pilao
+   * bate. Desenhado inclinado, que e a posicao em que ele passa a maior
+   * parte do tempo.
+   */
+  function drawMonjolo(g, x, y, S) {
+    S = S || 1;
+    var madeira = 0x5a3d1f, escura = 0x2c2010;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(x, y + 2, 40 * S, 13 * S);
+    // cavalete
+    g.fillStyle(escura, 1);
+    g.fillRect(x - 3 * S, y - 20 * S, 6 * S, 20 * S);
+    // o braco, inclinado
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - 23 * S, y - 12 * S);
+    g.lineTo(x + 21 * S, y - 27 * S);
+    g.lineTo(x + 21 * S, y - 22 * S);
+    g.lineTo(x - 23 * S, y - 7 * S);
+    g.closePath();
+    g.fillPath();
+    // a cuba na ponta alta, e o pilao na baixa
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 17 * S, y - 30 * S, 10 * S, 7 * S);
+    g.fillRect(x - 27 * S, y - 12 * S, 8 * S, 11 * S);
+    // fio de agua
+    g.fillStyle(0x6b8fa3, 0.75);
+    g.fillRect(x + 20 * S, y - 40 * S, 3 * S, 11 * S);
+  }
+
+  /**
+   * CASA DE VILA. Curitiba em 1809 não era um acampamento: era vila com
+   * câmara, igreja e casas de morada. A casa comum era de taipa caiada,
+   * telha de barro em duas águas, uma porta e uma ou duas janelas — e é
+   * essa que se repete para formar a rua.
+   *
+   * `variante` muda largura, cor da caiação e a janela, para a rua não
+   * ficar com a mesma casa estampada cinco vezes.
+   */
+  function drawCasaVila(g, x, y, S, variante) {
+    S = S || 1;
+    variante = (variante || 0) % 4;
+    var larg = [26, 31, 23, 29][variante] * S;
+    var alt = [26, 29, 24, 27][variante] * S;
+    var parede = [0xd8cdb4, 0xcfc3a6, 0xe0d7c0, 0xc9bda1][variante];
+    var telha = [0x8a4a30, 0x7d4229, 0x94543a, 0x8a4a30][variante];
+    var sombraTelha = [0x5e3220, 0x532c1c, 0x663827, 0x5e3220][variante];
+
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, y + 2, larg * 2.1, 15 * S);
+
+    // corpo caiado
+    g.fillStyle(parede, 1);
+    g.fillRect(x - larg, y - alt, larg * 2, alt);
+    // a face sombreada, que dá volume sem precisar de segunda camada
+    g.fillStyle(0x000000, 0.14);
+    g.fillRect(x + larg * 0.34, y - alt, larg * 0.66, alt);
+
+    // telhado de duas águas, em losango achatado — o mesmo desenho da
+    // ferraria, para a vila e o sertão parecerem o mesmo mundo
+    g.fillStyle(telha, 1);
+    g.beginPath();
+    g.moveTo(x - larg - 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt - 15 * S);
+    g.lineTo(x + larg + 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt + 7 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(sombraTelha, 1);
+    g.beginPath();
+    g.moveTo(x, y - alt - 15 * S);
+    g.lineTo(x + larg + 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt + 7 * S);
+    g.closePath();
+    g.fillPath();
+
+    // porta e janela
+    g.fillStyle(0x4b3219, 1);
+    g.fillRect(x - 5 * S, y - 15 * S, 10 * S, 15 * S);
+    if (variante !== 2) {
+      g.fillStyle(0x3a2a18, 1);
+      g.fillRect(x - larg + 5 * S, y - alt + 7 * S, 8 * S, 7 * S);
+    }
+  }
+
+  /**
+   * CARRO DE BOI. O que levava carga de Curitiba para o sertão não era
+   * carroça de mola: era carro de eixo fixo, duas rodas maciças e junta de
+   * bois. As rodas são discos inteiros de propósito — raio em roda de
+   * carro de boi é anacronismo aqui.
+   *
+   * `carregado` enche o estrado; `dir` -1 vira o conjunto para a esquerda,
+   * que é o sentido da marcha nesta fase.
+   */
+  function drawCarroDeBoi(g, x, y, S, carregado, dir, tempo, semente) {
+    S = S || 1;
+    dir = dir || 1;
+    semente = semente || 0;
+    var X = function (d) { return x + d * S * dir; };
+    var Y = function (d) { return y + d * S; };
+    var madeira = 0x5a3d1f, escura = 0x2c2010, couro = 0x6b5436;
+    var passo = Math.sin((tempo || 0) * 0.004 + semente) * 1.2 * S;
+
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, y + 2, 72 * S, 18 * S);
+
+    // os dois bois, à frente
+    [0, 1].forEach(function (i) {
+      var bx = X(-30 - i * 2), by = Y(-2 - i * 7);
+      g.fillStyle(i ? 0x8a7a5e : 0x6f6049, 1);
+      g.fillEllipse(bx, by - 15 * S, 26 * S, 12 * S);     // tronco
+      g.fillEllipse(bx - 14 * S * dir, by - 17 * S, 11 * S, 9 * S);  // cabeça
+      g.fillStyle(0x3a3025, 1);
+      g.fillRect(bx - 9 * S, by - 9 * S + passo * (i ? -1 : 1), 3 * S, 9 * S);
+      g.fillRect(bx + 6 * S, by - 9 * S - passo * (i ? -1 : 1), 3 * S, 9 * S);
+      // chifres
+      g.fillStyle(0xd8cdb4, 1);
+      g.fillRect(bx - 19 * S * dir, by - 23 * S, 8 * S, 2 * S);
+    });
+
+    // cabeçalho ligando a junta ao estrado
+    g.fillStyle(madeira, 1);
+    g.fillRect(X(-26), Y(-14), 24 * S, 3 * S);
+
+    // estrado
+    g.fillStyle(madeira, 1);
+    g.fillRect(X(-4), Y(-20), 38 * S, 9 * S);
+    g.fillStyle(escura, 1);
+    g.fillRect(X(-4), Y(-12), 38 * S, 3 * S);
+    // fueiros laterais
+    [0, 1, 2].forEach(function (i) {
+      g.fillRect(X(1 + i * 14), Y(-27), 2.5 * S, 8 * S);
+    });
+    if (carregado) {
+      g.fillStyle(couro, 1);
+      g.fillRect(X(-2), Y(-29), 34 * S, 10 * S);
+      g.fillStyle(0x4b3a24, 1);
+      g.fillRect(X(-2), Y(-29), 34 * S, 3 * S);
+    }
+
+    // rodas maciças
+    g.fillStyle(escura, 1);
+    g.fillCircle(X(4), Y(-7), 8 * S);
+    g.fillCircle(X(28), Y(-7), 8 * S);
+    g.fillStyle(madeira, 1);
+    g.fillCircle(X(4), Y(-7), 5.6 * S);
+    g.fillCircle(X(28), Y(-7), 5.6 * S);
+  }
+
   function drawWatchtower(g, x, y, S, opts) {
     opts = opts || {};
     var fw = 26 * S;              // meia-largura do losango da base
@@ -2268,6 +2454,10 @@
     drawFigureRow: drawFigureRow,
     drawWatchtower: drawWatchtower,
     drawCanhao: drawCanhao,
+    drawFerraria: drawFerraria,
+    drawCasaVila: drawCasaVila,
+    drawCarroDeBoi: drawCarroDeBoi,
+    drawMonjolo: drawMonjolo,
     drawPalisade: drawPalisade,
     drawGate: drawGate,
     drawVegetacao: drawVegetacao,

@@ -66,6 +66,7 @@ class EspelhamentoTest {
   private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
+    esperado.put("BONUS_ESPADAS", Constantes.BONUS_ESPADAS);
     esperado.put("LOBO_RENDE", Constantes.LOBO_RENDE);
     esperado.put("ALARME_PERTO", Constantes.ALARME_PERTO);
     esperado.put("ALARME_RAIO", Constantes.ALARME_RAIO);

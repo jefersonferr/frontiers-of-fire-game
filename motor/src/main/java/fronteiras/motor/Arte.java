@@ -599,6 +599,143 @@ public final class Arte {
     }
   }
 
+  /** FERRARIA da Fase 1: corpo de madeira, telhado em losango, chaminé, forja acesa e bigorna. */
+  public static void drawFerraria(Pincel g, float x, float y, float S) {
+    if (S == 0) S = 1;
+    int madeira = 0x4b3219, escura = 0x2c2010, pedra = 0x6d6356;
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, y + 2, 54 * S, 17 * S);
+    g.fillStyle(madeira, 1);
+    g.fillRect(x - 24 * S, y - 30 * S, 48 * S, 30 * S);
+    g.fillStyle(escura, 1);
+    g.beginPath();
+    g.moveTo(x - 29 * S, y - 29 * S);
+    g.lineTo(x, y - 46 * S);
+    g.lineTo(x + 29 * S, y - 29 * S);
+    g.lineTo(x, y - 22 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(pedra, 1);
+    g.fillRect(x - 21 * S, y - 56 * S, 11 * S, 26 * S);
+    g.fillStyle(0xd4762a, 0.85f);
+    g.fillCircle(x + 7 * S, y - 13 * S, 5 * S);
+    g.fillStyle(0xf0c24a, 0.9f);
+    g.fillCircle(x + 7 * S, y - 13 * S, 2.4f * S);
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 16 * S, y - 10 * S, 13 * S, 4 * S);
+    g.fillRect(x + 20 * S, y - 6 * S, 5 * S, 6 * S);
+  }
+
+  /** MONJOLO: o pilão movido a água, desenhado inclinado. */
+  public static void drawMonjolo(Pincel g, float x, float y, float S) {
+    if (S == 0) S = 1;
+    int madeira = 0x5a3d1f, escura = 0x2c2010;
+    g.fillStyle(0x000000, 0.2f);
+    g.fillEllipse(x, y + 2, 40 * S, 13 * S);
+    g.fillStyle(escura, 1);
+    g.fillRect(x - 3 * S, y - 20 * S, 6 * S, 20 * S);
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - 23 * S, y - 12 * S);
+    g.lineTo(x + 21 * S, y - 27 * S);
+    g.lineTo(x + 21 * S, y - 22 * S);
+    g.lineTo(x - 23 * S, y - 7 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(escura, 1);
+    g.fillRect(x + 17 * S, y - 30 * S, 10 * S, 7 * S);
+    g.fillRect(x - 27 * S, y - 12 * S, 8 * S, 11 * S);
+    g.fillStyle(0x6b8fa3, 0.75f);
+    g.fillRect(x + 20 * S, y - 40 * S, 3 * S, 11 * S);
+  }
+
+  /** CASA DE VILA: taipa caiada, telha em duas águas; a variante muda largura, cor e janela. */
+  public static void drawCasaVila(Pincel g, float x, float y, float S, int variante) {
+    if (S == 0) S = 1;
+    variante = ((variante % 4) + 4) % 4;
+    float larg = new float[] {26, 31, 23, 29}[variante] * S;
+    float alt = new float[] {26, 29, 24, 27}[variante] * S;
+    int parede = new int[] {0xd8cdb4, 0xcfc3a6, 0xe0d7c0, 0xc9bda1}[variante];
+    int telha = new int[] {0x8a4a30, 0x7d4229, 0x94543a, 0x8a4a30}[variante];
+    int sombraTelha = new int[] {0x5e3220, 0x532c1c, 0x663827, 0x5e3220}[variante];
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, y + 2, larg * 2.1f, 15 * S);
+    g.fillStyle(parede, 1);
+    g.fillRect(x - larg, y - alt, larg * 2, alt);
+    g.fillStyle(0x000000, 0.14f);
+    g.fillRect(x + larg * 0.34f, y - alt, larg * 0.66f, alt);
+    g.fillStyle(telha, 1);
+    g.beginPath();
+    g.moveTo(x - larg - 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt - 15 * S);
+    g.lineTo(x + larg + 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt + 7 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(sombraTelha, 1);
+    g.beginPath();
+    g.moveTo(x, y - alt - 15 * S);
+    g.lineTo(x + larg + 5 * S, y - alt + 1 * S);
+    g.lineTo(x, y - alt + 7 * S);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x4b3219, 1);
+    g.fillRect(x - 5 * S, y - 15 * S, 10 * S, 15 * S);
+    if (variante != 2) {
+      g.fillStyle(0x3a2a18, 1);
+      g.fillRect(x - larg + 5 * S, y - alt + 7 * S, 8 * S, 7 * S);
+    }
+  }
+
+  /**
+   * CARRO DE BOI: eixo fixo, duas rodas maciças e a junta de bois.
+   * {@code dir} -1 vira o conjunto para a esquerda.
+   */
+  public static void drawCarroDeBoi(Pincel g, float x, float y, float S, boolean carregado,
+                                    float dir, float tempo, float semente) {
+    if (S == 0) S = 1;
+    if (dir == 0) dir = 1;
+    final float s = S, d = dir;
+    java.util.function.DoubleUnaryOperator X = v -> x + v * s * d;
+    java.util.function.DoubleUnaryOperator Y = v -> y + v * s;
+    int madeira = 0x5a3d1f, escura = 0x2c2010, couro = 0x6b5436;
+    float passo = (float) Math.sin(tempo * 0.004 + semente) * 1.2f * S;
+    g.fillStyle(0x000000, 0.22f);
+    g.fillEllipse(x, y + 2, 72 * S, 18 * S);
+    for (int i = 0; i < 2; i++) {
+      float bx = (float) X.applyAsDouble(-30 - i * 2), by = (float) Y.applyAsDouble(-2 - i * 7);
+      g.fillStyle(i == 1 ? 0x8a7a5e : 0x6f6049, 1);
+      g.fillEllipse(bx, by - 15 * S, 26 * S, 12 * S);
+      g.fillEllipse(bx - 14 * S * dir, by - 17 * S, 11 * S, 9 * S);
+      g.fillStyle(0x3a3025, 1);
+      g.fillRect(bx - 9 * S, by - 9 * S + passo * (i == 1 ? -1 : 1), 3 * S, 9 * S);
+      g.fillRect(bx + 6 * S, by - 9 * S - passo * (i == 1 ? -1 : 1), 3 * S, 9 * S);
+      g.fillStyle(0xd8cdb4, 1);
+      g.fillRect(bx - 19 * S * dir, by - 23 * S, 8 * S, 2 * S);
+    }
+    g.fillStyle(madeira, 1);
+    g.fillRect((float) X.applyAsDouble(-26), (float) Y.applyAsDouble(-14), 24 * S, 3 * S);
+    g.fillStyle(madeira, 1);
+    g.fillRect((float) X.applyAsDouble(-4), (float) Y.applyAsDouble(-20), 38 * S, 9 * S);
+    g.fillStyle(escura, 1);
+    g.fillRect((float) X.applyAsDouble(-4), (float) Y.applyAsDouble(-12), 38 * S, 3 * S);
+    for (int i = 0; i < 3; i++) {
+      g.fillRect((float) X.applyAsDouble(1 + i * 14), (float) Y.applyAsDouble(-27), 2.5f * S, 8 * S);
+    }
+    if (carregado) {
+      g.fillStyle(couro, 1);
+      g.fillRect((float) X.applyAsDouble(-2), (float) Y.applyAsDouble(-29), 34 * S, 10 * S);
+      g.fillStyle(0x4b3a24, 1);
+      g.fillRect((float) X.applyAsDouble(-2), (float) Y.applyAsDouble(-29), 34 * S, 3 * S);
+    }
+    g.fillStyle(escura, 1);
+    g.fillCircle((float) X.applyAsDouble(4), (float) Y.applyAsDouble(-7), 8 * S);
+    g.fillCircle((float) X.applyAsDouble(28), (float) Y.applyAsDouble(-7), 8 * S);
+    g.fillStyle(madeira, 1);
+    g.fillCircle((float) X.applyAsDouble(4), (float) Y.applyAsDouble(-7), 5.6f * S);
+    g.fillCircle((float) X.applyAsDouble(28), (float) Y.applyAsDouble(-7), 5.6f * S);
+  }
+
   public static void drawWatchtower(Pincel g, float x, float y, float S, Opcoes opts) {
     float fw = 26 * S;              // meia-largura do losango da base
     float fh = fw * 0.5f;           // meia-altura: proporção isométrica

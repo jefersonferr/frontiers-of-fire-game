@@ -136,7 +136,10 @@ public final class Batalha {
       frentes.add(f);
       proxFrenteId = Math.max(proxFrenteId, fi.id() + 1);
     }
-    if (povoar) povoar();
+    if (povoar) {
+      povoar();
+      for (Unidade u : unidades) forjar(u);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -299,6 +302,7 @@ public final class Batalha {
     int maior = 0;
     for (Unidade o : unidades) maior = Math.max(maior, o.id());
     Unidade novo = new Unidade(maior + 1, u.lado(), forma, p[0], p[1], vida);
+    forjar(novo);
     novo.guarda = guarda;
     if (u.lado() == Lado.KAINGANG && forma == Tipo.KAINGANG) novo.marcarDaAldeia();
     if (u.lado() != config.lado() && combatente(novo)) {
@@ -1195,6 +1199,13 @@ public final class Batalha {
   public boolean segundaTorre() { return segundaTorre; }
   public boolean quartelPronto() { return quartelPronto; }
   public int ocasNovas() { return ocasNovas; }
+
+  /** A forja: dragão colonial com as espadas da ferraria (ver Config.espadas). */
+  private void forjar(Unidade u) {
+    if (config.espadas() && u.tipo() == Tipo.DRAGAO && u.lado() == Lado.COLONIAL) {
+      u.atk = Math.round(u.tipo().ataque() * Constantes.BONUS_ESPADAS);
+    }
+  }
 
   private int proximoIdDeUnidade() {
     int maior = 0;

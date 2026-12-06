@@ -93,6 +93,9 @@ const PARTIDAS = [
   ['cura', 1817, [], [200, 210, 170, 120], CURA],
   ['obras', 1817, [], [200, 210, 170, 120], OBRAS],
   ['fauna', 1817, [], [200, 210, 170, 120], FAUNA],
+  // COM AS ESPADAS DA FERRARIA (Fase 1): os dragões nascem com ataque × 1,35,
+  // e a mesma guarnição sai e dá outra batalha
+  ['espadas', 1817, [], [200, 210, 170, 120], [], 'colonial', { tecnologias: { espadas: true } }],
   // JOGANDO DE KAINGANG: o fortim é da máquina (comandarFortim — surtidas e
   // portão), a produção da máquina é a do fortim, e a vista é da aldeia
   ['kaingang', 1817, [], [200, 210, 170, 120], [[600, 'assalto'], [9000, 'assalto']], 'kaingang'],
@@ -102,8 +105,8 @@ const PARTIDAS = [
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
 const todas = [];
 const erros = [];
-for (const [nome, semente, sem, estoque, ordens, lado = 'colonial'] of PARTIDAS) {
-const { pagina, erros: e } = await abrirBatalha(nav, { semente, config: { side: lado } });
+for (const [nome, semente, sem, estoque, ordens, lado = 'colonial', campanha = null] of PARTIDAS) {
+const { pagina, erros: e } = await abrirBatalha(nav, { semente, config: { side: lado }, campanha });
 const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA }) => {
   const s = window.__jogo.scene.scenes[0];
   const FORA = [...sem];
@@ -146,7 +149,8 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
   s.escolherTrechoAlvo();
   const lado = window.__config().side;
   const num = v => (v === Infinity ? 'inf' : v == null ? 'nan' : v);
-  const L = [`partida ${nome} ${lado} ${s.assaltoPronto} ${s.h.visao} ${estoque.join(' ')}`];
+  const espadas = !!((Guarapuava.state.lerCampanha().tecnologias || {}).espadas);
+  const L = [`partida ${nome} ${lado} ${s.assaltoPronto} ${s.h.visao} ${estoque.join(' ')} ${espadas ? 1 : 0}`];
   grupo.forEach(u => L.push(['u', u.id, u.kind, u.team, u.x, u.y, u.hp, u.maxHp, u.atk, u.range,
     u.speed, u.cooldown, num(u.guarda), u.posto.x, u.posto.y, u.hidden ? 1 : 0, u.daAldeia ? 1 : 0,
     u.arrivalDelay || 0, u.avanco || 0, num(u.avancarPara && u.avancarPara.x),

@@ -173,7 +173,8 @@ class PartidaEspelhoTest {
             pt = new Partida();
             pt.nome = p[1];
             Config pad = Config.padrao(1);
-            pt.b = Batalha.vazia(new Config(pad.terreno(), lado(p[2]), pad.dificuldade(), 1));
+            pt.b = Batalha.vazia(new Config(pad.terreno(), lado(p[2]), pad.dificuldade(), 1,
+                p.length > 9 && "1".equals(p[9])));
             pt.b.definirAssaltoPronto(num(p[3]));
             assertEquals(Constantes.visao(50), num(p[4]), 0, "visão da herança");
             pt.b.despensa(Lado.COLONIAL).definir(num(p[5]), num(p[6]));
@@ -201,6 +202,13 @@ class PartidaEspelhoTest {
             u.avancarParaY = num(p[20]);
             u.marchaAte = num(p[21]);
             u.tiros = Integer.parseInt(p[22]);
+            // A FORJA DO JOGO, conferida: com as espadas, o dragão colonial
+            // que o jogo criou tem o ataque que o núcleo daria (Batalha.forjar)
+            if (u.tipo() == Tipo.DRAGAO && u.lado() == Lado.COLONIAL) {
+              double esperado = pt.b.config().espadas()
+                  ? Math.round(Tipo.DRAGAO.ataque() * Constantes.BONUS_ESPADAS) : Tipo.DRAGAO.ataque();
+              assertEquals(esperado, u.atk, 0, pt.nome + ": ataque do dragão " + u.id());
+            }
             u.perambulaX = num(p[23]);
             u.perambulaY = num(p[24]);
             pt.b.acrescentar(u);
@@ -226,7 +234,7 @@ class PartidaEspelhoTest {
   @DisplayName("o passo do núcleo é o update() do jogo, partida inteira, amostra a amostra")
   void partida() throws IOException {
     List<Partida> partidas = ler();
-    assertTrue(partidas.size() >= 9, "a fixture tem " + partidas.size() + " partidas");
+    assertTrue(partidas.size() >= 10, "a fixture tem " + partidas.size() + " partidas");
     List<String> falhas = new ArrayList<>();
     for (Partida pt : partidas) {
       String f = rodar(pt);

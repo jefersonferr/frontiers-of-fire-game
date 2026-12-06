@@ -195,6 +195,17 @@ export async function abrirBatalha(navegador, opcoes = {}) {
   // e sem isso duas gravações nunca seriam iguais. A sequência que o jogo
   // sorteia depois pode ser gravada (window.__sorteios) para o núcleo
   // reproduzir.
+  // opcoes.campanha grava o saco da campanha (src/shared/state.js) antes de
+  // a página carregar — o que a Fase 1 deixaria para a batalha, como as
+  // tecnologias da ferraria
+  if (opcoes.campanha) {
+    await pagina.addInitScript(campanha => {
+      try {
+        localStorage.setItem('guarapuava.run.v1', JSON.stringify(
+          { versao: 1, escolhas: {}, concluidas: [], campanha, atualizadoEm: null }));
+      } catch (e) { /* sem storage */ }
+    }, opcoes.campanha);
+  }
   if (opcoes.semente != null) {
     await pagina.addInitScript(semente => {
       let a = semente >>> 0;

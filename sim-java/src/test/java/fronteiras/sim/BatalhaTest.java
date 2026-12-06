@@ -222,4 +222,21 @@ class BatalhaTest {
     assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,
         "quem passa fome agora é o fortim do jogador, que espera ordem");
   }
+
+  @Test
+  @DisplayName("com as espadas da ferraria, os dragões coloniais nascem com o ataque × 1,35")
+  void espadas() {
+    var sem = new Batalha(Config.padrao(1810L));
+    var com = new Batalha(Config.padrao(1810L).comEspadas(true));
+    for (var b : new Batalha[] {sem, com}) {
+      long dragoes = b.unidades().stream().filter(u -> u.tipo() == Tipo.DRAGAO).count();
+      assertTrue(dragoes > 0, "a guarnição tem dragões");
+    }
+    sem.unidades().stream().filter(u -> u.tipo() == Tipo.DRAGAO)
+        .forEach(u -> assertEquals(8, u.ataque(), 0, "sem a ferraria, o ataque da planilha"));
+    com.unidades().stream().filter(u -> u.tipo() == Tipo.DRAGAO)
+        .forEach(u -> assertEquals(11, u.ataque(), 0, "8 × 1,35 = 10,8, arredondado como no jogo"));
+    com.unidades().stream().filter(u -> u.tipo() == Tipo.SOLDADO)
+        .forEach(u -> assertEquals(10, u.ataque(), 0, "só o dragão leva a espada"));
+  }
 }

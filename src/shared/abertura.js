@@ -240,9 +240,27 @@
 
     var soando = false;
 
+    // A PREFERÊNCIA DE SOM É UMA SÓ, E É A DO JOGO INTEIRO.
+    //
+    // Esta abertura não gravava nada: começava tocando toda vez. A trilha
+    // do jogo gravava para sempre. Quem desligasse a música uma vez nunca
+    // mais ouvia o jogo — e continuava ouvindo a abertura, o que faz
+    // parecer que a música ambiente foi retirada. Agora as duas leem e
+    // escrevem a mesma escolha, pelo trilha.js; sem ele na página, a
+    // abertura cai no comportamento antigo em vez de ficar muda.
+    function mudoPref() {
+      var T = global.Guarapuava && global.Guarapuava.trilha;
+      return T && T.mudoSalvo ? T.mudoSalvo() : false;
+    }
+    function gravarPref(v) {
+      var T = global.Guarapuava && global.Guarapuava.trilha;
+      if (T && T.definirMudo) T.definirMudo(v);
+    }
+
     function pintaSom() {
-      btnSom.textContent = '♪';
-      btnSom.classList.toggle('mudo', !soando);
+      var mudo = !soando;
+      btnSom.textContent = mudo ? '♪ ' + t('abertura.somDesligado', 'som desligado') : '♪';
+      btnSom.classList.toggle('mudo', mudo);
       var r = soando ? t('abertura.somDesligar', 'Desligar a música')
                      : t('abertura.somLigar', 'Ligar a música');
       btnSom.setAttribute('aria-label', r);
@@ -250,6 +268,7 @@
     }
 
     function tentarTocar() {
+      if (mudoPref()) { soando = false; pintaSom(); return; }
       var p;
       try { p = audio.play(); } catch (e) { return; }
       if (p && p.then) {
@@ -268,9 +287,11 @@
 
     btnSom.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      if (soando) { audio.pause(); soando = false; pintaSom(); }
-      else tentarTocar();
+      if (soando) { audio.pause(); soando = false; pintaSom(); gravarPref(true); }
+      else { gravarPref(false); tentarTocar(); }
     });
+
+    pintaSom();
 
     // ---------------------------------------------------------------
     // Passagem das pranchas
