@@ -77,6 +77,16 @@ class PartidaEspelhoTest {
     for (Unidade u : b.unidades()) if (u.tipo() == Tipo.PADRE && u.viva()) { padre = u; break; }
     switch (o[0]) {
       case "portao" -> b.abrirPortao(true);
+      case "torre" -> b.construirTorre();
+      case "quartel" -> b.construirQuartel();
+      case "oca" -> b.construirOca();
+      case "muralha" -> b.consertarMuralha();
+      case "conserto" -> b.consertarTorre();
+      case "espera" -> {
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        for (int i = 1; i < o.length; i++) ids.add(Integer.parseInt(o[i]));
+        b.mudarPostura(b.unidades().stream().filter(u -> ids.contains(u.id())).toList(), true);
+      }
       case "ferir" -> {
         int id = Integer.parseInt(o[1]);
         b.unidades().stream().filter(u -> u.id() == id).findFirst()
@@ -179,7 +189,7 @@ class PartidaEspelhoTest {
   @DisplayName("o passo do núcleo é o update() do jogo, partida inteira, amostra a amostra")
   void partida() throws IOException {
     List<Partida> partidas = ler();
-    assertTrue(partidas.size() >= 5, "a fixture tem " + partidas.size() + " partidas");
+    assertTrue(partidas.size() >= 6, "a fixture tem " + partidas.size() + " partidas");
     List<String> falhas = new ArrayList<>();
     for (Partida pt : partidas) {
       String f = rodar(pt);

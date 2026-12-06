@@ -31,13 +31,19 @@ Atalaia jogável do lado colonial, com o núcleo que reproduz o `update()`
 do jogo **bit a bit** (ver as seções de espelho abaixo): economia, coleta,
 combate, a coluna do assalto marchando escondida e aparecendo, a produção
 da aldeia mandando reforço, padre, pajé, civis, roças. A seleção e as
-ordens são as do jogo (`Comando`, traduzido dos handlers de ponteiro). O
-título da janela faz de HUD — tempo, despensa, sementes, gente, portão,
-seleção, modo e o desfecho — até haver fonte. Ainda **não** há: névoa
-desenhada (quem está escondido não aparece, mas o campo não escurece),
-HUD desenhado, caçar lobo, pescar em ponto novo, promover árvore a frente,
-construir torre, quartel e oca, consertar a muralha, jogar do lado
-kaingang (o fortim jogado pela máquina), as cenas narrativas e o som.
+ordens são as do jogo (`Comando`, traduzido dos handlers de ponteiro), e
+o HUD é o da cena 06 desenhado (`Hud`): a barra de cima (combatentes,
+trabalhadores, inimigos à vista, muralha, madeira, alimento — que pulsa
+em brasa na fome —, sementes, pausa, tempo) e o rodapé da seleção, com a
+ficha e os botões que o `atualizarBotoes` do jogo mostra, habilitados
+pelas mesmas regras: catequese, tratar, 2ª torre, muralha, torre, roça,
+quartel, as receitas do prédio e o cancelamento, e a postura (atacar ou
+esperar). As fontes são as do jogo, IM Fell English SC e EB Garamond
+(OFL, com as licenças em `motor/src/main/resources/fontes/`), pela
+FreeType do libGDX. Ainda **não** há: névoa desenhada (quem está
+escondido não aparece, mas o campo não escurece), minimapa, caçar lobo,
+pescar em ponto novo, promover árvore a frente, jogar do lado kaingang (o
+fortim jogado pela máquina), as cenas narrativas e o som.
 
 Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 `-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
@@ -547,6 +553,17 @@ que um soldado é ferido de propósito com o capelão ao lado. Todas **bit a
 bit na primeira execução**, com até 2.793 sorteios do jogo por partida
 (os passeios dos civis) consumidos na mesma ordem, e as frentes novas,
 as sementes e os convertidos conferidos.
+
+**As obras do jogador**, também no núcleo e no espelho: a 2ª torre, o
+quartel e a oca nova (sobem inteiros, ocupam chão como obstáculo, e a
+torre muda o trecho que o assalto escolhe), o conserto da muralha (o
+pior trecho, brecha primeiro) e da torre mais batida, e a postura de
+espera. A partida "ordens" constrói as três, e a partida "obras" conserta
+durante o assalto e põe a guarnição em espera no meio do combate — e
+vence aos 201 s com 20 de 35 vivos, contra 3 de 35 na mesma semente sem
+ordem nenhuma. Mutação: o obstáculo da torre, os dois consertos, a
+espera que larga o alvo e a que não pega reprovam; "brecha primeiro" é
+equivalente por construção (brecha ⇔ vida zero).
 
 **Um comportamento do jogo que a partida mostrou:** mandado tratar um
 ferido do fortim depois da catequese, o capelão não chega — fica preso

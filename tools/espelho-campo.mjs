@@ -90,7 +90,10 @@ const terreno = await pagina.evaluate(() => {
   linha('portao', s.fortGate.x, s.fortGate.y, s.gateHalfW);
   // os pontos de referência de onde o povo nasce (ver Batalha.povoar)
   [['paiol', s.paiol], ['capela', s.capela], ['casaComando', s.casaComando],
-   ['ocaGrande', s.ocaGrande], ['aldeia', s.aldeia], ['fogueiraAldeia', s.fogueiraAldeia]]
+   ['ocaGrande', s.ocaGrande], ['aldeia', s.aldeia], ['fogueiraAldeia', s.fogueiraAldeia],
+   // onde se constrói: a segunda torre, o quartel, as ocas novas
+   ['torre2', s.secondTowerSpot], ['quartel', s.quartelSpot],
+   ...(s.ocaSpots || []).map((o, i) => ['oca' + i, o])]
     .forEach(([nome, q]) => { if (q) linha('ponto', nome, q.x, q.y); });
   s.wallSegments.forEach(w => linha('trecho', w.x, w.y0, w.y1, w.maxHp));
   (s.rio || []).forEach(q => linha('rio', q.x, q.y));

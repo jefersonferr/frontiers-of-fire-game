@@ -52,6 +52,7 @@ public final class Jogo extends ApplicationAdapter {
   private GLProfiler perfil;
   private CamadaFixa campo;
   private Comando comando;
+  private Hud hud;
   private OrthographicCamera ortho;
   /** Desliga o cache do campo — para conferir que o cache desenha igual. */
   private final boolean semCache = Boolean.getBoolean("jogo.semCache");
@@ -83,7 +84,10 @@ public final class Jogo extends ApplicationAdapter {
     }
     campo = new CamadaFixa();
     comando = new Comando(batalha, mapa, camera, tela);
-    Gdx.input.setInputProcessor(comando);
+    hud = new Hud(batalha, comando, tela);
+    hud.criar(ortho);
+    // o HUD fica na frente: o clique num botão não vira ordem no mapa
+    Gdx.input.setInputProcessor(new com.badlogic.gdx.InputMultiplexer(hud, comando));
     perfil = new GLProfiler(Gdx.graphics);
     perfil.enable();
 
@@ -109,6 +113,7 @@ public final class Jogo extends ApplicationAdapter {
   public void render() {
     double dt = Math.min(100, Gdx.graphics.getDeltaTime() * 1000.0);
     entrada(dt);
+    pausado = hud.pausado;   // o botão de pausa do HUD e o espaço mexem no mesmo lugar
 
     if (!pausado && foto == null) {
       acumulado += dt;
@@ -148,6 +153,7 @@ public final class Jogo extends ApplicationAdapter {
         camera.camRX, camera.camRY);
     comando.desenhar(g);
     sr.end();
+    hud.desenhar(sr, g);
     int chamadas = perfil.getDrawCalls();
     tela.terminar();
 
@@ -166,7 +172,7 @@ public final class Jogo extends ApplicationAdapter {
       Gdx.app.exit();
     }
     if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-      pausado = !pausado;
+      hud.pausado = !hud.pausado;
     }
     if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
       batalha.abrirPortao(!batalha.portaoAberto());
@@ -237,6 +243,7 @@ public final class Jogo extends ApplicationAdapter {
   @Override
   public void dispose() {
     sr.dispose();
+    hud.dispose();
     tela.dispose();
     campo.dispose();
   }

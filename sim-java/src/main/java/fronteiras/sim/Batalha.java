@@ -1075,6 +1075,125 @@ public final class Batalha {
     u.postoY = y;
   }
 
+  // ------------------------------------------------ obras do jogador
+
+  private boolean segundaTorre, quartelPronto;
+  private int ocasNovas;
+  private final boolean[] ocaUsada = new boolean[Constantes.MAX_OCAS_NOVAS];
+
+  public boolean segundaTorre() { return segundaTorre; }
+  public boolean quartelPronto() { return quartelPronto; }
+  public int ocasNovas() { return ocasNovas; }
+
+  private int proximoIdDeUnidade() {
+    int maior = 0;
+    for (Unidade o : unidades) maior = Math.max(maior, o.id());
+    return maior + 1;
+  }
+
+  /** O fazerPredio do jogo: prédio com a fila vazia e guarda infinita. */
+  private Unidade fazerPredio(Lado lado, Tipo tipo, double x, double y) {
+    Unidade u = new Unidade(proximoIdDeUnidade(), lado, tipo, x, y);
+    return u;
+  }
+
+  /**
+   * A SEGUNDA TORRE, no canto sul da face do portão. Sobe inteira no
+   * clique, ocupa chão, e muda para onde o assalto vai (escolherTrechoAlvo).
+   */
+  public boolean construirTorre() {
+    Despensa d = despensas.get(Lado.COLONIAL);
+    if (segundaTorre || d.madeira() < Constantes.CUSTO_TORRE) return false;
+    d.definir(d.alimento(), d.madeira() - Constantes.CUSTO_TORRE);
+    segundaTorre = true;
+    Terreno.Ponto p = caminho.terreno().ponto("torre2");
+    unidades.add(new Unidade(proximoIdDeUnidade(), Lado.COLONIAL, Tipo.TORRE, p.x(), p.y()));
+    caminho.terreno().acrescentar(new Terreno.Obstaculo(90002, "estrutura", p.x(), p.y(), 16));
+    escolherTrechoAlvo();
+    return true;
+  }
+
+  /** O QUARTEL, no ponto reservado do pátio: dele sai tropa paga. */
+  public boolean construirQuartel() {
+    Despensa d = despensas.get(Lado.COLONIAL);
+    if (quartelPronto || d.madeira() < Constantes.CUSTO_QUARTEL) return false;
+    d.definir(d.alimento(), d.madeira() - Constantes.CUSTO_QUARTEL);
+    quartelPronto = true;
+    Terreno.Ponto p = caminho.terreno().ponto("quartel");
+    unidades.add(fazerPredio(Lado.COLONIAL, Tipo.QUARTEL, p.x(), p.y()));
+    caminho.terreno().acrescentar(new Terreno.Obstaculo(90007, "estrutura", p.x(), p.y(), 28));
+    return true;
+  }
+
+  /** OCA NOVA, no primeiro lugar livre em volta da aldeia: ela forma gente. */
+  public boolean construirOca() {
+    Despensa d = despensas.get(Lado.KAINGANG);
+    if (d.madeira() < Constantes.CUSTO_OCA) return false;
+    int i = 0;
+    while (i < ocaUsada.length && ocaUsada[i]) i++;
+    if (i == ocaUsada.length) return false;
+    Terreno.Ponto spot = caminho.terreno().ponto("oca" + i);
+    double[] p = pontoLivre(spot.x(), spot.y());
+    d.definir(d.alimento(), d.madeira() - Constantes.CUSTO_OCA);
+    ocaUsada[i] = true;
+    Unidade oca = fazerPredio(Lado.KAINGANG, Tipo.OCA, p[0], p[1]);
+    oca.variante = ++ocasNovas;
+    unidades.add(oca);
+    caminho.terreno().acrescentar(new Terreno.Obstaculo(94000 + ocasNovas, "estrutura", p[0], p[1], 22));
+    return true;
+  }
+
+  /** A torre mais batida que ainda está de pé, se houver alguma ferida. */
+  public Unidade torreMaisBatida() {
+    Unidade pior = null;
+    double piorPct = 1;
+    for (Unidade u : unidades) {
+      if (u.tipo() != Tipo.TORRE || !u.viva()) continue;
+      double pct = u.vida() / u.vidaMaxima();
+      if (pct < piorPct - 0.001) { piorPct = pct; pior = u; }
+    }
+    return pior;
+  }
+
+  /** CONSERTA A TORRE: apaga o fogo e refaz metade dos esteios. */
+  public boolean consertarTorre() {
+    Despensa d = despensas.get(Lado.COLONIAL);
+    Unidade t2 = torreMaisBatida();
+    if (t2 == null || d.madeira() < Constantes.CUSTO_CONSERTO_TORRE) return false;
+    d.definir(d.alimento(), d.madeira() - Constantes.CUSTO_CONSERTO_TORRE);
+    t2.definirVida(Math.min(t2.vidaMaxima(), t2.vida() + t2.vidaMaxima() * 0.5));
+    return true;
+  }
+
+  /** CONSERTA A MURALHA: o trecho pior (brecha primeiro) volta de pé, com metade a mais. */
+  public boolean consertarMuralha() {
+    Despensa d = despensas.get(Lado.COLONIAL);
+    if (d.madeira() < Constantes.CUSTO_MURALHA) return false;
+    Terreno.Trecho pior = null;
+    double piorPct = 2;
+    for (Terreno.Trecho seg : caminho.terreno().muralha) {
+      double pct = seg.breached ? -1 : seg.hp / seg.maxHp;
+      if (pct < piorPct) { piorPct = pct; pior = seg; }
+    }
+    if (pior == null || piorPct >= 1) return false;
+    d.definir(d.alimento(), d.madeira() - Constantes.CUSTO_MURALHA);
+    pior.breached = false;
+    pior.hp = Math.min(pior.maxHp, pior.hp + pior.maxHp * 0.5);
+    return true;
+  }
+
+  /** POSTURA: 'espera' só ataca por ordem; quem passa a esperar larga o alvo. */
+  public int mudarPostura(List<Unidade> sel, boolean espera) {
+    int n = 0;
+    for (Unidade u : sel) {
+      if (!u.viva() || u.lado() != config.lado() || u.atk <= 0 || u.passo() <= 0) continue;
+      u.emEspera = espera;
+      if (espera) u.alvoId = -1;
+      n++;
+    }
+    return n;
+  }
+
   /**
    * Manda plantar uma roça: o trabalhador mais perto vai, gasta o tempo de
    * plantar e deixa a roça, que ainda leva para dar espiga.

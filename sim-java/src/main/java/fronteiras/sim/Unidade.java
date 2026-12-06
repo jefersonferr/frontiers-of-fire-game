@@ -152,6 +152,12 @@ public final class Unidade {
     postoY = y;
   }
 
+  /** Qual das ocas novas (1, 2, 3...) — muda o desenho. */
+  int variante;
+
+  public int variante() { return variante; }
+  public boolean emEspera() { return emEspera; }
+
   /** Qual receita o prédio da máquina encomenda na próxima vez. */
   int vez;
   /** Munição do canhão. Ver CANHAO_TIROS. */

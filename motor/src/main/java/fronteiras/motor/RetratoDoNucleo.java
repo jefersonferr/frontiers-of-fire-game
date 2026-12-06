@@ -70,7 +70,7 @@ public final class RetratoDoNucleo {
           u.x(), u.y(), u.vida(), u.vidaMaxima(), u.viva(), u.escondida(), u.carga(), carga,
           u.chegadaMs(),
           u.tiros(),
-          e == null ? 0 : e.restanteMs(), e == null ? 0 : e.receita().tempoMs(), 0));
+          e == null ? 0 : e.restanteMs(), e == null ? 0 : e.receita().tempoMs(), u.variante()));
     }
     return r;
   }

@@ -51,12 +51,16 @@ const DT = 1000 / 60, PASSOS = 21600, AMOSTRA = 120;   // até 360 s de jogo, am
 //   plantar i x y   o trabalhador id i planta em (x, y)
 //   catequese i     o capelão aborda a pessoa id i
 //   curar           o capelão trata o primeiro combatente colonial ferido
+//   torre, quartel, oca, muralha, conserto   as obras e os consertos do jogo
+//   espera i j k    esses entram em postura de espera
 const ORDENS = [
+  [30, 'torre'], [40, 'quartel'], [50, 'oca'], [55, 'espera 20 21 22'],
   [60, 'portao'],
   [90, 'plantar 0 2960 1180'],
   [120, 'catequese 103'],
   [2400, 'plantar 1 2600 1240'],
   [6000, 'curar'],
+  [7000, 'muralha'], [7200, 'conserto'], [9000, 'muralha'], [10000, 'oca'],
   [12000, 'curar']
 ];
 // CURA: o capelão dentro do fortim e um soldado ferido de propósito
@@ -65,12 +69,19 @@ const CURA = [
   [300, 'ferir 20 25'], [301, 'curar'],
   [1500, 'ferir 21 10'], [1501, 'curar']
 ];
+// OBRAS: consertos repetidos durante o assalto, a torre ferida de propósito,
+// a guarnição passando à espera no meio do combate
+const OBRAS = [[3000, 'ferir 17 100'], [3001, 'conserto'],
+  [6300, 'espera 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39']];
+for (let k = 6000; k <= 19000; k += 500) OBRAS.push([k, 'muralha']);
+OBRAS.sort((a, b) => a[0] - b[0]);
 const PARTIDAS = [
   ['completa', 1817, [], [200, 210, 170, 120], []],
   ['outra-semente', 2024, [], [200, 210, 170, 120], []],
   ['escassez', 1817, [], [12, 30, 105, 20], []],
   ['ordens', 1817, [], [200, 210, 170, 120], ORDENS],
-  ['cura', 1817, [], [200, 210, 170, 120], CURA]
+  ['cura', 1817, [], [200, 210, 170, 120], CURA],
+  ['obras', 1817, [], [200, 210, 170, 120], OBRAS]
 ];
 
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
@@ -128,6 +139,12 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
   const ordenar = o => {
     const [q, a, b, c] = o.split(' ');
     if (q === 'portao') s.gateOpen = true;
+    if (q === 'torre') s.buildSecondTower();
+    if (q === 'quartel') s.buildQuartel();
+    if (q === 'oca') s.buildOca();
+    if (q === 'muralha') s.repairWall();
+    if (q === 'conserto') s.repairTower();
+    if (q === 'espera') { s.selectedIds = o.split(' ').slice(1).map(Number); s.mudarPostura('espera'); }
     if (q === 'ferir') { const v = s.units.find(u => u.id === Number(a)); if (v) v.hp = Number(b); }
     if (q === 'plantar') { s.selectedIds = [Number(a)]; s.mandarPlantar({ x: Number(b), y: Number(c) }); }
     const padre = s.units.find(u => u.kind === 'padre' && u.alive);
