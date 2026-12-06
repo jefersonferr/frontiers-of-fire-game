@@ -156,7 +156,8 @@ const GANCHOS = [
    ' arrivalDelay: u.arrivalDelay || 0, maxHp: u.maxHp, atk: u.atk, range: u.range, speed: u.speed,' +
    ' cooldown: u.cooldown, tiros: u.tiros, avanco: u.avanco || 0, grupo: u.grupo,' +
    ' avancarPara: u.avancarPara ? { x: u.avancarPara.x, y: u.avancarPara.y } : null,' +
-   ' marchaAte: u.marchaAte, posto: { x: u.posto.x, y: u.posto.y } }));\n' +
+   ' marchaAte: u.marchaAte, posto: { x: u.posto.x, y: u.posto.y },' +
+   ' perambula: u.perambula ? { x: u.perambula.x, y: u.perambula.y } : null }));\n' +
    '      window.__frentes0 = this.resources.map(r => ({ id: r.id, tipo: r.tipo, x: r.x, y: r.y,' +
    ' amount: r.amount, daAldeia: !!r.daAldeia, maduro: r.maduro === undefined ? 1 : r.maduro }));']
 ];

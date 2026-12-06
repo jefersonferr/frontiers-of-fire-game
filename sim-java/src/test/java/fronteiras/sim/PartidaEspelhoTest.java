@@ -30,8 +30,12 @@ import org.junit.jupiter.api.Test;
  * ordens, os quatro estoques, a fome de cada lado e o desfecho, no mesmo
  * quadro. Tolerância zero.
  *
- * <p>Ficam fora da partida gravada padre, pajé e os civis da aldeia — os
- * papéis que o núcleo ainda não tem.
+ * <p>Todo mundo está na partida: padre, pajé e os civis da aldeia também. A
+ * partida "ordens" dá ordens do jogador no meio — abrir o portão, plantar
+ * duas roças, mandar o capelão à catequese e a tratar feridos (que ele
+ * nunca alcança: fica preso perto da aldeia e depois na margem do rio,
+ * como no jogo). A partida "cura" fere um soldado de propósito, com o
+ * capelão ao lado, para a cura acontecer.
  */
 class PartidaEspelhoTest {
 
@@ -58,6 +62,46 @@ class PartidaEspelhoTest {
     final List<Double> sorteios = new ArrayList<>();
     int fimEm;
     String resultado;
+    final Map<Integer, String[]> ordens = new LinkedHashMap<>();
+  }
+
+  private static final int SEMENTES = 40;
+
+  /**
+   * As ordens do jogador, como o espelho as dá: plantar e abrir o portão
+   * pelas funções do núcleo que traduzem as do jogo; cura e catequese pelas
+   * que traduzem o clique.
+   */
+  private static void ordenar(Batalha b, String[] o) {
+    Unidade padre = null;
+    for (Unidade u : b.unidades()) if (u.tipo() == Tipo.PADRE && u.viva()) { padre = u; break; }
+    switch (o[0]) {
+      case "portao" -> b.abrirPortao(true);
+      case "ferir" -> {
+        int id = Integer.parseInt(o[1]);
+        b.unidades().stream().filter(u -> u.id() == id).findFirst()
+            .ifPresent(u -> u.definirVida(num(o[2])));
+      }
+      case "plantar" -> {
+        int id = Integer.parseInt(o[1]);
+        List<Unidade> quem = b.unidades().stream().filter(u -> u.id() == id && u.viva()).toList();
+        b.mandarPlantar(quem, num(o[2]), num(o[3]));
+      }
+      case "catequese" -> {
+        int id = Integer.parseInt(o[1]);
+        Unidade alvo = b.unidades().stream().filter(u -> u.id() == id).findFirst().orElse(null);
+        if (alvo != null) b.mandarCatequese(padre, alvo);
+      }
+      case "curar" -> {
+        if (padre == null) return;
+        final Unidade p0 = padre;
+        Unidade alvo = b.unidades().stream().filter(u -> u.lado() == Lado.COLONIAL && u.viva()
+            && u.vida() < u.vidaMaxima() && (u.tipo() == Tipo.SOLDADO || u.tipo() == Tipo.MILICIANO
+            || u.tipo() == Tipo.DRAGAO) && b.podeSerCurado(u, p0)).findFirst().orElse(null);
+        if (alvo != null) b.mandarCurar(padre, alvo);
+      }
+      default -> throw new IllegalArgumentException("ordem desconhecida: " + o[0]);
+    }
   }
 
   private static double dt;
@@ -88,6 +132,8 @@ class PartidaEspelhoTest {
             assertEquals(Constantes.visao(50), num(p[4]), 0, "visão da herança");
             pt.b.despensa(Lado.COLONIAL).definir(num(p[5]), num(p[6]));
             pt.b.despensa(Lado.KAINGANG).definir(num(p[7]), num(p[8]));
+            // as sementes do fortim: o espelho põe 40 (dez talhões) em toda partida
+            pt.b.despensa(Lado.COLONIAL).definirSementes(SEMENTES);
             out.add(pt);
           }
           case "u" -> {
@@ -109,11 +155,15 @@ class PartidaEspelhoTest {
             u.avancarParaY = num(p[20]);
             u.marchaAte = num(p[21]);
             u.tiros = Integer.parseInt(p[22]);
+            u.perambulaX = num(p[23]);
+            u.perambulaY = num(p[24]);
             pt.b.acrescentar(u);
             pt.porId.put(u.id(), u);
           }
           case "p" -> pt.amostras.computeIfAbsent(Integer.parseInt(p[1]), k -> new ArrayList<>()).add(p);
           case "m" -> pt.muralha.put(Integer.parseInt(p[1]), p);
+          case "o" -> pt.ordens.put(Integer.parseInt(p[1]),
+              java.util.Arrays.copyOfRange(p, 2, p.length));
           case "fim" -> { pt.fimEm = Integer.parseInt(p[1]); pt.resultado = p[2]; }
           case "r" -> {
             for (int i = 1; i < p.length; i++) pt.sorteios.add(Double.parseDouble(p[i]));
@@ -129,7 +179,7 @@ class PartidaEspelhoTest {
   @DisplayName("o passo do núcleo é o update() do jogo, partida inteira, amostra a amostra")
   void partida() throws IOException {
     List<Partida> partidas = ler();
-    assertTrue(partidas.size() >= 3, "a fixture tem " + partidas.size() + " partidas");
+    assertTrue(partidas.size() >= 5, "a fixture tem " + partidas.size() + " partidas");
     List<String> falhas = new ArrayList<>();
     for (Partida pt : partidas) {
       String f = rodar(pt);
@@ -153,6 +203,8 @@ class PartidaEspelhoTest {
     assertEquals(dt, Batalha.PASSO_MS * b.config().dificuldade().ritmo(), 0, "o passo de tempo");
     int ultimo = pt.fimEm > 0 ? pt.fimEm : passos;
     for (int k = 1; k <= ultimo && primeiro == null; k++) {
+      String[] ordem = pt.ordens.get(k);
+      if (ordem != null) ordenar(b, ordem);
       b.passo();
       List<String[]> aqui = pt.amostras.get(k);
       if (aqui == null) continue;
@@ -214,6 +266,12 @@ class PartidaEspelhoTest {
                 ? "vitoria" : "derrota";
         if (primeiro == null && !res.equals(m[base + 9])) {
           primeiro = "passo " + k + ": desfecho no núcleo " + res + ", no jogo " + m[base + 9];
+        }
+        if (primeiro == null && (dc.sementes() != Integer.parseInt(m[base + 10])
+            || b.frentes().size() != Integer.parseInt(m[base + 11])
+            || b.convertidos() != Integer.parseInt(m[base + 12]))) {
+          primeiro = String.format("passo %d: núcleo %d sementes, %d frentes, %d convertidos; jogo %s, %s, %s",
+              k, dc.sementes(), b.frentes().size(), b.convertidos(), m[base + 10], m[base + 11], m[base + 12]);
         }
       }
     }

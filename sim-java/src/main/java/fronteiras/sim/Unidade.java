@@ -13,13 +13,14 @@ package fronteiras.sim;
 public final class Unidade {
 
   private final int id;
-  private final Lado lado;
-  private final Tipo tipo;
+  /** Mudam só numa coisa: a catequese que dá certo. Ver Batalha.converter. */
+  private Lado lado;
+  private Tipo tipo;
 
   private double x;
   private double y;
   private double vida;
-  private final double vidaMaxima;
+  private double vidaMaxima;
   private boolean viva = true;
 
   /** Quem vive na aldeia: coleta sozinho, e anda no passo de casa. */
@@ -108,6 +109,49 @@ public final class Unidade {
   double agredidoEm = -99999;
   /** Postura 'espera': só ataca por ordem (ou para responder ao tiro). */
   boolean emEspera;
+  // --- padre, pajé, civis, plantio -------------------------------------
+  /** Quem o pajé (ou o capelão) está tratando, ou -1. */
+  int curarId = -1;
+  /** Quem o capelão está abordando, ou -1. */
+  int converterId = -1;
+  /** Há quanto tempo a conversa (ou o tratamento) dura. */
+  double tentativa;
+  /** Descanso depois de uma conversa ou de um tratamento. */
+  double descanso;
+  /** O próximo passeio de quem vive na aldeia. */
+  double vagarCd;
+  /** Onde plantar a roça mandada (NaN = nada), e quanto falta. */
+  double plantarX = Double.NaN, plantarY = Double.NaN;
+  double plantarCd;
+
+  public int curarId() { return curarId; }
+  public int converterId() { return converterId; }
+  public double descanso() { return descanso; }
+
+  /**
+   * A CATEQUESE QUE DÁ CERTO: a pessoa passa a trabalhar para o fortim — como
+   * trabalhador, nunca como tropa —, com a vida e a arma do trabalhador.
+   */
+  void converterEmTrabalhador() {
+    lado = Lado.COLONIAL;
+    tipo = Tipo.TRABALHADOR;
+    atk = tipo.ataque();
+    alcance = tipo.alcance();
+    recarga = tipo.recarga();
+    velocidade = tipo.passo();
+    vidaMaxima = tipo.vida();
+    vida = tipo.vida();
+    daAldeia = false;
+    frenteId = -1;
+    carga = 0;
+    alvoId = -1;
+    semDestino();
+    ordenado = false;
+    guarda = Double.POSITIVE_INFINITY;
+    postoX = x;
+    postoY = y;
+  }
+
   /** Qual receita o prédio da máquina encomenda na próxima vez. */
   int vez;
   /** Munição do canhão. Ver CANHAO_TIROS. */

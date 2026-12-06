@@ -35,6 +35,17 @@ public final class Frente {
     this.daAldeia = daAldeia;
   }
 
+  /** Quanto a roça plantada leva de 0 a 1, em ms; 0 = não cresce (já nasce madura). */
+  private double crescerMs;
+
+  /** Roça recém-plantada: verde, e cresce em {@code crescerMs}. */
+  public void semear(double crescerMs) { this.maduro = 0; this.crescerMs = crescerMs; }
+
+  /** Um passo de crescimento, como no update() do jogo. */
+  public void crescer(double dt) {
+    if (crescerMs > 0 && maduro < 1) maduro = Math.min(1, maduro + dt / crescerMs);
+  }
+
   public double maduro() { return maduro; }
   public void amadurecer(double maduro) { this.maduro = maduro; }
   /** No jogo: roça verde (maduro abaixo de 0,6) não se colhe nem se procura. */

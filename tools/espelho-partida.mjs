@@ -37,27 +37,50 @@ const argv = process.argv.slice(2);
 const exportar = argv.includes('--exportar');
 phaserLocal(argv);
 const ARQ = path.join(RAIZ, 'sim-java', 'src', 'test', 'resources', 'partida.txt');
-const DT = 1000 / 60, PASSOS = 21600, AMOSTRA = 60;   // até 360 s de jogo
+const DT = 1000 / 60, PASSOS = 21600, AMOSTRA = 120;   // até 360 s de jogo, amostra a cada 2 s
 // [nome, semente, quem sai da partida além de padre, pajé e civis]
 //   sem-guarnicao: ninguém de vista no campo — o alarme da paliçada, a
 //   chegada à marcha e a impaciência é que tiram o assalto da névoa
 // [nome, semente, quem sai, estoques iniciais (alimento, madeira, alimento e madeira da aldeia)]
 //   escassez: despensas quase vazias — a fome chega dos dois lados, e a
 //   produção da máquina para por ela e pela folga de duas receitas
+// ORDENS: [passo, o que] — aplicadas antes do update() daquele passo, com o
+// próprio código do jogo onde ele é função (mandarPlantar), e com as mesmas
+// atribuições do clique onde ele é código de clique (cura e catequese).
+//   portao          abre o portão
+//   plantar i x y   o trabalhador id i planta em (x, y)
+//   catequese i     o capelão aborda a pessoa id i
+//   curar           o capelão trata o primeiro combatente colonial ferido
+const ORDENS = [
+  [60, 'portao'],
+  [90, 'plantar 0 2960 1180'],
+  [120, 'catequese 103'],
+  [2400, 'plantar 1 2600 1240'],
+  [6000, 'curar'],
+  [12000, 'curar']
+];
+// CURA: o capelão dentro do fortim e um soldado ferido de propósito
+//   ferir i v       a vida da unidade id i passa a v (só para montar o caso)
+const CURA = [
+  [300, 'ferir 20 25'], [301, 'curar'],
+  [1500, 'ferir 21 10'], [1501, 'curar']
+];
 const PARTIDAS = [
-  ['completa', 1817, [], [200, 210, 170, 120]],
-  ['outra-semente', 2024, [], [200, 210, 170, 120]],
-  ['escassez', 1817, [], [12, 30, 105, 20]]
+  ['completa', 1817, [], [200, 210, 170, 120], []],
+  ['outra-semente', 2024, [], [200, 210, 170, 120], []],
+  ['escassez', 1817, [], [12, 30, 105, 20], []],
+  ['ordens', 1817, [], [200, 210, 170, 120], ORDENS],
+  ['cura', 1817, [], [200, 210, 170, 120], CURA]
 ];
 
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
 const todas = [];
 const erros = [];
-for (const [nome, semente, sem, estoque] of PARTIDAS) {
+for (const [nome, semente, sem, estoque, ordens] of PARTIDAS) {
 const { pagina, erros: e } = await abrirBatalha(nav, { semente });
-const r = await pagina.evaluate(({ nome, sem, estoque, DT, PASSOS, AMOSTRA }) => {
+const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA }) => {
   const s = window.__jogo.scene.scenes[0];
-  const FORA = ['padre', 'paje', 'aldeia-mulher', 'aldeia-crianca', ...sem];
+  const FORA = [...sem];
   const t0 = new Map(window.__povo0.map(u => [u.id, u]));
   const grupo = s.units.filter(u => FORA.indexOf(u.kind) === -1);
   grupo.forEach(u => {
@@ -68,7 +91,9 @@ const r = await pagina.evaluate(({ nome, sem, estoque, DT, PASSOS, AMOSTRA }) =>
       marchaAte: o.marchaAte, arrivalDelay: o.arrivalDelay, posto: { x: o.posto.x, y: o.posto.y },
       tiros: o.tiros, cd: 0, dest: null, targetId: null, agressorId: null, agredidoEm: -99999,
       ordenado: false, postura: 'ataque', carrying: 0, carryType: null, gatherNodeId: null,
-      gatherCd: 0, buscaCd: 0, semAcertar: 0, desvioAte: 0, plantarEm: null,
+      gatherCd: 0, buscaCd: 0, semAcertar: 0, desvioAte: 0, plantarEm: null, plantarCd: 0,
+      perambula: o.perambula ? { x: o.perambula.x, y: o.perambula.y } : null, vagarCd: 0,
+      curarId: null, converterId: null, tentativa: 0, descanso: 0,
       // a produção da máquina pode ter encomendado alguém nos milissegundos
       // em tempo real antes de o laço dormir: sem zerar, essa pessoa nasce
       // no meio da gravação, num instante diferente a cada execução
@@ -95,11 +120,37 @@ const r = await pagina.evaluate(({ nome, sem, estoque, DT, PASSOS, AMOSTRA }) =>
   grupo.forEach(u => L.push(['u', u.id, u.kind, u.team, u.x, u.y, u.hp, u.maxHp, u.atk, u.range,
     u.speed, u.cooldown, num(u.guarda), u.posto.x, u.posto.y, u.hidden ? 1 : 0, u.daAldeia ? 1 : 0,
     u.arrivalDelay || 0, u.avanco || 0, num(u.avancarPara && u.avancarPara.x),
-    num(u.avancarPara && u.avancarPara.y), num(u.marchaAte), u.tiros || 0].join(' ')));
+    num(u.avancarPara && u.avancarPara.y), num(u.marchaAte), u.tiros || 0,
+    num(u.perambula && u.perambula.x), num(u.perambula && u.perambula.y)].join(' ')));
+  s.sementes = 40; s.proxRecursoId = Math.max(...s.resources.map(f => f.id)) + 1;
+  s.convertidos = 0;
+  const porPasso = new Map(ordens.map(([k, o]) => [k, o]));
+  const ordenar = o => {
+    const [q, a, b, c] = o.split(' ');
+    if (q === 'portao') s.gateOpen = true;
+    if (q === 'ferir') { const v = s.units.find(u => u.id === Number(a)); if (v) v.hp = Number(b); }
+    if (q === 'plantar') { s.selectedIds = [Number(a)]; s.mandarPlantar({ x: Number(b), y: Number(c) }); }
+    const padre = s.units.find(u => u.kind === 'padre' && u.alive);
+    if (q === 'catequese') {
+      const alvo = s.units.find(u => u.id === Number(a));
+      if (alvo && s.podeSerCatequizado(alvo) && padre && padre.descanso <= 0) {
+        padre.converterId = alvo.id; padre.tentativa = 0; padre.dest = null; padre.ordenado = true;
+      }
+    }
+    if (q === 'curar') {
+      const alvo = s.units.find(u => u.team === 'colonial' && u.alive && u.hp < u.maxHp
+        && ['soldado', 'miliciano', 'dragao'].indexOf(u.kind) !== -1 && s.podeSerCurado(u, padre));
+      if (alvo && padre && padre.descanso <= 0) {
+        padre.curarId = alvo.id; padre.tentativa = 0; padre.dest = null; padre.ordenado = true;
+        padre.converterId = null;
+      }
+    }
+  };
   window.__sorteios = [];
   const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre', 'paje'];
   let fimEm = -1;
   for (let k = 1; k <= PASSOS; k++) {
+    if (porPasso.has(k)) { ordenar(porPasso.get(k)); L.push(`o ${k} ${porPasso.get(k)}`); }
     s.update(k * DT, DT);
     const fim = s.result != null;
     if (k % AMOSTRA === 0 || fim) {
@@ -108,7 +159,8 @@ const r = await pagina.evaluate(({ nome, sem, estoque, DT, PASSOS, AMOSTRA }) =>
       L.push(`m ${k} ` + s.wallSegments.map(w => `${w.hp} ${w.breached ? 1 : 0}`).join(' ') +
              ` ${s.exploredCells.size} ${s.alarmeDado ? 1 : 0} ${s.ordensDeAssalto}` +
              ` ${s.food} ${s.wood} ${s.foodKaingang} ${s.woodKaingang}` +
-             ` ${s.fome.colonial ? 1 : 0} ${s.fome.kaingang ? 1 : 0} ${s.result || '-'}`);
+             ` ${s.fome.colonial ? 1 : 0} ${s.fome.kaingang ? 1 : 0} ${s.result || '-'}` +
+             ` ${s.sementes} ${s.resources.length} ${s.convertidos || 0}`);
     }
     if (fim) { fimEm = k; break; }
   }
@@ -122,12 +174,13 @@ const r = await pagina.evaluate(({ nome, sem, estoque, DT, PASSOS, AMOSTRA }) =>
   const tot = t => grupoFinal.filter(u => u.team === t && NAO_COMBATE.indexOf(u.kind) === -1
                                      && u.speed > 0).length;
   return { L, resumo: `${grupoFinal.length} unidades; mortos de fome ${s.mortosDeFome}; ` +
+    `convertidos ${s.convertidos || 0}; frentes ${s.resources.length}; ` +
     `${fimEm > 0 ? 'desfecho ' + s.result + ' aos ' + (fimEm * DT / 1000).toFixed(1) + ' s' : 'sem desfecho'}: ` +
     `combatentes coloniais ${vivos('colonial')}/${tot('colonial')}, kaingang ${vivos('kaingang')}/` +
     `${tot('kaingang')}; alarme ${s.alarmeDado ? 'dado' : 'não'}; ordens de assalto ` +
     `${s.ordensDeAssalto}; brechas ${s.wallSegments.filter(w => w.breached).length}; ` +
     `${sorteios.length} sorteios` };
-}, { nome, sem, estoque, DT, PASSOS, AMOSTRA });
+}, { nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA });
 console.log(`${nome.padEnd(14)} ${r.resumo}`);
 todas.push(...r.L);
 erros.push(...e);

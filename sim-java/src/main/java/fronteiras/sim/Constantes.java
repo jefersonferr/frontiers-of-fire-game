@@ -188,4 +188,11 @@ public final class Constantes {
   public static final double IMPACIENCIA = 75000;
   /** Chegou ao ponto de reunião (era 6, e o ponto dentro de um tronco nunca chegava). */
   public static final double CHEGOU_MARCHA = 26;
+
+  // --- roça (ROCA no jogo) ---------------------------------------------
+  /** Quanto leva plantar, quanto leva para dar espiga, quanto rende, e o raio. */
+  public static final double ROCA_PLANTAR = 2600;
+  public static final double ROCA_CRESCE = 22000;
+  public static final double ROCA_RENDE = 420;
+  public static final double ROCA_RAIO = 52;
 }

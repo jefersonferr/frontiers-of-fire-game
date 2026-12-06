@@ -510,6 +510,41 @@ do jogador parado cai, e o desfecho varia — vitória aos 227 s numa
 semente, nenhum desfecho em 360 s na outra. É o "disputado" que a
 calibração da `COBERTURA_PALICADA` mediu no jogo.
 
+## Padre, pajé, civis, roça e ordens: todo mundo na partida
+
+Os últimos papéis entraram no `stepUnit`: o capelão (`stepPadre`: trata
+se mandado, aborda quem lhe mandaram, a catequese com a chance da
+autoridade da herança e o sorteio do jogo; quem aceita vira trabalhador
+do fortim), o pajé (`stepPaje`), o tratamento que os dois dividem
+(`tratarFerido`, a `CURA` do jogo: não volta ninguém da morte), e os
+civis da aldeia passeando em volta de onde vivem (`stepCivil`, sorteando
+como o jogo). O `stepVillager` ganhou o que faltava: quem é abordado pelo
+capelão ou tratado pelo pajé para; plantar a roça mandada (a `ROCA`:
+2,6 s para plantar, 22 s para dar espiga); e ir ao ponto mandado. As
+ordens do jogador têm a sua porta no núcleo — `mandarPlantar`,
+`mandarCatequese`, `mandarCurar`, `abrirPortao` —, o que o motor do desktop
+vai chamar quando houver entrada.
+
+O espelho da partida agora tem **todo mundo**, e cinco partidas: as três
+de antes, uma com ordens do jogador no meio (abrir o portão, plantar duas
+roças, mandar o capelão à catequese e depois a tratar feridos) e uma em
+que um soldado é ferido de propósito com o capelão ao lado. Todas **bit a
+bit na primeira execução**, com até 2.793 sorteios do jogo por partida
+(os passeios dos civis) consumidos na mesma ordem, e as frentes novas,
+as sementes e os convertidos conferidos.
+
+**Um comportamento do jogo que a partida mostrou:** mandado tratar um
+ferido do fortim depois da catequese, o capelão não chega — fica preso
+perto da aldeia por 80 s, e na segunda ordem empaca na margem do rio, em
+x ≈ 1670. O núcleo faz igual. Corrigir é decisão de jogo.
+
+Mutação: tempo e alcance da catequese, quem é abordado parar, a distância
+em que o capelão "vem falar", o passeio dos civis, tempo de plantar, e a
+cura (quanto e quanto tempo) reprovam. Passam, explicadas: a chance da
+catequese (o único sorteio caiu longe do limite), o crescimento da roça
+(nenhuma foi colhida no tempo da partida) e o descanso da cura (a segunda
+ordem veio depois de ele acabar).
+
 
 ## O que falta
 
@@ -518,7 +553,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang), catequese, cura e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |

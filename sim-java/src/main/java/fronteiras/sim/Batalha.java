@@ -134,6 +134,7 @@ public final class Batalha {
           fi.quantidade(), fi.daAldeia());
       f.amadurecer(fi.maduro());
       frentes.add(f);
+      proxFrenteId = Math.max(proxFrenteId, fi.id() + 1);
     }
     if (povoar) povoar();
   }
@@ -214,6 +215,7 @@ public final class Batalha {
     // fogueiras, a ração e a fome, a produção da máquina, o stepUnit de
     // todos (prédio entrega gente ali dentro) e o espaço pessoal.
     vigiar();
+    for (Frente f : frentes) f.crescer(dt);
     for (Lado lado : Lado.values()) {
       despensas.get(lado).queimarFogueiras(fogueiras.get(lado), dt);
     }
@@ -618,9 +620,9 @@ public final class Batalha {
    * prédio, padre e pajé, civis, quem trabalha, o índio com serviço, o da
    * aldeia procurando serviço, estrutura que atira, e o combate.
    *
-   * <p>Ficam como passo vazio, por enquanto, os ramos de fatias que o
-   * núcleo ainda não tem: a marcha escondida do assalto (IA), o padre e o
-   * pajé (catequese e cura) e os civis da aldeia (vaguear).
+   * <p>Todos os ramos do jogo estão aqui; o comando do fortim jogado pela
+   * máquina (quando o jogador é kaingang) é o que ainda falta, e fica no
+   * passo, não no stepUnit.
    */
   void stepUnit(Unidade u, double dt) {
     if (!u.viva()) return;
@@ -631,8 +633,9 @@ public final class Batalha {
     if (u.chegadaMs > 0) { u.chegadaMs -= dt; return; }
     Tipo t = u.tipo();
     if (t.ehPredio()) { stepPredio(u, dt); return; }
-    if (t == Tipo.PADRE || t == Tipo.PAJE) return;  // catequese e cura: fatia futura
-    if (t == Tipo.ALDEIA_MULHER || t == Tipo.ALDEIA_CRIANCA) return;  // stepCivil
+    if (t == Tipo.PADRE) { stepPadre(u, dt); return; }
+    if (t == Tipo.PAJE) { stepPaje(u, dt); return; }
+    if (t == Tipo.ALDEIA_MULHER || t == Tipo.ALDEIA_CRIANCA) { stepCivil(u, dt); return; }
     if (t == Tipo.TRABALHADOR || t == Tipo.ALDEAO) { stepVillager(u, dt); return; }
     if (t == Tipo.KAINGANG && (u.frenteId() >= 0 || u.carga() > 0)) {
       stepVillager(u, dt);
@@ -879,6 +882,185 @@ public final class Batalha {
 
   public double ultimoCombate() { return ultimoCombate; }
 
+  // ==================================================================
+  // PADRE, PAJÉ E A ALDEIA — stepPadre, stepPaje, tratarFerido, stepCivil
+  // ==================================================================
+
+  /** CATEQUESE do jogo: alcance da conversa, quanto dura, descanso depois. */
+  static final double CATEQUESE_ALCANCE = 34, CATEQUESE_TEMPO = 5200, CATEQUESE_DESCANSO = 9000;
+  /** CURA do jogo: alcance, tempo, descanso e quanto da vida máxima volta. */
+  static final double CURA_ALCANCE = 30, CURA_TEMPO = 4200, CURA_DESCANSO = 5200, CURA_QUANTO = 0.45;
+
+  private int convertidos;
+  private int proxFrenteId;
+
+  public int convertidos() { return convertidos; }
+
+  /** Os civis passeiam em volta de onde vivem — sorteando, como no jogo. */
+  private void stepCivil(Unidade u, double dt) {
+    u.vagarCd -= dt;
+    if (u.vagarCd <= 0) {
+      u.vagarCd = 2600 + aleatorio.getAsDouble() * 3400;
+      double bx = Double.isNaN(u.perambulaX) ? u.x() : u.perambulaX;
+      double by = Double.isNaN(u.perambulaX) ? u.y() : u.perambulaY;
+      double ang = aleatorio.getAsDouble() * Math.PI * 2;
+      double r = 18 + aleatorio.getAsDouble() * 46;
+      u.destX = bx + Trig.cos(ang) * r;
+      u.destY = by + Trig.sin(ang) * r * 0.6;
+    }
+    if (u.temDestino()) {
+      if (Caminho.hypot(u.destX - u.x(), u.destY - u.y()) < 4) { u.semDestino(); return; }
+      mover(u, u.destX, u.destY, dt, decorridoMs);
+    }
+  }
+
+  /** O capelão: trata, se mandado; aborda quem lhe mandaram; anda. */
+  private void stepPadre(Unidade u, double dt) {
+    if (u.descanso > 0) u.descanso -= dt;
+    if (u.curarId >= 0 && tratarFerido(u, dt)) return;
+    Unidade alvo = u.converterId >= 0 ? porId(u.converterId) : null;
+    if (alvo != null && !alvo.viva()) alvo = null;
+    if (alvo != null) {
+      double d = Caminho.hypot(alvo.x() - u.x(), alvo.y() - u.y());
+      if (d > CATEQUESE_ALCANCE) {
+        u.tentativa = 0;
+        if (!mover(u, alvo.x(), alvo.y(), dt, decorridoMs)) u.converterId = -1;   // sem caminho
+        return;
+      }
+      u.tentativa += dt;
+      if (u.tentativa >= CATEQUESE_TEMPO) {
+        u.tentativa = 0;
+        u.converterId = -1;
+        u.descanso = CATEQUESE_DESCANSO;
+        double chance = 0.2 + (50 / 100.0) * 0.55;   // autoridade da herança: 50
+        if (aleatorio.getAsDouble() < chance) converter(alvo);
+      }
+      return;
+    }
+    if (u.temDestino()) {
+      if (Caminho.hypot(u.destX - u.x(), u.destY - u.y()) < 9) { u.semDestino(); return; }
+      mover(u, u.destX, u.destY, dt, decorridoMs);
+    }
+  }
+
+  /** O pajé: trata quem está de pé — não volta ninguém da morte. */
+  private void stepPaje(Unidade u, double dt) {
+    if (u.descanso > 0) u.descanso -= dt;
+    if (tratarFerido(u, dt)) return;
+    if (u.temDestino()) {
+      if (Caminho.hypot(u.destX - u.x(), u.destY - u.y()) < 9) { u.semDestino(); return; }
+      mover(u, u.destX, u.destY, dt, decorridoMs);
+    }
+  }
+
+  /** Um tratamento, pelas regras da CURA. True: o passo do tratador acaba aqui. */
+  private boolean tratarFerido(Unidade u, double dt) {
+    Unidade alvo = u.curarId >= 0 ? porId(u.curarId) : null;
+    if (alvo == null || !alvo.viva()) return false;
+    if (alvo.vida() >= alvo.vidaMaxima()) { u.curarId = -1; u.tentativa = 0; return true; }
+    double d = Caminho.hypot(alvo.x() - u.x(), alvo.y() - u.y());
+    if (d > CURA_ALCANCE) {
+      u.tentativa = 0;
+      if (!mover(u, alvo.x(), alvo.y(), dt, decorridoMs)) u.curarId = -1;   // sem caminho
+      return true;
+    }
+    alvo.semDestino();
+    u.tentativa += dt;
+    if (u.tentativa >= CURA_TEMPO) {
+      u.tentativa = 0;
+      u.curarId = -1;
+      u.descanso = CURA_DESCANSO;
+      alvo.definirVida(Math.min(alvo.vidaMaxima(), alvo.vida() + alvo.vidaMaxima() * CURA_QUANTO));
+    }
+    return true;
+  }
+
+  private void converter(Unidade alvo) {
+    alvo.converterEmTrabalhador();
+    convertidos++;
+  }
+
+  private boolean padreVemFalar(Unidade u) {
+    for (Unidade p : unidades) {
+      if (p.tipo() == Tipo.PADRE && p.viva() && p.converterId == u.id()) {
+        return Caminho.hypot(p.x() - u.x(), p.y() - u.y()) < 120;
+      }
+    }
+    return false;
+  }
+
+  private boolean pajeTratando(Unidade u) {
+    for (Unidade p : unidades) {
+      if ((p.tipo() == Tipo.PAJE || p.tipo() == Tipo.PADRE) && p.viva() && p.curarId == u.id()) {
+        return Caminho.hypot(p.x() - u.x(), p.y() - u.y()) < 90;
+      }
+    }
+    return false;
+  }
+
+  /** Gente do lado de quem trata, viva e ferida — prédio, torre e canhão não. */
+  public boolean podeSerCurado(Unidade u, Unidade tratador) {
+    return u != null && u.viva() && u.lado() == tratador.lado() && u.vida() < u.vidaMaxima()
+        && u.tipo() != Tipo.TORRE && u.tipo() != Tipo.CANHAO && !u.tipo().ehPredio();
+  }
+
+  /** Gente da aldeia que trabalha — civil, nunca. */
+  public boolean podeSerCatequizado(Unidade u) {
+    return u != null && u.viva() && u.lado() == Lado.KAINGANG && u.daAldeia() && !civil(u);
+  }
+
+  // ------------------------------------------------- ordens do jogador
+
+  /** Manda tratar: pegar o doente cancela a conversa. Como o clique do jogo. */
+  public boolean mandarCurar(Unidade tratador, Unidade alvo) {
+    if (tratador == null || alvo == null || !podeSerCurado(alvo, tratador)
+        || tratador.descanso > 0) return false;
+    tratador.curarId = alvo.id();
+    tratador.tentativa = 0;
+    tratador.semDestino();
+    tratador.ordenado = true;
+    tratador.converterId = -1;
+    return true;
+  }
+
+  /** Manda o capelão abordar alguém da aldeia. */
+  public boolean mandarCatequese(Unidade padre, Unidade alvo) {
+    if (padre == null || !podeSerCatequizado(alvo) || padre.descanso > 0) return false;
+    padre.converterId = alvo.id();
+    padre.tentativa = 0;
+    padre.semDestino();
+    padre.ordenado = true;
+    return true;
+  }
+
+  /**
+   * Manda plantar uma roça: o trabalhador mais perto vai, gasta o tempo de
+   * plantar e deixa a roça, que ainda leva para dar espiga.
+   */
+  public boolean mandarPlantar(List<Unidade> livres, double px, double py) {
+    if (livres.isEmpty()) return false;
+    Despensa d = despensas.get(Lado.COLONIAL);
+    if (d.sementes() < Constantes.CUSTO_SEMENTE) return false;
+    double x = prender(px, 40, Constantes.WORLD_W - 40);
+    double y = prender(py, 40, Constantes.WORLD_H - 40);
+    if (caminho.bloqueadoSalvo(x, y, Constantes.ROCA_RAIO * 0.5, null) != null) return false;
+    Unidade quem = livres.get(0);
+    double melhor = Double.POSITIVE_INFINITY;
+    for (Unidade u : livres) {
+      double dd = Caminho.hypot(u.x() - x, u.y() - y);
+      if (dd < melhor) { melhor = dd; quem = u; }
+    }
+    d.gastarSemente();
+    quem.plantarX = x;
+    quem.plantarY = y;
+    quem.plantarCd = Constantes.ROCA_PLANTAR;
+    quem.largarFrente();
+    quem.descarregar();
+    quem.semDestino();
+    quem.alvoId = -1;
+    return true;
+  }
+
   /**
    * O stepVillager do jogo: entregar, colher, ir à frente, esperar ou
    * procurar. Ficam de fora, por enquanto, as três coisas que dependem de
@@ -888,6 +1070,33 @@ public final class Batalha {
    */
   private void stepVillager(Unidade u, double dt) {
     Terreno t = caminho.terreno();
+    // ABORDADO PELO CAPELÃO, ou sendo tratado pelo pajé: para de andar.
+    // Sem isso o padre (0,040) nunca alcançava quem trabalha (0,077).
+    if (padreVemFalar(u)) return;
+    if (pajeTratando(u)) return;
+
+    // Plantar tem prioridade: é ordem explícita do jogador.
+    if (!Double.isNaN(u.plantarX)) {
+      double d = Caminho.hypot(u.plantarX - u.x(), u.plantarY - u.y());
+      if (d > 16) {
+        if (!mover(u, u.plantarX, u.plantarY, dt, decorridoMs)) {
+          u.plantarX = Double.NaN; u.plantarY = Double.NaN;
+          procurarTrabalho(u);
+        }
+        return;
+      }
+      u.plantarCd -= dt;
+      if (u.plantarCd <= 0) {
+        Frente roca = new Frente(proxFrenteId++, Trabalho.PLANTIO, u.plantarX, u.plantarY,
+            Constantes.ROCA_RENDE, false);
+        roca.semear(Constantes.ROCA_CRESCE);
+        frentes.add(roca);
+        u.plantarX = Double.NaN; u.plantarY = Double.NaN;
+        procurarTrabalho(u);
+      }
+      return;
+    }
+
     if (u.carga() > 0) {
       double[] drop = pontoDeEntrega(u.lado());
       // sem passagem até a despensa (portão fechado, ele do lado de fora):
@@ -930,6 +1139,13 @@ public final class Batalha {
         return;
       }
       mover(u, f.x(), f.y(), dt, decorridoMs);
+      return;
+    }
+    // mandado a um ponto: vai, e ao chegar fica
+    if (u.temDestino()) {
+      double dFinal = Caminho.hypot(u.destX - u.x(), u.destY - u.y());
+      if (dFinal < 8) { u.semDestino(); return; }
+      mover(u, u.destX, u.destY, dt, decorridoMs);
       return;
     }
     // o trabalhador do JOGADOR não procura serviço sozinho: espera ordem
