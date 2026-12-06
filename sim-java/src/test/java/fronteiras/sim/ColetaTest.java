@@ -62,25 +62,27 @@ class ColetaTest {
     assertEquals(2, dentro, "só as duas roças ficam dentro do fortim");
   }
 
+  /**
+   * O FORTIM DA MÁQUINA ABRE O PORTÃO PARA TRABALHAR. Este teste afirmava
+   * que, com o portão fechado, a máquina só mandava gente às duas roças de
+   * dentro — e era verdade enquanto o núcleo não tinha o comandarFortim. O
+   * jogo abre o portão quando não há ameaça perto, e a turma vai à lenha.
+   * A regra do portão fechado continua guardada, bit a bit, pelo cenário
+   * fortim-maquina-fechado do ColetaEspelhoTest.
+   */
   @Test
-  @DisplayName("com o portão fechado, o fortim só alcança as duas roças de dentro")
-  void portaoFechadoPrende() {
+  @DisplayName("jogando de kaingang, o fortim da máquina abre o portão e a turma sai à lenha")
+  void maquinaAbreOPortao() {
     var b = new Batalha(new Config(
         Config.Terreno.ALTO_DEFENSAVEL, Lado.KAINGANG, Config.Dificuldade.MEDIO, 1810L));
-    // lado do jogador é kaingang, então o fortim é da máquina e trabalha
     assertFalse(b.portaoAberto(), "o portão começa fechado, como no jogo");
     rodar(b, 8);
-
-    long naRoca = b.unidades().stream()
+    assertTrue(b.portaoAberto(), "sem ameaça perto, a máquina abre");
+    long foraDaRoca = b.unidades().stream()
         .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0)
-        .filter(u -> b.frente(u.frenteId()).tipo() == Trabalho.PLANTIO)
+        .filter(u -> b.frente(u.frenteId()).tipo() != Trabalho.PLANTIO)
         .count();
-    long comFrente = b.unidades().stream()
-        .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0)
-        .count();
-    assertTrue(comFrente > 0, "a máquina manda os trabalhadores ao serviço");
-    assertEquals(comFrente, naRoca,
-        "com a cerca fechada, toda a lenha está do lado de fora e só sobra a roça");
+    assertTrue(foraDaRoca > 0, "e há quem vá a uma frente de fora da paliçada");
   }
 
   @Test
