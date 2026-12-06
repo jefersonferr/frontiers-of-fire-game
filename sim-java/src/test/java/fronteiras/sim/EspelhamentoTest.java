@@ -89,6 +89,9 @@ class EspelhamentoTest {
     esperado.put("VAU_VAO", Constantes.VAU_VAO);
     esperado.put("RAIO_UNIDADE", Constantes.RAIO_UNIDADE);
     esperado.put("RAIO_PESSOAL", Constantes.RAIO_PESSOAL);
+    // o nascimento (Batalha.povoar), desde o sprint 11
+    esperado.put("GUARDA_FORTIM", Constantes.GUARDA_FORTIM);
+    esperado.put("MARCHA_PRAZO", Constantes.MARCHA_PRAZO);
     return esperado;
   }
 
@@ -138,12 +141,10 @@ class EspelhamentoTest {
       Map.entry("COBERTURA_PALICADA", "combate: paliçada como abrigo de tiro"),
       Map.entry("CORPO_A_CORPO", "combate: distância do corpo a corpo"),
       Map.entry("SEM_ACERTAR", "combate: desiste do alvo que não acerta"),
-      Map.entry("GUARDA_FORTIM", "IA da defesa: raio de guarda do fortim"),
       Map.entry("REACAO_EXTRA", "IA da defesa: alcance extra de reação"),
       Map.entry("REACAO_TEMPO", "IA da defesa: quanto dura a reação"),
       Map.entry("ALARME_PERTO", "IA da defesa: distância do alarme"),
       Map.entry("IMPACIENCIA", "IA do assalto: quando a coluna parte"),
-      Map.entry("MARCHA_PRAZO", "IA do assalto: prazo da marcha"),
       Map.entry("CHEGOU_MARCHA", "IA do assalto: quando conta como chegada"),
       Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"));
 
