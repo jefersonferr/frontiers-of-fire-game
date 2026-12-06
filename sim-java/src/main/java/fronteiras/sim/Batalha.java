@@ -57,7 +57,6 @@ public final class Batalha {
   java.util.function.DoubleSupplier aleatorio;
   private final List<Unidade> unidades = new ArrayList<>();
   /** Quem nasceu neste passo, à espera do fim da varredura. */
-  private final List<Unidade> nascidos = new ArrayList<>();
   private final Map<Lado, Despensa> despensas = new EnumMap<>(Lado.class);
   private final Map<Lado, Integer> fogueiras = new EnumMap<>(Lado.class);
   private final List<Frente> frentes = new ArrayList<>();
@@ -99,9 +98,7 @@ public final class Batalha {
    */
   void passoIsolado(double dt) {
     decorridoMs += dt;
-    for (Unidade u : unidades) {
-      stepUnit(u, dt);
-    }
+    for (int i = 0, n = unidades.size(); i < n; i++) stepUnit(unidades.get(i), dt);
     caminho.separarUnidades(unidades);
   }
 
@@ -213,33 +210,22 @@ public final class Batalha {
     double dt = PASSO_MS * config.dificuldade().ritmo();
     decorridoMs += dt;
 
-    // a vista e a IA do assalto vêm antes da economia, como no update()
+    // A ORDEM É A DO update() DO JOGO: a vista e a IA do assalto, as
+    // fogueiras, a ração e a fome, a produção da máquina, o stepUnit de
+    // todos (prédio entrega gente ali dentro) e o espaço pessoal.
     vigiar();
-
     for (Lado lado : Lado.values()) {
-      Despensa d = despensas.get(lado);
-      d.queimarFogueiras(fogueiras.get(lado), dt);
-      d.consumirRacao(bocas(lado), dt);
-      if (d.emFome()) passarFome(lado, dt);
+      despensas.get(lado).queimarFogueiras(fogueiras.get(lado), dt);
     }
-
-    for (Unidade u : unidades) {
-      stepUnit(u, dt);
+    consumirAlimento(dt);
+    iaProducao(dt);
+    // QUEM NASCE NESTE PASSO NÃO ANDA NESTE PASSO, como no forEach do jogo
+    // (que visita só até o tamanho de quando começou) — mas já está na
+    // lista para quem vem depois na mesma varredura, e para o espaço
+    // pessoal. Daí o laço por índice com o tamanho fixado.
+    for (int i = 0, n = unidades.size(); i < n; i++) {
+      stepUnit(unidades.get(i), dt);
     }
-
-    // OS NASCIDOS ENTRAM DEPOIS DA VARREDURA. Adicionar à lista no meio do
-    // for-each dela é ConcurrentModificationException — e foi o primeiro
-    // teste de encomenda que pegou isso.
-    for (Unidade u : unidades) {
-      if (u.viva() && u.encomenda() != null) avancarEncomenda(u, dt);
-    }
-    if (!nascidos.isEmpty()) {
-      unidades.addAll(nascidos);
-      nascidos.clear();
-    }
-
-    // espaço pessoal, uma vez por quadro e depois de todos andarem — a
-    // ordem do update() do jogo
     caminho.separarUnidades(unidades);
 
     conferirDesfecho();
@@ -255,36 +241,99 @@ public final class Batalha {
   }
 
   /**
-   * A FOME NÃO POUPA NINGUÉM — nem o capelão, nem o kujà, nem a população
-   * civil. Poupar uns e não outros seria inventar uma regra que a situação
-   * não tem. O que ela não atinge é prédio: casa não come.
+   * A RAÇÃO E A FOME — o consumirAlimento do jogo. Cada lado paga RACAO por
+   * boca viva; despensa seca e conta por pagar, o lado entra em fome, e
+   * toda a gente dele perde vida. A fome NÃO poupa ninguém — nem o capelão,
+   * nem o kujà, nem a população civil. O que ela não atinge é prédio.
    */
-  private void passarFome(Lado lado, double dtMs) {
-    double perda = Constantes.FOME_DANO * dtMs;
-    int mortos = 0;
-    for (Unidade u : unidades) {
-      if (!u.viva() || u.lado() != lado || !u.tipo().comeRacao()) continue;
-      if (u.ferir(perda)) mortos++;
+  private void consumirAlimento(double dt) {
+    for (Lado lado : Lado.values()) {
+      despensas.get(lado).consumirRacao(bocas(lado), dt);
     }
-    if (mortos > 0) mortosDeFome.merge(lado, mortos, Integer::sum);
+    boolean algum = false;
+    for (Lado lado : Lado.values()) algum |= despensas.get(lado).emFome();
+    if (!algum) return;
+    double perda = Constantes.FOME_DANO * dt;
+    for (Unidade u : unidades) {
+      if (!u.viva() || !u.tipo().comeRacao() || !despensas.get(u.lado()).emFome()) continue;
+      if (u.ferir(perda)) {
+        u.alvoId = -1;
+        u.semDestino();
+        mortosDeFome.merge(u.lado(), 1, Integer::sum);
+      }
+    }
   }
 
-  private void avancarEncomenda(Unidade predio, double dtMs) {
-    Unidade.Encomenda e = predio.encomenda().avancar(dtMs);
-    if (!e.pronta()) {
-      predio.encomendar(e);
-      return;
+  /**
+   * O PRÉDIO ENTREGA QUEM ESTAVA FORMANDO — o stepPredio do jogo. A porta
+   * gira (cada saída avança o ângulo); o ponto é empurrado para fora de
+   * obstáculo; o id é o maior que já existe mais um; e quem nasce do lado
+   * da máquina, combatente, já sai mandado: o índio para diante do portão,
+   * o colono para diante da aldeia.
+   */
+  private void stepPredio(Unidade u, double dt) {
+    if (u.encomenda() == null) return;
+    Unidade.Encomenda e = u.encomenda().avancar(dt);
+    if (!e.pronta()) { u.encomendar(e); return; }
+    u.limparEncomenda();
+    Tipo forma = e.receita().forma();
+    double ang = u.proximaSaida() * 1.1 + 0.6;
+    double[] p = pontoLivre(u.x() + Trig.cos(ang) * 52, u.y() + Trig.sin(ang) * 34);
+    double vida = forma.vida();
+    double guarda;
+    Unidade proto = new Unidade(-1, u.lado(), forma, 0, 0);
+    if (u.lado() == Lado.COLONIAL && combatente(proto)) {
+      guarda = Constantes.guarda(50);
+    } else if (u.lado() == Lado.KAINGANG && combatente(proto)) {
+      guarda = config.lado() == Lado.KAINGANG ? Constantes.GUARDA_FORTIM : Double.POSITIVE_INFINITY;
+    } else {
+      guarda = Double.POSITIVE_INFINITY;
+      if (forma == Tipo.TRABALHADOR || forma == Tipo.KAINGANG) {
+        vida = Math.round(forma.vida() * (u.lado() == Lado.COLONIAL ? Constantes.firmeza(50) : 1));
+      }
     }
-    predio.limparEncomenda();
-    // A PORTA GIRA: cada saída avança o ângulo, senão o quinto nasce em
-    // cima do primeiro. Mesma razão do jogo.
-    double ang = predio.proximaSaida() * 1.1 + 0.6;
-    Unidade novo = new Unidade(proximoId++, predio.lado(), e.receita().forma(),
-        predio.x() + Math.cos(ang) * 52, predio.y() + Math.sin(ang) * 34);
-    if (predio.lado() == Lado.KAINGANG && e.receita().forma() == Tipo.KAINGANG) {
-      novo.marcarDaAldeia();
+    int maior = 0;
+    for (Unidade o : unidades) maior = Math.max(maior, o.id());
+    Unidade novo = new Unidade(maior + 1, u.lado(), forma, p[0], p[1], vida);
+    novo.guarda = guarda;
+    if (u.lado() == Lado.KAINGANG && forma == Tipo.KAINGANG) novo.marcarDaAldeia();
+    if (u.lado() != config.lado() && combatente(novo)) {
+      Terreno t = caminho.terreno();
+      double[] para = u.lado() == Lado.KAINGANG
+          ? pontoLivre(t.portaoX - 150, t.portaoY)
+          : pontoLivre(t.ponto("aldeia").x() + 180, t.ponto("aldeia").y());
+      novo.destX = para[0];
+      novo.destY = para[1];
+      novo.ordenado = true;
     }
-    nascidos.add(novo);
+    unidades.add(novo);
+  }
+
+  /**
+   * O LADO DA MÁQUINA TAMBÉM FORMA GENTE — o iaProducao do jogo. A cada
+   * 3 s, cada prédio parado encomenda a próxima receita da vez que o lado
+   * paga duas vezes; com fome não se forma ninguém.
+   */
+  private double iaProdCd;
+
+  private void iaProducao(double dt) {
+    iaProdCd -= dt;
+    if (iaProdCd > 0) return;
+    iaProdCd = 3000;
+    for (Unidade u : unidades) {
+      if (!u.viva() || u.lado() == config.lado() || Receita.de(u.tipo()).isEmpty()
+          || u.encomenda() != null) continue;
+      Despensa d = despensas.get(u.lado());
+      if (d.emFome()) continue;
+      List<Receita> opcoes = Receita.de(u.tipo());
+      for (int i = 0; i < opcoes.size(); i++) {
+        int k = (u.vez + i) % opcoes.size();
+        Receita r = opcoes.get(k);
+        if (d.alimento() < r.alimento() * 2) continue;
+        if (d.madeira() < r.madeira() * 2) continue;
+        if (encomendar(u, r.forma())) { u.vez = (k + 1) % opcoes.size(); break; }
+      }
+    }
   }
 
   // ------------------------------------------------------------------
@@ -386,7 +435,7 @@ public final class Batalha {
   void passoDeGuerra(double dt) {
     decorridoMs += dt;
     vigiar();
-    for (Unidade u : unidades) stepUnit(u, dt);
+    for (int i = 0, n = unidades.size(); i < n; i++) stepUnit(unidades.get(i), dt);
     caminho.separarUnidades(unidades);
   }
 
@@ -571,8 +620,7 @@ public final class Batalha {
    *
    * <p>Ficam como passo vazio, por enquanto, os ramos de fatias que o
    * núcleo ainda não tem: a marcha escondida do assalto (IA), o padre e o
-   * pajé (catequese e cura) e os civis da aldeia (vaguear). O prédio forma
-   * gente em {@link #avancarEncomenda}, fora daqui.
+   * pajé (catequese e cura) e os civis da aldeia (vaguear).
    */
   void stepUnit(Unidade u, double dt) {
     if (!u.viva()) return;
@@ -582,7 +630,7 @@ public final class Batalha {
     }
     if (u.chegadaMs > 0) { u.chegadaMs -= dt; return; }
     Tipo t = u.tipo();
-    if (t.ehPredio()) return;
+    if (t.ehPredio()) { stepPredio(u, dt); return; }
     if (t == Tipo.PADRE || t == Tipo.PAJE) return;  // catequese e cura: fatia futura
     if (t == Tipo.ALDEIA_MULHER || t == Tipo.ALDEIA_CRIANCA) return;  // stepCivil
     if (t == Tipo.TRABALHADOR || t == Tipo.ALDEAO) { stepVillager(u, dt); return; }
@@ -1057,9 +1105,9 @@ public final class Batalha {
     double fcx = bx + bw / 2, fcy = by + bh / 2;
     double angle = Math.PI * 0.5 + sorte.nextDouble() * Math.PI;   // 90 a 270 graus
     double dist = 900 + sorte.nextDouble() * 700;
-    double baseX = Math.min(prender(fcx + StrictMath.cos(angle) * dist, 150, Constantes.WORLD_W - 150),
+    double baseX = Math.min(prender(fcx + Trig.cos(angle) * dist, 150, Constantes.WORLD_W - 150),
         fcx - 700);
-    double baseY = prender(fcy + StrictMath.sin(angle) * dist, 150, Constantes.WORLD_H - 150);
+    double baseY = prender(fcy + Trig.sin(angle) * dist, 150, Constantes.WORLD_H - 150);
     double espalha = 34 * config.terreno().espalhaAtacante();
     double forca = Constantes.forcaAtaque(50, 50);
     int nCorpo = quantos(Lado.KAINGANG, Tipo.KAINGANG, (int) Math.round(20 * forca));
@@ -1101,8 +1149,8 @@ public final class Batalha {
         double espalhaAng = i * 2.39996;   // ângulo de ouro: distribui sem alinhar
         double espalhaR = 40 + (i % 5) * 26;
         double[] para = foraDeObstaculo(t, new double[] {
-            destino[0] + StrictMath.cos(espalhaAng) * espalhaR + (p[0] - baseX) * 0.25,
-            destino[1] + StrictMath.sin(espalhaAng) * espalhaR * 0.7
+            destino[0] + Trig.cos(espalhaAng) * espalhaR + (p[0] - baseX) * 0.25,
+            destino[1] + Trig.sin(espalhaAng) * espalhaR * 0.7
                 + (p[1] - baseY) * 0.25 + (arco ? 30 : 0)});
         u.avancarParaX = para[0];
         u.avancarParaY = para[1];
@@ -1117,8 +1165,8 @@ public final class Batalha {
       povoarCivis(av, Tipo.ALDEIA_CRIANCA, Constantes.ALDEIA_CRIANCA, 88);
       for (int i = 0; i < Constantes.ALDEIA_COLETORES; i++) {
         double ang = ((double) i / Constantes.ALDEIA_COLETORES) * Math.PI * 2 + 1.2;
-        double x = av.x() + StrictMath.cos(ang) * 150;
-        double y = av.y() + StrictMath.sin(ang) * 86;
+        double x = av.x() + Trig.cos(ang) * 150;
+        double y = av.y() + Trig.sin(ang) * 86;
         Unidade u = new Unidade(proximoId++, Lado.KAINGANG, Tipo.KAINGANG,
             prender(x, 60, Constantes.WORLD_W - 60), prender(y, 60, Constantes.WORLD_H - 60));
         u.guarda = 420;
@@ -1139,8 +1187,8 @@ public final class Batalha {
   private void povoarCivis(Terreno.Ponto av, Tipo tipo, int quantos, double raio) {
     for (int i = 0; i < quantos; i++) {
       double ang = ((double) i / quantos) * Math.PI * 2 + (tipo == Tipo.ALDEIA_CRIANCA ? 0.7 : 0);
-      double x = av.x() + StrictMath.cos(ang) * raio * (0.5 + sorte.nextDouble() * 0.6);
-      double y = av.y() + StrictMath.sin(ang) * raio * 0.55 * (0.5 + sorte.nextDouble() * 0.6);
+      double x = av.x() + Trig.cos(ang) * raio * (0.5 + sorte.nextDouble() * 0.6);
+      double y = av.y() + Trig.sin(ang) * raio * 0.55 * (0.5 + sorte.nextDouble() * 0.6);
       Unidade u = new Unidade(proximoId++, Lado.KAINGANG, tipo, x, y);
       u.perambulaX = x;
       u.perambulaY = y;
@@ -1231,18 +1279,29 @@ public final class Batalha {
 
 
 
+  /**
+   * O DESFECHO COMO O JOGO DECIDE: depois de 400 ms, e só depois que algum
+   * kaingang que decide já apareceu, a batalha acaba quando um dos lados
+   * fica sem ninguém que decide — combatente, fora da aldeia, e nem torre
+   * nem canhão. Registra o PRIMEIRO desfecho e não o revisa; o passo segue
+   * (o jogo para de atualizar, o núcleo não, ver passo()).
+   */
   private void conferirDesfecho() {
-    // Registra o PRIMEIRO desfecho e não o revisa: quem acabou, acabou.
-    if (desfecho != Desfecho.INDEFINIDO) return;
-    // O desfecho diz QUEM acabou, e não quem venceu. O combate já está no
-    // núcleo, mas a coluna do assalto nasce escondida e só a IA da marcha
-    // (fatia seguinte) a traz à luta — até lá, quem acaba é quase sempre
-    // por fome, e "vitória" seria dizer mais do que o motor calcula.
-    if (combatentes(Lado.COLONIAL) == 0) {
-      desfecho = Desfecho.COLONIAL_ACABOU;
-    } else if (combatentes(Lado.KAINGANG) == 0) {
-      desfecho = Desfecho.KAINGANG_ACABOU;
+    if (desfecho != Desfecho.INDEFINIDO || decorridoMs <= 400) return;
+    Lado eu = config.lado();
+    int meus = 0, inimigos = 0;
+    boolean apareceu = false;
+    for (Unidade u : unidades) {
+      boolean decide = u.entraNaBatalha() && u.tipo() != Tipo.TORRE && u.tipo() != Tipo.CANHAO;
+      if (!decide) continue;
+      // como no jogo, "já apareceu" não pergunta se ainda está vivo
+      if (u.lado() == Lado.KAINGANG && !u.escondida) apareceu = true;
+      if (!u.viva()) continue;
+      if (u.lado() == eu) meus++; else inimigos++;
     }
+    if (!apareceu || (meus > 0 && inimigos > 0)) return;
+    Lado acabou = meus > 0 ? (eu == Lado.COLONIAL ? Lado.KAINGANG : Lado.COLONIAL) : eu;
+    desfecho = acabou == Lado.COLONIAL ? Desfecho.COLONIAL_ACABOU : Desfecho.KAINGANG_ACABOU;
   }
 
   /** O que o motor sabe dizer sobre o fim da batalha. */

@@ -108,6 +108,8 @@ public final class Unidade {
   double agredidoEm = -99999;
   /** Postura 'espera': só ataca por ordem (ou para responder ao tiro). */
   boolean emEspera;
+  /** Qual receita o prédio da máquina encomenda na próxima vez. */
+  int vez;
   /** Munição do canhão. Ver CANHAO_TIROS. */
   int tiros;
 

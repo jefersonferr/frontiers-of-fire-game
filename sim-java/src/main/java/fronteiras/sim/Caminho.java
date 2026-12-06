@@ -14,7 +14,8 @@ import java.util.Map;
  * <p>Conferido contra trajetórias gravadas no jogo real (ver
  * CaminhoTest e tools/espelho-caminho.mjs), passo a passo.
  *
- * <p>Senos e cossenos são StrictMath: é o fdlibm, o mesmo que o V8 porta.
+ * <p>Senos e cossenos são os de {@link Trig}: arredondados corretamente, como
+ * o V8 do Chromium (glibc) — e não o fdlibm, que é o do Node e do StrictMath.
  * Um desvio decidido por um bit de diferença num cosseno manda a unidade
  * para o outro lado da árvore, e daí em diante a trajetória é outra.
  *
@@ -348,8 +349,8 @@ public final class Caminho {
     for (int k = 1; k <= 12; k++) {
       double ang = k * 0.26;   // 12 passos até 180 graus
       for (double lado : new double[] {u.desvioLado, -u.desvioLado}) {
-        double cx = dx * StrictMath.cos(ang * lado) - dy * StrictMath.sin(ang * lado);
-        double cy = dx * StrictMath.sin(ang * lado) + dy * StrictMath.cos(ang * lado);
+        double cx = dx * Trig.cos(ang * lado) - dy * Trig.sin(ang * lado);
+        double cy = dx * Trig.sin(ang * lado) + dy * Trig.cos(ang * lado);
         if (livre(u, cx, cy, sonda, salvo, atravessando)) {
           return new Rumo(cx, cy, true);
         }
@@ -528,8 +529,8 @@ public final class Caminho {
             }
             if (d < 0.001) {
               double a = u.id() * 2.39996;
-              dx = StrictMath.cos(a);
-              dy = StrictMath.sin(a);
+              dx = Trig.cos(a);
+              dy = Trig.sin(a);
               d = 1;
             }
             double forca = (min - d) / d * 0.5;

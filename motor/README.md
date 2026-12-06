@@ -462,6 +462,55 @@ npm pack phaser@3.70.0          # o build usa CDN; o espelho precisa local
 node tools/espelho-arte.mjs
 ```
 
+## A partida inteira, no núcleo
+
+O `Batalha.passo()` agora é o `update()` da cena 06, na mesma ordem: a
+vista e a IA do assalto, as fogueiras, a ração e a fome
+(`consumirAlimento`), a produção da máquina (`iaProducao`: a cada 3 s cada
+prédio parado encomenda a próxima receita que o lado paga duas vezes), o
+`stepUnit` de todos — com o prédio entregando gente ali dentro
+(`stepPredio`: porta giratória, `pontoLivre`, id = maior + 1, e o
+combatente da máquina já sai mandado para diante do portão) —, o espaço
+pessoal e o desfecho do jogo (depois de 400 ms, só depois de algum
+kaingang que decide ter aparecido, quando um lado fica sem ninguém que
+decide).
+
+`tools/espelho-partida.mjs` grava o `update()` DO JOGO quadro a quadro —
+só o desenho desligado — em três partidas de até 360 s: duas com as
+despensas do começo e sementes diferentes, e uma de escassez, em que a
+fome chega e mata. O `PartidaEspelhoTest` refaz cada uma com
+`Batalha.passo()`, o mesmo passo que o motor do desktop chama, e compara
+cada unidade (inclusive as 14 a 26 que nascem durante a partida), muralha,
+névoa, alarme, ordens, os quatro estoques, a fome de cada lado e o
+desfecho: **bit a bit**, com a vitória da partida completa aos 226,6 s e a
+derrota da escassez aos 183,1 s no mesmo quadro do jogo. Ficam fora padre,
+pajé e os civis da aldeia.
+
+**A descoberta do sprint: o seno do Chromium não é o do fdlibm.** A sétima
+pessoa a sair da oca grande nasce na porta de ângulo 7,2, e ali o núcleo
+errava por 2e-13 px. O V8 do Chrome usa, desde 2023, `sin` e `cos` da
+glibc, que arredondam corretamente; o fdlibm — o `StrictMath` do Java e o
+Node — erra por um ulp nesse argumento (`sin(7,2)` = …531 contra …532). O
+núcleo passou a usar `Trig`: valor exato em BigDecimal, arredondado para o
+double mais perto, calculado uma vez por argumento. Todos os espelhos
+anteriores continuaram em zero. A ressalva fica escrita no `Trig`: a glibc
+garante menos de 0,55 ulp, não arredondamento correto em todo argumento.
+
+Mutação: cadência e rodízio da produção, folga de duas receitas, destino
+do reforço, porta giratória, força da fome e o seno do fdlibm reprovam.
+Passam, e estão explicadas: "com fome não se forma gente" é inerte por
+construção (fome é despensa em zero, e zero não paga receita); a ordem do
+produto da fogueira é equivalente com uma ou duas fogueiras (multiplicar
+por 1 ou 2 é exato); e os 400 ms e o "já apareceu" do desfecho não mudam
+partida que começa normal.
+
+**O que a partida inteira diz.** Com a produção da aldeia, o assalto deixa
+de ser derrotado em 130 s: a aldeia manda reforço sem parar, a guarnição
+do jogador parado cai, e o desfecho varia — vitória aos 227 s numa
+semente, nenhum desfecho em 360 s na outra. É o "disputado" que a
+calibração da `COBERTURA_PALICADA` mediu no jogo.
+
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -469,7 +518,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto** e **movimento** (bit a bit), com guarda do posto e névoa; produção da máquina, comando do fortim, catequese, cura e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang), catequese, cura e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |

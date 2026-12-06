@@ -86,7 +86,11 @@ class BatalhaTest {
   @Test
   @DisplayName("a encomenda paga na entrada e entrega gente no fim do tempo")
   void encomendaPagaEEntrega() {
-    var b = new Batalha(Config.padrao(1810L));
+    // O JOGADOR JOGA DO LADO DA ALDEIA: a oca é dele. Do lado da máquina, a
+    // produção encomendaria a próxima no mesmo quadro em que a primeira
+    // nasce, e a casa nunca ficaria livre.
+    var b = new Batalha(new Config(Config.Terreno.ALTO_DEFENSAVEL, Lado.KAINGANG,
+        Config.Dificuldade.MEDIO, 1810L));
     Unidade oca = b.predio(Lado.KAINGANG, Tipo.OCA_GRANDE);
     assertNotNull(oca);
 
@@ -175,11 +179,14 @@ class BatalhaTest {
     // O relógio ficou muito mais longo: o paiol seca aos 490 s (200 / 0,408)
     // e o primeiro cai 160 s depois. Era 163 s e 40 s.
     //
-    // O RELÓGIO CORRE ATÉ O FIM, e não até o desfecho. Com a IA do assalto
-    // no núcleo, a coluna chega, luta e acaba por volta dos 130 s — muito
-    // antes de o paiol secar —, e o rodarAte pararia ali. A fome continua
-    // depois da batalha; é ela que este teste mede.
-    while (b.decorridoS() < 900) b.passo();
+    // O RELÓGIO CORRE ATÉ O FIM, e não até o desfecho: a guerra decide a
+    // batalha muito antes de o paiol secar, e a fome continua depois dela.
+    //
+    // E O FIM FICOU MAIS LONGE. Com a produção da máquina, a aldeia manda
+    // reforço sem parar, a guarnição cai de 51 bocas para 17 e o paiol
+    // dura mais: aos 900 s ainda há 26 de alimento. Medido: a fome chega
+    // depois dos 1100 s; 1500 dá a folga dos 160 s até o primeiro morto.
+    while (b.decorridoS() < 1500) b.passo();
     // A conta é em MORTOS, não em `emFome`: quando o último que come morre,
     // a ração do passo vira zero e o sinal apaga sozinho — correto, e
     // péssimo para asserção, porque some justamente no fim.
@@ -209,7 +216,7 @@ class BatalhaTest {
   @DisplayName("com coleta, a aldeia se sustenta — a assimetria era artefato")
   void assimetriaEhArtefato() {
     var b = new Batalha(Config.padrao(1810L));
-    while (b.decorridoS() < 900) b.passo();   // ver aFomeChega: até o fim, não até o desfecho
+    while (b.decorridoS() < 1500) b.passo();   // ver aFomeChega: até o fim, não até o desfecho
     assertEquals(0, b.mortosDeFome(Lado.KAINGANG),
         "os três coletores sustentam a aldeia, como o aviso da fatia 1 previa");
     assertTrue(b.mortosDeFome(Lado.COLONIAL) > 0,

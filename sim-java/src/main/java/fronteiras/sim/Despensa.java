@@ -74,7 +74,9 @@ public final class Despensa {
   /** As fogueiras queimam lenha do monte deste lado. */
   public void queimarFogueiras(int quantas, double dtMs) {
     if (madeira <= 0) return;
-    madeira = Math.max(0, madeira - Constantes.FOGUEIRA_CONSUMO * quantas * dtMs);
+    // a ordem do produto é a do jogo (consumo × dt × fogueiras): em ponto
+    // flutuante a ordem muda o último bit
+    madeira = Math.max(0, madeira - Constantes.FOGUEIRA_CONSUMO * dtMs * quantas);
   }
 
   /** Semente é insumo: sai do saco na hora da ordem, e não se colhe. */
