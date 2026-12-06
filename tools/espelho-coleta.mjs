@@ -5,7 +5,7 @@
  * e o separarUnidades DO PRÓPRIO JOGO, por 60 s: procurar serviço, ir à
  * frente, colher, voltar, entregar, esperar no portão. A gravação vira
  * fixture do núcleo (sim-java/src/test/resources/coleta.txt), e o
- * ColetaEspelhoTest reproduz cada cenário com o Batalha.passoSoColeta.
+ * ColetaEspelhoTest reproduz cada cenário com o Batalha.passoIsolado.
  *
  * Isolado de propósito: sem fome, sem fogueira, sem formação de gente, sem
  * padre nem pajé nem combate. O que a gravação confere é a REGRA de

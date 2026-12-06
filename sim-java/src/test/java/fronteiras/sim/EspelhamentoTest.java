@@ -66,6 +66,12 @@ class EspelhamentoTest {
   private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
+    esperado.put("CANHAO_TIROS", (double) Constantes.CANHAO_TIROS);
+    esperado.put("COBERTURA_PALICADA", Constantes.COBERTURA_PALICADA);
+    esperado.put("CORPO_A_CORPO", Constantes.CORPO_A_CORPO);
+    esperado.put("SEM_ACERTAR", Constantes.SEM_ACERTAR);
+    esperado.put("REACAO_EXTRA", Constantes.REACAO_EXTRA);
+    esperado.put("REACAO_TEMPO", Constantes.REACAO_TEMPO);
     esperado.put("FOME_DANO", Constantes.FOME_DANO);
     esperado.put("FOGUEIRA_CONSUMO", Constantes.FOGUEIRA_CONSUMO);
     esperado.put("CUSTO_TORRE", (double) Constantes.CUSTO_TORRE);
@@ -137,12 +143,6 @@ class EspelhamentoTest {
    * fatia entrar no motor, a constante sai daqui e vai para espelhadas().
    */
   private static final Map<String, String> AINDA_NAO_MODELADAS = Map.ofEntries(
-      Map.entry("CANHAO_TIROS", "combate: munição contada do canhão"),
-      Map.entry("COBERTURA_PALICADA", "combate: paliçada como abrigo de tiro"),
-      Map.entry("CORPO_A_CORPO", "combate: distância do corpo a corpo"),
-      Map.entry("SEM_ACERTAR", "combate: desiste do alvo que não acerta"),
-      Map.entry("REACAO_EXTRA", "IA da defesa: alcance extra de reação"),
-      Map.entry("REACAO_TEMPO", "IA da defesa: quanto dura a reação"),
       Map.entry("ALARME_PERTO", "IA da defesa: distância do alarme"),
       Map.entry("IMPACIENCIA", "IA do assalto: quando a coluna parte"),
       Map.entry("CHEGOU_MARCHA", "IA do assalto: quando conta como chegada"),

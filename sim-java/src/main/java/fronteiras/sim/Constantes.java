@@ -154,4 +154,23 @@ public final class Constantes {
   public static double forcaAtaque(int atrito, int unidade) {
     return 1 + ((atrito - 50) + (unidade - 50)) / 400.0;
   }
+
+  // --- combate --------------------------------------------------------
+  /** Tiros de cada canhão. Sem munição a peça fica de pé, mas cala. */
+  public static final int CANHAO_TIROS = 6;
+  /**
+   * O que o tiro de fora perde contra quem está atrás da paliçada. 0,42 foi
+   * medido no jogo: 0,45 fazia o fortim resistir sempre, 0,32 cair sempre.
+   */
+  public static final double COBERTURA_PALICADA = 0.42;
+  /** Alcance até o qual a arma é de mão — e a cerca a barra. */
+  public static final double CORPO_A_CORPO = 30;
+  /** Fração do golpe que vale contra esteio: arco quase nada, mão inteiro. */
+  public static final double DANO_MURALHA_ARCO = 0.15;
+  public static final double DANO_MURALHA_MAO = 1;
+  /** Quem apanha, reage: o quanto o posto estica, e por quanto tempo. */
+  public static final double REACAO_EXTRA = 130;
+  public static final double REACAO_TEMPO = 7000;
+  /** Tanto tempo com alvo e sem acertar gente: corta a cerca. */
+  public static final double SEM_ACERTAR = 12000;
 }

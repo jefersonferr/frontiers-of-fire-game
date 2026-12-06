@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * <p>A fixture {@code coleta.txt} foi gravada no jogo real pelo
  * {@code tools/espelho-coleta.mjs}: grupos de coletores isolados trabalhando
  * 60 s com o stepUnit e o separarUnidades da cena 06. Aqui cada cenário é
- * refeito com o {@link Batalha#passoSoColeta} e comparado amostra a amostra:
+ * refeito com o {@link Batalha#passoIsolado} e comparado amostra a amostra:
  * posição, carga, frente escolhida, e o estoque no fim.
  *
  * <p>Os cenários cobrem a regra inteira: a aldeia colhendo sozinha, com e
@@ -144,7 +144,7 @@ class ColetaEspelhoTest {
       String primeiro = null;
       for (int k = 1; k <= passos; k++) {
         if (k == c.fechaEm) b.abrirPortao(false);
-        b.passoSoColeta(dt);
+        b.passoIsolado(dt);
         List<Amostra> aqui = porPasso.get(k);
         if (aqui == null) continue;
         for (Amostra s : aqui) {

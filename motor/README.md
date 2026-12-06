@@ -304,7 +304,7 @@ nascimento (linhas `frente` do `terreno-batalha.txt`) — o sorteio
 `tools/espelho-coleta.mjs` grava, no jogo, oito cenários isolados de 60 s
 (aldeia com e sem comida; trabalhadores da máquina com portão aberto,
 fechado, fechando no meio, sem comida, começando junto à aldeia; e os do
-jogador). O `ColetaEspelhoTest` refaz cada um com `Batalha.passoSoColeta`
+jogador). O `ColetaEspelhoTest` refaz cada um com `Batalha.passoIsolado`
 e compara posição, carga e frente em cada amostra, e o estoque no fim.
 
 **Resultado: bit a bit.** Erro 0 em todas as amostras, e a tolerância do
@@ -330,6 +330,41 @@ padre e pajé interrompendo, ordens, plantio, produção da IA. No fortim, os
 quinze trabalhadores isolados rendem 15,5/s (portão aberto) a 16,7/s
 (fechado); o núcleo na partida dá 16,54/s, e o jogo inteiro 18,00/s com
 19,2 trabalhadores. A distância que sobra é do que o núcleo ainda não tem.
+
+## O combate, no núcleo
+
+`Batalha.stepUnit` é agora a tradução do `stepUnit` da cena 06 na mesma
+ordem de ramos, e o combate inteiro dele: marcar o inimigo visível mais
+próximo sem sair da guarda (`foraDaGuarda`, com a exceção do pátio rompido
+e a reação a quem atirou), golpe com `reducaoDeDano` (bônus do terreno +
+`COBERTURA_PALICADA`), revide de quem apanha, arma de mão barrada pela
+cerca e arco atirando por cima dela (`pontoDeTiro`), o atacante sem
+caminho ou travado (`SEM_ACERTAR`) que derruba o trecho escolhido longe da
+torre até abrir brecha, a postura de espera, ordens de ir e de atacar, e
+torre e canhão (`stepStructure`, com `CANHAO_TIROS` contados).
+
+`tools/espelho-combate.mjs` grava oito cenários no jogo — assalto à face
+oeste com portão fechado e aberto, dragões no campo, canhão sem pólvora,
+espera e ordens, atacante travado (mão e arco cortando a cerca), reação
+ao tiro e a aldeia que larga o serviço para se defender. O
+`CombateEspelhoTest` refaz cada um e compara posição, vida, viva ou morta,
+alvo e a vida de cada trecho da paliçada: **bit a bit, tolerância zero**,
+inclusive a brecha aberta no assalto.
+
+**O que o espelho achou.** O `moveToward` do jogo começa perguntando pela
+guarda — ponto fora do posto, a unidade não vai, e é isso que segura a
+guarnição na muralha. O `Caminho` do núcleo não sabe de posto, e um dragão
+do pátio com o portão aberto saía atrás do alvo no núcleo e ficava no
+jogo. A pergunta foi para `Batalha.mover`, antes do `Caminho`.
+
+Mutação: doze reprovam, cada uma no cenário que a exercita. Duas passam e
+estão registradas no teste: `REACAO_TEMPO` (nenhum cenário tem pausa de 5
+a 7 s entre golpes) e o teto de 0,8 da redução, inerte no jogo inteiro —
+o melhor terreno (0,28) mais a cerca (0,42) dá 0,70.
+
+Na partida completa do núcleo o combate quase não acontece ainda: a coluna
+do assalto nasce escondida, e quem a traz à luta é a IA da marcha
+(`avancarEscondido`, `IMPACIENCIA`, `ALARME_PERTO`). É o próximo sprint.
 
 **O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
 e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
@@ -385,7 +420,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta (bit a bit)** e **movimento**; combate, IA, guarda do posto, névoa, catequese, cura e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate** e **movimento** (bit a bit); IA, guarda do posto, névoa, catequese, cura e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |

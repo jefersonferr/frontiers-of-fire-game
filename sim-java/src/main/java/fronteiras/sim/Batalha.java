@@ -87,14 +87,14 @@ public final class Batalha {
   }
 
   /**
-   * Um passo SÓ de coleta, sem fome nem fogueira nem formação: é o que o
-   * espelho da coleta grava no jogo, chamando stepUnit e separarUnidades
-   * sobre um grupo isolado.
+   * Um passo SÓ de gente, sem fome nem fogueira nem formação: é o que os
+   * espelhos da coleta e do combate gravam no jogo, chamando stepUnit e
+   * separarUnidades sobre um grupo isolado.
    */
-  void passoSoColeta(double dt) {
+  void passoIsolado(double dt) {
     decorridoMs += dt;
     for (Unidade u : unidades) {
-      if (u.viva() && !u.escondida) stepColetor(u, dt);
+      stepUnit(u, dt);
     }
     caminho.separarUnidades(unidades);
   }
@@ -214,7 +214,7 @@ public final class Batalha {
     }
 
     for (Unidade u : unidades) {
-      if (u.viva() && !u.escondida) stepColetor(u, dt);
+      stepUnit(u, dt);
     }
 
     // OS NASCIDOS ENTRAM DEPOIS DA VARREDURA. Adicionar à lista no meio do
@@ -297,7 +297,7 @@ public final class Batalha {
    * pontos de agrupamento, não nas posições do jogo.
    */
   private double andar(Unidade u, double x, double y, double dtMs) {
-    caminho.moveToward(u, x, y, dtMs, decorridoMs);
+    mover(u, x, y, dtMs, decorridoMs);
     return Caminho.hypot(x - u.x(), y - u.y());
   }
 
@@ -368,30 +368,36 @@ public final class Batalha {
   // ==================================================================
 
   /**
-   * Quem coleta, e como decide, como no stepUnit do jogo: trabalhador e
-   * aldeão vão direto ao stepVillager; o kaingang vai quando já tem frente
-   * ou carga; o da aldeia, sem ordem e sem inimigo perto, procura serviço a
-   * cada 900 ms — e não 700, como o trabalhador: são ramos diferentes no
-   * jogo, e o núcleo usava 700 para todos.
+   * O stepUnit do jogo, na mesma ordem de ramos: escondido, chegando,
+   * prédio, padre e pajé, civis, quem trabalha, o índio com serviço, o da
+   * aldeia procurando serviço, estrutura que atira, e o combate.
+   *
+   * <p>Ficam como passo vazio, por enquanto, os ramos de fatias que o
+   * núcleo ainda não tem: a marcha escondida do assalto (IA), o padre e o
+   * pajé (catequese e cura) e os civis da aldeia (vaguear). O prédio forma
+   * gente em {@link #avancarEncomenda}, fora daqui.
    */
-  private void stepColetor(Unidade u, double dt) {
+  void stepUnit(Unidade u, double dt) {
+    if (!u.viva()) return;
+    if (u.escondida) return;                       // avancarEscondido: IA do assalto
+    if (u.chegadaMs > 0) { u.chegadaMs -= dt; return; }
     Tipo t = u.tipo();
-    if (t == Tipo.TRABALHADOR || t == Tipo.ALDEAO) {
+    if (t.ehPredio()) return;
+    if (t == Tipo.PADRE || t == Tipo.PAJE) return;  // catequese e cura: fatia futura
+    if (t == Tipo.ALDEIA_MULHER || t == Tipo.ALDEIA_CRIANCA) return;  // stepCivil
+    if (t == Tipo.TRABALHADOR || t == Tipo.ALDEAO) { stepVillager(u, dt); return; }
+    if (t == Tipo.KAINGANG && (u.frenteId() >= 0 || u.carga() > 0)) {
       stepVillager(u, dt);
       return;
     }
-    if (t != Tipo.KAINGANG) {
-      return;
-    }
-    if (u.frenteId() >= 0 || u.carga() > 0) {
-      stepVillager(u, dt);
-      return;
-    }
-    if (u.daAldeia()) {
+    // Quem vive na aldeia e está sem ordem procura serviço a cada 900 ms
+    // (e não 700, como o trabalhador: são ramos diferentes no jogo). Com
+    // inimigo ao alcance, o combate abaixo assume.
+    if (t == Tipo.KAINGANG && u.daAldeia() && !u.ordenado && u.alvoId < 0 && !u.temDestino()) {
       boolean perto = false;
       for (Unidade o : unidades) {
         if (o.lado() != u.lado() && o.viva() && !o.escondida
-            && Caminho.hypot(o.x() - u.x(), o.y() - u.y()) < t.alcance() + 60) {
+            && Caminho.hypot(o.x() - u.x(), o.y() - u.y()) < u.alcance + 60) {
           perto = true;
           break;
         }
@@ -402,13 +408,228 @@ public final class Batalha {
           u.buscaCd = 900;
           procurarTrabalho(u);
         }
-        if (u.frenteId() >= 0) {
-          stepVillager(u, dt);
+        if (u.frenteId() >= 0) { stepVillager(u, dt); return; }
+      }
+    }
+    if (u.passo() == 0) { stepStructure(u, dt); return; }
+
+    if (u.alvoId >= 0) {
+      Unidade tgt = porId(u.alvoId);
+      if (tgt == null || !tgt.viva()) { u.alvoId = -1; return; }
+      double d = Caminho.hypot(tgt.x() - u.x(), tgt.y() - u.y());
+      // Relógio de quem tem alvo e não acerta: zera a cada golpe em GENTE,
+      // não a cada lasca tirada da cerca.
+      u.semAcertar += dt;
+      boolean mesmoLado = caminho.dentro(u.x(), u.y()) == caminho.dentro(tgt.x(), tgt.y());
+      // A paliçada corta só a arma de mão; arco e fuzil atiram por cima.
+      boolean deMao = u.alcance <= Constantes.CORPO_A_CORPO;
+      boolean barrado = !mesmoLado && deMao;
+      boolean atiraAgora = d <= u.alcance && !barrado;
+
+      if (!atiraAgora) {
+        // Encostar na cerca para atirar por cima, em vez de pedir caminho
+        // até o outro lado (que não existe com o portão fechado).
+        double[] alvoMov = (!mesmoLado && !deMao) ? pontoDeTiro(u, tgt)
+                                                  : new double[] {tgt.x(), tgt.y()};
+        boolean andou = mover(u, alvoMov[0], alvoMov[1], dt, decorridoMs);
+        // Sem caminho, ou travado: o ATACANTE de fora derruba o trecho.
+        boolean travado = u.semAcertar > Constantes.SEM_ACERTAR;
+        if ((!andou || travado) && u.lado() == Lado.KAINGANG && !caminho.dentro(u.x(), u.y())) {
+          Terreno.Trecho seg = trechoParaDerrubar(u);
+          if (seg != null) {
+            boolean junto = Math.abs(u.x() - seg.x) < 90
+                && u.y() > seg.y0 - 40 && u.y() < seg.y1 + 40;
+            if (!junto && travado) {
+              mover(u, seg.x + (u.x() < seg.x ? -36 : 36),
+                  prender(u.y(), seg.y0 + 10, seg.y1 - 10), dt, decorridoMs);
+              return;
+            }
+            u.cd -= dt;
+            if (u.cd <= 0) {
+              double fator = deMao ? Constantes.DANO_MURALHA_MAO : Constantes.DANO_MURALHA_ARCO;
+              seg.hp = Math.max(0, seg.hp - u.atk * fator);
+              ultimoCombate = decorridoMs;
+              u.cd = u.recarga;
+              if (seg.hp <= 0) { seg.breached = true; escolherTrechoAlvo(); }
+            }
+          }
+        }
+      } else {
+        u.cd -= dt;
+        if (u.cd <= 0) {
+          golpear(u, tgt);
+          u.semAcertar = 0;
         }
       }
-      // com inimigo perto, o jogo passa à lógica de combate — fatia futura
+      return;
+    }
+
+    if (u.temDestino()) {
+      double dFinal = Caminho.hypot(u.destX - u.x(), u.destY - u.y());
+      // Chegou: volta à guarda, agora neste posto. 8, e não 3: com o espaço
+      // pessoal empurrando, um ponto de 3 px podia nunca ser alcançado.
+      if (dFinal < 8) { u.semDestino(); u.ordenado = false; return; }
+      mover(u, u.destX, u.destY, dt, decorridoMs);
+      return;
+    }
+
+    // Em espera ninguém engaja sozinho — mas responder ao tiro não é avançar.
+    if (u.emEspera) {
+      if (u.agressorId >= 0 && decorridoMs - u.agredidoEm < Constantes.REACAO_TEMPO) {
+        Unidade ag = porId(u.agressorId);
+        if (ag != null && ag.viva() && !ag.escondida
+            && Caminho.hypot(ag.x() - u.x(), ag.y() - u.y()) <= u.alcance) {
+          u.alvoId = ag.id();
+        }
+      }
+      return;
+    }
+
+    // Sem ordem: engaja o inimigo visível mais próximo que alcança sem
+    // abandonar o posto. Civil não é alvo.
+    Unidade maisPerto = null;
+    double melhor = Double.POSITIVE_INFINITY;
+    for (Unidade o : unidades) {
+      if (o.lado() == u.lado() || !o.viva() || o.escondida) continue;
+      if (civil(o)) continue;
+      double d = Caminho.hypot(o.x() - u.x(), o.y() - u.y());
+      if (d >= melhor) continue;
+      if (foraDaGuarda(u, o.x(), o.y(), u.alcance)) continue;
+      melhor = d;
+      maisPerto = o;
+    }
+    if (maisPerto != null) { u.alvoId = maisPerto.id(); u.ordenado = false; u.semAcertar = 0; }
+  }
+
+  /**
+   * O moveToward do jogo COMEÇA pela guarda: ponto fora do que a unidade
+   * guarda, ela não vai — devolve "não andei", e é isso que faz a guarnição
+   * parar na muralha. O Caminho não sabe de posto; a pergunta fica aqui.
+   * Achado pelo espelho do combate: um dragão do pátio, com o portão
+   * aberto e alvo do lado de fora, ficava parado no jogo e saía no núcleo.
+   */
+  private boolean mover(Unidade u, double x, double y, double dt, double el) {
+    if (foraDaGuarda(u, x, y, 0)) return false;
+    return caminho.moveToward(u, x, y, dt, el);
+  }
+
+  private static boolean civil(Unidade o) {
+    return o.tipo() == Tipo.ALDEIA_MULHER || o.tipo() == Tipo.ALDEIA_CRIANCA;
+  }
+
+  private Unidade porId(int id) {
+    for (Unidade o : unidades) if (o.id() == id) return o;
+    return null;
+  }
+
+  /**
+   * Um golpe que acerta: dano com a redução do terreno e da cerca; quem
+   * apanha guarda quem bateu (é o que deixa responder ao arqueiro de fora)
+   * e, se estava livre, marca-o como alvo.
+   */
+  private void golpear(Unidade u, Unidade tgt) {
+    double bonus = reducaoDeDano(u, tgt);
+    boolean morreu = tgt.ferir(u.atk * (1 - bonus));
+    ultimoCombate = decorridoMs;
+    u.cd = u.recarga;
+    if (u.tipo() == Tipo.CANHAO) u.tiros = Math.max(0, u.tiros - 1);
+    if (!morreu) {
+      tgt.agressorId = u.id();
+      tgt.agredidoEm = decorridoMs;
+      if (tgt.alvoId < 0) { tgt.alvoId = u.id(); tgt.semDestino(); }
+    } else {
+      tgt.alvoId = -1;
+      tgt.semDestino();
     }
   }
+
+  /** Torre e canhão: não andam; atiram no mais próximo ao alcance. */
+  private void stepStructure(Unidade u, double dt) {
+    // Canhão sem munição não atira: a peça fica de pé, o que acaba é a pólvora.
+    if (u.tipo() == Tipo.CANHAO && u.tiros <= 0) return;
+    Unidade tgt = null;
+    double melhor = Double.POSITIVE_INFINITY;
+    for (Unidade o : unidades) {
+      if (o.lado() == u.lado() || !o.viva() || o.escondida) continue;
+      if (civil(o)) continue;
+      double d = Caminho.hypot(o.x() - u.x(), o.y() - u.y());
+      if (d <= u.alcance && d < melhor) { melhor = d; tgt = o; }
+    }
+    if (tgt == null) return;
+    u.cd -= dt;
+    if (u.cd <= 0) golpear(u, tgt);
+  }
+
+  /**
+   * O tanto que um golpe perde: o bônus do terreno para quem defende, mais
+   * a cobertura da cerca para quem está atrás dela levando tiro de fora.
+   */
+  double reducaoDeDano(Unidade atacante, Unidade alvo) {
+    double r = alvo.lado() == Lado.COLONIAL ? config.terreno().bonusDefesa() : 0;
+    boolean alvoDentro = caminho.dentro(alvo.x(), alvo.y());
+    boolean atacanteDentro = caminho.dentro(atacante.x(), atacante.y());
+    if (alvoDentro && !atacanteDentro) r += Constantes.COBERTURA_PALICADA;
+    return Math.min(0.8, r);
+  }
+
+  /**
+   * O ponto fora da guarda? Guarda infinita (atacante, quem trabalha) ou
+   * ordem nunca seguram. Alvo dentro do fortim, para quem está dentro,
+   * nunca está fora: rompido o perímetro, a guarnição converge. E quem
+   * apanhou estica o posto para responder a quem atirou — só a ele.
+   */
+  boolean foraDaGuarda(Unidade u, double x, double y, double folga) {
+    if (u.ordenado || u.guarda == Double.POSITIVE_INFINITY) return false;
+    if (caminho.dentro(x, y) && caminho.dentro(u.x(), u.y())) return false;
+    if (u.agressorId >= 0 && decorridoMs - u.agredidoEm < Constantes.REACAO_TEMPO) {
+      Unidade ag = porId(u.agressorId);
+      if (ag != null && ag.viva() && Caminho.hypot(ag.x() - x, ag.y() - y) < 26) {
+        return Caminho.hypot(x - u.postoX, y - u.postoY)
+            > u.guarda + folga + Constantes.REACAO_EXTRA;
+      }
+    }
+    return Caminho.hypot(x - u.postoX, y - u.postoY) > u.guarda + folga;
+  }
+
+  /** Até onde encostar para trazer o alvo do outro lado da cerca ao alcance. */
+  private double[] pontoDeTiro(Unidade u, Unidade tgt) {
+    Terreno t = caminho.terreno();
+    double m = 12;
+    double dx = tgt.x() - u.x(), dy = tgt.y() - u.y();
+    double d = Caminho.hypot(dx, dy);
+    if (d == 0) d = 1;
+    double avanco = Math.max(0, d - u.alcance * 0.8);
+    double px = u.x() + (dx / d) * avanco, py = u.y() + (dy / d) * avanco;
+    if (caminho.dentro(u.x(), u.y())) {
+      px = prender(px, t.fx + m, t.fx + t.fw - m);
+      py = prender(py, t.fy + m, t.fy + t.fh - m);
+    } else if (caminho.dentro(px, py)) {
+      // de fora para dentro: para rente à cerca, sem entrar
+      double fx = Math.abs(px - t.fx) < Math.abs(px - (t.fx + t.fw)) ? t.fx - m : t.fx + t.fw + m;
+      double fy = Math.abs(py - t.fy) < Math.abs(py - (t.fy + t.fh)) ? t.fy - m : t.fy + t.fh + m;
+      if (Math.abs(px - fx) < Math.abs(py - fy)) px = fx; else py = fy;
+    }
+    return new double[] {px, py};
+  }
+
+  /** O trecho escolhido, se está perto em Y; senão o mais perto que está de pé. */
+  private Terreno.Trecho trechoParaDerrubar(Unidade u) {
+    Terreno.Trecho alvo = trechoAlvo;
+    if (alvo != null && !alvo.breached && Math.abs(u.y() - alvo.yMid) < 150) return alvo;
+    Terreno.Trecho seg = null;
+    double melhor = Double.POSITIVE_INFINITY;
+    for (Terreno.Trecho s2 : caminho.terreno().muralha) {
+      if (s2.breached) continue;
+      double d2 = Math.abs(u.y() - s2.yMid);
+      if (d2 < melhor) { melhor = d2; seg = s2; }
+    }
+    return seg;
+  }
+
+  private Terreno.Trecho trechoAlvo;
+  private double ultimoCombate;
+
+  public double ultimoCombate() { return ultimoCombate; }
 
   /**
    * O stepVillager do jogo: entregar, colher, ir à frente, esperar ou
@@ -426,7 +647,7 @@ public final class Batalha {
       if (!alcancavel(u, drop[0], drop[1])) {
         double foraX = t.portaoX - 46, foraY = t.portaoY;
         if (Caminho.hypot(foraX - u.x(), foraY - u.y()) > 24) {
-          caminho.moveToward(u, foraX, foraY, dt, decorridoMs);
+          mover(u, foraX, foraY, dt, decorridoMs);
         }
         return;
       }
@@ -442,7 +663,7 @@ public final class Batalha {
         if (f == null || f.acabou()) { u.largarFrente(); procurarTrabalho(u); }
         return;
       }
-      caminho.moveToward(u, drop[0], drop[1], dt, decorridoMs);
+      mover(u, drop[0], drop[1], dt, decorridoMs);
       return;
     }
     if (u.frenteId() >= 0) {
@@ -460,14 +681,14 @@ public final class Batalha {
         }
         return;
       }
-      caminho.moveToward(u, f.x(), f.y(), dt, decorridoMs);
+      mover(u, f.x(), f.y(), dt, decorridoMs);
       return;
     }
     // o trabalhador do JOGADOR não procura serviço sozinho: espera ordem
     // junto ao portão, por dentro
     if (u.lado() == Lado.COLONIAL && config.lado() == Lado.COLONIAL) {
       double ex = t.portaoX + 70, ey = t.portaoY;
-      if (Caminho.hypot(ex - u.x(), ey - u.y()) > 60) caminho.moveToward(u, ex, ey, dt, decorridoMs);
+      if (Caminho.hypot(ex - u.x(), ey - u.y()) > 60) mover(u, ex, ey, dt, decorridoMs);
       return;
     }
     u.buscaCd -= dt;
@@ -475,7 +696,7 @@ public final class Batalha {
       u.buscaCd = 700;
       if (!procurarTrabalho(u) && caminho.dentro(u.x(), u.y())) {
         double ex = t.portaoX + 60, ey = t.portaoY;
-        if (Caminho.hypot(ex - u.x(), ey - u.y()) > 46) caminho.moveToward(u, ex, ey, dt, decorridoMs);
+        if (Caminho.hypot(ex - u.x(), ey - u.y()) > 46) mover(u, ex, ey, dt, decorridoMs);
       }
     }
   }
@@ -583,7 +804,9 @@ public final class Batalha {
     for (int lado : new int[] {-1, 1}) {
       double cxC = prender(gx + 46, bx + 20, bx + bw - 20);
       double cyC = prender(gy + lado * 74, by + 20, by + bh - 20);
-      unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.CANHAO, cxC, cyC));
+      Unidade uc = new Unidade(proximoId++, Lado.COLONIAL, Tipo.CANHAO, cxC, cyC);
+      uc.tiros = Constantes.CANHAO_TIROS;
+      unidades.add(uc);
     }
     unidades.add(new Unidade(proximoId++, Lado.COLONIAL, Tipo.TORRE, bx + 30, by + 30));
     Terreno.Ponto casa = t.ponto("casaComando");
@@ -797,6 +1020,7 @@ public final class Batalha {
         melhor = seg;
       }
     }
+    trechoAlvo = melhor;
     return melhor;
   }
 
@@ -809,9 +1033,10 @@ public final class Batalha {
   private void conferirDesfecho() {
     // Registra o PRIMEIRO desfecho e não o revisa: quem acabou, acabou.
     if (desfecho != Desfecho.INDEFINIDO) return;
-    // O desfecho diz QUEM acabou, e não quem venceu. Sem combate modelado,
-    // a única causa possível é a fome; dizer "vitória" aqui seria inventar
-    // um resultado que este motor não calculou.
+    // O desfecho diz QUEM acabou, e não quem venceu. O combate já está no
+    // núcleo, mas a coluna do assalto nasce escondida e só a IA da marcha
+    // (fatia seguinte) a traz à luta — até lá, quem acaba é quase sempre
+    // por fome, e "vitória" seria dizer mais do que o motor calcula.
     if (combatentes(Lado.COLONIAL) == 0) {
       desfecho = Desfecho.COLONIAL_ACABOU;
     } else if (combatentes(Lado.KAINGANG) == 0) {

@@ -84,6 +84,56 @@ public final class Unidade {
    */
   double buscaCd;
 
+  // --- combate (ver Batalha.stepUnit, a tradução do stepUnit do jogo) ----
+  /**
+   * Arma desta unidade. Começam nos números do tipo, como o makeUnit do
+   * jogo começa no KIND_STATS — e são da unidade, porque a herança da
+   * partida narrativa e a dificuldade mexem em cada uma.
+   */
+  double atk, alcance, recarga;
+  /** Passo próprio; NaN usa o do tipo (com o acréscimo da aldeia). */
+  double velocidade = Double.NaN;
+  /** Recarga corrente: começa em zero, então o primeiro golpe é na hora. */
+  double cd;
+  /** O alvo marcado, ou -1. */
+  int alvoId = -1;
+  /** Para onde foi mandada; NaN = sem destino. */
+  double destX = Double.NaN, destY = Double.NaN;
+  /** Recebeu ordem: a guarda do posto não a segura. */
+  boolean ordenado;
+  /** Há quanto tempo tem alvo e não acerta gente. Ver SEM_ACERTAR. */
+  double semAcertar;
+  /** Quem bateu por último, e quando. Ver REACAO_TEMPO. */
+  int agressorId = -1;
+  double agredidoEm = -99999;
+  /** Postura 'espera': só ataca por ordem (ou para responder ao tiro). */
+  boolean emEspera;
+  /** Munição do canhão. Ver CANHAO_TIROS. */
+  int tiros;
+
+  public int alvoId() { return alvoId; }
+  public boolean temDestino() { return !Double.isNaN(destX); }
+  public double ataque() { return atk; }
+  public double alcance() { return alcance; }
+  public int tiros() { return tiros; }
+
+  void semDestino() { destX = Double.NaN; destY = Double.NaN; }
+
+  /** Ordem de ir a um ponto: vale como o novo posto quando ela chega. */
+  public void mandarIr(double x, double y) {
+    destX = x; destY = y; alvoId = -1; ordenado = true;
+  }
+
+  /** Ordem de atacar uma unidade. */
+  public void mandarAtacar(int id) {
+    alvoId = id; semDestino(); ordenado = true; semAcertar = 0;
+  }
+
+  public void esperar(boolean espera) { emEspera = espera; }
+
+  /** Vida corrente, sem matar nem curar — para os espelhos montarem cenários. */
+  void definirVida(double v) { vida = v; }
+
   public Unidade(int id, Lado lado, Tipo tipo, double x, double y) {
     this(id, lado, tipo, x, y, tipo.vida());
   }
@@ -98,6 +148,9 @@ public final class Unidade {
     this.vida = vidaMaxima;
     this.postoX = x;
     this.postoY = y;
+    this.atk = tipo.ataque();
+    this.alcance = tipo.alcance();
+    this.recarga = tipo.recarga();
   }
 
   public int id() { return id; }
@@ -189,6 +242,7 @@ public final class Unidade {
     // ALDEIA_PASSO no JS: a planilha dá 0,077 ao índio de mãos, e esse
     // número vale para a COLUNA DE ASSALTO. Quem vive na aldeia anda um
     // pouco mais — conhece o mato em volta e não está marchando.
+    if (!Double.isNaN(velocidade)) return velocidade;
     if (daAldeia && tipo == Tipo.KAINGANG) return Constantes.ALDEIA_PASSO;
     return tipo.passo();
   }
