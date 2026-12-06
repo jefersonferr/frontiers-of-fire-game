@@ -8,7 +8,8 @@
 # llvmpipe) posto só na cópia de teste, nunca no pacote.
 #
 # Uma tag v* (git tag v0.1.0 && git push origin v0.1.0) publica uma
-# Release com os pacotes. Rodado à mão (workflow_dispatch) ou por um push
+# Release com os pacotes; publicar a Release pelo site do GitHub também
+# serve — os pacotes são anexados a ela. Rodado à mão (workflow_dispatch) ou por um push
 # que mexa no empacotamento, só gera e testa os pacotes como artefatos.
 
 name: Release
@@ -23,6 +24,10 @@ on:
       - 'tools/empacotar.sh'
       - 'motor/pacote/**'
       - '.github/workflows/release.yml'
+  # publicar uma Release pelo site do GitHub (Releases > Draft a new
+  # release > tag nova v0.1.0) também gera os pacotes e os anexa a ela
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       versao:
@@ -42,8 +47,10 @@ jobs:
       - id: v
         env:
           ENTRADA: ${{ github.event.inputs.versao }}
+          DA_RELEASE: ${{ github.event.release.tag_name }}
         run: |
           if [ -n "$ENTRADA" ]; then v="$ENTRADA"
+          elif [ -n "$DA_RELEASE" ]; then v="${DA_RELEASE#v}"
           elif [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"
           else v=0.1.0; fi
           echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "versão inválida: $v"; exit 1; }
@@ -140,7 +147,7 @@ jobs:
           if-no-files-found: error
 
   publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
     runs-on: ubuntu-24.04
     permissions:
@@ -152,8 +159,16 @@ jobs:
       - name: Release com os pacotes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "Fronteiras de Fogo $GITHUB_REF_NAME" \
-            --notes "A batalha do Fortim Atalaia, jogável dos dois lados. Linux: .tar.gz (qualquer distribuição x64) ou .deb (Ubuntu 24.04 ou mais novo). Windows: .zip portátil ou .msi. O Java vai dentro; não é preciso instalar nada." \
-            pacotes/linux/*.tar.gz pacotes/linux/*.deb pacotes/windows/*.zip $(ls pacotes/windows/*.msi 2>/dev/null)
+          arquivos=(pacotes/linux/*.tar.gz pacotes/linux/*.deb pacotes/windows/*.zip)
+          for m in pacotes/windows/*.msi; do [ -f "$m" ] && arquivos+=("$m"); done
+          # a Release pode já existir (criada pelo site): então só anexa
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Fronteiras de Fogo $TAG" \
+              --notes "A batalha do Fortim Atalaia, jogável dos dois lados. Linux: .tar.gz (qualquer distribuição x64) ou .deb (Ubuntu 24.04 ou mais novo). Windows: .zip portátil ou .msi. O Java vai dentro; não é preciso instalar nada." \
+              "${arquivos[@]}"
+          fi
