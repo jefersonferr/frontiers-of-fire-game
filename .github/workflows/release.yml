@@ -16,7 +16,9 @@ name: Release
 on:
   push:
     tags: ['v*']
-    # mexeu no empacotamento: gera e testa os pacotes (sem publicar)
+    # em qualquer branch, se mexeu no empacotamento: gera e testa os
+    # pacotes, sem publicar (o filtro de paths não vale para tags)
+    branches: ['**']
     paths:
       - 'tools/empacotar.sh'
       - 'motor/pacote/**'
