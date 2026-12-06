@@ -113,6 +113,12 @@ public final class Campo {
    * que cabe na câmera mais uma folga de 420 px.
    */
   public static void desenharCenario(Pincel g, Mapa m, double camRX, double camRY) {
+    desenharCenario(g, m, camRX, camRY, java.util.Set.of());
+  }
+
+  /** @param fora os itens que já não estão no campo — a árvore derrubada */
+  public static void desenharCenario(Pincel g, Mapa m, double camRX, double camRY,
+                                     java.util.Set<Mapa.Item> fora) {
     double folga = 420;
     double[][] cantos = {
         desproj(camRX - folga, camRY - folga),
@@ -153,6 +159,7 @@ public final class Campo {
     // profundidade. Ordenação ESTÁVEL, como a do JS — itens com a mesma
     // profundidade saem na ordem em que foram semeados.
     List<Mapa.Item> itens = new ArrayList<>(m.cenario);
+    itens.removeAll(fora);
     itens.sort(Comparator.comparingDouble(o -> o.x() + o.y()));
     for (Mapa.Item o : itens) {
       if (o.x() < vx0 || o.x() > vx1 || o.y() < vy0 || o.y() > vy1) {

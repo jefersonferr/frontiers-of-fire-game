@@ -189,7 +189,7 @@ public final class Jogo extends ApplicationAdapter {
       Campo.campo(g, camera.camRX, camera.camRY);
       sr.flush();
     } else {
-      campo.desenhar(mapa, camera.camRX, camera.camRY, ortho);
+      campo.desenhar(mapa, camera.camRX, camera.camRY, ortho, RetratoDoNucleo.derrubados(batalha, mapa));
       tela.religar();   // a repintura usa o seu próprio framebuffer
       Gdx.gl.glEnable(GL20.GL_BLEND);
       Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);

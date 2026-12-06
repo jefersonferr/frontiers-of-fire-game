@@ -58,7 +58,17 @@ public final class CamadaFixa implements Disposable {
 
   /** Desenha o campo na câmera dada, repintando antes se ela andou demais. */
   public void desenhar(Mapa m, int camRX, int camRY, OrthographicCamera telaOrtho) {
-    if (Math.abs(camRX - pintadoX) > REPINTAR || Math.abs(camRY - pintadoY) > REPINTAR) {
+    desenhar(m, camRX, camRY, telaOrtho, java.util.Set.of());
+  }
+
+  private java.util.Set<Mapa.Item> fora = java.util.Set.of();
+
+  /** @param fora os itens do cenário que saíram (árvore derrubada): repinta quando muda */
+  public void desenhar(Mapa m, int camRX, int camRY, OrthographicCamera telaOrtho,
+                       java.util.Set<Mapa.Item> fora) {
+    boolean mudou = !fora.equals(this.fora);
+    if (mudou) this.fora = java.util.Set.copyOf(fora);
+    if (mudou || Math.abs(camRX - pintadoX) > REPINTAR || Math.abs(camRY - pintadoY) > REPINTAR) {
       pintar(m, camRX, camRY);
     }
     lote.setProjectionMatrix(telaOrtho.combined);
@@ -89,7 +99,7 @@ public final class CamadaFixa implements Disposable {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     sr.begin(ShapeRenderer.ShapeType.Filled);
     Campo.desenharChao(g, m);
-    Campo.desenharCenario(g, m, camRX, camRY);
+    Campo.desenharCenario(g, m, camRX, camRY, fora);
     sr.end();
     pintura.resolverEm(textura.getFramebufferHandle());
   }

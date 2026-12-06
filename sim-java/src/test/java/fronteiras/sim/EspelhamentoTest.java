@@ -66,6 +66,7 @@ class EspelhamentoTest {
   private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
+    esperado.put("LOBO_RENDE", Constantes.LOBO_RENDE);
     esperado.put("ALARME_PERTO", Constantes.ALARME_PERTO);
     esperado.put("ALARME_RAIO", Constantes.ALARME_RAIO);
     esperado.put("IMPACIENCIA", Constantes.IMPACIENCIA);
@@ -146,8 +147,7 @@ class EspelhamentoTest {
    * pertencem. Estar aqui não é estar resolvido: é estar à vista. Quando a
    * fatia entrar no motor, a constante sai daqui e vai para espelhadas().
    */
-  private static final Map<String, String> AINDA_NAO_MODELADAS = Map.ofEntries(
-      Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"));
+  private static final Map<String, String> AINDA_NAO_MODELADAS = Map.ofEntries();
 
   /**
    * Constantes cujo valor entra no núcleo pelo TERRENO exportado do jogo

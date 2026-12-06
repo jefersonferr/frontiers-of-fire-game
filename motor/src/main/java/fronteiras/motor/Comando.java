@@ -272,10 +272,20 @@ public final class Comando extends InputAdapter {
     if (inimigo != null && (inimigo.tipo() == Tipo.ALDEIA_MULHER || inimigo.tipo() == Tipo.ALDEIA_CRIANCA)) {
       return;   // civil não é alvo
     }
+    fronteiras.sim.Terreno.Obstaculo arvore = frente == null ? cenarioEm(px, py) : null;
+    Batalha.Lobo lobo = (frente == null && arvore == null) ? loboEm(px, py) : null;
+    boolean comColetor = sel.stream().anyMatch(Unidade::coleta);
+    double[] w0 = noMundo(px, py);
     if (inimigo != null) {
       b.mandarAtacar(sel, inimigo);
-    } else if (frente != null && sel.stream().anyMatch(Unidade::coleta)) {
+    } else if (lobo != null && comColetor) {
+      b.cacarLobo(lobo, sel);
+    } else if (frente != null && comColetor) {
       b.mandarColher(sel, frente);
+    } else if (arvore != null && comColetor) {
+      b.colherArvore(arvore, sel);
+    } else if (b.pescarEm(w0[0], w0[1], sel)) {
+      // clique na água: foi pescar
     } else {
       int cols = (int) Math.ceil(Math.sqrt(sel.size()));
       int linhas = (int) Math.ceil(sel.size() / (double) cols);
@@ -326,6 +336,36 @@ public final class Comando extends InputAdapter {
       double[] s = naTela(f.x(), f.y());
       double d = Math.hypot(s[0] - px, s[1] - py);
       if (d < melhor) { melhor = d; achou = f; }
+    }
+    return achou;
+  }
+
+  /**
+   * A árvore do cenário sob o ponteiro (araucária, pinheiro, frutífera) —
+   * o cenarioAt do jogo, que mira o meio da copa (o chão menos 45% da altura).
+   */
+  private fronteiras.sim.Terreno.Obstaculo cenarioEm(double px, double py) {
+    fronteiras.sim.Terreno.Obstaculo achou = null;
+    double melhor = 26;
+    for (fronteiras.sim.Terreno.Obstaculo o : b.caminho().terreno().obstaculos()) {
+      if (!o.tipo().equals("araucaria") && !o.tipo().equals("pinheiro") && !o.tipo().equals("frutifera")) continue;
+      Mapa.Item it = RetratoDoNucleo.itemEm(mapa, o.x(), o.y());
+      double h = it == null ? 0 : it.h();
+      double[] s = naTela(o.x(), o.y());
+      double d = Math.hypot(s[0] - px, (s[1] - h * 0.45) - py);
+      if (d < melhor) { melhor = d; achou = o; }
+    }
+    return achou;
+  }
+
+  /** O lobo sob o ponteiro — o loboAt do jogo. */
+  private Batalha.Lobo loboEm(double px, double py) {
+    Batalha.Lobo achou = null;
+    double melhor = 26;
+    for (Batalha.Lobo l : b.lobos()) {
+      double[] s = naTela(l.x(), l.y());
+      double d = Math.hypot(s[0] - px, (s[1] - 10) - py);
+      if (d < melhor) { melhor = d; achou = l; }
     }
     return achou;
   }

@@ -16,7 +16,7 @@ de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 |---|---|
 | clique numa unidade sua | seleciona (Ctrl soma ou tira; Alt ou duplo clique pega todas do tipo) |
 | arrastar | seleciona na caixa (Ctrl soma) |
-| clique, com seleção | no inimigo: atacar; numa frente: colher; no chão: ir em formação (vira o posto) |
+| clique, com seleção | no inimigo: atacar; no lobo: caçar; numa frente: colher; numa árvore: colher pinhão ou derrubar (botões Pinhão e Madeira); na água: pescar; no chão: ir em formação (vira o posto) |
 | clique no portão, ou P | abre e fecha o portão |
 | botão direito | limpa a seleção e desarma o modo |
 | 1, 2, X | com um prédio seu selecionado: encomenda a 1ª ou a 2ª receita, cancela |
@@ -46,9 +46,8 @@ FreeType do libGDX. A névoa é pintada como no `draw()` do jogo (um
 losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
 minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
-câmera para lá. Ainda **não** há: caçar lobo,
-pescar em ponto novo, promover árvore a frente, as cenas narrativas e o
-som.
+câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
+e os instaladores.
 
 Para conferir sem ninguém na frente, o jogo tem um modo de foto:
 `-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
@@ -582,6 +581,20 @@ surtidas. Bit a bit, com o estado do portão conferido em cada amostra.
 Mutação: a conta da surtida, dragão primeiro, o raio de vigia, o ponto de
 volta e o respiro reprovam; o prazo de 30 s e a ameaça a 520 não mudam
 nada nessas partidas.
+
+**Fauna e cenário.** Os três lobos-guarás andam pelo campo (meia-volta
+na água e na cerca, e reaparecem do outro lado do mundo), e caçado, o
+lobo vira uma frente de caça (`LOBO_RENDE`). O clique na água abre um
+pesqueiro na margem do lado de quem foi, ou reaproveita um a menos de
+150; o clique numa árvore do cenário a promove a frente pela `COLHEITA`
+do jogo — a araucária, em modo pinhão, fica de pé e dá pinhão; em modo
+madeira, cai, sai do caminho e a camada fixa deixa de pintá-la. A partida
+"fauna" do espelho caça, pesca na lagoa e no rio, derruba e colhe pinhão,
+bit a bit, com os lobos, o tamanho do cenário e a soma das frentes
+(quantidade e posição) conferidos em cada amostra. Mutação: rendimento
+do lobo e do pinhão, o passo do lobo, a meia-volta na água, a busca da
+margem, o raio do pesqueiro reaproveitado, a árvore que não sai do
+caminho e o modo que não pega reprovam.
 
 **Um comportamento do jogo que a partida mostrou:** mandado tratar um
 ferido do fortim depois da catequese, o capelão não chega — fica preso

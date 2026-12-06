@@ -46,6 +46,15 @@ public final class Frente {
     if (crescerMs > 0 && maduro < 1) maduro = Math.min(1, maduro + dt / crescerMs);
   }
 
+  /** Desenho (variante) e, para o pinhão colhido de pé, de que árvore do cenário. */
+  int variante;
+  int deCenario = -1;
+  double alturaOriginal;
+
+  public int variante() { return variante; }
+  public int deCenario() { return deCenario; }
+  public double alturaOriginal() { return alturaOriginal; }
+
   public double maduro() { return maduro; }
   public void amadurecer(double maduro) { this.maduro = maduro; }
   /** No jogo: roça verde (maduro abaixo de 0,6) não se colhe nem se procura. */

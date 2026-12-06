@@ -195,4 +195,8 @@ public final class Constantes {
   public static final double ROCA_CRESCE = 22000;
   public static final double ROCA_RENDE = 420;
   public static final double ROCA_RAIO = 52;
+
+  // --- fauna --------------------------------------------------------------
+  /** O alimento de um lobo-guará caçado. */
+  public static final double LOBO_RENDE = 300;
 }

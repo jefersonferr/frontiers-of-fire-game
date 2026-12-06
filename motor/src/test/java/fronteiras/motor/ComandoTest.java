@@ -184,4 +184,66 @@ class ComandoTest {
     assertTrue(c.selecionados.isEmpty());
     assertFalse(c.plantando);
   }
+
+  private void clicarNoMundo(double wx, double wy, double alturaAcima) {
+    Arte.Ponto p = Campo.proj(wx, wy);
+    clicar(p.x() - cam.camRX, p.y() - cam.camRY - alturaAcima);
+  }
+
+  @Test
+  @DisplayName("o clique no lobo com trabalhador selecionado vira uma frente de caça")
+  void cacar() {
+    Unidade t = doTipo(Tipo.TRABALHADOR).get(0);
+    c.selecionados.add(t.id());
+    Batalha.Lobo l = b.lobos().get(0);
+    int antes = b.frentes().size();
+    cam.centrarEm(l.x(), l.y());
+    clicarNoMundo(l.x(), l.y(), 10);
+    assertEquals(antes + 1, b.frentes().size());
+    assertEquals(2, b.lobos().size(), "o lobo sai do campo");
+    Frente f = b.frente(t.frenteId());
+    assertNotNull(f);
+    assertEquals("caca", f.tipo().chaveJs());
+    assertEquals(fronteiras.sim.Constantes.LOBO_RENDE, f.quantidade(), 0);
+  }
+
+  @Test
+  @DisplayName("na árvore: pinhão deixa de pé; madeira derruba e tira do caminho")
+  void arvore() {
+    Unidade t1 = doTipo(Tipo.TRABALHADOR).get(0), t2 = doTipo(Tipo.TRABALHADOR).get(1);
+    var obs = b.caminho().terreno().obstaculos().stream()
+        .filter(o -> o.tipo().equals("araucaria")).limit(2).toList();
+    Mapa m = Mapa.daBatalha();
+    // pinhão (o modo de quem começa)
+    c.selecionados.add(t1.id());
+    var a = obs.get(0);
+    cam.centrarEm(a.x(), a.y());
+    clicarNoMundo(a.x(), a.y(), RetratoDoNucleo.itemEm(m, a.x(), a.y()).h() * 0.45);
+    assertEquals("pinhao", b.frente(t1.frenteId()).tipo().chaveJs());
+    assertTrue(b.caminho().terreno().obstaculos().contains(a), "a araucária fica de pé");
+    // madeira
+    c.selecionados.clear();
+    c.selecionados.add(t2.id());
+    b.marcarModoArvore(List.of(t2), "madeira");
+    var z = obs.get(1);
+    cam.centrarEm(z.x(), z.y());
+    clicarNoMundo(z.x(), z.y(), RetratoDoNucleo.itemEm(m, z.x(), z.y()).h() * 0.45);
+    assertEquals("madeira", b.frente(t2.frenteId()).tipo().chaveJs());
+    assertFalse(b.caminho().terreno().obstaculos().contains(z), "derrubada, sai do caminho");
+    assertEquals(1, RetratoDoNucleo.derrubados(b, m).size(), "e a camada fixa deixa de pintá-la");
+  }
+
+  @Test
+  @DisplayName("o clique no rio, longe de pesqueiro, abre um na margem")
+  void pescar() {
+    Unidade t = doTipo(Tipo.TRABALHADOR).get(0);
+    c.selecionados.add(t.id());
+    int antes = b.frentes().size();
+    cam.centrarEm(2214, 897);
+    clicarNoMundo(2214, 897, 0);
+    assertEquals(antes + 1, b.frentes().size());
+    Frente f = b.frente(t.frenteId());
+    assertEquals("pesca", f.tipo().chaveJs());
+    assertFalse(b.caminho().naAgua(f.x(), f.y(), 6), "na margem, não dentro d'água");
+  }
 }

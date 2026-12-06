@@ -75,6 +75,16 @@ const OBRAS = [[3000, 'ferir 17 100'], [3001, 'conserto'],
   [6300, 'espera 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39']];
 for (let k = 6000; k <= 19000; k += 500) OBRAS.push([k, 'muralha']);
 OBRAS.sort((a, b) => a[0] - b[0]);
+// FAUNA E CENÁRIO: caçar lobo, pescar na lagoa, derrubar araucária e
+// pinheiro para lenha, colher pinhão de pé
+//   cacar i ids     os coletores caçam o lobo i (cacarLobo do jogo)
+//   pescar x y ids  clique na água (pescarEm do jogo)
+//   modo m ids      marcarModoArvore do jogo
+//   arvore id ids   clique na árvore do cenário (o ramo do clique do jogo)
+const FAUNA = [[60, 'portao'], [90, 'cacar 0 0 1 2'], [100, 'pescar 2904 345 3 4'],
+  [110, 'modo madeira 5 6'], [120, 'arvore 503 5 6'], [130, 'modo pinhao 7 8'],
+  [140, 'arvore 54 7 8'], [150, 'arvore 165 9 10'], [3000, 'cacar 0 11 12'],
+  [3100, 'pescar 2214 897 13 14']];
 const PARTIDAS = [
   ['completa', 1817, [], [200, 210, 170, 120], []],
   ['outra-semente', 2024, [], [200, 210, 170, 120], []],
@@ -82,6 +92,7 @@ const PARTIDAS = [
   ['ordens', 1817, [], [200, 210, 170, 120], ORDENS],
   ['cura', 1817, [], [200, 210, 170, 120], CURA],
   ['obras', 1817, [], [200, 210, 170, 120], OBRAS],
+  ['fauna', 1817, [], [200, 210, 170, 120], FAUNA],
   // JOGANDO DE KAINGANG: o fortim é da máquina (comandarFortim — surtidas e
   // portão), a produção da máquina é a do fortim, e a vista é da aldeia
   ['kaingang', 1817, [], [200, 210, 170, 120], [[600, 'assalto'], [9000, 'assalto']], 'kaingang'],
@@ -108,7 +119,7 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
       ordenado: false, postura: 'ataque', carrying: 0, carryType: null, gatherNodeId: null,
       gatherCd: 0, buscaCd: 0, semAcertar: 0, desvioAte: 0, plantarEm: null, plantarCd: 0,
       perambula: o.perambula ? { x: o.perambula.x, y: o.perambula.y } : null, vagarCd: 0,
-      curarId: null, converterId: null, tentativa: 0, descanso: 0,
+      curarId: null, converterId: null, tentativa: 0, descanso: 0, modoArvore: undefined,
       // a produção da máquina pode ter encomendado alguém nos milissegundos
       // em tempo real antes de o laço dormir: sem zerar, essa pessoa nasce
       // no meio da gravação, num instante diferente a cada execução
@@ -123,7 +134,11 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
     ultimoCombate: 0, ordensDeAssalto: 0, elapsed: 0,
     food: estoque[0], wood: estoque[1], foodKaingang: estoque[2], woodKaingang: estoque[3],
     fome: { colonial: false, kaingang: false }, mortosDeFome: 0, iaProdCd: 0,
-    result: null, pausado: false, surtida: null });
+    result: null, pausado: false, surtida: null,
+    // os lobos andaram nos milissegundos em tempo real: voltam ao começo
+    lobos: [{ x: 3400 * 0.34, y: 2000 * 0.16, dir: 1, vel: 0.021, fase: 0 },
+            { x: 3400 * 0.58, y: 2000 * 0.84, dir: -1, vel: 0.017, fase: 1.4 },
+            { x: 3400 * 0.20, y: 2000 * 0.62, dir: 1, vel: 0.024, fase: 2.7 }] });
   grupo.forEach(u => { if (u.formando !== undefined) { u.formando = null; u.vez = 0; u.saidas = 0; } });
   // sem desenho: o que se grava é a simulação
   s.draw = () => {};
@@ -159,6 +174,22 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
         u.dest = { x: s.fortGate.x - Number(a), y: s.fortGate.y };
         u.targetId = null; u.gatherNodeId = null; u.ordenado = true;
         u.posto = { x: u.dest.x, y: u.dest.y };
+      });
+    }
+    const ids = (n) => o.split(' ').slice(n).map(Number);
+    const sel = (n) => s.units.filter(u => ids(n).indexOf(u.id) !== -1 && u.alive);
+    if (q === 'cacar' && s.lobos[Number(a)]) {
+      s.cacarLobo(s.lobos[Number(a)], sel(2).filter(u => ['trabalhador', 'aldeao', 'kaingang'].indexOf(u.kind) !== -1
+        && u.team === window.__config().side && u.alive));
+    }
+    if (q === 'pescar') s.pescarEm({ x: Number(a), y: Number(b) }, sel(3));
+    if (q === 'modo') { s.selectedIds = ids(2); s.marcarModoArvore(a); }
+    if (q === 'arvore') {
+      const ob = s.cenario.find(x => x.id === Number(a));
+      const coletores = sel(2).filter(u => ['trabalhador', 'aldeao', 'kaingang'].indexOf(u.kind) !== -1);
+      const alvo = ob && coletores.length ? s.promoverCenario(ob, s.modoDe(coletores[0])) : null;
+      if (alvo) coletores.forEach(u => {
+        u.gatherNodeId = alvo.id; u.carrying = 0; u.dest = null; u.targetId = null; u.ordenado = true;
       });
     }
     if (q === 'torre') s.buildSecondTower();
@@ -200,6 +231,9 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
              ` ${s.food} ${s.wood} ${s.foodKaingang} ${s.woodKaingang}` +
              ` ${s.fome.colonial ? 1 : 0} ${s.fome.kaingang ? 1 : 0} ${s.result || '-'}` +
              ` ${s.sementes} ${s.resources.length} ${s.convertidos || 0} ${s.gateOpen ? 1 : 0}`);
+      L.push(`l ${k} ` + s.lobos.map(w => `${w.x} ${w.y} ${w.dir}`).join(' ') + ` | ${s.cenario.length}` +
+             ` ${s.resources.reduce((a, r) => a + r.amount, 0)} ${s.resources.reduce((a, r) => a + r.x, 0)}` +
+             ` ${s.resources.reduce((a, r) => a + r.y, 0)}`);
     }
     if (fim) { fimEm = k; break; }
   }

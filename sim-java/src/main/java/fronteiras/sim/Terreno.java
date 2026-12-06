@@ -95,6 +95,19 @@ public final class Terreno {
     return (i << 32) ^ (j & 0xffffffffL);
   }
 
+  /**
+   * Tira um obstáculo (a árvore derrubada) e refaz a grade na ordem do
+   * cenário — o splice e o indexarCenario do jogo.
+   */
+  public boolean remover(Obstaculo o) {
+    if (!obstaculos.remove(o)) return false;
+    grade.clear();
+    List<Obstaculo> todos = new ArrayList<>(obstaculos);
+    obstaculos.clear();
+    for (Obstaculo x : todos) acrescentar(x);
+    return true;
+  }
+
   /** Acrescenta à grade, no fim da lista da célula — como indexarCenario. */
   public void acrescentar(Obstaculo o) {
     obstaculos.add(o);

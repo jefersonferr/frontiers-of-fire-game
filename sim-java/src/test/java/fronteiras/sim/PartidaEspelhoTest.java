@@ -63,9 +63,17 @@ class PartidaEspelhoTest {
     int fimEm;
     String resultado;
     final Map<Integer, String[]> ordens = new LinkedHashMap<>();
+    final Map<Integer, String[]> lobos = new LinkedHashMap<>();
   }
 
   private static final int SEMENTES = 40;
+
+  /** As unidades vivas cujos ids vêm na ordem, a partir do campo n. */
+  private static List<Unidade> sel(Batalha b, String[] o, int n) {
+    java.util.Set<Integer> ids = new java.util.HashSet<>();
+    for (int i = n; i < o.length; i++) ids.add(Integer.parseInt(o[i]));
+    return b.unidades().stream().filter(u -> ids.contains(u.id()) && u.viva()).toList();
+  }
 
   /**
    * As ordens do jogador, como o espelho as dá: plantar e abrir o portão
@@ -93,6 +101,17 @@ class PartidaEspelhoTest {
             b.mandarIr(u, t.portaoX - num(o[1]), t.portaoY);
           }
         }
+      }
+      case "cacar" -> {
+        int i = Integer.parseInt(o[1]);
+        if (i < b.lobos().size()) b.cacarLobo(b.lobos().get(i), sel(b, o, 2));
+      }
+      case "pescar" -> b.pescarEm(num(o[1]), num(o[2]), sel(b, o, 3));
+      case "modo" -> b.marcarModoArvore(sel(b, o, 2), o[1]);
+      case "arvore" -> {
+        int id = Integer.parseInt(o[1]);
+        b.caminho().terreno().obstaculos().stream().filter(x -> x.id() == id).findFirst()
+            .ifPresent(ob -> b.colherArvore(ob, sel(b, o, 2)));
       }
       case "torre" -> b.construirTorre();
       case "quartel" -> b.construirQuartel();
@@ -189,6 +208,7 @@ class PartidaEspelhoTest {
           }
           case "p" -> pt.amostras.computeIfAbsent(Integer.parseInt(p[1]), k -> new ArrayList<>()).add(p);
           case "m" -> pt.muralha.put(Integer.parseInt(p[1]), p);
+          case "l" -> pt.lobos.put(Integer.parseInt(p[1]), p);
           case "o" -> pt.ordens.put(Integer.parseInt(p[1]),
               java.util.Arrays.copyOfRange(p, 2, p.length));
           case "fim" -> { pt.fimEm = Integer.parseInt(p[1]); pt.resultado = p[2]; }
@@ -206,7 +226,7 @@ class PartidaEspelhoTest {
   @DisplayName("o passo do núcleo é o update() do jogo, partida inteira, amostra a amostra")
   void partida() throws IOException {
     List<Partida> partidas = ler();
-    assertTrue(partidas.size() >= 8, "a fixture tem " + partidas.size() + " partidas");
+    assertTrue(partidas.size() >= 9, "a fixture tem " + partidas.size() + " partidas");
     List<String> falhas = new ArrayList<>();
     for (Partida pt : partidas) {
       String f = rodar(pt);
@@ -299,6 +319,32 @@ class PartidaEspelhoTest {
             || b.convertidos() != Integer.parseInt(m[base + 12]))) {
           primeiro = String.format("passo %d: núcleo %d sementes, %d frentes, %d convertidos; jogo %s, %s, %s",
               k, dc.sementes(), b.frentes().size(), b.convertidos(), m[base + 10], m[base + 11], m[base + 12]);
+        }
+        String[] l = pt.lobos.get(k);
+        if (primeiro == null && l != null) {
+          var ls = b.lobos();
+          int barra = java.util.Arrays.asList(l).indexOf("|");
+          if ((barra - 2) / 3 != ls.size()) {
+            primeiro = "passo " + k + ": " + ls.size() + " lobos no núcleo, " + (barra - 2) / 3 + " no jogo";
+          } else {
+            for (int i = 0; i < ls.size() && primeiro == null; i++) {
+              if (ls.get(i).x() != num(l[2 + 3 * i]) || ls.get(i).y() != num(l[3 + 3 * i])
+                  || ls.get(i).dir() != num(l[4 + 3 * i])) {
+                primeiro = "passo " + k + ": lobo " + i + " em " + ls.get(i).x() + " no núcleo, " + l[2 + 3 * i] + " no jogo";
+              }
+            }
+          }
+          // as frentes: soma das quantidades e das posições, na ordem da lista
+          double qt = 0, sx = 0, sy = 0;
+          for (Frente f : b.frentes()) { qt += f.quantidade(); sx += f.x(); sy += f.y(); }
+          if (primeiro == null && (qt != num(l[barra + 2]) || sx != num(l[barra + 3]) || sy != num(l[barra + 4]))) {
+            primeiro = String.format("passo %d: frentes somam %s / %s / %s no núcleo, %s / %s / %s no jogo",
+                k, qt, sx, sy, l[barra + 2], l[barra + 3], l[barra + 4]);
+          }
+          if (primeiro == null && b.caminho().terreno().obstaculos().size() != Integer.parseInt(l[barra + 1])) {
+            primeiro = "passo " + k + ": cenário com " + b.caminho().terreno().obstaculos().size()
+                + " itens no núcleo, " + l[barra + 1] + " no jogo";
+          }
         }
         if (primeiro == null && b.portaoAberto() != "1".equals(m[base + 13])) {
           primeiro = "passo " + k + ": portão " + (b.portaoAberto() ? "aberto" : "fechado") + " no núcleo";

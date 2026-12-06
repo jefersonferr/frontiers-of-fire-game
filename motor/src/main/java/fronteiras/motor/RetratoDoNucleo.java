@@ -20,6 +20,22 @@ import fronteiras.sim.Unidade;
  */
 public final class RetratoDoNucleo {
 
+  /** O item do cenário que está exatamente neste ponto, se houver. */
+  static Mapa.Item itemEm(Mapa m, double x, double y) {
+    for (Mapa.Item o : m.cenario) if (o.x() == x && o.y() == y) return o;
+    return null;
+  }
+
+  /** Os itens do cenário que o núcleo derrubou — a camada fixa deixa de pintá-los. */
+  public static java.util.Set<Mapa.Item> derrubados(Batalha b, Mapa m) {
+    java.util.Set<Mapa.Item> out = new java.util.HashSet<>();
+    for (fronteiras.sim.Terreno.Obstaculo o : b.derrubados()) {
+      Mapa.Item it = itemEm(m, o.x(), o.y());
+      if (it != null) out.add(it);
+    }
+    return out;
+  }
+
   private RetratoDoNucleo() {
   }
 
@@ -60,8 +76,14 @@ public final class RetratoDoNucleo {
     r.lenhaAldeia = b.despensa(Lado.KAINGANG).madeira();
 
     for (Frente f : b.frentes()) {
+      // a árvore promovida guarda a variante do cenário de onde saiu
+      Mapa.Item deOnde = itemEm(m, f.x(), f.y());
+      int variante = deOnde != null ? deOnde.variante() : f.variante();
       r.frentes.add(new Retrato.Frente(f.tipo().chaveJs(), f.x(), f.y(), f.quantidade(),
-          f.quantidadeInicial(), 0, f.id(), f.maduro()));
+          f.quantidadeInicial(), variante, f.id(), f.maduro()));
+    }
+    for (Batalha.Lobo l : b.lobos()) {
+      r.lobos.add(new Retrato.Lobo(l.x(), l.y(), l.fase(), l.dir()));
     }
     for (Unidade u : b.unidades()) {
       Unidade.Encomenda e = u.encomenda();

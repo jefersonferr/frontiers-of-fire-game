@@ -161,6 +161,11 @@ public final class Unidade {
   /** Da surtida, a caminho de volta ao fortim. */
   boolean voltaAoFortim;
 
+  /** O modo de árvore: "pinhao" (colhe de pé) ou "madeira" (derruba). */
+  String modoArvore = "pinhao";
+
+  public String modoArvore() { return modoArvore; }
+
   /** Qual receita o prédio da máquina encomenda na próxima vez. */
   int vez;
   /** Munição do canhão. Ver CANHAO_TIROS. */

@@ -222,6 +222,7 @@ public final class Batalha {
     }
     consumirAlimento(dt);
     iaProducao(dt);
+    moverLobos(dt);
     // QUEM NASCE NESTE PASSO NÃO ANDA NESTE PASSO, como no forEach do jogo
     // (que visita só até o tamanho de quando começou) — mas já está na
     // lista para quem vem depois na mesma varredura, e para o espaço
@@ -1299,6 +1300,173 @@ public final class Batalha {
       if (!u.viva() || u.lado() != config.lado() || u.atk <= 0 || u.passo() <= 0) continue;
       u.emEspera = espera;
       if (espera) u.alvoId = -1;
+      n++;
+    }
+    return n;
+  }
+
+  // ------------------------------------------------ fauna e o cenário
+
+  /** Um lobo-guará do campo: anda de lado a lado, e caçado vira frente. */
+  public static final class Lobo {
+    double x, y, dir;
+    final double vel, fase;
+
+    Lobo(double x, double y, double dir, double vel, double fase) {
+      this.x = x; this.y = y; this.dir = dir; this.vel = vel; this.fase = fase;
+    }
+
+    public double x() { return x; }
+    public double y() { return y; }
+    public double dir() { return dir; }
+    public double fase() { return fase; }
+  }
+
+  /** Os três lobos do jogo, onde ele os põe. */
+  private final List<Lobo> lobos = new ArrayList<>(List.of(
+      new Lobo(Constantes.WORLD_W * 0.34, Constantes.WORLD_H * 0.16, 1, 0.021, 0),
+      new Lobo(Constantes.WORLD_W * 0.58, Constantes.WORLD_H * 0.84, -1, 0.017, 1.4),
+      new Lobo(Constantes.WORLD_W * 0.20, Constantes.WORLD_H * 0.62, 1, 0.024, 2.7)));
+
+  public List<Lobo> lobos() { return List.copyOf(lobos); }
+
+  /** Os ids do cenário que já foram derrubados — a tela deixa de desenhá-los. */
+  private final List<Terreno.Obstaculo> derrubados = new ArrayList<>();
+
+  public List<Terreno.Obstaculo> derrubados() { return List.copyOf(derrubados); }
+
+  /** O lobo anda; na água ou na cerca, dá meia-volta; na borda do mundo, reaparece do outro lado. */
+  private void moverLobos(double dt) {
+    for (Lobo l : lobos) {
+      double nx = l.x + l.dir * l.vel * dt;
+      if (caminho.naAgua(nx, l.y, 6)) { l.dir = -l.dir; continue; }
+      if (caminho.dentro(nx, l.y)) { l.dir = -l.dir; continue; }
+      l.x = nx;
+      if (l.x > Constantes.WORLD_W - 40) l.x = 40;
+      if (l.x < 40) l.x = Constantes.WORLD_W - 40;
+    }
+  }
+
+  private boolean maisPertoDaAldeia(double x, double y) {
+    Terreno t = caminho.terreno();
+    if (!t.pontos.containsKey("aldeia")) return false;
+    Terreno.Ponto a = t.ponto("aldeia"), p = t.ponto("paiol");
+    return Caminho.hypot(x - a.x(), y - a.y()) < Caminho.hypot(x - p.x(), y - p.y());
+  }
+
+  /** Quem coleta, entre os selecionados, vai à frente — a parte comum dos cliques. */
+  private static void mandarColetores(List<Unidade> coletores, Frente f) {
+    for (Unidade u : coletores) {
+      u.mandarPara(f.id());
+      u.zerarCarga();
+      u.semDestino();
+      u.alvoId = -1;
+      u.ordenado = true;
+    }
+  }
+
+  /** CAÇAR O LOBO: ele sai do campo e vira uma frente de caça onde estava. */
+  public Frente cacarLobo(Lobo lobo, List<Unidade> sel) {
+    List<Unidade> coletores = sel.stream()
+        .filter(u -> u.coleta() && u.lado() == config.lado() && u.viva()).toList();
+    if (!lobos.contains(lobo) || coletores.isEmpty()) return null;
+    lobos.remove(lobo);
+    Frente f = new Frente(proxFrenteId++, Trabalho.porChaveJs("caca"), lobo.x, lobo.y,
+        Constantes.LOBO_RENDE, maisPertoDaAldeia(lobo.x, lobo.y));
+    f.variante = proxFrenteId % 6;
+    frentes.add(f);
+    mandarColetores(coletores, f);
+    return f;
+  }
+
+  /** A margem mais perto do ponto de água, do lado de quem pesca. */
+  private double[] margemMaisProxima(double px, double py, Unidade u) {
+    double dx = u.x() - px, dy = u.y() - py, d = Caminho.hypot(dx, dy);
+    if (d == 0) d = 1;
+    double ux = dx / d, uy = dy / d;
+    for (int passo = 0; passo <= 300; passo += 8) {
+      double x = px + ux * passo, y = py + uy * passo;
+      if (caminho.naAgua(x, y, 10)) continue;
+      double[] livre = pontoLivre(x, y);
+      if (!caminho.naAgua(livre[0], livre[1], 6)) return livre;
+    }
+    return null;
+  }
+
+  /**
+   * PESCAR: clique na água. Reaproveita um pesqueiro que ainda renda a
+   * menos de 150 do clique; senão abre um na margem, do lado de quem foi.
+   */
+  public boolean pescarEm(double px, double py, List<Unidade> sel) {
+    if (!caminho.naAgua(px, py, 0)) return false;
+    List<Unidade> coletores = sel.stream()
+        .filter(u -> u.coleta() && u.lado() == config.lado() && u.viva()).toList();
+    if (coletores.isEmpty()) return false;
+    Frente no = null;
+    double melhor = 150;
+    for (Frente f : frentes) {
+      if (f.tipo() != Trabalho.porChaveJs("pesca") || f.acabou()) continue;
+      double d = Caminho.hypot(f.x() - px, f.y() - py);
+      if (d < melhor) { melhor = d; no = f; }
+    }
+    if (no == null) {
+      double[] m = margemMaisProxima(px, py, coletores.get(0));
+      if (m == null) return false;
+      no = new Frente(proxFrenteId++, Trabalho.porChaveJs("pesca"), m[0], m[1],
+          Constantes.PESCA_NOVA, maisPertoDaAldeia(m[0], m[1]));
+      no.variante = proxFrenteId % 3;
+      frentes.add(no);
+    }
+    mandarColetores(coletores, no);
+    return true;
+  }
+
+  /** COLHEITA do jogo: o que cada árvore do cenário vira, e quanto rende. */
+  private record Colheita(String frente, double quanto) {
+  }
+
+  private static Colheita colheita(String tipo, String modo) {
+    return switch (tipo) {
+      case "araucaria" -> "pinhao".equals(modo) ? new Colheita("pinhao", 150) : new Colheita("madeira", 260);
+      case "pinheiro" -> new Colheita("madeira", 200);
+      case "frutifera" -> new Colheita("fruta", 150);
+      default -> null;
+    };
+  }
+
+  /**
+   * A ÁRVORE DO CENÁRIO VIRA FRENTE. Para lenha, ela cai — sai do cenário e
+   * do caminho; para pinhão, fica de pé e a frente guarda de que árvore é.
+   */
+  public Frente promoverCenario(Terreno.Obstaculo o, String modo) {
+    Colheita c = colheita(o.tipo(), modo);
+    if (c == null || !caminho.terreno().obstaculos().contains(o)) return null;
+    boolean derruba = !c.frente().equals("pinhao");
+    if (derruba) {
+      caminho.terreno().remover(o);
+      derrubados.add(o);
+    }
+    Frente f = new Frente(proxFrenteId++, Trabalho.porChaveJs(c.frente()), o.x(), o.y(), c.quanto(), false);
+    f.deCenario = derruba ? -1 : o.id();
+    frentes.add(f);
+    return f;
+  }
+
+  /** Clicar numa árvore do cenário com coletores: promove pelo modo do primeiro e manda todos. */
+  public Frente colherArvore(Terreno.Obstaculo o, List<Unidade> sel) {
+    List<Unidade> coletores = sel.stream().filter(Unidade::coleta).toList();
+    if (coletores.isEmpty()) return null;
+    Frente f = promoverCenario(o, coletores.get(0).modoArvore);
+    if (f != null) mandarColetores(coletores, f);
+    return f;
+  }
+
+  /** O modo de árvore dos coletores selecionados: colher pinhão ou derrubar para lenha. */
+  public int marcarModoArvore(List<Unidade> sel, String modo) {
+    int n = 0;
+    for (Unidade u : sel) {
+      if (!u.viva() || !u.coleta() || u.lado() != config.lado()) continue;
+      u.modoArvore = modo;
       n++;
     }
     return n;

@@ -419,6 +419,17 @@ public final class Hud extends InputAdapter {
         x += bw + 6;
       }
     }
+    // o modo de árvore de quem coleta: colher pinhão de pé ou derrubar para lenha
+    List<Unidade> coletoresSel = sel.stream().filter(u -> u.coleta() && u.lado() == eu).toList();
+    if (!coletoresSel.isEmpty()) {
+      long emPinhao = coletoresSel.stream().filter(u -> u.modoArvore().equals("pinhao")).count();
+      botao(g, t, x, y, bw, bh, "Pinhão", "árvore de pé", true, emPinhao == coletoresSel.size(),
+          () -> b.marcarModoArvore(coletoresSel, "pinhao"));
+      x += bw + 6;
+      botao(g, t, x, y, bw, bh, "Madeira", "derruba", true, emPinhao == 0,
+          () -> b.marcarModoArvore(coletoresSel, "madeira"));
+      x += bw + 6;
+    }
     Unidade predio = sel.stream().filter(u -> u.tipo().ehPredio() && u.lado() == eu)
         .findFirst().orElse(null);
     if (predio != null) {
