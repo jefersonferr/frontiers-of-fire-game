@@ -162,7 +162,7 @@ public final class Menu extends InputAdapter {
     g.strokeRect(bx, by, bw, bh);
     botaoIniciar = new float[] {bx, by, bw, bh};
     ts.add(new Texto(botao, "Iniciar a batalha", bx + 24, by + 16, INK));
-    ts.add(new Texto(tag, "setas escolhem · Enter inicia · Esc sai", px + 40, by - 34, CREAM_DIM));
+    ts.add(new Texto(tag, "setas escolhem · Enter inicia · A revê a abertura · M liga e desliga a música · Esc sai", px + 40, by - 34, CREAM_DIM));
     sr.end();
     lote.begin();
     for (Texto t : ts) {

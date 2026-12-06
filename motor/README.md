@@ -9,7 +9,7 @@ mvn -q package                           # núcleo + motor + testes, e monta o j
 java -jar motor/target/fronteiras-de-fogo.jar
 ```
 
-O jar (14 MB) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
+O jar (26 MB, 7,6 deles da abertura) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
 de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 
 | Entrada | |
@@ -23,6 +23,8 @@ de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 | R, C, U | arma plantar (trabalhador), catequese (capelão), cura (capelão ou pajé): o próximo clique escolhe |
 | ponteiro na borda, setas | rola o mapa |
 | espaço | pausa |
+| M | liga e desliga a música (a escolha fica guardada) |
+| A, no menu | revê a abertura |
 | F11 | tela cheia |
 | Esc | sai |
 
@@ -46,8 +48,10 @@ FreeType do libGDX. A névoa é pintada como no `draw()` do jogo (um
 losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
 minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
-câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
-e os instaladores.
+câmera para lá. Na primeira vez que abre, o jogo mostra a **abertura**
+(as dez pranchas da web, com a música dela), e depois toca a música da
+partida no menu e na batalha. Ainda **não** há: as cenas narrativas, a
+Fase 1 e o mapa da campanha, e os idiomas.
 
 ## Versão para quem joga (Linux e Windows)
 
@@ -655,6 +659,44 @@ catequese (o único sorteio caiu longe do limite), o crescimento da roça
 ordem veio depois de ele acabar).
 
 
+## A abertura, a música e o que veio da campanha 1808–1810
+
+**A abertura** é a do `index` da web, no motor (`Abertura`): as dez
+pranchas na ordem e no tempo de cada uma (8 a 11,5 s), o cruzamento de
+1,4 s, a deriva lenta de cada prancha (até 5,5% de zoom e ±0,9% de
+deslize, alternando o sentido entre pares e ímpares, como as animações
+`deriva-a` e `deriva-b` do CSS), o fundo desfocado da mesma prancha
+atrás da moldura, e a barra de baixo com o som, os dez pontos e "Pular
+abertura". Setas, espaço e Enter navegam, clique no palco avança, Esc
+pula. Ela aparece na primeira vez que o jogo abre (preferência
+`abertura.vista`), e o menu a mostra de novo com A. `-Djogo.abertura=1`
+força, `=0` pula.
+
+As imagens são as `abertura/slide-NN.webp` do jogo, convertidas uma vez
+por `tools/abertura-pc.mjs` — o próprio Chromium decodifica o webp, grava
+JPEG a 95% no tamanho nativo (1664×936) e faz o fundo com o mesmo filtro
+do CSS (`blur(26px) saturate(.7) brightness(.55)`), pela metade, porque
+vai desfocado mesmo. São 7,6 MB em `motor/src/main/resources/abertura/`,
+com os dois mp3 do jogo. O libGDX toca mp3 pelo JLayer (LGPL 2.1), que
+vai dentro do jar; o aviso e a licença estão em `motor/pacote/`.
+
+**Três coisas que a foto pegou.** A foto adianta o relógio de uma vez
+(`-Djogo.aberturaMs`), e com um salto único a prancha seguinte entrava no
+fim do salto, com opacidade zero — agora o relógio anda em passos de
+50 ms. A sombra da moldura saía como uma faixa preta dura: o
+`SpriteBatch.end()` desliga o `GL_BLEND`, e todo retângulo translúcido
+depois dele saía opaco. E o `AberturaTest` (sem tela) pegou o aviso de
+fim disparando a cada quadro depois de a abertura terminar.
+
+**Da campanha 1808–1810**, o que a batalha usa: a tecnologia das
+**espadas** — com ela, o dragão colonial nasce com ataque 11 em vez de 8
+(`BONUS_ESPADAS` = 1,35, arredondado como o jogo). Uma partida nova no
+espelho, "espadas", grava o jogo com a campanha no `localStorage`, e o
+núcleo reproduz bit a bit, com o ataque do dragão conferido. E quatro
+desenhos novos do `art.js` — ferraria, monjolo, casa da vila (três
+variantes) e o carro de boi, vazio e carregado — numa cena nova do
+espelho de pixels (`vila.json`).
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -666,8 +708,8 @@ Por tamanho medido, em ordem de risco:
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
-| Áudio | — | libGDX toca mp3/ogg; falta ligar a preferência de mudo |
-| Texto | — | ainda nenhuma fonte carregada (`BitmapFont`/FreeType) |
+| Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
+| Campanha (`campanha.js`) | — | só a tecnologia das espadas chega à batalha; o mapa e o progresso, não |
 
 **Correção do que este README dizia antes:** a linha da batalha afirmava
 "lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio

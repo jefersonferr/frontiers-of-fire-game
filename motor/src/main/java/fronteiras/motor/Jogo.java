@@ -52,6 +52,9 @@ public final class Jogo extends ApplicationAdapter {
   private GLProfiler perfil;
   private CamadaFixa campo;
   private Menu menu;
+  private Abertura apresentacao;
+  /** -Djogo.aberturaMs adianta a abertura na foto, para fotografar uma prancha. */
+  private final float aberturaMs = Float.parseFloat(System.getProperty("jogo.aberturaMs", "3000"));
   private Comando comando;
   private Hud hud;
   private Nevoa nevoa;
@@ -83,14 +86,29 @@ public final class Jogo extends ApplicationAdapter {
     menu.criar(ortho);
     // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
     // do outro lado
-    if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
+    boolean comAbertura = foto == null ? !Boolean.getBoolean("jogo.direto") && Abertura.deveMostrar()
+        : "1".equals(System.getProperty("jogo.abertura"));
+    if (comAbertura) {
+      mostrarAbertura();
+    } else if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
       Config pad = Config.padrao(Long.getLong("jogo.semente", 1L));
       Lado lado = "kaingang".equals(System.getProperty("jogo.lado")) ? Lado.KAINGANG : Lado.COLONIAL;
       iniciar(new Config(pad.terreno(), lado, pad.dificuldade(), pad.semente()));
     } else {
       Gdx.input.setInputProcessor(menu);
+      if (foto == null) Som.tocarJogo();
     }
     System.out.println("msaa: " + tela.amostras() + "x");
+  }
+
+  /** A abertura: as dez pranchas e a trilha, e depois o menu. */
+  private void mostrarAbertura() {
+    apresentacao = new Abertura(tela, () -> {
+      Gdx.input.setInputProcessor(menu);
+      Som.tocarJogo();
+    });
+    apresentacao.criar(ortho);
+    Gdx.input.setInputProcessor(apresentacao);
   }
 
   /** Começa uma batalha com a configuração escolhida. */
@@ -132,9 +150,36 @@ public final class Jogo extends ApplicationAdapter {
     }
   }
 
+  private void renderAbertura() {
+    float dt = foto != null ? (quadrosDeFoto == 0 ? aberturaMs : 0) : Math.min(100, Gdx.graphics.getDeltaTime() * 1000f);
+    apresentacao.atualizar(dt);
+    if (apresentacao != null && !apresentacao.ativa()) {
+      apresentacao.dispose();
+      apresentacao = null;
+      return;
+    }
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    apresentacao.desenhar(sr, g);
+    tela.terminar();
+    Gdx.graphics.setTitle("Fronteiras de Fogo");
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      Gdx.app.exit();
+    }
+  }
+
   /** A tela inicial, enquanto não há batalha. */
   private void renderMenu() {
     if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+    if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
+      mostrarAbertura();
+      return;
+    }
     tela.comecar();
     g.novoQuadro();
     Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
@@ -153,6 +198,17 @@ public final class Jogo extends ApplicationAdapter {
 
   @Override
   public void render() {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
+      boolean mudo = !Som.mudo();
+      Som.definirMudo(mudo);
+      if (!mudo) {
+        if (apresentacao != null) Som.tocarAbertura(); else Som.tocarJogo();
+      }
+    }
+    if (apresentacao != null) {
+      renderAbertura();
+      return;
+    }
     if (batalha == null) {
       renderMenu();
       return;
@@ -299,7 +355,9 @@ public final class Jogo extends ApplicationAdapter {
   public void dispose() {
     sr.dispose();
     if (hud != null) hud.dispose();
+    if (apresentacao != null) apresentacao.dispose();
     menu.dispose();
+    Som.dispose();
     tela.dispose();
     campo.dispose();
   }
