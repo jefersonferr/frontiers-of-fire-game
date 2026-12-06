@@ -66,6 +66,10 @@ class EspelhamentoTest {
   private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
+    esperado.put("ALARME_PERTO", Constantes.ALARME_PERTO);
+    esperado.put("ALARME_RAIO", Constantes.ALARME_RAIO);
+    esperado.put("IMPACIENCIA", Constantes.IMPACIENCIA);
+    esperado.put("CHEGOU_MARCHA", Constantes.CHEGOU_MARCHA);
     esperado.put("CANHAO_TIROS", (double) Constantes.CANHAO_TIROS);
     esperado.put("COBERTURA_PALICADA", Constantes.COBERTURA_PALICADA);
     esperado.put("CORPO_A_CORPO", Constantes.CORPO_A_CORPO);
@@ -143,9 +147,6 @@ class EspelhamentoTest {
    * fatia entrar no motor, a constante sai daqui e vai para espelhadas().
    */
   private static final Map<String, String> AINDA_NAO_MODELADAS = Map.ofEntries(
-      Map.entry("ALARME_PERTO", "IA da defesa: distância do alarme"),
-      Map.entry("IMPACIENCIA", "IA do assalto: quando a coluna parte"),
-      Map.entry("CHEGOU_MARCHA", "IA do assalto: quando conta como chegada"),
       Map.entry("LOBO_RENDE", "fauna: alimento da caça ao lobo-guará"));
 
   /**

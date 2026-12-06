@@ -153,7 +153,10 @@ const GANCHOS = [
    '      this.terrainDefBonus = t.defenseBonus;\n' +
    '      window.__povo0 = this.units.map(u => ({ id: u.id, team: u.team, kind: u.kind, x: u.x, y: u.y,' +
    ' hp: u.hp, guarda: u.guarda, hidden: !!u.hidden, daAldeia: !!u.daAldeia,' +
-   ' arrivalDelay: u.arrivalDelay || 0 }));\n' +
+   ' arrivalDelay: u.arrivalDelay || 0, maxHp: u.maxHp, atk: u.atk, range: u.range, speed: u.speed,' +
+   ' cooldown: u.cooldown, tiros: u.tiros, avanco: u.avanco || 0, grupo: u.grupo,' +
+   ' avancarPara: u.avancarPara ? { x: u.avancarPara.x, y: u.avancarPara.y } : null,' +
+   ' marchaAte: u.marchaAte, posto: { x: u.posto.x, y: u.posto.y } }));\n' +
    '      window.__frentes0 = this.resources.map(r => ({ id: r.id, tipo: r.tipo, x: r.x, y: r.y,' +
    ' amount: r.amount, daAldeia: !!r.daAldeia, maduro: r.maduro === undefined ? 1 : r.maduro }));']
 ];
@@ -186,6 +189,26 @@ export async function abrirBatalha(navegador, opcoes = {}) {
     return rota.fulfill({ status: 200, body: corpo,
       contentType: TIPOS[path.extname(arq)] || 'application/octet-stream' });
   });
+  // opcoes.semente troca o Math.random da página por um gerador com
+  // semente (mulberry32), ANTES de qualquer script: o assalto nasce sorteado,
+  // e sem isso duas gravações nunca seriam iguais. A sequência que o jogo
+  // sorteia depois pode ser gravada (window.__sorteios) para o núcleo
+  // reproduzir.
+  if (opcoes.semente != null) {
+    await pagina.addInitScript(semente => {
+      let a = semente >>> 0;
+      window.__sorteios = null;
+      Math.random = () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        const v = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        if (window.__sorteios) window.__sorteios.push(v);
+        return v;
+      };
+    }, opcoes.semente);
+  }
   await pagina.goto('http://jogo.local/cenas/06-batalha-atalaia.html');
   await pagina.waitForFunction(() => typeof window.__comecar === 'function', null, { timeout: 30000 });
   // opcoes.config muda a configuração da partida antes de começar — o lado

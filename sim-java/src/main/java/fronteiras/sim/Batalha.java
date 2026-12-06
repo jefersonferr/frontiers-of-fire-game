@@ -49,6 +49,12 @@ public final class Batalha {
 
   private final Config config;
   private final Random sorte;
+  /**
+   * O sorteio da partida, depois do nascimento: a ordem de assalto espalha
+   * os destinos com ele, como o jogo com Math.random. Trocável nos testes
+   * de espelho, que reproduzem a sequência que o jogo sorteou.
+   */
+  java.util.function.DoubleSupplier aleatorio;
   private final List<Unidade> unidades = new ArrayList<>();
   /** Quem nasceu neste passo, à espera do fim da varredura. */
   private final List<Unidade> nascidos = new ArrayList<>();
@@ -106,6 +112,7 @@ public final class Batalha {
   private Batalha(Config config, boolean povoar) {
     this.config = config;
     this.sorte = new Random(config.semente());
+    this.aleatorio = sorte::nextDouble;
 
     // Sem partida narrativa jogada, todo medidor vale 50 — é o caso padrão
     // que heranca() produz no jogo.
@@ -205,6 +212,9 @@ public final class Batalha {
   public void passo() {
     double dt = PASSO_MS * config.dificuldade().ritmo();
     decorridoMs += dt;
+
+    // a vista e a IA do assalto vêm antes da economia, como no update()
+    vigiar();
 
     for (Lado lado : Lado.values()) {
       Despensa d = despensas.get(lado);
@@ -368,6 +378,193 @@ public final class Batalha {
   // ==================================================================
 
   /**
+   * O passo da GUERRA, sem economia: a vista e a IA do assalto, na ordem do
+   * update() do jogo — revelar em volta de quem é do jogador, alarme da
+   * paliçada, tirar da névoa quem foi avistado, impaciência — e então o
+   * stepUnit de todos e o espaço pessoal. É o que o espelho da guerra grava.
+   */
+  void passoDeGuerra(double dt) {
+    decorridoMs += dt;
+    vigiar();
+    for (Unidade u : unidades) stepUnit(u, dt);
+    caminho.separarUnidades(unidades);
+  }
+
+  /** A parte do update() que decide quem se vê e quando o assalto marcha. */
+  private void vigiar() {
+    for (Unidade u : unidades) {
+      if (u.lado() != config.lado() || !u.viva()) continue;
+      double base = u.tipo() == Tipo.TORRE ? 300 : naoCombate(u.tipo()) ? 150 : 205;
+      double raio = base * (u.lado() == Lado.COLONIAL ? Constantes.visao(50) : 1);
+      revelarEmVolta(u.x(), u.y(), raio);
+    }
+    alarmeDaPalicada();
+    for (Unidade u : unidades) {
+      if (u.escondida && explorado(u.x(), u.y())) u.escondida = false;
+    }
+    impacienciaDoAssalto();
+  }
+
+  private static boolean naoCombate(Tipo t) {
+    return t == Tipo.TRABALHADOR || t == Tipo.ALDEAO || t == Tipo.ALDEIA_MULHER
+        || t == Tipo.ALDEIA_CRIANCA || t == Tipo.PADRE || t == Tipo.PAJE;
+  }
+
+  private static boolean combatente(Unidade u) {
+    return switch (u.tipo()) {
+      case SOLDADO, MILICIANO, DRAGAO -> u.lado() == Lado.COLONIAL;
+      case KAINGANG, KAINGANG_ARQUEIRO -> u.lado() == Lado.KAINGANG;
+      default -> false;
+    };
+  }
+
+  // ------------------------------------------------------------- névoa
+
+  /** FOG_CELL no jogo: o lado da célula da névoa. */
+  static final double CELULA_NEVOA = 90;
+  private final java.util.Set<Long> explorados = new java.util.HashSet<>();
+
+  private static long celula(long i, long j) { return (i << 32) ^ (j & 0xffffffffL); }
+
+  /** Revela as células cujo CENTRO cai no círculo — como o revealAround. */
+  void revelarEmVolta(double x, double y, double raio) {
+    double c = CELULA_NEVOA;
+    long i0 = (long) Math.floor((x - raio) / c), i1 = (long) Math.floor((x + raio) / c);
+    long j0 = (long) Math.floor((y - raio) / c), j1 = (long) Math.floor((y + raio) / c);
+    for (long i = i0; i <= i1; i++) {
+      for (long j = j0; j <= j1; j++) {
+        double cx = (i + 0.5) * c, cy = (j + 0.5) * c;
+        if (Caminho.hypot(cx - x, cy - y) > raio) continue;
+        explorados.add(celula(i, j));
+      }
+    }
+  }
+
+  public boolean explorado(double x, double y) {
+    return explorados.contains(celula((long) Math.floor(x / CELULA_NEVOA),
+                                      (long) Math.floor(y / CELULA_NEVOA)));
+  }
+
+  public int celulasExploradas() { return explorados.size(); }
+
+  // ------------------------------------------------- IA do assalto
+
+  private boolean alarmeDado;
+  private int ordensDeAssalto;
+
+  public boolean alarmeDado() { return alarmeDado; }
+  public int ordensDeAssalto() { return ordensDeAssalto; }
+
+  /** Distância de um ponto até a borda do fortim (0 se estiver dentro). */
+  private double distanciaAoFortim(double x, double y) {
+    Terreno t = caminho.terreno();
+    double dx = Math.max(Math.max(t.fx - x, 0), x - (t.fx + t.fw));
+    double dy = Math.max(Math.max(t.fy - y, 0), y - (t.fy + t.fh));
+    return Caminho.hypot(dx, dy);
+  }
+
+  /**
+   * ALARME DA PALIÇADA: índio a menos de ALARME_PERTO da cerca não passa
+   * despercebido — a vigia acende o fortim e o campo em volta. Só vale
+   * defendendo: jogando do lado de lá, a névoa é do kaingang.
+   */
+  private void alarmeDaPalicada() {
+    if (config.lado() != Lado.COLONIAL || alarmeDado) return;
+    boolean perto = false;
+    for (Unidade u : unidades) {
+      if (u.viva() && u.lado() == Lado.KAINGANG && combatenteKaingang(u.tipo())
+          && distanciaAoFortim(u.x(), u.y()) < Constantes.ALARME_PERTO) {
+        perto = true;
+        break;
+      }
+    }
+    if (!perto) return;
+    Terreno t = caminho.terreno();
+    revelarEmVolta(t.fx + t.fw / 2, t.fy + t.fh / 2,
+        Caminho.hypot(t.fw, t.fh) / 2 + Constantes.ALARME_RAIO);
+    alarmeDado = true;
+  }
+
+  private static boolean combatenteKaingang(Tipo t) {
+    return t == Tipo.KAINGANG || t == Tipo.KAINGANG_ARQUEIRO;
+  }
+
+  /**
+   * IMPACIÊNCIA: passado esse tempo sem golpe trocado — contado só depois
+   * da hora da última onda —, quem ataca para de esperar ser avistado e
+   * marcha.
+   */
+  private void impacienciaDoAssalto() {
+    double desde = Math.max(ultimoCombate, assaltoPronto);
+    if (decorridoMs - desde < Constantes.IMPACIENCIA) return;
+    ultimoCombate = decorridoMs;          // uma ordem por janela
+    ordenarAssalto();
+  }
+
+  /**
+   * ORDEM DE ASSALTO: tira da névoa quem estava escondido e manda todo
+   * combatente da máquina sobre a base do jogador. Quem já troca golpes
+   * fica onde está.
+   */
+  int ordenarAssalto() {
+    Terreno t = caminho.terreno();
+    double ax, ay;
+    if (config.lado() == Lado.COLONIAL || !t.pontos.containsKey("aldeia")) {
+      ax = t.portaoX; ay = t.portaoY;
+    } else {
+      ax = t.ponto("aldeia").x(); ay = t.ponto("aldeia").y();
+    }
+    int n = 0;
+    for (Unidade u : unidades) {
+      if (!u.viva() || u.lado() == config.lado() || u.passo() == 0) continue;
+      if (!combatente(u)) continue;
+      if (u.escondida) { u.escondida = false; u.avancarParaX = Double.NaN; u.avancarParaY = Double.NaN; }
+      if (u.alvoId >= 0) continue;
+      double[] p = pontoLivre(ax + (aleatorio.getAsDouble() - 0.5) * 240,
+                              ay + (aleatorio.getAsDouble() - 0.5) * 170);
+      u.destX = p[0];
+      u.destY = p[1];
+      u.ordenado = true;
+      u.emEspera = false;
+      n++;
+    }
+    ordensDeAssalto++;
+    return n;
+  }
+
+  /** O ponto mais perto fora de obstáculo — o pontoLivre do jogo. */
+  double[] pontoLivre(double x, double y) {
+    double px = x, py = y;
+    for (int k = 0; k < 12; k++) {
+      Terreno.Obstaculo o = caminho.bloqueadoSalvo(px, py, Constantes.RAIO_UNIDADE, null);
+      if (o == null) break;
+      double dx = px - o.x(), dy = py - o.y(), d = Caminho.hypot(dx, dy);
+      if (d == 0) d = 1;
+      px = o.x() + (dx / d) * (o.raio() + 11);
+      py = o.y() + (dy / d) * (o.raio() + 11);
+    }
+    return new double[] {prender(px, 40, Constantes.WORLD_W - 40), prender(py, 40, Constantes.WORLD_H - 40)};
+  }
+
+  /**
+   * A MARCHA ESCONDIDA: espera a hora de sair, anda até o ponto de reunião
+   * e aparece ao chegar — ou quando o prazo da marcha vence, onde estiver.
+   */
+  private void avancarEscondido(Unidade u, double dt) {
+    if (u.passo() == 0) return;
+    if (u.avanco > 0) { u.avanco -= dt; return; }
+    if (!Double.isNaN(u.marchaAte) && decorridoMs > u.marchaAte) {
+      u.avancarParaX = Double.NaN; u.avancarParaY = Double.NaN; u.escondida = false; return;
+    }
+    if (Double.isNaN(u.avancarParaX)) { u.escondida = false; return; }
+    double d = Caminho.hypot(u.avancarParaX - u.x(), u.avancarParaY - u.y());
+    if (d < Constantes.CHEGOU_MARCHA) {
+      u.avancarParaX = Double.NaN; u.avancarParaY = Double.NaN; u.escondida = false; return;
+    }
+    mover(u, u.avancarParaX, u.avancarParaY, dt, decorridoMs);
+  }
+
+  /**
    * O stepUnit do jogo, na mesma ordem de ramos: escondido, chegando,
    * prédio, padre e pajé, civis, quem trabalha, o índio com serviço, o da
    * aldeia procurando serviço, estrutura que atira, e o combate.
@@ -379,7 +576,10 @@ public final class Batalha {
    */
   void stepUnit(Unidade u, double dt) {
     if (!u.viva()) return;
-    if (u.escondida) return;                       // avancarEscondido: IA do assalto
+    if (u.escondida) {
+      if (u.lado() != config.lado()) avancarEscondido(u, dt);
+      return;
+    }
     if (u.chegadaMs > 0) { u.chegadaMs -= dt; return; }
     Tipo t = u.tipo();
     if (t.ehPredio()) return;
@@ -934,6 +1134,7 @@ public final class Batalha {
   private double assaltoPronto;
 
   public double assaltoPronto() { return assaltoPronto; }
+  void definirAssaltoPronto(double ms) { assaltoPronto = ms; }
 
   private void povoarCivis(Terreno.Ponto av, Tipo tipo, int quantos, double raio) {
     for (int i = 0; i < quantos; i++) {

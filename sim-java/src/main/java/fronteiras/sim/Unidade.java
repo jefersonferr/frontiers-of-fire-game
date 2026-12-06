@@ -57,7 +57,7 @@ public final class Unidade {
   String grupo;
   double avanco;
   double avancarParaX = Double.NaN, avancarParaY = Double.NaN;
-  double marchaAte;
+  double marchaAte = Double.NaN;
   /** O ponto em torno do qual os civis da aldeia vagueiam. */
   double perambulaX = Double.NaN, perambulaY = Double.NaN;
 

@@ -145,6 +145,11 @@ public final class Constantes {
     return 0.85 + autoridade / 100.0 * 0.3;
   }
 
+  /** heranca().visao: a informação da cena 04 alarga o que se vê. */
+  public static double visao(int informacao) {
+    return 1 + (informacao - 50) / 100.0 * 0.5;
+  }
+
   /** heranca().guarda: a tensão das cenas 01 e 03 alarga a guarda. */
   public static double guarda(int tensao) {
     return Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100.0 * 0.7));
@@ -173,4 +178,14 @@ public final class Constantes {
   public static final double REACAO_TEMPO = 7000;
   /** Tanto tempo com alvo e sem acertar gente: corta a cerca. */
   public static final double SEM_ACERTAR = 12000;
+
+  // --- IA do assalto ----------------------------------------------------
+  /** Índio a menos disto da cerca dispara o alarme do fortim. */
+  public static final double ALARME_PERTO = 210;
+  /** O alarme acende o fortim e mais isto em volta. */
+  public static final double ALARME_RAIO = 560;
+  /** Tanto tempo sem golpe trocado e quem esperava ser avistado marcha. */
+  public static final double IMPACIENCIA = 75000;
+  /** Chegou ao ponto de reunião (era 6, e o ponto dentro de um tronco nunca chegava). */
+  public static final double CHEGOU_MARCHA = 26;
 }

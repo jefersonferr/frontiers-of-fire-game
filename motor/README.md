@@ -362,9 +362,58 @@ estão registradas no teste: `REACAO_TEMPO` (nenhum cenário tem pausa de 5
 a 7 s entre golpes) e o teto de 0,8 da redução, inerte no jogo inteiro —
 o melhor terreno (0,28) mais a cerca (0,42) dá 0,70.
 
-Na partida completa do núcleo o combate quase não acontece ainda: a coluna
-do assalto nasce escondida, e quem a traz à luta é a IA da marcha
-(`avancarEscondido`, `IMPACIENCIA`, `ALARME_PERTO`). É o próximo sprint.
+Na partida completa do núcleo o combate quase não acontecia: a coluna do
+assalto nasce escondida, e quem a traz à luta é a IA da marcha. Foi o
+sprint seguinte:
+
+## A IA do assalto e a névoa, no núcleo
+
+`Batalha.vigiar()` é a parte do `update()` que decide quem se vê e quando
+o assalto marcha, na ordem do jogo: a vista em volta de cada unidade do
+jogador (`revealAround`, células de 90 pelo centro, torre 300, quem não
+combate 150, o resto 205 × visão da herança), o alarme da paliçada
+(`ALARME_PERTO`, `ALARME_RAIO`), quem foi avistado sai da névoa, e a
+impaciência (`IMPACIENCIA` depois da última onda) com a ordem de assalto e
+o `pontoLivre`. No `stepUnit`, o escondido da máquina marcha
+(`avancarEscondido`: espera a hora, anda ao ponto de reunião, aparece ao
+chegar — `CHEGOU_MARCHA` — ou quando o prazo vence).
+
+**O sorteio do jogo, reproduzido.** O assalto nasce sorteado e a ordem de
+assalto espalha destinos com `Math.random`. O `abrirBatalha` agora aceita
+uma semente e troca o `Math.random` da página por um gerador semeado antes
+de qualquer script; o que o jogo sorteia durante a gravação vai na
+fixture, e o núcleo consome a mesma sequência (`Batalha.aleatorio`).
+
+`tools/espelho-guerra.mjs` grava três partidas inteiras de 240 s — do
+nascimento (o povo do instante zero, com hora de saída, ponto de reunião e
+prazo de marcha de cada atacante) à derrota da coluna — rodando a parte
+guerreira do `update()`: duas com o fortim completo (sementes diferentes) e
+uma sem guarnição, em que só o alarme, a chegada à marcha e a impaciência
+tiram o assalto da névoa. O `GuerraEspelhoTest` refaz as três: 93, 93 e 55
+unidades, **erro zero em todas as amostras**, com células exploradas,
+alarme, ordens de assalto e muralha conferidos. Ficam fora a economia e
+padre, pajé e civis, que saem da partida gravada.
+
+Uma armadilha da gravação: um prédio da aldeia podia começar a formar
+alguém nos milissegundos em tempo real antes de o laço dormir, e essa
+pessoa nascia no meio da gravação num instante diferente a cada execução.
+O reset zera a formação.
+
+Mutação: alarme (perto e raio), chegada à marcha, impaciência, vista da
+torre, quem é avistado sair da névoa, o relógio da saída e a marcha do
+escondido — todas reprovam. Passa uma: o espalho da ordem de assalto
+(240 → 200). E isso mostra um comportamento do jogo: nas três partidas, a
+única ordem de impaciência cai nos coletores da aldeia — o
+`ordenarAssalto` os conta como combatentes, mas o ramo de coleta do
+`stepUnit` vem antes do destino, e eles seguem colhendo. O espalho nunca
+chega a ser andado. Mudar isso é decisão de jogo.
+
+**O que a guerra no núcleo diz.** Com o jogador parado, o fortim derrota
+a coluna em 125–138 s em quatro de cinco sementes (na quinta a batalha
+se arrasta e termina pela fome). Não é o "disputado" que a calibração da
+`COBERTURA_PALICADA` mediu no jogo — e não deveria ser ainda: falta a
+economia, a produção da máquina (reforços da aldeia) e a cura do pajé. É
+o que vem.
 
 **O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
 e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
@@ -420,7 +469,7 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate** e **movimento** (bit a bit); IA, guarda do posto, névoa, catequese, cura e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto** e **movimento** (bit a bit), com guarda do posto e névoa; produção da máquina, comando do fortim, catequese, cura e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
