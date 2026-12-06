@@ -697,6 +697,96 @@ desenhos novos do `art.js` — ferraria, monjolo, casa da vila (três
 variantes) e o carro de boi, vazio e carregado — numa cena nova do
 espelho de pixels (`vila.json`).
 
+## A Fase 1: a marcha de Curitiba a São Felipe
+
+**O núcleo** (`sim-java/.../Fase1.java`) é a simulação da cena 11 inteira,
+traduzida linha a linha: o mundo (o gerador congruencial do
+`montarMundo`, na mesma ordem de sorteio — as 39 frentes, as 1.010 árvores
+do mato, a rua de Curitiba, a ruína do Caminho de Botelho), a gente
+(14 degredados, 8 voluntários e 18 da escolta, que come e não trabalha), a
+marcha de saída, a picada com a cota e as oito vagas da ponta, a coleta
+com a reserva de comida em minutos de ração, os canteiros, a ração, a
+revolta dos degredados, a paciência dos voluntários, a névoa por células,
+as ordens (`ordenar`, com o alvo do clique já resolvido) e o painel
+(`construir`, `conquistar`, e os botões do rodapé).
+
+**O espelho** (`tools/espelho-fase1.mjs`) abre a cena 11 de verdade, parada
+no instante zero, e anda o passo do próprio jogo quadro a quadro, com um
+robô encomendando as obras. Seis partidas: branda, firme e forçada sem
+ordem nenhuma, uma com ferraduras e seis ordens do jogador (olhar a ruína,
+dez ao machado, três à comida, metade dos degredados a um canteiro, a
+ordem armada de construir e a de explorar), uma sem obra até a paciência
+dos voluntários acabar, e a "ruína", feita para os casos que as outras não
+exercitam. O `Fase1EspelhoTest` confere o mundo no instante zero e cada
+amostra de cada partida — estoques, estrada, acampamento, deserções,
+frentes, névoa, canteiros, tecnologias, carros e cada pessoa —, até o
+desfecho. **Bit a bit na primeira execução.**
+
+| Partida | Desfecho | Tempo | Desertaram |
+|---|---|---|---|
+| branda | vitória | 16,70 min | 1 |
+| firme | vitória | 9,98 min | 0 |
+| forçada | vitória | 12,44 min | 14 (todos os degredados) |
+| ordens (com ferraduras) | vitória | 8,79 min | 0 |
+| sem obra | — (parada aos 20 min) | — | 5 voluntários |
+
+A firme fecha em 9,98 min, dentro do que fora medido no navegador para a
+calibração (10,1–11,2 min, em quatro mundos).
+
+**Mutação, e o que ela achou.** Dezessete mutações nas regras: catorze
+reprovaram de saída. As três que passaram apontaram buracos na gravação,
+e a partida "ruína" foi feita para fechá-los — o raio em que se acha a
+ruína (um olheiro chega a 205 dela e não acha, depois a 175 e acha), quem
+fica com as oito vagas da ponta (todos os 22 ao machado de uma vez) e o
+que acontece com quem carrega e é mandado ao mato. Agora reprovam. Uma
+sobra, equivalente por construção: o "encostou no mato" do `andar`.
+
+**Dois comportamentos do jogo que o espelho mostrou**, e que o núcleo faz
+igual — corrigir é decisão de jogo:
+
+- *Quem carrega não entra no mato, mas também não larga a ordem.* O
+  `andar` tem um desvio para "encostou no mato: desiste", que nunca
+  dispara: o passo não passa de 2,5 px e a beira da faixa devolve 14 px
+  para dentro. O degredado fica oscilando na beira (y entre 361 e 373),
+  com a carga, até receber outra ordem.
+- *A escolta não acha a ruína.* Mandado olhar, um dragão vai até ela e
+  volta: só o laço de quem trabalha confere o Caminho de Botelho ao
+  chegar. O roteiro do espelho mandava um dragão e nunca achava; trocado
+  por um voluntário, achou.
+
+**A tela** (`TelaFase1`) é o resto da cena: o `desenhar` (o chão, a faixa
+aberta, o leito, a boca do sertão, o sítio, o mato por colunas, as
+frentes, a rua de Curitiba, os carros de boi, a fogueira, os canteiros
+que sobem com o trabalho, as oito obras, a gente, a marca da ordem e a
+névoa), a câmera que acompanha a coluna até o jogador tocar nela, a
+seleção e as ordens no idioma da batalha, e o que no navegador é HTML: a
+barra de cima, o painel (objetivos com "Erguer", os medidores de revolta
+e paciência, a intensidade e as tecnologias), o rodapé da seleção com a
+ficha e as ordens, a faixa de aviso, o minimapa em planta e o fim. O
+tempo anda em passos fixos de 1/60 s.
+
+| Entrada na Fase 1 | |
+|---|---|
+| clique, Ctrl, caixa, Alt ou duplo clique | seleciona, como na batalha |
+| clique, com seleção | na ponta da estrada: picada; num canteiro: levantar; numa frente: trabalhar nela; no chão: ir olhar |
+| T | marca quem trabalha |
+| 1, 2, 3 | intensidade branda, firme, forçada |
+| H | esconde e mostra o painel |
+| espaço | pausa |
+| Esc | desmarca; sem ninguém marcado, volta ao menu |
+
+**A campanha.** O que se forja na ferraria fica guardado nas preferências
+do jogo (`Campanha`, o `lerCampanha` do `state.js`): com as espadas, o
+dragão nasce com ataque 11 na batalha, e o menu diz que elas vieram. O
+menu ganhou o botão da Fase 1 (tecla F); o mapa da campanha, com as cinco
+fases e o acervo de fatos, é o próximo passo.
+
+Fotos de conferência: `-Djogo.fase=1` abre direto na fase,
+`-Djogo.adiantar=s` adianta (com `-Djogo.robo=true` o robô do espelho
+encomenda as obras), `-Djogo.alvo=x,y` centra a câmera,
+`-Djogo.selecionar=todos` marca quem trabalha e `-Djogo.tecnologias=…`
+força as tecnologias da campanha.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -705,11 +795,11 @@ Por tamanho medido, em ordem de risco:
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
 | `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
-| `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
+| `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
+| Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | as tecnologias da Fase 1 chegam à batalha; o mapa, as fases e o acervo de fatos, não |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
-| Campanha (`campanha.js`) | — | só a tecnologia das espadas chega à batalha; o mapa e o progresso, não |
 
 **Correção do que este README dizia antes:** a linha da batalha afirmava
 "lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio

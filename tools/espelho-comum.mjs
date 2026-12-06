@@ -163,24 +163,20 @@ const GANCHOS = [
 ];
 
 /**
- * Abre a cena 06 de verdade, servida do disco pelo próprio Playwright (sem
- * servidor), começa uma partida e põe o laço do jogo para dormir: daí em
- * diante o tempo só anda quando a ferramenta manda. Devolve a página e a
- * lista de erros do navegador.
+ * Serve o repositório do disco pelo próprio Playwright (sem servidor), com
+ * os ganchos aplicados no arquivo da cena — cada um tem de casar
+ * exatamente uma vez, ou a ferramenta para.
  */
-export async function abrirBatalha(navegador, opcoes = {}) {
-  const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
-  const erros = [];
-  pagina.on('pageerror', e => erros.push(e.message));
+async function servir(pagina, arquivoDaCena, ganchos) {
   await pagina.route('**/*', async rota => {
     const url = new URL(rota.request().url());
     if (url.host !== 'jogo.local') return rota.abort();   // CDN e fontes: cai no fallback
     const arq = path.join(RAIZ, decodeURIComponent(url.pathname));
     if (!arq.startsWith(RAIZ) || !fs.existsSync(arq)) return rota.fulfill({ status: 404, body: '' });
     let corpo = fs.readFileSync(arq);
-    if (arq.endsWith('06-batalha-atalaia.html')) {
+    if (arq.endsWith(arquivoDaCena)) {
       let html = corpo.toString('utf8');
-      for (const [de, para] of GANCHOS) {
+      for (const [de, para] of ganchos) {
         const n = html.split(de).length - 1;
         if (n !== 1) { console.error(`gancho casou ${n} vezes: ${de}`); process.exit(2); }
         html = html.replace(de, para);
@@ -190,6 +186,61 @@ export async function abrirBatalha(navegador, opcoes = {}) {
     return rota.fulfill({ status: 200, body: corpo,
       contentType: TIPOS[path.extname(arq)] || 'application/octet-stream' });
   });
+}
+
+/** Grava o saco da campanha (src/shared/state.js) antes de a página carregar. */
+async function comCampanha(pagina, campanha) {
+  await pagina.addInitScript(campanha => {
+    try {
+      localStorage.setItem('guarapuava.run.v1', JSON.stringify(
+        { versao: 1, escolhas: {}, concluidas: [], campanha, atualizadoEm: null }));
+    } catch (e) { /* sem storage */ }
+  }, campanha);
+}
+
+/**
+ * Ganchos na cena 11 (Fase 1). O laço do Phaser segue rodando, mas o
+ * passo do jogo não anda enquanto window.__parado for verdadeiro — e ele
+ * já nasce verdadeiro: o mundo fica exatamente como o create() o montou.
+ */
+const GANCHOS_F1 = [
+  ['      cena = this;', '      cena = this; window.__f1 = this;'],
+  ['    passoDoJogo: function (tempo, delta) {',
+   '    passoDoJogo: function (tempo, delta) { if (window.__parado) { return; }'],
+  ['  function construir(o) {',
+   '  window.__construir = function (id) { construir(OBRAS.filter(function (o) { return o.id === id; })[0]); };\n' +
+   '  window.__OBRAS = OBRAS; window.__TECNOLOGIAS = TECNOLOGIAS;\n' +
+   '  function construir(o) {'],
+  ['  function conquistar(tec) {',
+   '  window.__conquistar = function (id) { conquistar(TECNOLOGIAS.filter(function (t) { return t.id === id; })[0]); };\n' +
+   '  function conquistar(tec) {']
+];
+
+/** Abre a cena 11 parada no instante zero. opcoes.campanha como na batalha. */
+export async function abrirFase1(navegador, opcoes = {}) {
+  const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
+  const erros = [];
+  pagina.on('pageerror', e => erros.push(e.message));
+  await servir(pagina, '11-trajeto-curitiba-sao-felipe.html', GANCHOS_F1);
+  await pagina.addInitScript(() => { window.__parado = true; });
+  if (opcoes.campanha) await comCampanha(pagina, opcoes.campanha);
+  await pagina.goto('http://jogo.local/cenas/11-trajeto-curitiba-sao-felipe.html');
+  await pagina.waitForFunction(() => window.__f1 && window.__f1.gente && window.__construir, null,
+    { timeout: 30000 });
+  return { pagina, erros };
+}
+
+/**
+ * Abre a cena 06 de verdade, servida do disco pelo próprio Playwright (sem
+ * servidor), começa uma partida e põe o laço do jogo para dormir: daí em
+ * diante o tempo só anda quando a ferramenta manda. Devolve a página e a
+ * lista de erros do navegador.
+ */
+export async function abrirBatalha(navegador, opcoes = {}) {
+  const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
+  const erros = [];
+  pagina.on('pageerror', e => erros.push(e.message));
+  await servir(pagina, '06-batalha-atalaia.html', GANCHOS);
   // opcoes.semente troca o Math.random da página por um gerador com
   // semente (mulberry32), ANTES de qualquer script: o assalto nasce sorteado,
   // e sem isso duas gravações nunca seriam iguais. A sequência que o jogo
@@ -198,14 +249,7 @@ export async function abrirBatalha(navegador, opcoes = {}) {
   // opcoes.campanha grava o saco da campanha (src/shared/state.js) antes de
   // a página carregar — o que a Fase 1 deixaria para a batalha, como as
   // tecnologias da ferraria
-  if (opcoes.campanha) {
-    await pagina.addInitScript(campanha => {
-      try {
-        localStorage.setItem('guarapuava.run.v1', JSON.stringify(
-          { versao: 1, escolhas: {}, concluidas: [], campanha, atualizadoEm: null }));
-      } catch (e) { /* sem storage */ }
-    }, opcoes.campanha);
-  }
+  if (opcoes.campanha) await comCampanha(pagina, opcoes.campanha);
   if (opcoes.semente != null) {
     await pagina.addInitScript(semente => {
       let a = semente >>> 0;

@@ -53,6 +53,7 @@ public final class Jogo extends ApplicationAdapter {
   private CamadaFixa campo;
   private Menu menu;
   private Abertura apresentacao;
+  private TelaFase1 fase1;
   /** -Djogo.aberturaMs adianta a abertura na foto, para fotografar uma prancha. */
   private final float aberturaMs = Float.parseFloat(System.getProperty("jogo.aberturaMs", "3000"));
   private Comando comando;
@@ -82,7 +83,7 @@ public final class Jogo extends ApplicationAdapter {
     campo = new CamadaFixa();
     perfil = new GLProfiler(Gdx.graphics);
     perfil.enable();
-    menu = new Menu(tela, this::iniciar);
+    menu = new Menu(tela, this::iniciar, this::iniciarFase1);
     menu.criar(ortho);
     // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
     // do outro lado
@@ -90,6 +91,8 @@ public final class Jogo extends ApplicationAdapter {
         : "1".equals(System.getProperty("jogo.abertura"));
     if (comAbertura) {
       mostrarAbertura();
+    } else if ("1".equals(System.getProperty("jogo.fase"))) {
+      iniciarFase1();
     } else if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
       Config pad = Config.padrao(Long.getLong("jogo.semente", 1L));
       Lado lado = "kaingang".equals(System.getProperty("jogo.lado")) ? Lado.KAINGANG : Lado.COLONIAL;
@@ -111,9 +114,81 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.input.setInputProcessor(apresentacao);
   }
 
+  /**
+   * Começa a Fase 1. -Djogo.adiantar=s adianta a marcha (fotos); -Djogo.alvo=x,y
+   * centra a câmera num ponto do mundo da fase; -Djogo.selecionar=todos marca quem trabalha.
+   */
+  private void iniciarFase1() {
+    if (fase1 != null) fase1.dispose();
+    fase1 = new TelaFase1(tela, Campanha.tecnologias(), this::voltarAoMenu);
+    fase1.criar(ortho);
+    if (adiantarS > 0) fase1.adiantar(adiantarS * 1000);
+    String alvo = System.getProperty("jogo.alvo");
+    if (alvo != null) {
+      String[] xy = alvo.split(",");
+      fase1.centrarEm(Double.parseDouble(xy[0]), Double.parseDouble(xy[1]));
+    }
+    if ("todos".equals(System.getProperty("jogo.selecionar"))) {
+      for (fronteiras.sim.Fase1.Pessoa u : fase1.f.vivos()) fase1.selecionados.add(u.id);
+    }
+    Gdx.input.setInputProcessor(fase1);
+  }
+
+  private void voltarAoMenu() {
+    if (fase1 != null) {
+      fase1.dispose();
+      fase1 = null;
+    }
+    batalha = null;
+    Gdx.input.setInputProcessor(menu);
+  }
+
+  private void renderFase1() {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) telaCheia();
+    double dt = Math.min(100, Gdx.graphics.getDeltaTime() * 1000.0);
+    double px = Double.NaN, py = Double.NaN;
+    if (foto == null) {
+      double[] v = tela.paraVirtual(Gdx.input.getX(), Gdx.input.getY());
+      px = v[0];
+      py = v[1];
+    } else {
+      dt = 0;   // na foto o tempo não anda: a fase já foi adiantada
+    }
+    TelaFase1 tf = fase1;
+    tf.atualizar(dt, px, py,
+        Gdx.input.isKeyPressed(Input.Keys.LEFT), Gdx.input.isKeyPressed(Input.Keys.RIGHT),
+        Gdx.input.isKeyPressed(Input.Keys.UP), Gdx.input.isKeyPressed(Input.Keys.DOWN));
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    tf.desenhar(sr, g);
+    tela.terminar();
+    int s = (int) (tf.f.elapsed / 1000);
+    Gdx.graphics.setTitle(String.format(Locale.ROOT, "Fronteiras de Fogo — Fase 1 · %d:%02d", s / 60, s % 60));
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      System.out.printf(Locale.ROOT, "foto: %s aos %.1f s de marcha, estrada em %.0f, %d obras%n",
+          foto, tf.f.elapsed / 1000, tf.f.estradaAte, tf.f.feitas.size());
+      Gdx.app.exit();
+    }
+  }
+
+  private void telaCheia() {
+    if (Gdx.graphics.isFullscreen()) {
+      Gdx.graphics.setWindowedMode(Campo.VIEW_W, Campo.VIEW_H);
+    } else {
+      Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+    }
+  }
+
   /** Começa uma batalha com a configuração escolhida. */
   private void iniciar(Config config) {
     if (hud != null) hud.dispose();
+    // as espadas forjadas na Fase 1 chegam à batalha (o saco da campanha)
+    config = config.comEspadas(config.espadas() || Campanha.tecnologias().contains("espadas"));
     batalha = new Batalha(config);
     camera = new Camera(mapa.camX, mapa.camY);
     // -Djogo.alvo=x,y centra a câmera num ponto do mundo (para conferir
@@ -209,6 +284,10 @@ public final class Jogo extends ApplicationAdapter {
       renderAbertura();
       return;
     }
+    if (fase1 != null) {
+      renderFase1();
+      return;
+    }
     if (batalha == null) {
       renderMenu();
       return;
@@ -288,13 +367,7 @@ public final class Jogo extends ApplicationAdapter {
       Gdx.input.setInputProcessor(menu);
       return;
     }
-    if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
-      if (Gdx.graphics.isFullscreen()) {
-        Gdx.graphics.setWindowedMode(Campo.VIEW_W, Campo.VIEW_H);
-      } else {
-        Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
-      }
-    }
+    if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) telaCheia();
     double px = Double.NaN, py = Double.NaN;
     if (foto == null) {   // no modo de foto o ponteiro não conta: a câmera fica parada
       double[] v = tela.paraVirtual(Gdx.input.getX(), Gdx.input.getY());
@@ -356,6 +429,7 @@ public final class Jogo extends ApplicationAdapter {
     sr.dispose();
     if (hud != null) hud.dispose();
     if (apresentacao != null) apresentacao.dispose();
+    if (fase1 != null) fase1.dispose();
     menu.dispose();
     Som.dispose();
     tela.dispose();
