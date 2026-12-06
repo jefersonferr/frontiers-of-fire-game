@@ -1,0 +1,306 @@
+package fronteiras.motor;
+
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.profiling.GLProfiler;
+import fronteiras.sim.Batalha;
+import fronteiras.sim.Config;
+import fronteiras.sim.Lado;
+
+import java.nio.ByteBuffer;
+import java.util.Locale;
+
+/**
+ * FRONTEIRAS DE FOGO — a batalha do Fortim Atalaia, numa janela de PC.
+ *
+ * O laço é o de um RTS com simulação determinística: a tela roda no ritmo
+ * do monitor, e o núcleo anda em passos FIXOS de 1/60 s (Batalha.PASSO_MS),
+ * quantos couberem no tempo que passou. Com passo variável, a mesma
+ * semente daria batalhas diferentes em máquinas diferentes.
+ *
+ * O núcleo é a partida inteira do jogo, conferida bit a bit contra ele:
+ * economia, coleta, combate, a IA do assalto e a produção da aldeia,
+ * padre, pajé e civis. A seleção e as ordens são as do jogo (ver
+ * Comando). O título da janela faz de HUD até haver fonte.
+ *
+ * Controles: clique e arrasto selecionam, clique dá a ordem, botão direito
+ * limpa; 1, 2 e X encomendam e cancelam no prédio selecionado; R planta, C
+ * catequiza, U trata; clique no portão (ou P) abre e fecha; rolagem de
+ * borda e setas movem a câmera; espaço pausa; F11 tela cheia; Esc sai.
+ */
+public final class Jogo extends ApplicationAdapter {
+
+  /** Passos de simulação no máximo por quadro: impede a espiral de quem atrasa. */
+  private static final int MAX_PASSOS = 12;
+
+  private ShapeRenderer sr;
+  private Pincel g;
+  private Tela tela;
+  private Batalha batalha;
+  private Mapa mapa;
+  private Camera camera;
+  private double acumulado;
+  private double abertura;
+  private boolean pausado;
+  private double proximoTitulo;
+  private GLProfiler perfil;
+  private CamadaFixa campo;
+  private Menu menu;
+  private Comando comando;
+  private Hud hud;
+  private Nevoa nevoa;
+  private OrthographicCamera ortho;
+  /** Desliga o cache do campo — para conferir que o cache desenha igual. */
+  private final boolean semCache = Boolean.getBoolean("jogo.semCache");
+  /** Desliga a névoa — para as fotos de conferência do campo. */
+  private final boolean semNevoa = Boolean.getBoolean("jogo.semNevoa");
+
+  // modo de foto, para verificar o jogo sem ninguém na frente dele
+  private final String foto = System.getProperty("jogo.foto");
+  private final double adiantarS = Double.parseDouble(System.getProperty("jogo.adiantar", "0"));
+  private int quadrosDeFoto;
+
+  @Override
+  public void create() {
+    sr = new ShapeRenderer(20000);
+    g = new Pincel(sr);
+    ortho = new OrthographicCamera();
+    // eixo invertido: as coordenadas do art.js valem como estão (ver Pincel)
+    ortho.setToOrtho(true, Campo.VIEW_W, Campo.VIEW_H);
+    sr.setProjectionMatrix(ortho.combined);
+    tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, 8);
+    mapa = Mapa.daBatalha();
+    campo = new CamadaFixa();
+    perfil = new GLProfiler(Gdx.graphics);
+    perfil.enable();
+    menu = new Menu(tela, this::iniciar);
+    menu.criar(ortho);
+    // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
+    // do outro lado
+    if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
+      Config pad = Config.padrao(Long.getLong("jogo.semente", 1L));
+      Lado lado = "kaingang".equals(System.getProperty("jogo.lado")) ? Lado.KAINGANG : Lado.COLONIAL;
+      iniciar(new Config(pad.terreno(), lado, pad.dificuldade(), pad.semente()));
+    } else {
+      Gdx.input.setInputProcessor(menu);
+    }
+    System.out.println("msaa: " + tela.amostras() + "x");
+  }
+
+  /** Começa uma batalha com a configuração escolhida. */
+  private void iniciar(Config config) {
+    if (hud != null) hud.dispose();
+    batalha = new Batalha(config);
+    camera = new Camera(mapa.camX, mapa.camY);
+    // -Djogo.alvo=x,y centra a câmera num ponto do mundo (para conferir
+    // uma região do mapa sem ninguém rolando a tela)
+    String alvo = System.getProperty("jogo.alvo");
+    if (alvo != null) {
+      String[] xy = alvo.split(",");
+      Arte.Ponto p = Campo.proj(Double.parseDouble(xy[0]), Double.parseDouble(xy[1]));
+      camera = new Camera(p.x() - Campo.VIEW_W / 2.0, p.y() - Campo.VIEW_H / 2.0);
+    }
+    comando = new Comando(batalha, mapa, camera, tela);
+    hud = new Hud(batalha, comando, tela);
+    hud.criar(ortho, camera);
+    nevoa = new Nevoa(camera);
+    acumulado = 0;
+    abertura = 0;
+    // o HUD fica na frente: o clique num botão não vira ordem no mapa
+    Gdx.input.setInputProcessor(new com.badlogic.gdx.InputMultiplexer(hud, comando));
+
+    if (adiantarS > 0) {
+      while (batalha.decorridoS() < adiantarS && batalha.desfecho() == Batalha.Desfecho.INDEFINIDO) {
+        batalha.passo();
+      }
+    }
+    // -Djogo.selecionar=soldado pré-seleciona um tipo — para a foto mostrar
+    // os anéis de seleção sem ninguém clicando
+    String tipoSel = System.getProperty("jogo.selecionar");
+    if (tipoSel != null) {
+      for (fronteiras.sim.Unidade u : batalha.unidades()) {
+        if (u.viva() && u.lado() == config.lado() && u.tipo().chaveJs().equals(tipoSel)) {
+          comando.selecionados.add(u.id());
+        }
+      }
+    }
+  }
+
+  /** A tela inicial, enquanto não há batalha. */
+  private void renderMenu() {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    menu.desenhar(sr, g);
+    tela.terminar();
+    Gdx.graphics.setTitle("Fronteiras de Fogo — Fortim Atalaia");
+    // -Djogo.foto com -Djogo.menu=true fotografa a tela inicial
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      Gdx.app.exit();
+    }
+  }
+
+  @Override
+  public void render() {
+    if (batalha == null) {
+      renderMenu();
+      return;
+    }
+    double dt = Math.min(100, Gdx.graphics.getDeltaTime() * 1000.0);
+    entrada(dt);
+    if (batalha == null) return;   // voltou à tela inicial
+    pausado = hud.pausado;   // o botão de pausa do HUD e o espaço mexem no mesmo lugar
+
+    if (!pausado && foto == null) {
+      acumulado += dt;
+      int passos = 0;
+      while (acumulado >= Batalha.PASSO_MS && passos < MAX_PASSOS) {
+        batalha.passo();
+        acumulado -= Batalha.PASSO_MS;
+        passos++;
+      }
+      if (passos == MAX_PASSOS) {
+        acumulado = 0;   // atrasou demais: perde o resto em vez de acelerar o tempo
+      }
+    }
+    // o portão anima como no jogo: 14% do caminho por quadro
+    abertura += ((batalha.portaoAberto() ? 1 : 0) - abertura) * 0.14;
+
+    perfil.reset();
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    if (semCache) {
+      sr.begin(ShapeRenderer.ShapeType.Filled);
+      Campo.campo(g, camera.camRX, camera.camRY);
+      sr.flush();
+    } else {
+      campo.desenhar(mapa, camera.camRX, camera.camRY, ortho, RetratoDoNucleo.derrubados(batalha, mapa));
+      tela.religar();   // a repintura usa o seu próprio framebuffer
+      Gdx.gl.glEnable(GL20.GL_BLEND);
+      Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+      sr.begin(ShapeRenderer.ShapeType.Filled);
+    }
+    int chamadasCampo = perfil.getDrawCalls();
+    Mundo.desenhar(g, RetratoDoNucleo.de(batalha, mapa, abertura, comando.selecionados),
+        camera.camRX, camera.camRY);
+    if (!semNevoa) nevoa.desenhar(g, batalha, camera.camRX, camera.camRY);
+    comando.desenhar(g);
+    sr.end();
+    hud.desenhar(sr, g);
+    int chamadas = perfil.getDrawCalls();
+    tela.terminar();
+
+    titulo();
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      System.out.printf(Locale.ROOT,
+          "foto: %s aos %.1f s de partida, %d chamadas de desenho no quadro (campo %d, mundo %d)%n",
+          foto, batalha.decorridoS(), chamadas, chamadasCampo, chamadas - chamadasCampo);
+      Gdx.app.exit();
+    }
+  }
+
+  private void entrada(double dt) {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+      Gdx.app.exit();
+    }
+    if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+      hud.pausado = !hud.pausado;
+    }
+    if (Gdx.input.isKeyJustPressed(Input.Keys.P) && batalha.config().lado() == Lado.COLONIAL) {
+      batalha.abrirPortao(!batalha.portaoAberto());
+    }
+    // acabou: Enter volta à tela inicial para outra batalha
+    if (batalha.desfecho() != Batalha.Desfecho.INDEFINIDO && foto == null
+        && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+      batalha = null;
+      Gdx.input.setInputProcessor(menu);
+      return;
+    }
+    if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+      if (Gdx.graphics.isFullscreen()) {
+        Gdx.graphics.setWindowedMode(Campo.VIEW_W, Campo.VIEW_H);
+      } else {
+        Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+      }
+    }
+    double px = Double.NaN, py = Double.NaN;
+    if (foto == null) {   // no modo de foto o ponteiro não conta: a câmera fica parada
+      double[] v = tela.paraVirtual(Gdx.input.getX(), Gdx.input.getY());
+      px = v[0];
+      py = v[1];
+    }
+    camera.atualizar(dt, px, py,
+        Gdx.input.isKeyPressed(Input.Keys.LEFT), Gdx.input.isKeyPressed(Input.Keys.RIGHT),
+        Gdx.input.isKeyPressed(Input.Keys.UP), Gdx.input.isKeyPressed(Input.Keys.DOWN));
+  }
+
+  /** O HUD provisório: tempo, despensa e gente, no título da janela. */
+  private void titulo() {
+    double agora = batalha.decorridoS();
+    if (agora < proximoTitulo && proximoTitulo - agora < 1) {
+      return;
+    }
+    proximoTitulo = agora + 0.5;
+    int s = (int) agora;
+    String fim = switch (batalha.desfecho()) {
+      case INDEFINIDO -> pausado ? " · PAUSA" : "";
+      case KAINGANG_ACABOU -> " · VITÓRIA";
+      case COLONIAL_ACABOU -> " · DERROTA";
+    };
+    String modo = comando.plantando ? " · clique onde plantar"
+        : comando.catequizando ? " · clique em quem abordar"
+        : comando.curando ? " · clique em quem tratar" : "";
+    int sel = comando.selecao().size();
+    Gdx.graphics.setTitle(String.format(Locale.ROOT,
+        "Fronteiras de Fogo — %d:%02d · alimento %d · madeira %d · sementes %d · gente %d · portão %s%s%s%s",
+        s / 60, s % 60,
+        (int) batalha.despensa(batalha.config().lado()).alimento(),
+        (int) batalha.despensa(batalha.config().lado()).madeira(),
+        batalha.despensa(Lado.COLONIAL).sementes(),
+        batalha.bocas(batalha.config().lado()),
+        batalha.portaoAberto() ? "aberto" : "fechado",
+        sel > 0 ? " · " + sel + " selecionado(s)" : "", modo, fim));
+  }
+
+  private static void gravar(String destino) {
+    int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight();
+    Pixmap pm = Pixmap.createFromFrameBuffer(0, 0, w, h);
+    ByteBuffer pixels = pm.getPixels();
+    int porLinha = w * 4;
+    byte[] linhas = new byte[porLinha * h];
+    for (int i = 0; i < h; i++) {
+      pixels.position((h - i - 1) * porLinha);
+      pixels.get(linhas, i * porLinha, porLinha);
+    }
+    pixels.clear();
+    pixels.put(linhas);
+    pixels.clear();
+    PixmapIO.writePNG(Gdx.files.absolute(destino), pm);
+    pm.dispose();
+  }
+
+  @Override
+  public void dispose() {
+    sr.dispose();
+    if (hud != null) hud.dispose();
+    menu.dispose();
+    tela.dispose();
+    campo.dispose();
+  }
+}

@@ -112,4 +112,91 @@ public final class Constantes {
   public static int sementesIniciais(double suprimento) {
     return (int) Math.max(4, Math.round(4 + suprimento / 6));
   }
+
+  // ------------------------------------------------------------------
+  // movimento (ver Caminho) — os nomes são os da cena 06
+  // ------------------------------------------------------------------
+
+  /** Quão à frente a unidade sonda o caminho antes de desviar. */
+  public static final double SONDA_DESVIO = 34;
+  /** Quanto tempo o lado escolhido para contornar um obstáculo vale, em ms. */
+  public static final double TEMPO_DESVIO = 1400;
+  /** Raio, em torno do centro de um vau, em que a água deixa de ser água. */
+  public static final double VAU_VAO = 62;
+  /** O corpo da unidade, para colisão com obstáculo. */
+  public static final double RAIO_UNIDADE = 5;
+  /** Meio espaço pessoal: duas pessoas não ficam a menos de 2x isto. */
+  public static final double RAIO_PESSOAL = 9;
+
+  // ------------------------------------------------------------------
+  // nascimento (ver Batalha.povoar)
+  // ------------------------------------------------------------------
+
+  /** Raio de guarda da guarnição: até onde sai do posto atrás de alvo. */
+  public static final double GUARDA_FORTIM = 110;
+  /** Prazo da marcha do assalto, contado a partir da partida, em ms. */
+  public static final double MARCHA_PRAZO = 150000;
+
+  /**
+   * heranca().firmeza: a vida de trabalhador e miliciano escala com a
+   * autoridade da cena 03. Sem partida narrativa, autoridade 50.
+   */
+  public static double firmeza(int autoridade) {
+    return 0.85 + autoridade / 100.0 * 0.3;
+  }
+
+  /** heranca().visao: a informação da cena 04 alarga o que se vê. */
+  public static double visao(int informacao) {
+    return 1 + (informacao - 50) / 100.0 * 0.5;
+  }
+
+  /** heranca().guarda: a tensão das cenas 01 e 03 alarga a guarda. */
+  public static double guarda(int tensao) {
+    return Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100.0 * 0.7));
+  }
+
+  /** heranca().forcaAtaque: atrito (03) e confiança das parcialidades (05). */
+  public static double forcaAtaque(int atrito, int unidade) {
+    return 1 + ((atrito - 50) + (unidade - 50)) / 400.0;
+  }
+
+  // --- combate --------------------------------------------------------
+  /** Tiros de cada canhão. Sem munição a peça fica de pé, mas cala. */
+  public static final int CANHAO_TIROS = 6;
+  /**
+   * O que o tiro de fora perde contra quem está atrás da paliçada. 0,42 foi
+   * medido no jogo: 0,45 fazia o fortim resistir sempre, 0,32 cair sempre.
+   */
+  public static final double COBERTURA_PALICADA = 0.42;
+  /** Alcance até o qual a arma é de mão — e a cerca a barra. */
+  public static final double CORPO_A_CORPO = 30;
+  /** Fração do golpe que vale contra esteio: arco quase nada, mão inteiro. */
+  public static final double DANO_MURALHA_ARCO = 0.15;
+  public static final double DANO_MURALHA_MAO = 1;
+  /** Quem apanha, reage: o quanto o posto estica, e por quanto tempo. */
+  public static final double REACAO_EXTRA = 130;
+  public static final double REACAO_TEMPO = 7000;
+  /** Tanto tempo com alvo e sem acertar gente: corta a cerca. */
+  public static final double SEM_ACERTAR = 12000;
+
+  // --- IA do assalto ----------------------------------------------------
+  /** Índio a menos disto da cerca dispara o alarme do fortim. */
+  public static final double ALARME_PERTO = 210;
+  /** O alarme acende o fortim e mais isto em volta. */
+  public static final double ALARME_RAIO = 560;
+  /** Tanto tempo sem golpe trocado e quem esperava ser avistado marcha. */
+  public static final double IMPACIENCIA = 75000;
+  /** Chegou ao ponto de reunião (era 6, e o ponto dentro de um tronco nunca chegava). */
+  public static final double CHEGOU_MARCHA = 26;
+
+  // --- roça (ROCA no jogo) ---------------------------------------------
+  /** Quanto leva plantar, quanto leva para dar espiga, quanto rende, e o raio. */
+  public static final double ROCA_PLANTAR = 2600;
+  public static final double ROCA_CRESCE = 22000;
+  public static final double ROCA_RENDE = 420;
+  public static final double ROCA_RAIO = 52;
+
+  // --- fauna --------------------------------------------------------------
+  /** O alimento de um lobo-guará caçado. */
+  public static final double LOBO_RENDE = 300;
 }

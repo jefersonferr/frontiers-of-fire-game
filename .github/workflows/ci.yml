@@ -1,0 +1,149 @@
+# CI de Fronteiras de Fogo.
+#
+# Três trabalhos, do mais barato ao mais caro:
+#
+#   nucleo     o build Maven com todos os testes — inclusive os espelhos
+#              bit a bit (CaminhoTest, ColetaEspelhoTest, CombateEspelhoTest,
+#              GuerraEspelhoTest, PartidaEspelhoTest), que conferem o núcleo
+#              Java contra as gravações do jogo commitadas. Guarda o jar.
+#   espelhos   regrava as gravações no JOGO REAL (Chromium, cena 06) e
+#              confere que ainda batem com as commitadas: se o jogo web
+#              mudou, este trabalho diz — e o núcleo tem de acompanhar.
+#   pixels     a arte e o campo desenhados pelo motor (libGDX, Mesa
+#              llvmpipe sob Xvfb) contra o jogo no navegador, pixel a
+#              pixel; e o jar abrindo de verdade numa foto.
+#
+# O runner é o ubuntu-24.04 de propósito: os tetos de pixel foram medidos
+# com o Mesa 25.2 dessa base. Phaser e Playwright estão nas versões que as
+# ferramentas usam (vendor/ não é versionado).
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHASER_VERSAO: 3.70.0
+  PLAYWRIGHT_VERSAO: 1.63.0
+
+jobs:
+  nucleo:
+    name: Núcleo e motor (mvn package)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build e testes
+        run: mvn -B package
+      - name: Guardar o jar do jogo
+        uses: actions/upload-artifact@v4
+        with:
+          name: fronteiras-de-fogo-jar
+          path: motor/target/fronteiras-de-fogo.jar
+          if-no-files-found: error
+
+  espelhos:
+    name: Espelhos contra o jogo real (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright e Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSAO}
+          npx playwright install --with-deps chromium
+      - name: Phaser em vendor/
+        run: |
+          npm pack phaser@${PHASER_VERSAO} --pack-destination "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP/phaser-${PHASER_VERSAO}.tgz" -C "$RUNNER_TEMP"
+          mkdir -p vendor
+          cp "$RUNNER_TEMP/package/dist/phaser.min.js" vendor/
+      - name: Mapa, terreno, frentes e povo inicial
+        run: node tools/espelho-campo.mjs --so-mapa
+      - name: Caminho
+        run: node tools/espelho-caminho.mjs
+      - name: Coleta
+        run: node tools/espelho-coleta.mjs
+      - name: Combate
+        run: node tools/espelho-combate.mjs
+      - name: Guerra
+        run: node tools/espelho-guerra.mjs
+      - name: Partida inteira (o update do jogo)
+        run: node tools/espelho-partida.mjs
+
+  pixels:
+    name: Pixels do motor contra o jogo (Xvfb + Mesa)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Xvfb e Mesa
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0
+      - name: Playwright e Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSAO}
+          npx playwright install --with-deps chromium
+      - name: Phaser em vendor/
+        run: |
+          npm pack phaser@${PHASER_VERSAO} --pack-destination "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP/phaser-${PHASER_VERSAO}.tgz" -C "$RUNNER_TEMP"
+          mkdir -p vendor
+          cp "$RUNNER_TEMP/package/dist/phaser.min.js" vendor/
+      - name: Arte (as 27 funções do art.js)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: node tools/espelho-arte.mjs
+      - name: Campo (chão, cenário, mundo)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: node tools/espelho-campo.mjs
+      - name: O jar abre e desenha uma partida
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mvn -B -q package -DskipTests
+          xvfb-run -a -s "-screen 0 1600x900x24" \
+            java -Djogo.foto="$RUNNER_TEMP/foto-da-partida.png" -Djogo.adiantar=60 \
+                 -jar motor/target/fronteiras-de-fogo.jar
+          test -s "$RUNNER_TEMP/foto-da-partida.png"
+      - name: Guardar a foto da partida
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foto-da-partida
+          path: ${{ runner.temp }}/foto-da-partida.png
+          if-no-files-found: ignore
+      - name: Guardar as imagens dos espelhos (se falhou)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: espelhos-pixels
+          path: /tmp/espelho-*
+          if-no-files-found: ignore

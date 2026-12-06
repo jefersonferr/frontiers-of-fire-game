@@ -170,3 +170,11 @@ estilo.
 - Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
   batalha ainda só consome terreno e lado. Suprimento, tensão, autoridade e
   confiança ainda não alteram a mecânica do confronto.
+
+## Licença
+
+O código e o conteúdo deste repositório estão sob a licença MIT — ver
+`LICENSE`. As bibliotecas e fontes de terceiros que acompanham a versão de
+PC seguem as próprias licenças, listadas em
+`motor/pacote/AVISOS-DE-TERCEIROS.txt`.
+

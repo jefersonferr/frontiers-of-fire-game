@@ -1,0 +1,24 @@
+[
+  ["fillStyle", "0x8fa9c4", 1], ["fillRect", 0, 0, 1600, 260],
+  ["fillStyle", "0x7a9c4e", 1], ["fillRect", 0, 260, 1600, 640],
+
+  ["drawPaiol", 160, 420, 1.0, 0],
+  ["drawPaiol", 420, 420, 1.0, 0.5],
+  ["drawPaiol", 680, 430, 1.2, 1],
+
+  ["drawBarraca", 880, 380, 1.0],
+  ["drawBarraca", 980, 410, 1.6],
+
+  ["drawOca", 1150, 400, 1.0, 0],
+  ["drawOca", 1270, 410, 1.0, 1],
+  ["drawOca", 1400, 420, 1.4, 2],
+
+  ["drawOcaGrande", 200, 700, 1.0],
+  ["drawCasaComando", 620, 690, 1.0],
+  ["drawQuartel", 980, 700, 1.0],
+  ["drawCapela", 1370, 690, 1.0],
+
+  ["drawPesca", 1180, 860, 1.4, 1],
+  ["drawPesca", 1320, 860, 1.4, 0.2],
+  ["drawPesca", 1460, 860, 2.0, 0.8]
+]

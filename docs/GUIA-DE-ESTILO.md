@@ -217,6 +217,7 @@ O que pegou os erros desta refatoração, e vale repetir:
 - Fabio Pontarolo, *Terra, trabalho e resistência na fronteira agrária* (UNIOESTE, 2019).
 - Artigo da UNOCHAPECÓ sobre cultura material Kaingang (cocar, adornos, pintura corporal Kamé/Kairu).
 - Acervo do Museu Índia Vanuíre (peças catalogadas: arco em miniatura, chocalho ritual).
+- Marcondes (1998), HIST-16 — além do lobo-guará (abaixo): o nome Kaingang do território, **Coranbang-rê** ("campo grande e claro"); a composição da expedição — **300 pessoas**, sendo 200 soldados, **2 canhões**, 100 povoadores com gado e pessoas escravizadas, 2 padres, prático de medicina, barbeiros, parteira e farinheira; e o **relógio de 72 dias** entre a fundação do fortim (17/06/1810) e o ataque. Também a **destruição do Aldeamento do Atalaia em 1825**, registrada sem atribuir culpa a guerras entre grupos indígenas. E a caça ao lobo-guará pela carne e uso da pele para dormir (p. 39 e 45), os Guarani caçando o guará na Serra do Capivaruçu, hoje Serra da Esperança (p. 20), e a quase extinção do bicho no município já em 1998. Traz também a etimologia *guará* + *puava*, que este guia registra como **tradição concorrente**, não como fato — e fala em "matilhas", onde o projeto a contraria de propósito (ver seção 6). **Falta a referência completa:** autor por extenso, título, edição e ano de publicação.
 
 **Regra geral:** o resultado histórico documentado (os grandes fatos de 1810–1819) nunca muda com a escolha do jogador — só a dinâmica mecânica do jogo (recursos, unidades, terreno, aliados) muda de verdade.
 
@@ -1154,7 +1155,7 @@ agora vale **300 de alimento** — mais que a caça semeada (340 é o valor das
 frentes de caça, e o lobo fica logo abaixo) e muito mais que uma frutífera.
 
 ```js
-cacarLobo(lobo, coletores){ /* tira do bando, vira frente de caça no lugar */ }
+cacarLobo(lobo, coletores){ /* tira da lista, vira frente de caça no lugar */ }
 ```
 
 Ele sai de `this.lobos` e vira uma frente `caca` no ponto onde estava. Como
@@ -1164,6 +1165,38 @@ exatamente o tipo de aposta que se queria que existisse.
 
 **O bicho parar em vez de fugir é simplificação assumida**, e está anotada no
 código: o jogo não tem perseguição, e uma caça que corre exigiria uma.
+
+##### A fonte, e o ponto em que o projeto a contraria
+
+A caça ao lobo-guará **é documentada** — Marcondes (1998):
+
+- **Caçado pela carne, e a pele usada para dormir.** As famílias Kaingang
+  dormiam em roda, com os pés voltados para o fogo, sobre palha de milho ou
+  **peles de lobo-guará** (p. 39 e 45).
+- Os **Guarani** vinham caçar o guará na **Serra do Capivaruçu**, hoje Serra
+  da Esperança (p. 20).
+- Em 1998 o bicho já estava **quase extinto no município**.
+
+Duas coisas que a mesma fonte traz e que **não** entram como fato:
+
+- **A etimologia de "Guarapuava"** — *guará* (lobo) + *puava* (bravo), pela
+  abundância de lobos caçados — é tradição, e **concorre com a versão do
+  próprio Chagas Lima**, que fala de uma ave, não de lobo. Ficam as três
+  registradas como concorrentes; o projeto não escolhe uma.
+- **Chagas Lima teria dormido sobre pele de lobo-guará** para ganhar a
+  confiança dos Kaingang. O relato vem dele mesmo: é memória, não documento
+  neutro.
+
+E **um ponto em que o projeto contraria a fonte de propósito**: ela fala em
+"matilhas", e nisso está errada. O lobo-guará é **solitário e onívoro**, com
+dieta muito baseada em frutos. Os três lobos do mapa ficam **separados, um
+por latitude**, atravessando o campo cada um sozinho — e essa distância é a
+forma de dizer isso sem texto. Seguir a fonte no que ela documenta e corrigi-la
+onde a biologia a contradiz é a regra, e este é o caso que a exercita.
+
+O que **continua sendo mecânica**, com fonte ou sem: os **300 de alimento**
+são balanceamento (a fonte comprova a caça, não o valor), e o bicho parar em
+vez de fugir é a simplificação acima.
 
 #### 5. Mais árvores, para a decisão se repetir
 
@@ -1680,6 +1713,79 @@ de três**, somados. O ambiente ceifa processos node longos, e a sonda morreu
 na quarta corrida nas duas tentativas — sempre no mesmo ponto. Os lotes rodam
 o mesmo código e a mesma configuração, então somá-los é legítimo; o registro
 fica para quem repetir a medição não estranhar o formato.
+
+### Os dois canhões, e a munição que não se repõe
+
+A expedição trouxe **dois canhões** (Marcondes, 1998), e o ataque teria sido
+respondido com eles e 36 fuzis. O jogo não tinha nenhum: a defesa era
+paliçada, torres e tropa — metade do que a fonte descreve.
+
+Agora o fortim começa com as duas peças, **flanqueando o portão por dentro**,
+que é a face por onde o assalto vem e a única que um alcance de 210 cobre
+inteira. Elas não se constroem nem se compram: chegaram com a coluna, e é o
+que há.
+
+| | torre | canhão |
+| --- | --- | --- |
+| vida | 260 | 200 |
+| dano | 9 | **26** |
+| alcance | 132 | **210** |
+| recarga | 0,7 s | **5,2 s** |
+| **dano por segundo** | **12,9** | 5,0 |
+
+**O canhão não é uma torre melhor.** Ele alcança mais longe e o golpe
+desmancha um grupo, mas rende menos de metade do fogo contínuo dela. O que se
+compra é alcance e o momento, não volume.
+
+#### A munição é contada, e é a pesquisa virando regra
+
+Cada peça tem **24 tiros, e eles não se repõem** (`CANHAO_TIROS`). O motivo
+está na seção 8b: o Brasil de 1810 praticamente não produzia ferro, e pólvora
+e chumbo vinham de fora. **Metal e munição são recurso que se conserva, não
+que se produz** — o fortim entra na batalha com o que trouxe.
+
+Sem esse teto o canhão viraria uma torre de alcance 210 atirando para sempre,
+e a escassez que a fonte descreve não apareceria em lugar nenhum do jogo. Com
+ele, cada tiro é decisão, e a barra de munição embaixo da barra de vida é o
+que conta isso sem texto: **uma peça inteira e sem pólvora não atira.**
+
+Primeiro tiro aos **32,6 s**, quando o assalto chega. O gasto é assimétrico
+entre as duas peças, porque a mais perto do portão trabalha mais.
+
+**Seis tiros, e não 24** — e a varredura é o argumento inteiro, n=14 por
+condição:
+
+| | vitórias do fortim | dur. média | dur. máx | > 15 min | munição |
+| --- | --- | --- | --- | --- | --- |
+| sem canhão | 12/14 — 86% | 9,6 | 35,1 | 3 | — |
+| **6 tiros** | **10/14 — 71%** | **6,0** | **22,2** | **1** | gasta 12/12, **zerou em 14/14** |
+| 12 tiros | 13/14 — 93% | 8,8 | 27,8 | 3 | zerou em 12/14 |
+| 24 tiros | 14/14 — **100%** | **3,0** | 3,1 | 0 | **zerou em 0/14** |
+
+Em 24 a peça **decidia a batalha sozinha**: toda corrida acabava em três
+minutos, a coluna morria na aproximação, e — o pior — **a munição nunca
+acabava**. A regra da escassez existia no código e não acontecia no jogo.
+Escrever uma regra histórica que nunca dispara é pior do que não escrevê-la,
+porque ela dá a impressão de estar representada.
+
+Em **6** ela dispara em **todas as corridas**, e o canhão vira o que deve
+ser: a **abertura** da batalha, não o desfecho. A vantagem do fortim em peças
+é real e finita, e acaba antes do assalto.
+
+Uma leitura honesta do número: 71% contra os 86% sem canhão está **dentro do
+ruído** com n=14 — o canhão não deixou o fortim mais fácil nem mais difícil
+de forma mensurável. O que ele mudou com clareza foi a **forma** da partida:
+média de 6,0 contra 9,6 minutos, e uma corrida longa em vez de três. Ele
+encurta e concentra, sem decidir.
+
+A escolha foi rara neste projeto por ser **monotônica e unânime**: 6 vence
+nos quatro eixos ao mesmo tempo (taxa, média, cauda e munição que morde),
+diferente do custo do miliciano, onde a taxa de vitória não distinguia nada.
+
+**Nem torre nem canhão decidem o desfecho.** Os dois atiram e contam como
+defesa viva, mas deixá-los decidir refaz o impasse já medido de 2 × 19: o
+fortim com todo mundo morto e duas peças de pé ficava vinte e quatro minutos
+parado no mesmo placar.
 
 ### A disputa pelo mato
 
@@ -2685,6 +2791,48 @@ roças de dentro da paliçada.
 **Falta:** colisão e desvio de obstáculo, combate, paliçada como barreira de
 tiro, névoa, ondas do assalto, catequese e cura.
 
+## 8b. Divergências de fonte, e pesquisa que ainda não virou mecânica
+
+### D18 — a data do ataque: 28 ou 29 de agosto de 1810
+
+Marcondes (1998) situa o ataque em **28/08/1810**, às 4h, com duração de mais
+de seis horas, respondido com **2 canhões e 36 fuzis**.
+
+A **data canônica do projeto continua 29/08/1810**, que é a do ofício da
+Junta — documento contemporâneo, contra uma obra de 1998. A versão de
+Marcondes fica registrada como **tradição local concorrente**, não como erro
+e não como substituta: as duas convivem aqui pelo mesmo critério que rege as
+três etimologias de "Guarapuava".
+
+O que **não** muda com a divergência é o desfecho: o fortim resistiu, e isso
+é o que a cena 06 declara no fecho, com ou sem a data em disputa.
+
+### Ferro, armas e munição — a pesquisa por trás do canhão
+
+Três achados que explicam por que a **munição do canhão é contada e não se
+repõe** (`CANHAO_TIROS`), e por que o metal, se um dia virar recurso, será um
+recurso que **se conserva e não se produz**:
+
+- **O Brasil de 1810 praticamente não produzia ferro.** As tentativas em
+  Araçoiaba (Sorocaba) fracassaram desde 1598. Naquele mesmo ano a Coroa
+  criou três fábricas reais — Ipanema, Morro do Pilar, Patriótica —, e
+  **Ipanema nunca passou de 30 t/ano**. O ferro da expedição vinha já
+  trabalhado, importado, e era **reforjado** nas ferrarias de São Felipe e do
+  Atalaia.
+- **Armas de pederneira eram artesanais**, com peças não intercambiáveis —
+  cano, fecho e coronha, cada um de um ofício. A principal oficina da colônia
+  era a **Fábrica de Armas da Fortaleza da Conceição** (Rio, 1765), ampliada
+  depois de 1808; o grosso vinha de **Portugal e da Inglaterra**, aliada na
+  guerra contra Napoleão.
+- **Não havia trem no recorte do jogo.** A ferrovia Curitiba–Paranaguá é de
+  1885, e o trem só chegou a Guarapuava em **1954**. Fica registrado como
+  guarda contra anacronismo, não como mecânica.
+
+**O que virou mecânica até agora:** só a munição contada do canhão. O metal
+como recurso, a pederneira/pólvora/chumbo como consumíveis e o espingardeiro
+como especialista raro **continuam sendo pesquisa, não código** — estão aqui
+para quem for mexer na economia saber que o desenho já tem lastro.
+
 ## 9. Pendências conhecidas
 
 - Rocha Loures como terceira perspectiva jogável na Decisão 4 (o documento
@@ -2721,13 +2869,15 @@ tiro, névoa, ondas do assalto, catequese e cura.
   planilha dá `0.077` ao índio de mãos, e esse número continua valendo para
   a coluna de assalto. A ideia de que quem vive ali anda mais depressa no
   mato em volta é plausível e não é fonte.
-- **O lobo-guará como caça não está documentado.** As fontes que este guia
-  reúne descrevem outra caça no planalto; que os Kaingang ou a guarnição
-  caçassem lobo-guará para comer é invenção de jogo, feita porque o bicho já
-  estava desenhado no campo e porque uma presa grande longe de casa é uma
-  decisão boa. Os 300 de alimento são balanceamento. E o lobo **parar no
-  lugar em vez de fugir** é simplificação assumida: o jogo não tem
-  perseguição.
+- ~~O lobo-guará como caça não está documentado.~~ **Resolvido:** Marcondes
+  (1998) documenta a caça pela carne e o uso da pele para dormir (p. 39 e
+  45), e os Guarani caçando o guará na Serra do Capivaruçu (p. 20). Ver *A
+  fonte, e o ponto em que o projeto a contraria*, na seção 6. Seguem sendo
+  mecânica, e não fonte: os **300 de alimento** e o bicho **parar em vez de
+  fugir** (o jogo não tem perseguição).
+- **A pele do lobo-guará ainda não existe no jogo.** A fonte a documenta como
+  item de dormir, e ela caberia como recurso ou item de acampamento — hoje o
+  lobo rende só alimento. É funcionalidade não feita, não pendência de fonte.
 - A **ração** (`RACAO`) e o dano de **fome** (`FOME_DANO`) são números de
   jogo. Que uma guarnição de fronteira dependesse do que se colhia e caçava
   em volta tem lastro no que este guia já reúne; a taxa não tem.

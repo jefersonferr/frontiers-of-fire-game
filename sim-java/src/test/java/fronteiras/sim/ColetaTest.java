@@ -62,25 +62,27 @@ class ColetaTest {
     assertEquals(2, dentro, "só as duas roças ficam dentro do fortim");
   }
 
+  /**
+   * O FORTIM DA MÁQUINA ABRE O PORTÃO PARA TRABALHAR. Este teste afirmava
+   * que, com o portão fechado, a máquina só mandava gente às duas roças de
+   * dentro — e era verdade enquanto o núcleo não tinha o comandarFortim. O
+   * jogo abre o portão quando não há ameaça perto, e a turma vai à lenha.
+   * A regra do portão fechado continua guardada, bit a bit, pelo cenário
+   * fortim-maquina-fechado do ColetaEspelhoTest.
+   */
   @Test
-  @DisplayName("com o portão fechado, o fortim só alcança as duas roças de dentro")
-  void portaoFechadoPrende() {
+  @DisplayName("jogando de kaingang, o fortim da máquina abre o portão e a turma sai à lenha")
+  void maquinaAbreOPortao() {
     var b = new Batalha(new Config(
         Config.Terreno.ALTO_DEFENSAVEL, Lado.KAINGANG, Config.Dificuldade.MEDIO, 1810L));
-    // lado do jogador é kaingang, então o fortim é da máquina e trabalha
     assertFalse(b.portaoAberto(), "o portão começa fechado, como no jogo");
     rodar(b, 8);
-
-    long naRoca = b.unidades().stream()
+    assertTrue(b.portaoAberto(), "sem ameaça perto, a máquina abre");
+    long foraDaRoca = b.unidades().stream()
         .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0)
-        .filter(u -> b.frente(u.frenteId()).tipo() == Trabalho.PLANTIO)
+        .filter(u -> b.frente(u.frenteId()).tipo() != Trabalho.PLANTIO)
         .count();
-    long comFrente = b.unidades().stream()
-        .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0)
-        .count();
-    assertTrue(comFrente > 0, "a máquina manda os trabalhadores ao serviço");
-    assertEquals(comFrente, naRoca,
-        "com a cerca fechada, toda a lenha está do lado de fora e só sobra a roça");
+    assertTrue(foraDaRoca > 0, "e há quem vá a uma frente de fora da paliçada");
   }
 
   @Test
@@ -111,8 +113,15 @@ class ColetaTest {
     rodar(b, 60);
     double porSegundo = (b.colhido(Lado.KAINGANG) - antes) / (b.decorridoS() - t0);
 
-    assertEquals(11.39, porSegundo, 11.39 * 0.40,
-        "medido no jogo: 4 coletores da aldeia entregam 11,39/s; o motor deu " + porSegundo);
+    // REFERÊNCIA REMEDIDA em 2026-12-06 com tools/medir-coleta.mjs: 9,24/s,
+    // com 5,1 coletores em média (a máquina da aldeia forma gente). A antiga,
+    // 11,39/s, era de uma versão anterior da economia e tinha vencido. O
+    // núcleo tem 3 coletores e chega perto do total — mas por coletor rende
+    // 3,2/s contra 1,82/s do jogo: o total bate por coincidência. A regra de
+    // coleta do jogo (stepVillager) ainda não foi portada.
+    System.out.printf(java.util.Locale.ROOT, "taxa da aldeia: %.2f/s (jogo: 9,24/s)%n", porSegundo);
+    assertEquals(9.24, porSegundo, 9.24 * 0.40,
+        "medido no jogo: a aldeia entrega 9,24/s; o motor deu " + porSegundo);
   }
 
   @Test
@@ -127,10 +136,14 @@ class ColetaTest {
     rodar(b, 60);
     double porSegundo = (b.colhido(Lado.COLONIAL) - antes) / (b.decorridoS() - t0);
 
-    // no jogo, 14–15 trabalhadores entregaram 10,33 de alimento + 3,11 de
-    // madeira = 13,44 por segundo somados, que é o que este número mede
-    assertEquals(13.44, porSegundo, 13.44 * 0.40,
-        "medido no jogo: 13,44/s somando alimento e madeira; o motor deu " + porSegundo);
+    // REFERÊNCIA REMEDIDA em 2026-12-06 com tools/medir-coleta.mjs: 18,00/s
+    // somando alimento e madeira, com 19,2 trabalhadores em média — a
+    // máquina do fortim forma gente. A antiga (13,44/s com 14–15) tinha
+    // vencido. O núcleo, sem a IA de produção, fica com 15; por trabalhador
+    // rende 1,11/s contra 0,94/s do jogo (+18%).
+    System.out.printf(java.util.Locale.ROOT, "taxa do fortim: %.2f/s (jogo: 18,00/s)%n", porSegundo);
+    assertEquals(18.00, porSegundo, 18.00 * 0.40,
+        "medido no jogo: 18,00/s somando alimento e madeira; o motor deu " + porSegundo);
   }
 
   @Test
@@ -165,7 +178,9 @@ class ColetaTest {
   @DisplayName("o fortim do JOGADOR continua esperando ordem, e por isso passa fome")
   void fortimDoJogadorEspera() {
     var b = new Batalha(Config.padrao(1810L));   // jogador colonial
-    rodar(b, 900);   // o paiol seca aos 490 s, e o primeiro cai 160 s depois
+    // Com a guerra e a produção da máquina no núcleo, a guarnição cai e o
+    // paiol dura mais: a fome chega depois dos 1100 s (ver BatalhaTest).
+    rodar(b, 1500);
 
     long trabalhando = b.unidades().stream()
         .filter(u -> u.viva() && u.tipo() == Tipo.TRABALHADOR && u.frenteId() >= 0).count();

@@ -13,6 +13,8 @@ public enum Trabalho {
   FRUTA("fruta", Despensa.Rendimento.ALIMENTO, 16, 850, 16),
   CACA("caca", Despensa.Rendimento.ALIMENTO, 28, 1700, 20),
   PLANTIO("plantio", Despensa.Rendimento.ALIMENTO, 18, 1300, 16),
+  // a semente da araucária, colhida com a árvore de pé (ver COLHEITA no jogo)
+  PINHAO("pinhao", Despensa.Rendimento.ALIMENTO, 20, 1200, 18),
   PESCA("pesca", Despensa.Rendimento.ALIMENTO, 24, 1500, 22);
 
   private final String chaveJs;

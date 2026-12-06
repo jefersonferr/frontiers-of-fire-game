@@ -1,0 +1,685 @@
+# Motor desktop — libGDX
+
+## Jogar no PC
+
+Precisa só de Java 21 (OpenJDK serve). Da raiz do repositório:
+
+```
+mvn -q package                           # núcleo + motor + testes, e monta o jogo
+java -jar motor/target/fronteiras-de-fogo.jar
+```
+
+O jar (14 MB) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
+de Windows, macOS e Linux — o mesmo arquivo roda nos três.
+
+| Entrada | |
+|---|---|
+| clique numa unidade sua | seleciona (Ctrl soma ou tira; Alt ou duplo clique pega todas do tipo) |
+| arrastar | seleciona na caixa (Ctrl soma) |
+| clique, com seleção | no inimigo: atacar; no lobo: caçar; numa frente: colher; numa árvore: colher pinhão ou derrubar (botões Pinhão e Madeira); na água: pescar; no chão: ir em formação (vira o posto) |
+| clique no portão, ou P | abre e fecha o portão |
+| botão direito | limpa a seleção e desarma o modo |
+| 1, 2, X | com um prédio seu selecionado: encomenda a 1ª ou a 2ª receita, cancela |
+| R, C, U | arma plantar (trabalhador), catequese (capelão), cura (capelão ou pajé): o próximo clique escolhe |
+| ponteiro na borda, setas | rola o mapa |
+| espaço | pausa |
+| F11 | tela cheia |
+| Esc | sai |
+
+**O que esta versão é, e o que ainda não é.** É a batalha do Fortim
+Atalaia jogável **dos dois lados** — a tela inicial escolhe a dificuldade,
+o terreno tático (Decisão 5) e o lado (Decisão 6), como o painel do jogo;
+Enter, no fim, volta a ela —, com o núcleo que reproduz o `update()`
+do jogo **bit a bit** (ver as seções de espelho abaixo): economia, coleta,
+combate, a coluna do assalto marchando escondida e aparecendo, a produção
+da aldeia mandando reforço, padre, pajé, civis, roças. A seleção e as
+ordens são as do jogo (`Comando`, traduzido dos handlers de ponteiro), e
+o HUD é o da cena 06 desenhado (`Hud`): a barra de cima (combatentes,
+trabalhadores, inimigos à vista, muralha, madeira, alimento — que pulsa
+em brasa na fome —, sementes, pausa, tempo) e o rodapé da seleção, com a
+ficha e os botões que o `atualizarBotoes` do jogo mostra, habilitados
+pelas mesmas regras: catequese, tratar, 2ª torre, muralha, torre, roça,
+quartel, as receitas do prédio e o cancelamento, e a postura (atacar ou
+esperar). As fontes são as do jogo, IM Fell English SC e EB Garamond
+(OFL, com as licenças em `motor/src/main/resources/fontes/`), pela
+FreeType do libGDX. A névoa é pintada como no `draw()` do jogo (um
+losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
+minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
+água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
+câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
+e os instaladores.
+
+## Versão para quem joga (Linux e Windows)
+
+`tools/empacotar.sh <versão>` monta o jogo com o Java dentro: o `jlink`
+recorta um Java só com os três módulos que o jogo usa (`java.base`,
+`java.desktop`, `jdk.unsupported`, ~54 MB) e o `jpackage` gera, no Linux,
+um `.tar.gz` (~52 MB, qualquer distribuição x64) e um `.deb` (~49 MB; as
+dependências são as do Ubuntu 24.04, então serve dele em diante); no
+Windows, um `.zip` portátil e, com o WiX no PATH, um `.msi` com atalho e
+menu. Cada sistema empacota no próprio sistema — o `jpackage` não faz
+pacote cruzado. O pacote leva `AVISOS-DE-TERCEIROS.txt` e a pasta
+`licencas/` (libGDX, LWJGL com GLFW, OpenAL Soft, jemalloc e stb,
+FreeType, as duas fontes), e o `LICENSE` do jogo quando existir.
+
+O ícone é a torre de vigia diante de uma araucária, desenhada pela
+própria arte do jogo: a cena está em `motor/pacote/icone.json`, a `Sonda`
+a renderiza, e `java tools/icone/Icone.java <png> motor/pacote` recorta e
+grava os tamanhos e o `.ico`.
+
+O executável aceita `--nome=valor` no lugar de `-Djogo.nome=valor`
+(`--foto=saida.png --adiantar=60`, `--lado=kaingang`, `--direto`).
+
+`.github/workflows/release.yml` faz isso nos dois sistemas: uma tag `v*`
+publica uma Release com os pacotes; um push que mexa no empacotamento, ou
+o disparo manual, só gera e testa. O teste de fumaça abre o executável
+empacotado numa partida adiantada 60 s e grava a foto — no Windows com o
+Mesa para Windows (llvmpipe) posto só na cópia de teste.
+
+## CI
+
+`.github/workflows/ci.yml` roda a cada push e pull request, em três
+trabalhos no `ubuntu-24.04`:
+
+- **nucleo** — `mvn -B package`: todos os testes, inclusive os espelhos bit
+  a bit do núcleo contra as gravações commitadas; guarda o jar como
+  artefato.
+- **espelhos** — regrava no jogo real (Chromium via Playwright, Phaser
+  3.70.0 baixado por `npm pack`) o mapa, o caminho, a coleta, o combate, a
+  guerra e as nove partidas, e falha se algo diferir do commitado: é o
+  aviso de que o jogo web mudou e o núcleo tem de acompanhar.
+- **pixels** — o espelho da arte e do campo (motor sob Xvfb com Mesa
+  llvmpipe contra o navegador, nos tetos de pixel), e o jar abrindo de
+  verdade numa partida adiantada 60 s, com a foto guardada como artefato.
+
+As ferramentas acham o Playwright do projeto (`npm install playwright`)
+ou o global do ambiente de desenvolvimento, por `tools/pw.mjs`.
+
+Para conferir sem ninguém na frente, o jogo tem um modo de foto:
+`-Djogo.foto=saida.png -Djogo.adiantar=45` adianta a partida 45 s, grava um
+quadro e sai, imprimindo as chamadas de desenho. `-Djogo.alvo=x,y` centra
+a câmera num ponto do mundo; `-Djogo.selecionar=soldado` pré-seleciona um
+tipo (para a foto mostrar os anéis); `-Djogo.lado=kaingang` joga do outro
+lado; `-Djogo.direto=true` pula a tela inicial, e `-Djogo.menu=true` com a
+foto fotografa a tela inicial; `-Djogo.telaCheia=true` abre em tela
+cheia; `-Djogo.semNevoa=true` desliga a névoa. A entrada é conferida sem janela pelo `ComandoTest`: clique, duplo
+clique, caixa, ir em formação, colher, atacar, portão, plantar, encomendar
+e o botão direito.
+
+
+Porte de *Fronteiras de Fogo* para jogo de PC em Java. Este diretório é o
+começo dele, e existe para ser medido, não para ser acreditado.
+
+## Por que libGDX
+
+O jogo é 2D isométrico desenhado em vetor, com toda a arte gerada em
+código. Isso elimina quase tudo:
+
+- **Unity** não tem desenho imediato 2D. As 1.165 chamadas de desenho
+  virariam malha construída à mão ou um pacote pago. Fora que não é aberto.
+- **jMonkeyEngine** é grafo de cena 3D. Daria para usar, lutando contra
+  ele o tempo todo para fazer 2D chapado.
+- **libGDX** tem `ShapeRenderer`, que é o equivalente direto do
+  `Phaser.Graphics`, e `Lwjgl3Application`, que é o empacotamento desktop.
+  Apache-2.0.
+
+Cadeia inteira aberta: libGDX (Apache-2.0), LWJGL3 (BSD-3), OpenJDK,
+Maven, e `jpackage` — que vem no próprio JDK — para os instaladores de
+Windows, macOS e Linux. Nenhuma licença paga para compilar ou distribuir.
+
+## O que já está provado
+
+Medido neste repositório, não estimado:
+
+| | |
+|---|---|
+| Métodos do `Phaser.Graphics` usados em todo o `art.js` | **19** (1.165 chamadas; 10 deles são 96%) |
+| Linhas do adaptador que cobre os 19 | **229** (`Pincel.java`) |
+| Diferença de pixel, 6 cenas de arte + 5 câmeras do campo + 5 retratos da partida | **≤ 0,058%** de borda; **≤ 6 px** em regiões (régua de 16 amostras) |
+| fps, 1600×900, **sem GPU**, MSAA 4x em software | **63–75** |
+
+O fps em software é piso, não estimativa de jogo: multiamostragem em CPU
+é cara, e numa GPU o mesmo quadro custa uma fração disso. Sem MSAA, o
+mesmo renderer fazia 263–278.
+
+### Duas correções que o espelho forçou
+
+**O MSAA pedido à janela não vinha.** Configurado no back buffer, foi
+ignorado em silêncio sob Xvfb: as bordas saíam em escada e a vegetação
+divergia 0,49%. Agora o quadro é desenhado num framebuffer multiamostrado
+próprio (`Tela.java`) e copiado para a janela. Montado com GL 3.0 direto
+e não com o construtor da libGDX, que exige OpenGL 4.3 — o macOS para no
+4.1.
+
+**O traço tinha juntas redondas inventadas.** O canvas usa quina (miter,
+limite 10) e ponta reta; a primeira versão punha um círculo de 8 lados
+em cada junta, e os galhos da araucária saíam com calombos. Junto com
+círculos de mais segmentos, as duas correções derrubaram a divergência
+10× nas duas cenas — sem mexer no teto do teste.
+
+### E um furo que o espelho tinha
+
+A primeira cena de vegetação mandava **argumentos diferentes para cada
+motor**: o `opts` da araucária tinha sido desdobrado em argumentos soltos
+no Java, e o JS recebia um número no lugar do objeto. O tronco saiu
+`0x5a4126` de um lado e `0x4a3626` do outro — delta 16 por canal, abaixo
+do limiar de 24. O teste aprovou.
+
+Duas correções. `Opcoes.java` espelha o `opts` do JS, e a assinatura Java
+passa a ser a do JS argumento por argumento. E o espelho ganhou uma
+segunda métrica: pixels cuja vizinhança 3×3 *inteira* diverge acima de 6.
+Suavização de borda tem um ou dois pixels de largura e nunca enche uma
+vizinhança; cor errada numa área enche.
+
+**Prova por mutação:** com o erro antigo reintroduzido no Java, a métrica
+de borda dá 0,045% — a mesma da versão correta, aprovaria de novo. A de
+regiões dá **8.115 px contra teto de 72**, e reprova.
+
+### O traço translúcido
+
+No riacho, o brilho da corrente é um traço largo com alfa 0,5. O Pincel
+desenha traço como retângulos e cunhas, que se sobrepõem nas juntas — e
+com alfa a sobreposição acumula: cada curva do rio ganhava um quadrado
+mais claro, 0,75 em vez de 0,5. O canvas pinta a *união* da forma. O
+espelho passou raspando (67 px de região contra teto de 72), e passar
+raspando foi tratado como sinal, não como aprovação: as regiões estavam
+todas nos vértices do riacho.
+
+Agora o traço translúcido com junta é pintado sob stencil: cada pixel uma
+vez por traço. Terreno caiu de 67 para 6 px.
+
+### A elipse do Phaser não é elipse
+
+`fillEllipse` e `strokeEllipse` do Phaser 3.70 fazem
+`new Ellipse(...).getPoints(32)` e preenchem o polígono: são 32-ágonos.
+Só o círculo é arco de verdade. O desenho foi afinado em cima disso, então
+o Pincel faz o mesmo. Medido: a cena de terreno, que é a das elipses
+grandes, caiu de 0,039% para 0,009%; a capela, de 8 px de região para 0.
+
+### O limite conhecido do espelho
+
+Os 20 px de região da cena de figuras estão todos no cocar dos arqueiros:
+penas de 3 px com nervura de **0,56 px**, translúcida. Abaixo de um pixel o
+canvas calcula cobertura analítica e o MSAA amostra pontos — com 4 amostras
+(o máximo do llvmpipe) a nervura sai mais cheia ou mais rala conforme cai.
+Não é tradução: mesmas penas, mesmas cores, mesmas posições. Numa GPU a
+Tela pede 8 amostras.
+
+## O campo da batalha
+
+`Campo.java` desenha o chão e o cenário da cena 06 — tabuleiro, grade,
+relevo, araucárias de fundo, piso do fortim, rio, lagoa, vaus e 569 itens
+de mata e pedra em ordem de profundidade.
+
+**O mapa é dado, não código.** O cenário da batalha não sai de uma função
+só: depois de semeada, a mata perde as árvores que caíram no leito do rio,
+abre clareira para as frentes, recebe o vau. Copiar esse encadeamento para
+Java seria a segunda cópia que apodrece. Então ele é exportado do jogo
+real para `src/main/resources/mapa-batalha.json`, e o
+`tools/espelho-campo.mjs` reexporta a cada rodada e **falha se o arquivo
+commitado divergir do que o jogo gera hoje** (provado por mutação: uma
+árvore 5 px mais alta reprova).
+
+O mesmo espelho carrega a cena 06 de verdade, começa uma partida, esconde
+tudo menos as duas camadas de fundo e compara com o Java em cinco
+câmeras — início (o fortim), aldeia, lagoa, meio do rio e o canto do mapa,
+onde a câmera bate no limite:
+
+| câmera | visíveis | regiões |
+|---|---|---|
+| início (fortim) | 0,022% | 0 |
+| aldeia | 0,021% | 0 |
+| lagoa | 0,008% | 0 |
+| meio do rio | 0,034% | 0 |
+| canto | 0,020% | 0 |
+
+(Com a régua de 16 amostras; ver "A paliçada e a régua".)
+
+**Desempenho, ainda não resolvido:** o campo inteiro sai a 12–19 fps sob
+llvmpipe com MSAA 4x. É CPU fazendo o trabalho de GPU, mas também é
+desenho refeito à toa — chão e cenário não mudam de um quadro para o
+outro. O jogo no navegador já repinta o cenário só quando a câmera anda
+260 px; aqui o caminho é pintar as duas camadas uma vez numa textura e só
+deslocá-la. Fica para o sprint da janela.
+
+## O mundo dinâmico
+
+`Mundo.java` traduz o `draw()` da cena 06: dano e fogo da paliçada,
+frentes de trabalho (roça, pinhão, caça, pesca, madeira, fruta), aldeia,
+paiol e abarracamento, lobos, e a lista única ordenada por profundidade
+com gente, prédios, peças da paliçada e portão — barras de vida, munição
+dos canhões, formação nos prédios, seleção.
+
+Ele desenha um **Retrato** (`Retrato.java`): o estado de um quadro, do
+jeito que o desenho precisa. No espelho o retrato é exportado do jogo real;
+no jogo, vai ser preenchido pelo núcleo. É o que permite conferir o
+desenho antes de o núcleo ter combate — as unidades do JS nascem com
+`Math.random`, e nenhum motor reproduziria as mesmas posições.
+
+O espelho adianta a partida com o laço do Phaser dormindo e `update()`
+chamado à mão, e tira cinco retratos: 0 s, 45 s (no fortim e na aldeia),
+100 s e 135 s, com 70–78 unidades à vista e paliçada ferida. Todos passam:
+borda ≤ 0,058%, regiões ≤ 3 px.
+
+### Três erros que o espelho do mundo pegou
+
+**`save()` guardava um nível só.** O canvas usa pilha. O Mundo faz
+`save()` para deslocar a câmera; o lobo andando para a direita faz o seu
+para se espelhar — e sobrescrevia o do Mundo. O deslocamento se somava a
+cada quadro e o mundo saía da tela: **tela preta, sem erro nenhum**. Agora
+é pilha, e `novoQuadro()` acusa `save()` sem `restore()` pelo nome.
+
+**O tempo da partida andava sozinho.** O laço do jogo seguia em tempo real
+enquanto a Sonda rodava, e o retrato "t0" saiu aos 106 s. Agora o laço
+dorme assim que a partida começa, e cada quadro é renderizado à mão.
+
+**A paliçada e a régua.** Todas as vistas do fortim falhavam com ~140 px
+de região, e a da aldeia, sem paliçada, passava com 3. As estacas têm
+3,9 px: com as duas bordas parcialmente cobertas, quatro amostras de MSAA
+e a cobertura analítica do canvas discordam na estaca inteira. Antes de
+mudar a régua, a hipótese foi **testada**: com 16 amostras por pixel
+(superamostragem 2× com MSAA 4×), regiões 137 → 0 e borda 0,220% →
+0,059%. Era amostragem, não tradução. Os espelhos passaram a medir com 16
+amostras — e a prova por mutação foi refeita com a régua nova: o tronco
+`0x5a4126` ainda reprova, com 7.848 px. O jogo, numa GPU, usa MSAA 8×.
+
+## A janela
+
+`Jogo.java` é o laço de um RTS determinístico: a tela roda no ritmo do
+monitor, e o núcleo anda em passos fixos de 1/60 s, quantos couberem no
+tempo que passou (no máximo 12 por quadro, para quem atrasa não entrar em
+espiral). `Camera.java` traduz o `updateCamera` — rolagem de borda a
+0,65 px/ms, setas 35% mais rápidas, a faixa do HUD que não rola, limite do
+tabuleiro com folga de 120 px. `RetratoDoNucleo.java` monta o retrato do
+quadro a partir da `Batalha`; o que o núcleo não modela vem do mapa.
+
+### Dois achados que só a janela mostrou
+
+**Tela preta ao redimensionar.** Numa tela de 1600×900 a janela abre em
+90%, e copiar de um framebuffer multiamostrado mudando o tamanho é
+`GL_INVALID_OPERATION`. O `GLProfiler` acusou na primeira foto do jogo —
+a Sonda nunca acusaria, porque a janela dela tem o tamanho do quadro.
+Agora as amostras são resolvidas num quadro do mesmo tamanho, e só a
+cópia seguinte escala, em letterbox (testado em tela cheia 5:4).
+
+**2.988 chamadas de desenho por quadro, 2.117 do campo** — chão e mata
+que não mudam. `CamadaFixa.java` pinta o campo numa textura com 420 px de
+folga e só repinta quando a câmera anda 260 px, os números do jogo no
+navegador. Quadro: **2.988 → 872 chamadas**. E o cache desenha igual ao
+direto: 0 pixel acima do limiar visível e 0 de região, no fortim e na
+aldeia.
+
+## O movimento, no núcleo
+
+`sim-java/.../Caminho.java` traduz a pilha de movimento da cena 06 —
+`moveToward`, `planWaypoint` (vau, contorno do fortim, portão e brecha),
+`rumoLivre` (desvio com memória do lado), `resolverColisao`,
+`respeitarPalicada`, `separarUnidades`. O terreno vem do jogo em texto
+(`terreno-batalha.txt`: 775 obstáculos de mata, pedra, água e estrutura),
+porque o núcleo não tem dependência nenhuma, e é guardado pelo espelho do
+campo como o mapa.
+
+**Conferido por trajetória.** `tools/espelho-caminho.mjs` faz caminhantes
+andarem com o `moveToward` do próprio jogo e grava a posição passo a
+passo; o `CaminhoTest` reproduz no Java. Nove cenários de 20 s — campo
+aberto, mata, contorno do fortim, portão aberto e fechado, saída pelo
+portão, rio pelo vau, lagoa, multidão de dez —, erro máximo **10⁻¹³ px**
+(7,5·10⁻⁸ na multidão; hoje zero em todos — ver a coleta, abaixo). Daí em diante o `mvn test` confere comportamento
+contra o jogo, sem navegador. Mutação: 0,26 → 0,27 rad no desvio reprova
+em três cenários, apontando o passo.
+
+## Quem nasce onde
+
+`Batalha.povoar()` é a tradução do `spawnUnits` da cena 06: mesma ordem de
+ids, mesmas formações, sorteios na mesma ordem de chamadas (com a semente
+do núcleo). O `PovoarTest` confere contra o povo exportado do jogo antes do
+primeiro quadro: **60 unidades em posição exata até o último bit** (a
+guarnição inteira, os prédios, os coletores da aldeia) e 46 conferidas pela
+regra onde o jogo sorteia (a coluna do assalto e os civis da aldeia).
+
+Duas coisas o núcleo fazia errado, e ninguém via: os **dois canhões** não
+nasciam, e a coluna do assalto tinha **12 de mãos e 23 arqueiros**, quando o
+`EFETIVO` do jogo diz 20 e 15. O total batia (35). Pior: o `BatalhaTest`
+afirmava 23, porque tinha sido escrito a partir do núcleo e não do jogo.
+
+### A referência que venceu
+
+Eu esperava que o povo no lugar certo corrigisse a coleta do fortim. Não
+corrigiu — e a investigação mostrou outra coisa: a referência do
+`ColetaTest` (13,44/s no fortim, 11,39/s na aldeia) tinha sido cronometrada
+numa versão anterior da economia. `tools/medir-coleta.mjs` remede no jogo
+de hoje: **18,00/s** no fortim (com 19,2 trabalhadores, porque a máquina
+passou a formar gente) e **9,24/s** na aldeia. O núcleo dá 16,64 e 9,60.
+
+Por coletor, que é o que separa regra de produção:
+
+| | jogo | núcleo |
+|---|---|---|
+| fortim | 0,94/s | 1,11/s (+18%) |
+| aldeia | 1,82/s | 3,20/s (+76%) |
+
+O total da aldeia batia por coincidência — menos coletores, cada um mais
+rápido. A causa é a **regra de coleta**: o `passoColeta` do núcleo tem ~40
+linhas, o `stepVillager` do jogo, 157. Foi o sprint seguinte:
+
+## A coleta do jogo no núcleo
+
+O `passoColeta` saiu; entrou a tradução do ramo de coletor do `stepUnit`
+e do `stepVillager`: `procurarTrabalho` com a mesma conta de custo (260 por
+ocupante, 620 no quintal dos outros, −700 no que falta), `alcancavel`
+(mesmo lado da paliçada, portão aberto ou brecha), recarga `gatherCd` que
+começa em zero, espera junto ao portão com carga quando ele fecha, e os
+trabalhadores do jogador parados no portão sem ordem. As frentes também
+vêm do jogo agora: as 35, com quantidade e maturação, exportadas no
+nascimento (linhas `frente` do `terreno-batalha.txt`) — o sorteio
+`Geometria.semear` do núcleo saiu.
+
+`tools/espelho-coleta.mjs` grava, no jogo, oito cenários isolados de 60 s
+(aldeia com e sem comida; trabalhadores da máquina com portão aberto,
+fechado, fechando no meio, sem comida, começando junto à aldeia; e os do
+jogador). O `ColetaEspelhoTest` refaz cada um com `Batalha.passoIsolado`
+e compara posição, carga e frente em cada amostra, e o estoque no fim.
+
+**Resultado: bit a bit.** Erro 0 em todas as amostras, e a tolerância do
+teste é zero. Para chegar lá foi preciso uma descoberta: o `Math.hypot` do
+Java (fdlibm) e o do V8 (divide pelo maior, soma com Kahan) diferem no
+último bit. Sozinho isso some; numa multidão de quinze em volta de uma
+frente, o espaço pessoal amplifica — 2e-6 px no passo 810 viraram 197 px
+no fim. Com `Caminho.hypot` reproduzindo o do V8, o erro foi a zero aqui
+**e** no `CaminhoTest`, cuja multidão tinha 7,5e-8 px e agora também tem
+tolerância zero.
+
+Provado por mutação: penalidade do outro lado 620 → 310, custo de
+ocupante 260 → 130, sem urgência, espera fora do portão 46 → 40, e o
+alcance ignorando o portão — todos reprovam. Um ajuste fino, 260 → 250,
+passa: nenhum cenário fica tão perto de um empate. É o limite honesto da
+fixture.
+
+**O que isso diz das taxas.** Isolados, os três coletores da aldeia rendem
+no jogo exatamente o que rendem no núcleo: 576 em 60 s, **3,20/s cada**.
+Então os 1,82/s por coletor medidos na partida inteira não são regra de
+coleta — são o resto da partida: mais gente coletando (5,1 em média),
+padre e pajé interrompendo, ordens, plantio, produção da IA. No fortim, os
+quinze trabalhadores isolados rendem 15,5/s (portão aberto) a 16,7/s
+(fechado); o núcleo na partida dá 16,54/s, e o jogo inteiro 18,00/s com
+19,2 trabalhadores. A distância que sobra é do que o núcleo ainda não tem.
+
+## O combate, no núcleo
+
+`Batalha.stepUnit` é agora a tradução do `stepUnit` da cena 06 na mesma
+ordem de ramos, e o combate inteiro dele: marcar o inimigo visível mais
+próximo sem sair da guarda (`foraDaGuarda`, com a exceção do pátio rompido
+e a reação a quem atirou), golpe com `reducaoDeDano` (bônus do terreno +
+`COBERTURA_PALICADA`), revide de quem apanha, arma de mão barrada pela
+cerca e arco atirando por cima dela (`pontoDeTiro`), o atacante sem
+caminho ou travado (`SEM_ACERTAR`) que derruba o trecho escolhido longe da
+torre até abrir brecha, a postura de espera, ordens de ir e de atacar, e
+torre e canhão (`stepStructure`, com `CANHAO_TIROS` contados).
+
+`tools/espelho-combate.mjs` grava oito cenários no jogo — assalto à face
+oeste com portão fechado e aberto, dragões no campo, canhão sem pólvora,
+espera e ordens, atacante travado (mão e arco cortando a cerca), reação
+ao tiro e a aldeia que larga o serviço para se defender. O
+`CombateEspelhoTest` refaz cada um e compara posição, vida, viva ou morta,
+alvo e a vida de cada trecho da paliçada: **bit a bit, tolerância zero**,
+inclusive a brecha aberta no assalto.
+
+**O que o espelho achou.** O `moveToward` do jogo começa perguntando pela
+guarda — ponto fora do posto, a unidade não vai, e é isso que segura a
+guarnição na muralha. O `Caminho` do núcleo não sabe de posto, e um dragão
+do pátio com o portão aberto saía atrás do alvo no núcleo e ficava no
+jogo. A pergunta foi para `Batalha.mover`, antes do `Caminho`.
+
+Mutação: doze reprovam, cada uma no cenário que a exercita. Duas passam e
+estão registradas no teste: `REACAO_TEMPO` (nenhum cenário tem pausa de 5
+a 7 s entre golpes) e o teto de 0,8 da redução, inerte no jogo inteiro —
+o melhor terreno (0,28) mais a cerca (0,42) dá 0,70.
+
+Na partida completa do núcleo o combate quase não acontecia: a coluna do
+assalto nasce escondida, e quem a traz à luta é a IA da marcha. Foi o
+sprint seguinte:
+
+## A IA do assalto e a névoa, no núcleo
+
+`Batalha.vigiar()` é a parte do `update()` que decide quem se vê e quando
+o assalto marcha, na ordem do jogo: a vista em volta de cada unidade do
+jogador (`revealAround`, células de 90 pelo centro, torre 300, quem não
+combate 150, o resto 205 × visão da herança), o alarme da paliçada
+(`ALARME_PERTO`, `ALARME_RAIO`), quem foi avistado sai da névoa, e a
+impaciência (`IMPACIENCIA` depois da última onda) com a ordem de assalto e
+o `pontoLivre`. No `stepUnit`, o escondido da máquina marcha
+(`avancarEscondido`: espera a hora, anda ao ponto de reunião, aparece ao
+chegar — `CHEGOU_MARCHA` — ou quando o prazo vence).
+
+**O sorteio do jogo, reproduzido.** O assalto nasce sorteado e a ordem de
+assalto espalha destinos com `Math.random`. O `abrirBatalha` agora aceita
+uma semente e troca o `Math.random` da página por um gerador semeado antes
+de qualquer script; o que o jogo sorteia durante a gravação vai na
+fixture, e o núcleo consome a mesma sequência (`Batalha.aleatorio`).
+
+`tools/espelho-guerra.mjs` grava três partidas inteiras de 240 s — do
+nascimento (o povo do instante zero, com hora de saída, ponto de reunião e
+prazo de marcha de cada atacante) à derrota da coluna — rodando a parte
+guerreira do `update()`: duas com o fortim completo (sementes diferentes) e
+uma sem guarnição, em que só o alarme, a chegada à marcha e a impaciência
+tiram o assalto da névoa. O `GuerraEspelhoTest` refaz as três: 93, 93 e 55
+unidades, **erro zero em todas as amostras**, com células exploradas,
+alarme, ordens de assalto e muralha conferidos. Ficam fora a economia e
+padre, pajé e civis, que saem da partida gravada.
+
+Uma armadilha da gravação: um prédio da aldeia podia começar a formar
+alguém nos milissegundos em tempo real antes de o laço dormir, e essa
+pessoa nascia no meio da gravação num instante diferente a cada execução.
+O reset zera a formação.
+
+Mutação: alarme (perto e raio), chegada à marcha, impaciência, vista da
+torre, quem é avistado sair da névoa, o relógio da saída e a marcha do
+escondido — todas reprovam. Passa uma: o espalho da ordem de assalto
+(240 → 200). E isso mostra um comportamento do jogo: nas três partidas, a
+única ordem de impaciência cai nos coletores da aldeia — o
+`ordenarAssalto` os conta como combatentes, mas o ramo de coleta do
+`stepUnit` vem antes do destino, e eles seguem colhendo. O espalho nunca
+chega a ser andado. Mudar isso é decisão de jogo.
+
+**O que a guerra no núcleo diz.** Com o jogador parado, o fortim derrota
+a coluna em 125–138 s em quatro de cinco sementes (na quinta a batalha
+se arrasta e termina pela fome). Não é o "disputado" que a calibração da
+`COBERTURA_PALICADA` mediu no jogo — e não deveria ser ainda: falta a
+economia, a produção da máquina (reforços da aldeia) e a cura do pajé. É
+o que vem.
+
+**O que o movimento real fez com a calibração.** Os fatores 0,39 (pátio)
+e 0,90 (campo), que descontavam o que a linha reta não simulava, saíram.
+Taxa de entrega contra o medido no navegador: aldeia de −23% para −13%;
+fortim de −12% para +22%. O congestionamento do pátio agora depende de
+onde a tropa está — e o núcleo ainda a põe em pontos de agrupamento. As
+posições iniciais do jogo são determinísticas (só a coluna do assalto é
+sorteada), e exportá-las é o próximo passo.
+
+**Dois comportamentos do jogo que as trajetórias mostraram**, e que o
+núcleo reproduz porque a tradução é fiel:
+
+- um dragão mandado contornar o fortim emperra a ~12 px do canto
+  noroeste da paliçada e fica ali;
+- um trabalhador mandado atravessar a lagoa emperra na margem oeste — o
+  desvio é local e não contorna um corpo d'água de 400 px.
+
+Corrigir é decisão de jogo, e se for tomada, é nos dois.
+
+O núcleo com movimento real roda a ~15 mil passos por segundo, 250× o
+tempo real: uma batalha de 3 minutos em 0,7 s.
+
+## As duas decisões que fazem o port caber
+
+**1. O eixo Y não é convertido.** O Phaser cresce Y para baixo e a libGDX
+para cima. Converter obrigaria a mexer em cada um dos milhares de pontos
+do `art.js`. Em vez disso a câmera é montada invertida
+(`camera.setToOrtho(true, …)`) e as coordenadas originais valem como
+estão.
+
+**2. O adaptador imita o Phaser, não o contrário.** `Pincel` expõe
+`fillStyle`, `beginPath`, `moveTo`, `lineTo`, `fillPath`, `strokePath`
+com as mesmas assinaturas. Cada função do `art.js` vira transliteração
+linha a linha, preservando a ordem dos preenchimentos — que é o que
+define o que fica por cima.
+
+## O espelho
+
+`tools/espelho-arte.mjs` desenha a mesma cena nos dois motores e falha se
+a diferença passar de 0,2%. É o análogo visual do `EspelhamentoTest`, que
+já guarda os números da batalha. Sem ele, uma coordenada trocada na
+tradução não quebra nada — só muda o desenho, em silêncio.
+
+```
+npm pack phaser@3.70.0          # o build usa CDN; o espelho precisa local
+node tools/espelho-arte.mjs
+```
+
+## A partida inteira, no núcleo
+
+O `Batalha.passo()` agora é o `update()` da cena 06, na mesma ordem: a
+vista e a IA do assalto, as fogueiras, a ração e a fome
+(`consumirAlimento`), a produção da máquina (`iaProducao`: a cada 3 s cada
+prédio parado encomenda a próxima receita que o lado paga duas vezes), o
+`stepUnit` de todos — com o prédio entregando gente ali dentro
+(`stepPredio`: porta giratória, `pontoLivre`, id = maior + 1, e o
+combatente da máquina já sai mandado para diante do portão) —, o espaço
+pessoal e o desfecho do jogo (depois de 400 ms, só depois de algum
+kaingang que decide ter aparecido, quando um lado fica sem ninguém que
+decide).
+
+`tools/espelho-partida.mjs` grava o `update()` DO JOGO quadro a quadro —
+só o desenho desligado — em três partidas de até 360 s: duas com as
+despensas do começo e sementes diferentes, e uma de escassez, em que a
+fome chega e mata. O `PartidaEspelhoTest` refaz cada uma com
+`Batalha.passo()`, o mesmo passo que o motor do desktop chama, e compara
+cada unidade (inclusive as 14 a 26 que nascem durante a partida), muralha,
+névoa, alarme, ordens, os quatro estoques, a fome de cada lado e o
+desfecho: **bit a bit**, com a vitória da partida completa aos 226,6 s e a
+derrota da escassez aos 183,1 s no mesmo quadro do jogo. Ficam fora padre,
+pajé e os civis da aldeia.
+
+**A descoberta do sprint: o seno do Chromium não é o do fdlibm.** A sétima
+pessoa a sair da oca grande nasce na porta de ângulo 7,2, e ali o núcleo
+errava por 2e-13 px. O V8 do Chrome usa, desde 2023, `sin` e `cos` da
+glibc, que arredondam corretamente; o fdlibm — o `StrictMath` do Java e o
+Node — erra por um ulp nesse argumento (`sin(7,2)` = …531 contra …532). O
+núcleo passou a usar `Trig`: valor exato em BigDecimal, arredondado para o
+double mais perto, calculado uma vez por argumento. Todos os espelhos
+anteriores continuaram em zero. A ressalva fica escrita no `Trig`: a glibc
+garante menos de 0,55 ulp, não arredondamento correto em todo argumento.
+
+Mutação: cadência e rodízio da produção, folga de duas receitas, destino
+do reforço, porta giratória, força da fome e o seno do fdlibm reprovam.
+Passam, e estão explicadas: "com fome não se forma gente" é inerte por
+construção (fome é despensa em zero, e zero não paga receita); a ordem do
+produto da fogueira é equivalente com uma ou duas fogueiras (multiplicar
+por 1 ou 2 é exato); e os 400 ms e o "já apareceu" do desfecho não mudam
+partida que começa normal.
+
+**O que a partida inteira diz.** Com a produção da aldeia, o assalto deixa
+de ser derrotado em 130 s: a aldeia manda reforço sem parar, a guarnição
+do jogador parado cai, e o desfecho varia — vitória aos 227 s numa
+semente, nenhum desfecho em 360 s na outra. É o "disputado" que a
+calibração da `COBERTURA_PALICADA` mediu no jogo.
+
+## Padre, pajé, civis, roça e ordens: todo mundo na partida
+
+Os últimos papéis entraram no `stepUnit`: o capelão (`stepPadre`: trata
+se mandado, aborda quem lhe mandaram, a catequese com a chance da
+autoridade da herança e o sorteio do jogo; quem aceita vira trabalhador
+do fortim), o pajé (`stepPaje`), o tratamento que os dois dividem
+(`tratarFerido`, a `CURA` do jogo: não volta ninguém da morte), e os
+civis da aldeia passeando em volta de onde vivem (`stepCivil`, sorteando
+como o jogo). O `stepVillager` ganhou o que faltava: quem é abordado pelo
+capelão ou tratado pelo pajé para; plantar a roça mandada (a `ROCA`:
+2,6 s para plantar, 22 s para dar espiga); e ir ao ponto mandado. As
+ordens do jogador têm a sua porta no núcleo — `mandarPlantar`,
+`mandarCatequese`, `mandarCurar`, `abrirPortao` —, o que o motor do desktop
+vai chamar quando houver entrada.
+
+O espelho da partida agora tem **todo mundo**, e cinco partidas: as três
+de antes, uma com ordens do jogador no meio (abrir o portão, plantar duas
+roças, mandar o capelão à catequese e depois a tratar feridos) e uma em
+que um soldado é ferido de propósito com o capelão ao lado. Todas **bit a
+bit na primeira execução**, com até 2.793 sorteios do jogo por partida
+(os passeios dos civis) consumidos na mesma ordem, e as frentes novas,
+as sementes e os convertidos conferidos.
+
+**As obras do jogador**, também no núcleo e no espelho: a 2ª torre, o
+quartel e a oca nova (sobem inteiros, ocupam chão como obstáculo, e a
+torre muda o trecho que o assalto escolhe), o conserto da muralha (o
+pior trecho, brecha primeiro) e da torre mais batida, e a postura de
+espera. A partida "ordens" constrói as três, e a partida "obras" conserta
+durante o assalto e põe a guarnição em espera no meio do combate — e
+vence aos 201 s com 20 de 35 vivos, contra 3 de 35 na mesma semente sem
+ordem nenhuma. Mutação: o obstáculo da torre, os dois consertos, a
+espera que larga o alvo e a que não pega reprovam; "brecha primeiro" é
+equivalente por construção (brecha ⇔ vida zero).
+
+**Jogando de kaingang**, o fortim é da máquina: o `comandarFortim` do
+jogo, no núcleo — a guarnição sai em surtida quando os atacantes à vista
+são poucos (dragões primeiro, até um terço da tropa), volta quando a
+surtida acaba, e o portão abre e fecha sozinho. Duas partidas de
+kaingang no espelho: o assalto frontal ao portão (que perde aos 47,5 s —
+a guarnição sai e o recebe) e os arqueiros a meia distância provocando
+surtidas. Bit a bit, com o estado do portão conferido em cada amostra.
+Mutação: a conta da surtida, dragão primeiro, o raio de vigia, o ponto de
+volta e o respiro reprovam; o prazo de 30 s e a ameaça a 520 não mudam
+nada nessas partidas.
+
+**Fauna e cenário.** Os três lobos-guarás andam pelo campo (meia-volta
+na água e na cerca, e reaparecem do outro lado do mundo), e caçado, o
+lobo vira uma frente de caça (`LOBO_RENDE`). O clique na água abre um
+pesqueiro na margem do lado de quem foi, ou reaproveita um a menos de
+150; o clique numa árvore do cenário a promove a frente pela `COLHEITA`
+do jogo — a araucária, em modo pinhão, fica de pé e dá pinhão; em modo
+madeira, cai, sai do caminho e a camada fixa deixa de pintá-la. A partida
+"fauna" do espelho caça, pesca na lagoa e no rio, derruba e colhe pinhão,
+bit a bit, com os lobos, o tamanho do cenário e a soma das frentes
+(quantidade e posição) conferidos em cada amostra. Mutação: rendimento
+do lobo e do pinhão, o passo do lobo, a meia-volta na água, a busca da
+margem, o raio do pesqueiro reaproveitado, a árvore que não sai do
+caminho e o modo que não pega reprovam.
+
+**Um comportamento do jogo que a partida mostrou:** mandado tratar um
+ferido do fortim depois da catequese, o capelão não chega — fica preso
+perto da aldeia por 80 s, e na segunda ordem empaca na margem do rio, em
+x ≈ 1670. O núcleo faz igual. Corrigir é decisão de jogo.
+
+Mutação: tempo e alcance da catequese, quem é abordado parar, a distância
+em que o capelão "vem falar", o passeio dos civis, tempo de plantar, e a
+cura (quanto e quanto tempo) reprovam. Passam, explicadas: a chance da
+catequese (o único sorteio caiu longe do limite), o crescimento da roça
+(nenhuma foi colhida no tempo da partida) e o descanso da cura (a segunda
+ordem veio depois de ele acabar).
+
+
+## O que falta
+
+Por tamanho medido, em ordem de risco:
+
+| Peça | Linhas | Situação |
+|---|---|---|
+| `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
+| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
+| `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
+| 5 cenas narrativas | ~3.250 | nada |
+| `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
+| Áudio | — | libGDX toca mp3/ogg; falta ligar a preferência de mudo |
+| Texto | — | ainda nenhuma fonte carregada (`BitmapFont`/FreeType) |
+
+**Correção do que este README dizia antes:** a linha da batalha afirmava
+"lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio
+cabeçalho da `Batalha.java` diz que o núcleo modela duas fatias — economia
+e coleta — e não tem combate. O que falta da batalha é a maior parte da
+lógica dela, não só a tela. As 18 constantes de regra que o núcleo ainda
+não usa estão listadas, com a fatia de cada uma, em `AINDA_NAO_MODELADAS`
+no `EspelhamentoTest` — e o teste quebra se aparecer constante nova no JS
+sem destino declarado.
+
+**A dívida que mais importa:** todo o balanceamento da Fase 1 foi medido
+no navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
+caso). Esses números não sobrevivem sozinhos ao port. A Sonda existe para
+que possam ser medidos de novo aqui — sob Xvfb, sem GPU, no renderer de
+verdade — em vez de virarem palpite.

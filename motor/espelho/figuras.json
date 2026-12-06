@@ -1,0 +1,34 @@
+[
+  ["fillStyle", "0x8a9a5a", 1], ["fillRect", 0, 0, 1600, 900],
+
+  ["drawFigure", "soldado",    80, 30, 1.6, 0, 0, {}],
+  ["drawFigure", "soldado",   220, 30, 1.6, 0, 1, {"pose": "rest"}],
+  ["drawFigure", "miliciano", 360, 30, 1.6, 0, 2, {}],
+  ["drawFigure", "miliciano", 500, 30, 1.6, 0, 0, {"pose": "rest"}],
+  ["drawFigure", "colono",    640, 30, 1.6, 0, 1, {}],
+  ["drawFigure", "colono",    780, 30, 1.6, 0, 2, {"pose": "none"}],
+  ["drawFigure", "padre",     920, 30, 1.6, 0, 0, {}],
+  ["drawFigure", "aldeao",   1060, 30, 1.6, 0, 1, {}],
+  ["drawFigure", "trabalhador", 1200, 30, 1.6, 0, 2, {}],
+  ["drawFigure", "kaingang", 1340, 30, 1.6, 0, 0, {}],
+  ["drawFigure", "kaingang-arqueiro", 1480, 30, 1.6, 0, 1, {}],
+
+  ["drawFigure", "paje",           100, 420, 1.6, 900, 2, {"anchor": "ground"}],
+  ["drawFigure", "aldeia-mulher",  240, 420, 1.6, 900, 0, {"anchor": "ground"}],
+  ["drawFigure", "aldeia-mulher",  360, 420, 1.6, 900, 1, {"anchor": "ground"}],
+  ["drawFigure", "aldeia-crianca", 470, 420, 1.6, 900, 2, {"anchor": "ground"}],
+  ["drawFigure", "dragao",         640, 420, 1.6, 900, 0, {"anchor": "ground"}],
+  ["drawFigure", "dragao",         860, 420, 1.6, 1700, 1, {"anchor": "ground", "espelho": true}],
+  ["drawFigure", "dragao",        1080, 420, 1.6, 2500, 2, {}],
+  ["drawFigure", "soldado",       1260, 420, 1.6, 1300, 1, {"anchor": "ground"}],
+  ["drawFigure", "kaingang-arqueiro", 1420, 420, 1.6, 1300, 2, {"anchor": "ground"}],
+
+  ["drawFigureRow", 260, 500, 5, "soldado", 600, 1.2, {}],
+  ["drawFigureRow", 760, 500, 4, "kaingang", 600, 1.2, {"ring": false}],
+  ["drawFigureRow", 1200, 500, 3, "colono", 600, 1.2, {"ringAlpha": 0.9}],
+
+  ["drawLoboGuara", 300, 820, 2.0, 1500, 0, -1],
+  ["drawLoboGuara", 700, 820, 2.0, 1500, 1, 1],
+  ["drawLoboGuara", 1100, 830, 3.0, 4200, 2, 1],
+  ["drawLoboGuara", 1450, 840, 3.0, 4200, 3, -1]
+]

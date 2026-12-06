@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Fronteiras de Fogo — o jogo de PC.
+
+  Só agrega os dois módulos Java, para um build único:
+
+    sim-java/  o núcleo: regra, sem tela, determinístico (fronteiras:sim)
+    motor/     a tela: libGDX, o desenho e a janela (fronteiras:motor)
+
+  O jogo no navegador não passa por aqui e continua sem build step.
+
+    mvn -q package            # compila, testa e monta o jogo
+    java -jar motor/target/fronteiras-de-fogo.jar
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>fronteiras</groupId>
+  <artifactId>fronteiras-de-fogo</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Fronteiras de Fogo</name>
+  <modules>
+    <module>sim-java</module>
+    <module>motor</module>
+  </modules>
+</project>

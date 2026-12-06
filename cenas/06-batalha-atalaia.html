@@ -593,7 +593,47 @@
     frutifera: { frente: 'fruta',   quanto: 150 }
   };
 
+  // MUNICAO DO CANHAO, por peca, e ela NAO SE REPOE.
+  //
+  // E a pesquisa virando regra: o Brasil de 1810 praticamente nao produzia
+  // ferro. As tentativas em Aracoiaba fracassaram desde 1598, e as tres
+  // fabricas reais criadas naquele mesmo ano mal sairam do papel — Ipanema
+  // nunca passou de 30 t/ano. O ferro da expedicao vinha ja trabalhado, de
+  // fora, e era so REFORJADO nas ferrarias de Sao Felipe e do Atalaia. A
+  // polvora e o chumbo, idem.
+  //
+  // Entao metal e municao sao recurso que SE CONSERVA, nao que se produz: o
+  // fortim entra na batalha com o que trouxe, e cada tiro e uma decisao. Sem
+  // o teto, o canhao viraria uma torre de alcance 210 que atira para sempre,
+  // e a escassez que a fonte descreve nao apareceria em lugar nenhum.
+  //
+  // SEIS, e nao 24. Medido, n=14 por condicao:
+  //
+  //   sem canhao   86% de vitoria, 9,6 min de media, 3 corridas acima de 15
+  //   6 tiros      71%,  6,0 min, 1 acima de 15, municao zerada em 14 de 14
+  //   12 tiros     93%,  8,8 min, 3 acima de 15, zerada em 12 de 14
+  //   24 tiros    100%,  3,0 min, 0 acima de 15, zerada em 0 de 14
+  //
+  // Em 24 a peca decidia a batalha sozinha: toda corrida acabava em tres
+  // minutos, a coluna morria na aproximacao, e — pior — a municao NUNCA
+  // acabava. A regra da escassez existia no codigo e nao acontecia no jogo,
+  // que e pior do que nao escreve-la: da a impressao de estar representada.
+  //
+  // Em 6 ela dispara em TODAS as corridas, e o canhao vira o que deve ser:
+  // a ABERTURA da batalha, nao o desfecho. A vantagem do fortim em pecas e
+  // real e finita, e acaba antes do assalto.
+  const CANHAO_TIROS = 6;
+
   // O que um lobo-guara rende quando e cacado. Ver cacarLobo().
+  //
+  // A CACA DO LOBO-GUARA E DOCUMENTADA (Marcondes, 1998): cacado pela
+  // carne, e a pele usada para dormir — as familias kaingang dormiam em
+  // roda, com os pes voltados para o fogo, sobre palha de milho ou peles de
+  // lobo-guara (p. 39 e 45). O mesmo livro registra os Guarani vindo cacar o
+  // guara na Serra do Capivaruçu, hoje Serra da Esperanca (p. 20).
+  //
+  // O NUMERO, esse, continua sendo balanceamento: 300 fica logo abaixo dos
+  // 340 de uma frente de caca semeada. A fonte comprova a caca, nao o valor.
   const LOBO_RENDE = 300;
 
   // Roca de milho plantada em partida. `cresce` e o tanto de tempo de
@@ -789,7 +829,7 @@
   };
   // Predios: ocupam chao, apanham, podem cair — e nao comem. Um predio na
   // lista de bocas faria a despensa pagar racao para uma casa.
-  const ESTRUTURAS = ['torre', 'oca-grande', 'oca', 'casa-comando', 'quartel'];
+  const ESTRUTURAS = ['torre', 'canhao', 'oca-grande', 'oca', 'casa-comando', 'quartel'];
   // O quanto um trabalhador anda atras de servico. Sem teto, com as frentes
   // abertas aos dois lados (ver procurarTrabalho), o pessoal do fortim
   // atravessava os 3400 do mapa para cortar uma arvore ao pe da aldeia e
@@ -1247,6 +1287,16 @@
     // 7 de letalidade (arco e flecha), rapido (2), resistencia 6, velocidade 7
     'kaingang-arqueiro': { hp: 60,  atk: 7,  range: 92, speed: 0.077, cooldown: 600 },
     torre:               { hp: 260, atk: 9,  range: 132, speed: 0, cooldown: 700 },
+    // O CANHAO. A expedicao trouxe DOIS, e o ataque de 1810 foi respondido
+    // com eles e com fuzis. Ele nao e uma torre melhor: alcanca mais longe
+    // (210 contra 132) e bate muito mais forte (26 contra 9), mas recarrega
+    // devagar — 5,2 s contra 0,7 —, entao rende 5,0 de dano por segundo
+    // contra os 12,9 da torre. O que ele compra e ALCANCE e o golpe que
+    // desmancha um grupo, nao volume de fogo.
+    //
+    // E TEM MUNICAO CONTADA: ver CANHAO_TIROS. Nao se recarrega de graca
+    // porque a polvora e o chumbo nao se faziam aqui.
+    canhao:              { hp: 200, atk: 26, range: 210, speed: 0, cooldown: 5200 },
     // PREDIOS. Nao atacam (atk 0, alcance 0) e nao andam. Sao unidades e
     // nao cenario porque precisam das tres coisas que so unidade tem:
     // apanhar, ser selecionado e aparecer no rodape com as proprias ordens.
@@ -1912,6 +1962,7 @@
       const N = {
         soldado:            [t('s06.tipo.soldado', 'Soldado'),            t('s06.arma.mosquete', 'Mosquetão')],
         miliciano:          [t('s06.tipo.miliciano', 'Miliciano'),        t('s06.arma.mosquete', 'Mosquetão')],
+        canhao:             [t('s06.tipo.canhao', 'Canhão'),              t('s06.arma.canhao', 'Peça de campanha')],
         dragao:             [t('s06.tipo.dragao', 'Dragão a cavalo'),     t('s06.arma.espada', 'Espada')],
         kaingang:           [t('s06.tipo.kaingang', 'Kaingang'),          t('s06.arma.maos', 'Mãos')],
         'kaingang-arqueiro':[t('s06.tipo.arqueiro', 'Kaingang arqueiro'), t('s06.arma.arco', 'Arco e flecha')],
@@ -2261,8 +2312,15 @@
     }
 
     /**
-     * CACAR O LOBO. Ele sai do bando e vira uma frente de caca no lugar
+     * CACAR O LOBO. Ele sai da lista e vira uma frente de caca no lugar
      * onde estava — dali em diante e o ciclo de sempre: ir, abater, trazer.
+     *
+     * "Sai da lista", e nao "sai do bando": lobo-guara NAO ANDA EM BANDO.
+     * E solitario e onivoro, com dieta muito baseada em frutos. A fonte que
+     * documenta a caca (Marcondes, 1998) diz "matilhas", e nisso ela esta
+     * errada — o projeto segue a fonte no que ela documenta e a corrige no
+     * que a biologia contradiz. Ver os tres lobos em spawnUnits: separados
+     * de proposito, um por latitude, nunca juntos.
      *
      * O bicho parar no lugar em vez de fugir e simplificacao assumida: o
      * jogo nao tem perseguicao, e uma caca que corre exigiria uma. O que se
@@ -3092,6 +3150,13 @@
       // LOBOS-GUARA passeando pelo campo. Nao sao unidades: nao lutam, nao
       // sao alvo e ninguem colide com eles. Sao bicho passando, como o da
       // cena 02 — e usam a mesma funcao de arte.
+      //
+      // TRES, E SEPARADOS — nunca um grupo. O lobo-guara e solitario, e a
+      // distancia entre os tres e a forma de dizer isso sem texto: cada um
+      // numa latitude propria, atravessando o campo sozinho. Um bando seria
+      // erro de fauna, e e o unico ponto em que este projeto CONTRARIA a
+      // fonte que usa para a caca (Marcondes, 1998, fala em "matilhas").
+      //
       // as tres latitudes ficam fora da faixa do fortim de proposito: o
       // bicho nunca nasce dentro do pateo nem rente a cerca
       this.lobos = [
@@ -3196,7 +3261,11 @@
      * fora daqui — ver o comentario no fim de update().
      */
     decideDesfecho(u){
-      return this.entraNaBatalha(u) && u.kind !== 'torre';
+      // Nem torre nem CANHAO decidem. Os dois atiram e contam como defesa
+      // viva, mas deixar que decidam refaz o impasse medido de 2 x 19: o
+      // fortim com todo mundo morto e duas pecas de pe nao acabava a
+      // batalha, e ficava 24 minutos parado no mesmo placar.
+      return this.entraNaBatalha(u) && u.kind !== 'torre' && u.kind !== 'canhao';
     }
 
     entraNaBatalha(u){
@@ -3444,6 +3513,22 @@
         const q = dentro(p);
         this.units.push(makeUnit(id++, 'colonial', 'trabalhador', q.x, q.y,
           { ...KIND_STATS.trabalhador, hp: Math.round(KIND_STATS.trabalhador.hp * this.h.firmeza) }));
+      });
+
+      // --- OS DOIS CANHOES da expedicao, flanqueando o portao por dentro.
+      //
+      // Sao dois porque a expedicao trouxe dois, e nao se constroem nem se
+      // compram: chegaram com a coluna e e o que ha. Ficam de um lado e de
+      // outro da boca do portao, que e a face por onde o assalto vem e a
+      // unica que uma peca de alcance 210 cobre inteira.
+      [-1, 1].forEach((lado, i) => {
+        const cxC = Phaser.Math.Clamp(gx + 46, b.x + 20, b.x + b.w - 20);
+        const cyC = Phaser.Math.Clamp(gy + lado * 74, b.y + 20, b.y + b.h - 20);
+        const uc = makeUnit(id++, 'colonial', 'canhao', cxC, cyC, KIND_STATS.canhao);
+        uc.tiros = CANHAO_TIROS;
+        this.units.push(uc);
+        this.cenario.push({ id: 90010 + i, tipo: 'estrutura', x: cxC, y: cyC,
+                            h: 0, raio: 15, variante: 0 });
       });
 
       // --- torre de vigia, no canto oposto ao portao
@@ -3709,6 +3794,9 @@
     }
 
     stepStructure(u, dt){
+      // CANHAO SEM MUNICAO NAO ATIRA. A peca continua de pe, continua
+      // apanhando e continua ocupando o chao — o que acaba e a polvora.
+      if (u.kind === 'canhao' && (u.tiros || 0) <= 0) return;
       let tgt = null, bestD = Infinity;
       this.units.forEach(o => {
         if (o.team === u.team || !o.alive || o.hidden) return;
@@ -3723,6 +3811,7 @@
         tgt.hp -= u.atk * (1 - bonus);
         this.ultimoCombate = this.elapsed;
         u.cd = u.cooldown;
+        if (u.kind === 'canhao') u.tiros = Math.max(0, (u.tiros || 0) - 1);
         if (tgt.alive){
           // quem apanhou guarda quem bateu, mesmo que ja esteja ocupado com
           // outro alvo — e o que permite responder ao arqueiro de fora
@@ -4269,7 +4358,7 @@
      */
     podeSerCurado(u, tratador){
       return u && u.alive && u.team === tratador.team && u.hp < u.maxHp
-          && u.kind !== 'torre' && !FORMACAO[u.kind];
+          && u.kind !== 'torre' && u.kind !== 'canhao' && !FORMACAO[u.kind];
     }
 
     /**
@@ -5285,7 +5374,7 @@
         if (!u.alive) return;
         const meu = u.team === config.side;
         if (!meu && (u.hidden || !this.isExplored(u.x, u.y))) return;
-        if (u.kind === 'torre'){
+        if (u.kind === 'torre' || u.kind === 'canhao'){
           cx.fillStyle = meu ? '#e0bb6f' : '#963826';
           cx.fillRect(u.x * ex - 2, u.y * ey - 2, 4.5, 4.5);
           return;
@@ -5556,6 +5645,32 @@
             g.fillStyle(0xe0bb6f, 1);
             g.fillRect(s.x - bwP / 2, s.y - 68, bwP * f, 3);
           }
+          return;
+        }
+
+        if (u.kind === 'canhao'){
+          Guarapuava.art.drawCanhao(g, s.x, s.y, 1, (u.tiros || 0) / CANHAO_TIROS);
+          const danoC = 1 - Math.max(0, u.hp / u.maxHp);
+          if (danoC > 0.2){
+            Guarapuava.art.drawFogo(g, s.x, s.y - 14, 0.72, danoC, this.elapsed, u.id);
+          }
+          if (isMine && this.selectedIds.includes(u.id)){
+            g.lineStyle(1.6, 0xe0bb6f, 0.9);
+            g.strokeEllipse(s.x, s.y + 2, 40, 16);
+          }
+          const bwC = 24;
+          g.fillStyle(0x000000, 0.5);
+          g.fillRect(s.x - bwC / 2, s.y - 34, bwC, 3.4);
+          const pctC = Math.max(0, u.hp / u.maxHp);
+          g.fillStyle(pctC > 0.5 ? 0x5c7a3d : pctC > 0.25 ? 0xb8862f : 0x963826, 1);
+          g.fillRect(s.x - bwC / 2, s.y - 34, bwC * pctC, 3.4);
+          // A BARRA DA MUNICAO, logo abaixo da vida. As duas contam coisas
+          // diferentes, e a de baixo e a que decide se a peca ainda serve:
+          // um canhao inteiro e sem polvora nao atira.
+          g.fillStyle(0x000000, 0.5);
+          g.fillRect(s.x - bwC / 2, s.y - 29, bwC, 2.6);
+          g.fillStyle(0xb08a3e, 1);
+          g.fillRect(s.x - bwC / 2, s.y - 29, bwC * ((u.tiros || 0) / CANHAO_TIROS), 2.6);
           return;
         }
 

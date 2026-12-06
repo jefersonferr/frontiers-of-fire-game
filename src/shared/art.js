@@ -862,6 +862,71 @@
    * para a projeção isométrica, onde a base é um losango e não um
    * retângulo.
    */
+  /**
+   * CANHAO DE CAMPANHA em projecao isometrica, ancorado no chao.
+   *
+   * Duas rodas de raios, o rodizio (a carreta de madeira) e o tubo de
+   * bronze apontando para OESTE, que e a face por onde o assalto chega. A
+   * peca e baixa e larga de proposito: ao lado da torre, que tem 78 de
+   * esteio, ela tem de se ler como material pesado no chao, nao como
+   * construcao.
+   *
+   * `municao` de 0 a 1 escurece o tubo conforme a polvora acaba — o aviso
+   * visual de que aquela peca ja nao responde, sem precisar de rotulo.
+   */
+  function drawCanhao(g, x, y, S, municao) {
+    S = S || 1;
+    var mun = municao === undefined ? 1 : Math.max(0, Math.min(1, municao));
+    var madeira = 0x4b3219, escura = 0x2c2010;
+    var bronze = mun > 0 ? 0x8a6b2f : 0x4a4038;   // sem municao, o tubo apaga
+    var brilho = mun > 0 ? 0xb08a3e : 0x5a5045;
+
+    // sombra no chao
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(x, y + 2, 34 * S, 11 * S);
+
+    // carreta: duas longarinas em cunha, da roda ate a cauda
+    g.fillStyle(madeira, 1);
+    g.beginPath();
+    g.moveTo(x - 16 * S, y - 7 * S);
+    g.lineTo(x + 15 * S, y - 2 * S);
+    g.lineTo(x + 15 * S, y + 2 * S);
+    g.lineTo(x - 16 * S, y - 3 * S);
+    g.closePath();
+    g.fillPath();
+
+    // tubo, inclinado para cima e apontado a oeste
+    g.fillStyle(bronze, 1);
+    g.beginPath();
+    g.moveTo(x - 22 * S, y - 16 * S);
+    g.lineTo(x + 10 * S, y - 8 * S);
+    g.lineTo(x + 10 * S, y - 3 * S);
+    g.lineTo(x - 22 * S, y - 12 * S);
+    g.closePath();
+    g.fillPath();
+    // reforco da boca e a culatra
+    g.fillStyle(brilho, 1);
+    g.fillEllipse(x - 22 * S, y - 14 * S, 4.5 * S, 5 * S);
+    g.fillCircle(x + 9 * S, y - 5.5 * S, 3.4 * S);
+
+    // rodas: a de tras menor, para dar profundidade
+    [[-4, -1, 9], [6, 3, 7.5]].forEach(function (r) {
+      var rx = x + r[0] * S, ry = y + r[1] * S, rr = r[2] * S;
+      g.fillStyle(escura, 1);
+      g.fillCircle(rx, ry, rr);
+      g.fillStyle(madeira, 1);
+      g.fillCircle(rx, ry, rr * 0.72);
+      g.lineStyle(1.1, escura, 0.9);
+      for (var k = 0; k < 6; k++) {
+        var a = (k / 6) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(rx, ry);
+        g.lineTo(rx + Math.cos(a) * rr * 0.68, ry + Math.sin(a) * rr * 0.68);
+        g.strokePath();
+      }
+    });
+  }
+
   function drawWatchtower(g, x, y, S, opts) {
     opts = opts || {};
     var fw = 26 * S;              // meia-largura do losango da base
@@ -2202,6 +2267,7 @@
     drawFigure: drawFigure,
     drawFigureRow: drawFigureRow,
     drawWatchtower: drawWatchtower,
+    drawCanhao: drawCanhao,
     drawPalisade: drawPalisade,
     drawGate: drawGate,
     drawVegetacao: drawVegetacao,
