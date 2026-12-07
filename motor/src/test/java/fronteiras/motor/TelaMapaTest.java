@@ -47,12 +47,19 @@ class TelaMapaTest {
     assertTrue(abertas.isEmpty());
     assertTrue(m.c.anunciadas.contains("F1"));
     m.keyDown(Input.Keys.ENTER);
-    assertEquals(List.of("06"), abertas, "a cena 05 é narrativa: no PC a batalha vem direto");
+    assertEquals(List.of("05"), abertas, "a fase da batalha começa pela Decisão 6");
+  }
+
+  @Test
+  void depoisDaDecisao6ABatalha() {
+    TelaMapa m = mapa("11,05", "F1");
+    m.keyDown(Input.Keys.ENTER);
+    assertEquals(List.of("06"), abertas);
   }
 
   @Test
   void campanhaInteiraNaoAbreNada() {
-    TelaMapa m = mapa("11,06", "F1,F5");
+    TelaMapa m = mapa("11,05,06", "F1,F5");
     m.keyDown(Input.Keys.ENTER);
     assertTrue(abertas.isEmpty(), "tudo concluído: não há fase corrente a começar");
     assertEquals("atalaia", m.c.posicao());

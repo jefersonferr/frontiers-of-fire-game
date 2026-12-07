@@ -830,6 +830,55 @@ vitória.
 Fotos: `-Djogo.tela=mapa` abre no mapa; `-Djogo.concluidas=11,06`,
 `-Djogo.anunciadas=F1` e `-Djogo.acervo=…` forçam o progresso.
 
+## A primeira cena narrativa: a Decisão 6
+
+A cena 05, "Com quem se alinhar", é a primeira das narrativas no PC
+(`TelaCena05`). Ela fecha a fase da batalha no mapa: no PC, a fase agora
+pede a 05 e depois a 06, como no navegador.
+
+**O texto não é copiado: é tirado da cena.** O `tools/textos-cenas.mjs`
+abre cada cena narrativa de verdade (01 a 05) e embrulha, antes de ela
+rodar, o `i18n.localize` (os objetos de dados — lados, escolhas,
+resultados, o que os registros dizem), o `i18n.init` (o texto do HTML,
+seletor a seletor, em português) e o `drawer.montar` (o título do
+painel). Grava em `motor/src/main/resources/cenas/NN.json`; o CI confere
+que ainda é o texto que a cena tem. As cinco já estão extraídas — as
+próximas cenas começam com o texto pronto.
+
+**O cenário é conferido por pixels.** O mirante (`Mirante`) é a
+`MiranteScene` traduzida, e o `tools/espelho-cenas.mjs` compara o canvas da
+própria cena — aberta no Chromium, o lado escolhido pelo botão do jogo, o
+laço parado e um passo dado no instante T — com o mesmo quadro desenhado
+pela Sonda, com a câmera da cena (zoom 16/9 e o meio pixel do `centerOn`).
+Três quadros (sem lado, colonial, Kaingang): 0,003% a 0,004% de pixels
+visivelmente diferentes, 0 a 17 px de região, para um teto de 0,2% e 72
+px. Cinco mutações de tradução (o brilho do rio, a cor do cume, a variante
+das araucárias, a cumeada, a amplitude do rio) reprovam. Duas mais finas
+passaram e foram trocadas: mudar só o primeiro ponto do brilho do rio, e
+a opacidade do cume de 0,7 para 0,6 — uma diferença de 3 níveis de cor,
+abaixo do limiar da régua, que é calibrado para erro visível e não foi
+mexido.
+
+**Um achado da Sonda:** a transformação do Pincel persiste entre quadros,
+e a Sonda desenha três; uma cena com `scaleCanvas` saía com o zoom
+aplicado três vezes. As cenas do espelho agora vão entre `save` e
+`restore`, como o Pincel exige do jogo.
+
+**O fluxo é o da web.** Escolher o lado — e ele trava —, uma das três
+decisões daquele lado (os medidores do HUD mudam como no jogo), e o
+resultado, com o que os registros dizem e o que muda para você. A escolha
+é registrada como o `registrarEscolha` (a cena fica concluída); "Tentar
+outra decisão" volta às três do mesmo lado, e "Recomeçar do zero" esquece
+a cena, como o `esquecerCena`. A tela da batalha herda o lado, como o
+`aplicarEstadoHerdado` da cena 06: a pergunta do lado some e aparece "Da
+sua partida: lado …, da Decisão 6". O painel rola com a roda do mouse;
+1, 2 e 3 escolhem, Enter volta ao mapa, Esc também.
+
+A foto de conferência nunca grava progresso (as fotos com decisão
+forçada gravavam a escolha na máquina de quem as tirava).
+`-Djogo.tela=05`, `-Djogo.lado05=colonial` e `-Djogo.decisao05=0` abrem a
+cena adiantada; `-Djogo.escolha.05=armar|colonial` força a herança.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -840,7 +889,7 @@ Por tamanho medido, em ordem de risco:
 | `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
 | Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
-| 5 cenas narrativas | ~3.250 | nada |
+| 5 cenas narrativas | 3.254 | a **05** jogável no PC; o texto das cinco já extraído; as 01 a 04 por fazer |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 

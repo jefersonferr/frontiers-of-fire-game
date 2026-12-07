@@ -77,8 +77,25 @@ public final class Menu extends InputAdapter {
   public Config config(long semente) {
     Config.Dificuldade d = Config.Dificuldade.values()[escolha[0]];
     Config.Terreno t = Config.Terreno.values()[escolha[1]];
-    Lado l = escolha[2] == 0 ? Lado.COLONIAL : Lado.KAINGANG;
+    Lado herdado = ladoHerdado();
+    Lado l = herdado != null ? herdado : escolha[2] == 0 ? Lado.COLONIAL : Lado.KAINGANG;
     return new Config(t, l, d, semente);
+  }
+
+  /**
+   * O LADO QUE A PARTIDA JÁ DECIDIU, na Decisão 6 (cena 05) — o
+   * aplicarEstadoHerdado da cena 06: o que já foi decidido não se pergunta
+   * de novo.
+   */
+  static Lado ladoHerdado() {
+    Progresso.Escolha e = Progresso.escolhaDe("05");
+    if (e == null || e.lado() == null) return null;
+    return "kaingang".equals(e.lado()) ? Lado.KAINGANG : Lado.COLONIAL;
+  }
+
+  /** Os grupos que ainda se perguntam: sem o lado, quando ele veio da partida. */
+  private int grupos() {
+    return ladoHerdado() != null ? 2 : GRUPOS.length;
   }
 
   private void comecar() {
@@ -88,8 +105,8 @@ public final class Menu extends InputAdapter {
   @Override
   public boolean keyDown(int k) {
     switch (k) {
-      case Input.Keys.UP -> grupo = (grupo + GRUPOS.length - 1) % GRUPOS.length;
-      case Input.Keys.DOWN -> grupo = (grupo + 1) % GRUPOS.length;
+      case Input.Keys.UP -> grupo = (grupo + grupos() - 1) % grupos();
+      case Input.Keys.DOWN -> grupo = (grupo + 1) % grupos();
       case Input.Keys.LEFT -> escolha[grupo] = (escolha[grupo] + OPCOES[grupo].length - 1) % OPCOES[grupo].length;
       case Input.Keys.RIGHT -> escolha[grupo] = (escolha[grupo] + 1) % OPCOES[grupo].length;
       case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> comecar();
@@ -138,7 +155,8 @@ public final class Menu extends InputAdapter {
     ts.add(new Texto(data, "29 de agosto de 1810", px + 44, py + 98, CREAM_DIM));
 
     float y = py + 160;
-    for (int gi = 0; gi < GRUPOS.length; gi++) {
+    if (grupo >= grupos()) grupo = 0;
+    for (int gi = 0; gi < grupos(); gi++) {
       ts.add(new Texto(nome, GRUPOS[gi], px + 40, y, gi == grupo ? BRASS_LIGHT : CREAM_DIM));
       y += 36;
       Opcao[] os = OPCOES[gi];
@@ -160,6 +178,11 @@ public final class Menu extends InputAdapter {
         alvos.add(new float[] {bx, y, bw, bh, gi, oi});
       }
       y += bh + 30;
+    }
+    Lado herdado = ladoHerdado();
+    if (herdado != null) {
+      String l = herdado == Lado.KAINGANG ? "parcialidades Kaingang" : "expedição colonial";
+      ts.add(new Texto(nome, "Da sua partida: lado " + l + ", da Decisão 6.", px + 40, y, BRASS_LIGHT));
     }
     float bh = 64, by = py + ph - bh - 40, bx = px + 40, bw = pw - 80;
     g.fillStyle(BRASS, 1);

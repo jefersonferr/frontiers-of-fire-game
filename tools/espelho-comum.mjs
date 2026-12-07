@@ -231,6 +231,21 @@ export async function abrirFase1(navegador, opcoes = {}) {
 }
 
 /**
+ * Abre uma cena narrativa de verdade (01 a 05), com os ganchos dados, e
+ * espera o Phaser montar a cena. Devolve a página e os erros.
+ */
+export async function abrirCenaNarrativa(navegador, arquivo, ganchos) {
+  const pagina = await navegador.newPage({ viewport: { width: LARGURA, height: ALTURA }, deviceScaleFactor: 1 });
+  const erros = [];
+  pagina.on('pageerror', e => erros.push(e.message));
+  await servir(pagina, arquivo, ganchos);
+  await pagina.goto('http://jogo.local/cenas/' + arquivo);
+  await pagina.waitForFunction(() => window.__jogo && window.__jogo.scene.scenes[0] &&
+    window.__jogo.scene.scenes[0].sys.settings.status >= 5, null, { timeout: 30000 });
+  return { pagina, erros };
+}
+
+/**
  * Abre a cena 06 de verdade, servida do disco pelo próprio Playwright (sem
  * servidor), começa uma partida e põe o laço do jogo para dormir: daí em
  * diante o tempo só anda quando a ferramenta manda. Devolve a página e a

@@ -1,0 +1,123 @@
+{
+  "cena": "04",
+  "arquivo": "04-onde-ficar.html",
+  "localize": {
+    "s04.lentes": {
+      "colonial": {
+        "note": "Você decide como o padre Chagas Lima, ao lado do tenente Rocha Loures — a dupla que, segundo os registros, escolheu o sítio contra a vontade do comandante.",
+        "caption": "O comandante Diogo Pinto quer manter tudo em Linhares, junto ao Campo do Capim. Chagas Lima e Rocha Loures olham para o monte ao sul, a uma légua e meia — o ponto que os moradores já começam a chamar de Atalaia.",
+        "letter": "O sítio onde o abarracamento se fixa decide o terreno da batalha antes dela começar. Linhares tem água e campo aberto. O monte tem altura e vista sobre os arredores. Escolher os dois pontos não resolve o problema — alguém tem que decidir onde ficam as armas.",
+        "prompt": "Você é o padre Chagas Lima. Diogo Pinto prefere Linhares. Você e Rocha Loures preferem outro lugar. Onde vocês fixam o sítio principal?",
+        "hud": "colonial",
+        "choices": [
+          {
+            "id": "campo",
+            "icon": "🌾",
+            "label": "Junto à água e ao campo, em Linhares",
+            "tag": "Suprimento fácil e terreno aberto — mas também fácil de cercar por mais de um lado",
+            "outcome": {
+              "terrenoChave": "campo_aberto",
+              "terrain": "Campo aberto",
+              "exposure": 74,
+              "text": "Vocês mantêm tudo junto à água. A colheita e o abastecimento ficam mais simples, mas o campo aberto não esconde ninguém — quem se aproximar vai ver o abarracamento de longe, de qualquer direção.",
+              "delta": "Terreno tático: Campo aberto — Exposição alta"
+            }
+          },
+          {
+            "id": "alto",
+            "icon": "⛰️",
+            "label": "No alto do monte, defensável e seco",
+            "tag": "Mais difícil de abastecer — mas quem chegar de baixo vai ser visto primeiro",
+            "outcome": {
+              "terrenoChave": "alto_defensavel",
+              "terrain": "Alto defensável",
+              "exposure": 28,
+              "text": "Vocês sobem o monte. A água e o transporte ficam mais difíceis, mas o lugar enxerga os arredores antes de ser visto — o mesmo motivo pelo qual os moradores já chamam esse ponto de \"atalaia\".",
+              "delta": "Terreno tático: Alto defensável — Exposição baixa"
+            }
+          },
+          {
+            "id": "dois_postos",
+            "icon": "🏕️",
+            "label": "Linhares como base, o monte como posto avançado",
+            "tag": "Divide a força entre dois pontos — nenhum dos dois fica tão forte quanto seria sozinho",
+            "outcome": {
+              "terrenoChave": "dois_postos",
+              "terrain": "Dois postos",
+              "exposure": 50,
+              "text": "Vocês não escolhem um só lugar: Linhares segue como depósito e retaguarda, o monte vira posto avançado. Ganha-se flexibilidade — perde-se a força de ter tudo concentrado num único ponto defensável.",
+              "delta": "Terreno tático: Dois postos — Exposição média"
+            }
+          }
+        ],
+        "revealLabel": "O que os registros de fato dizem",
+        "revealText": "O sítio definitivo ficou \"ao sul de Atalaia, à distância de uma légua e meia\" — contrariando a vontade de Diogo Pinto de Azevedo Portugal, que queria manter a povoação em Linhares. Foram o padre Chagas Lima e o tenente Antônio da Rocha Loures quem se assentaram no monte. O próprio nome Atalaia — palavra que designa um ponto de vigia — foi dado por causa da posição alta escolhida para o fortim e o posto de sentinela.<br><br>Fonte: Almir Antonio de Souza e Jaisson Teixeira Lino, <em>Índios, milicianos e colonos no sul do Brasil: lideranças indígenas e o aldeamento de Atalaia...</em>, revista <em>História</em> (São Paulo), v.40, 2021.",
+        "changesLabel": "O que muda para você",
+        "changesText": "Terreno tático e exposição do sítio não desaparecem aqui — é o mapa com que este destacamento chega ao confronto de agosto. O resultado documentado (o fortim se ergue no alto, o ataque acontece, é repelido) não muda, mas o quanto o terreno ajuda ou atrapalha, sim."
+      },
+      "kaingang": {
+        "note": "Você decide como Katui — o mesmo personagem fictício da cena do abarracamento, criado para dar um ponto de vista Kaingang à história.",
+        "caption": "Os recém-chegados dividem-se entre dois pontos: um junto à água, outro no alto do monte que passam a vigiar de longe. O caminho entre os dois corta o território por onde seu grupo se move.",
+        "letter": "Onde os recém-chegados se fixam também decide onde vocês ficam. Perto demais, e são vistos primeiro. Longe demais, e perdem a noção do que estão fazendo. No meio do caminho entre os dois pontos, e é o abastecimento deles que fica em risco.",
+        "prompt": "Você é Katui. Os recém-chegados estão divididos entre dois pontos, um no baixo e outro no alto. Onde seu grupo se posiciona antes do que vier a seguir?",
+        "hud": "kaingang",
+        "choices": [
+          {
+            "id": "aproximar",
+            "icon": "👁️",
+            "label": "Aproximar-se do fortim, no alto",
+            "tag": "Vê de perto o que estão construindo — mas também está mais perto de ser visto",
+            "outcome": {
+              "position": "Próxima ao fortim",
+              "cutoff": 22,
+              "text": "Vocês se aproximam o suficiente para observar o que sobe no monte. A informação chega mais rápido e mais clara — mas um descuido também chega mais rápido até eles.",
+              "delta": "Posição inicial: Próxima — Corte de suprimento baixo"
+            }
+          },
+          {
+            "id": "distancia",
+            "icon": "🌲",
+            "label": "Manter distância, de volta à mata",
+            "tag": "Ninguém vê vocês — mas também não dá pra saber o que está acontecendo lá",
+            "outcome": {
+              "position": "Distante, à espreita",
+              "cutoff": 14,
+              "text": "Vocês recuam para dentro da mata. Ficam fora de vista, mas também fora de informação — o que os recém-chegados decidem entre si, a partir de agora, vocês só vão saber depois.",
+              "delta": "Posição inicial: Distante — Corte de suprimento baixo"
+            }
+          },
+          {
+            "id": "caminho",
+            "icon": "🚧",
+            "label": "Ocupar o caminho entre os dois pontos deles",
+            "tag": "Não observa nenhum dos dois de perto — mas fica exatamente onde o abastecimento deles precisa passar",
+            "outcome": {
+              "position": "No caminho Linhares–Atalaia",
+              "cutoff": 78,
+              "text": "Vocês não ficam perto de nenhum dos dois pontos — ficam entre eles. Tudo que precisa ir de um para o outro, depois de hoje, passa sob os olhos do seu grupo.",
+              "delta": "Posição inicial: No caminho — Corte de suprimento alto"
+            }
+          }
+        ],
+        "revealLabel": "O que os registros não contam",
+        "revealText": "Os registros de Chagas Lima e da bibliografia posterior descrevem o sítio escolhido pelos portugueses — o monte, a distância de Linhares, o nome dado ao lugar. Não descrevem, na mesma medida, onde os grupos Kaingang (Cames, Votorões, Dorins, Xocrens) se posicionavam enquanto isso acontecia, nem como liam a divisão entre os dois pontos portugueses.<br><br>Fonte: mesma referência da leitura colonial (Souza &amp; Lino, 2021) — a leitura Kaingang aqui é reconstrução, apoiada no que se sabe do território, não relato direto.",
+        "changesLabel": "O que muda para você",
+        "changesText": "Posição inicial e corte de suprimento seguem com o grupo para o confronto de agosto — sem apagar que esta leitura é construída a partir do território e da lógica da situação, não de um registro Kaingang direto."
+      }
+    }
+  },
+  "html": {
+    "title": "Onde Ficar — Sítio de Atalaia, 1810",
+    ".dateline .place": "Entre Linhares e o monte da Atalaia",
+    ".dateline .date": "agosto de 1810, dias antes do confronto",
+    "#t-nav-hub": "← Índice das cenas",
+    "#btn-colonial": "Leitura colonial — padre Chagas Lima",
+    "#btn-kaingang": "Leitura Kaingang — Katui",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "Terreno tático",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "Exposição do sítio",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "Posição inicial",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "Corte de suprimento",
+    "#again-btn": "Tentar outra decisão"
+  },
+  "gaveta": "Decisão 5 — onde ficar"
+}

@@ -24,7 +24,7 @@ import java.util.Set;
 final class Progresso {
 
   /** As cenas que existem no PC: a Fase 1 e a batalha. As narrativas, ainda não. */
-  static final List<String> CENAS_DO_PC = List.of("11", "06");
+  static final List<String> CENAS_DO_PC = List.of("11", "05", "06");
 
   private static final String TECNOLOGIAS = "campanha.tecnologias";
   private static final String CONCLUIDAS = "campanha.concluidas";
@@ -43,6 +43,8 @@ final class Progresso {
   }
 
   private static void gravar(String chave, Iterable<String> valores) {
+    // a foto de conferência nunca mexe no progresso de quem joga nesta máquina
+    if (System.getProperty("jogo.foto") != null) return;
     try {
       Preferences p = Som.prefs();
       p.putString(chave, String.join(",", valores)).flush();
@@ -95,10 +97,47 @@ final class Progresso {
     gravar(ACERVO, c.acervo);
   }
 
-  /** Recomeçar a partida: cenas, anúncios e tecnologias somem; o acervo fica. */
+  /** Recomeçar a partida: cenas, escolhas, anúncios e tecnologias somem; o acervo fica. */
   static void reiniciar() {
     gravar(CONCLUIDAS, List.of());
     gravar(ANUNCIADAS, List.of());
     gravar(TECNOLOGIAS, List.of());
+    for (String c : List.of("01", "02", "03", "04", "05")) gravar(ESCOLHA + c, List.of());
+  }
+
+  // --------------------------------------------- as escolhas das cenas
+
+  private static final String ESCOLHA = "campanha.escolha.";
+
+  /** A escolha registrada numa cena: o id e o lado, quando a cena tem lado. */
+  record Escolha(String id, String lado) {
+  }
+
+  /** O registrarEscolha do state.js: guarda a escolha e marca a cena concluída. */
+  static void registrarEscolha(String cena, String id, String lado) {
+    gravar(ESCOLHA + cena, List.of(id + "|" + (lado == null ? "" : lado)));
+    concluir(cena);
+  }
+
+  /** -Djogo.escolha.05=armar|colonial força (fotos e testes). */
+  static Escolha escolhaDe(String cena) {
+    String s = System.getProperty("jogo.escolha." + cena);
+    if (s == null) {
+      try {
+        s = Som.prefs().getString(ESCOLHA + cena, "");
+      } catch (RuntimeException e) {
+        s = "";
+      }
+    }
+    if (s.isBlank()) return null;
+    String[] t = s.split("\\|", -1);
+    return new Escolha(t[0], t.length > 1 && !t[1].isBlank() ? t[1] : null);
+  }
+
+  /** O esquecerCena do state.js: a cena volta a não ter sido jogada. */
+  static void esquecerCena(String cena) {
+    gravar(ESCOLHA + cena, List.of());
+    Set<String> l = lista(CONCLUIDAS);
+    if (l.remove(cena)) gravar(CONCLUIDAS, l);
   }
 }

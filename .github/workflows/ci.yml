@@ -91,6 +91,8 @@ jobs:
         run: node tools/espelho-fase1.mjs
       - name: A campanha (dados e respostas do campanha.js)
         run: node tools/espelho-campanha.mjs
+      - name: Os textos das cenas narrativas
+        run: node tools/textos-cenas.mjs
 
   pixels:
     name: Pixels do motor contra o jogo (Xvfb + Mesa)
@@ -128,6 +130,10 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: node tools/espelho-campo.mjs
+      - name: Cenas narrativas (o cenário da cena 05)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: node tools/espelho-cenas.mjs
       - name: O jar abre e desenha uma partida
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
