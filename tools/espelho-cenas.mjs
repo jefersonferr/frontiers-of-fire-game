@@ -31,7 +31,13 @@ const CENAS = [
   ['04-colonial', '04-onde-ficar.html', GANCHO, null, 2500, ['mirante04', 'colonial', 2500]],
   ['04-kaingang', '04-onde-ficar.html', GANCHO, '#btn-kaingang', 33333, ['mirante04', 'kaingang', 33333]],
   ['03-colonial', '03-ordem-do-padre.html', GANCHO, null, 1777, ['abarracamento', 'colonial', 1777]],
-  ['03-kaingang', '03-ordem-do-padre.html', GANCHO, '#btn-kaingang', 45678, ['abarracamento', 'kaingang', 45678]]
+  ['03-kaingang', '03-ordem-do-padre.html', GANCHO, '#btn-kaingang', 45678, ['abarracamento', 'kaingang', 45678]],
+  // 01 e 02: os rótulos "×N" são texto do Phaser numa fonte do sistema — a
+  // captura os esconde, e o motor os escreve à parte com as fontes do jogo
+  ['01-cedo', '01-roca-esperanca.html', GANCHO, null, 1500, ['roca', '-', 1500]],
+  ['01-tarde', '01-roca-esperanca.html', GANCHO, null, 38765, ['roca', '-', 38765]],
+  ['02-cedo', '02-primeiro-encontro.html', GANCHO, null, 2200, ['fortim02', '-', 2200]],
+  ['02-tarde', '02-primeiro-encontro.html', GANCHO, null, 27654, ['fortim02', '-', 27654]]
 ];
 
 const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'espelho-cenas-'));
@@ -45,6 +51,7 @@ for (const [nome, arquivo, ganchos, botao, T, cmd] of CENAS) {
   const b64 = await pagina.evaluate(({ T, FUNDO }) => {
     const jogo = window.__jogo;
     jogo.loop.sleep();
+    jogo.scene.scenes[0].children.list.filter(o => o.type === 'Text').forEach(o => o.setVisible(false));
     jogo.step(T, 16.667);
     const c = jogo.canvas;
     const o = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });

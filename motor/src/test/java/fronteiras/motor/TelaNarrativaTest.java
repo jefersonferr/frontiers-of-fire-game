@@ -80,6 +80,27 @@ class TelaNarrativaTest {
   }
 
   @Test
+  void decisoes1e3UmaPerspectivaComOTextoDoHtml() {
+    TelaNarrativa c1 = nova("01");
+    assertEquals(java.util.List.of("agora", "esperar", "dividir"), c1.chavesDasEscolhas());
+    assertEquals(Roteiro.UNICA, c1.lado);
+    c1.keyDown(Input.Keys.NUM_3);
+    assertEquals(2, c1.escolha);
+    c1.keyDown(Input.Keys.TAB);
+    assertEquals(2, c1.escolha, "não há leitura a trocar");
+    c1.tentarOutra();
+    assertEquals(-1, c1.escolha);
+    TelaNarrativa c2 = nova("02");
+    assertEquals(java.util.List.of("exibir", "esconder", "desarmado"), c2.chavesDasEscolhas());
+    String[] b = c2.botaoDoHtml("[data-choice=\"desarmado\"] > span:not(.icon)");
+    assertEquals("Ir ao encontro deles sem nada nas mãos", b[0]);
+    // a revelação da Decisão 3 tem três rótulos
+    var s = TelaNarrativa.secoes(c2.html(".reveal"));
+    assertEquals(3, s.size());
+    assertEquals("Isto não é a carta da Esperança", s.get(1)[0]);
+  }
+
+  @Test
   void oHtmlViraTexto() {
     assertEquals("a\n\nb & c", TelaNarrativa.plano("a<br><br><em>b</em> &amp; c"));
   }

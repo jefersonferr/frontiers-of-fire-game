@@ -15,14 +15,25 @@ import java.util.function.DoubleFunction;
  * cor iniciais do HTML e as faixas de cor do {@code applyChoice}.
  */
 record Roteiro(String id, String chaveTexto, Modo modo, int[][] ceu, Cenario cenario,
-               Map<String, List<Chip>> hud) {
+               Map<String, List<Chip>> hud, Object[][] rotulos) {
+
+  /** As cenas sem rótulo de contagem sobre o palco. */
+  private static final Object[][] SEM_ROTULOS = {};
 
   enum Modo {
     /** Escolhe-se o lado no começo, e ele trava (Decisão 6). */
     LADO,
     /** Duas leituras que se trocam livremente; abre na colonial (Decisões 4 e 5). */
-    LENTE
+    LENTE,
+    /**
+     * Uma perspectiva só (Decisões 1 e 3): o texto e as escolhas no HTML, os
+     * resultados no localize, e "Tentar outra" zera os medidores.
+     */
+    SIMPLES
   }
+
+  /** A perspectiva única das cenas SIMPLES, como chave do HUD. */
+  static final String UNICA = "unica";
 
   /** O cenário da cena, no espaço de projeto 900 x 506. */
   interface Cenario {
@@ -73,7 +84,7 @@ record Roteiro(String id, String chaveTexto, Modo modo, int[][] ceu, Cenario cen
           Chip.medidor(sel("colonial", 2), "debt", 15, AMBAR, acima(60, 35))),
       "kaingang", List.of(
           Chip.valor(sel("kaingang", 1), "side"),
-          Chip.medidor(sel("kaingang", 2), "unity", 50, AMBAR, abaixo(35, 60)))));
+          Chip.medidor(sel("kaingang", 2), "unity", 50, AMBAR, abaixo(35, 60)))), SEM_ROTULOS);
 
   /** A Decisão 5 — onde ficar. O terreno da leitura colonial vai para a batalha. */
   static final Roteiro C04 = new Roteiro("04", "s04.lentes", Modo.LENTE, CEU_DIA, Mirante::mirante04, Map.of(
@@ -82,7 +93,7 @@ record Roteiro(String id, String chaveTexto, Modo modo, int[][] ceu, Cenario cen
           Chip.medidor(sel("colonial", 2), "exposure", 40, VERDE, acima(55, 35))),
       "kaingang", List.of(
           Chip.valor(sel("kaingang", 1), "position"),
-          Chip.medidor(sel("kaingang", 2), "cutoff", 20, AMBAR, acima(55, 35)))));
+          Chip.medidor(sel("kaingang", 2), "cutoff", 20, AMBAR, acima(55, 35)))), SEM_ROTULOS);
 
   /** A Decisão 4 — a ordem do padre. */
   static final Roteiro C03 = new Roteiro("03", "s03.lentes", Modo.LENTE, CEU_TARDE,
@@ -93,10 +104,30 @@ record Roteiro(String id, String chaveTexto, Modo modo, int[][] ceu, Cenario cen
           Chip.medidor(sel("colonial", 2), "friction", 35, AMBAR, acima(55, 35))),
       "kaingang", List.of(
           Chip.medidor(sel("kaingang", 1), "reading", 45, AMBAR, abaixo(35, 60)),
-          Chip.medidor(sel("kaingang", 2), "tension", 50, AMBAR, acima(60, 35)))));
+          Chip.medidor(sel("kaingang", 2), "tension", 50, AMBAR, acima(60, 35)))), SEM_ROTULOS);
+
+  private static String chip(int n) {
+    return ".hud-chip:nth-of-type(" + n + ") .hud-label";
+  }
+
+  /** A Decisão 1 — a colheita na roça da Esperança. */
+  static final Roteiro C01 = new Roteiro("01", "s01.outcomes", Modo.SIMPLES, CEU_DIA, Roca::roca, Map.of(
+      UNICA, List.of(
+          // suprimento e dias só mudam de largura no jogo; a tensão muda de cor
+          Chip.medidor(chip(1), "supply", 55, VERDE, null),
+          Chip.medidor(chip(2), "tension", 40, AMBAR, acima(55, 35)),
+          Chip.medidor(chip(3), "days", 70, VERDE, null))), Roca.ROTULOS);
+
+  /** A Decisão 3 — a primeira visita ao fortim. */
+  static final Roteiro C02 = new Roteiro("02", "s02.outcomes", Modo.SIMPLES, CEU_DIA, Fortim02::fortim02, Map.of(
+      UNICA, List.of(
+          Chip.medidor(chip(1), "trust", 50, VERDE, abaixo(40, 55)),
+          Chip.medidor(chip(2), "intel", 35, AMBAR, acima(60, 35)))), Fortim02.ROTULOS);
 
   static Roteiro porId(String id) {
     return switch (id) {
+      case "01" -> C01;
+      case "02" -> C02;
       case "03" -> C03;
       case "04" -> C04;
       case "05" -> C05;

@@ -177,14 +177,14 @@ public final class Jogo extends ApplicationAdapter {
   private void abrirCena(String id) {
     switch (id) {
       case "11" -> iniciarFase1();
-      case "03", "04", "05" -> iniciarNarrativa(id);
+      case "01", "02", "03", "04", "05" -> iniciarNarrativa(id);
       case "06" -> irAoMenuDaBatalha();
       default -> { }   // as outras narrativas ainda não existem no PC: o mapa nem oferece
     }
   }
 
   /**
-   * Uma cena narrativa (03, 04, 05). -Djogo.lado=kaingang e -Djogo.decisao=0
+   * Uma cena narrativa (01 a 05). -Djogo.lado=kaingang e -Djogo.decisao=0
    * a adiantam (fotos); -Djogo.tempoCena=ms põe o relógio do cenário.
    */
   private void iniciarNarrativa(String id) {

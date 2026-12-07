@@ -68,7 +68,7 @@ public final class TelaNarrativa extends InputAdapter {
   private final Map<String, Object> hud = new HashMap<>();
 
   private SpriteBatch lote;
-  private BitmapFont titulo, texto, pequeno, botaoF;
+  private BitmapFont titulo, texto, pequeno, botaoF, rotulo;
   private final GlyphLayout medida = new GlyphLayout();
   private final List<float[]> alvos = new ArrayList<>();
   private final List<Runnable> acoes = new ArrayList<>();
@@ -87,6 +87,45 @@ public final class TelaNarrativa extends InputAdapter {
         : Gdx.files.classpath(arq));
     this.textos = dados.get("localize").get(roteiro.chaveTexto());
     if (roteiro.modo() == Roteiro.Modo.LENTE) lado = "colonial";   // o setLens('colonial') do fim do script
+    if (roteiro.modo() == Roteiro.Modo.SIMPLES) lado = Roteiro.UNICA;
+  }
+
+  /** As escolhas das cenas SIMPLES, na ordem do HTML: as chaves de data-choice. */
+  List<String> chavesDasEscolhas() {
+    List<String> l = new ArrayList<>();
+    java.util.regex.Pattern p = java.util.regex.Pattern.compile("^\\[data-choice=\"(\\w+)\"\\]");
+    for (JsonValue v = dados.get("html").child; v != null; v = v.next) {
+      java.util.regex.Matcher m = p.matcher(v.name);
+      if (m.find()) l.add(m.group(1));
+    }
+    return l;
+  }
+
+  /** O rótulo e o tag de um botão do HTML (o texto antes do span.tag, e o tag). */
+  String[] botaoDoHtml(String seletor) {
+    String h = html(seletor);
+    int i = h.indexOf("<span class=\"tag\">");
+    return i < 0 ? new String[] {plano(h), ""} : new String[] {plano(h.substring(0, i)), plano(h.substring(i))};
+  }
+
+  /**
+   * As seções de um bloco de revelação do HTML: cada {@code <span class="label">}
+   * abre uma, com o rótulo e o texto até a próxima.
+   */
+  static List<String[]> secoes(String html) {
+    List<String[]> l = new ArrayList<>();
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("<span class=\"label\"[^>]*>(.*?)</span>").matcher(html);
+    int fim = 0;
+    String rotulo = null;
+    while (m.find()) {
+      if (rotulo != null || !html.substring(fim, m.start()).isBlank()) {
+        l.add(new String[] {rotulo, plano(html.substring(fim, m.start()))});
+      }
+      rotulo = plano(m.group(1));
+      fim = m.end();
+    }
+    l.add(new String[] {rotulo, plano(html.substring(fim))});
+    return l;
   }
 
   public void criar(OrthographicCamera ortho) {
@@ -99,6 +138,19 @@ public final class TelaNarrativa extends InputAdapter {
     texto = Hud.fonte(gara, 18, acentos);
     pequeno = Hud.fonte(gara, 15, acentos);
     botaoF = Hud.fonte(fell, 18, acentos);
+    // os rótulos "×N" do palco: no Phaser, Georgia 15px em negrito com
+    // contorno escuro de 4px — aqui EB Garamond na escala do palco, com o
+    // contorno da própria FreeType
+    FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
+    p.size = Math.round(15 * PW / 900f) + 2;
+    p.flip = true;
+    p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "×";
+    p.borderWidth = 2f * PW / 900f;
+    p.borderColor = new Color(0x201509ff);
+    p.color = new Color(0xf1e6c8ff);
+    p.minFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Linear;
+    p.magFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Linear;
+    rotulo = gara.generateFont(p);
     fell.dispose();
     gara.dispose();
   }
@@ -113,18 +165,23 @@ public final class TelaNarrativa extends InputAdapter {
   /** O HTML do jogo em texto: as quebras viram linha, as marcas somem, as entidades voltam. */
   static String plano(String html) {
     return html.replace("<br><br>", "\n\n").replace("<br>", "\n").replaceAll("<[^>]+>", "")
-        .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").trim();
+        .replaceAll("\n +", "\n").replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").trim();
   }
 
   /** O botão de lado do HTML: o rótulo antes do span.tag, e o tag. */
   private String[] botaoDeLado(String l) {
-    String h = html("[data-side=\"" + l + "\"] > span:not(.icon)");
-    int i = h.indexOf("<span class=\"tag\">");
-    return i < 0 ? new String[] {plano(h), ""} : new String[] {plano(h.substring(0, i)), plano(h.substring(i))};
+    return botaoDoHtml("[data-side=\"" + l + "\"] > span:not(.icon)");
   }
 
   JsonValue lado() {
-    return lado == null ? null : textos.get(lado);
+    return lado == null || roteiro.modo() == Roteiro.Modo.SIMPLES ? null : textos.get(lado);
+  }
+
+  /** O resultado da escolha corrente: o outcome do lado, ou o do localize (SIMPLES). */
+  private JsonValue resultado() {
+    if (escolha < 0) return null;
+    if (roteiro.modo() == Roteiro.Modo.SIMPLES) return textos.get(chavesDasEscolhas().get(escolha));
+    return lado().get("choices").get(escolha).get("outcome");
   }
 
   // ------------------------------------------------------------ as ações
@@ -137,20 +194,35 @@ public final class TelaNarrativa extends InputAdapter {
   }
 
   void decidir(int i) {
+    if (roteiro.modo() == Roteiro.Modo.SIMPLES) {
+      List<String> chaves = chavesDasEscolhas();
+      if (i >= chaves.size()) return;
+      escolha = i;
+      rolagem = 0;
+      anotarHud(textos.get(chaves.get(i)));
+      Progresso.registrarEscolha(roteiro.id(), chaves.get(i), null);
+      return;
+    }
     JsonValue c = lado().get("choices").get(i);
     JsonValue o = c.get("outcome");
     escolha = i;
     rolagem = 0;
-    for (Roteiro.Chip ch : roteiro.hud().get(lado)) {
-      JsonValue v = o.get(ch.campo());
-      if (v != null) hud.put(lado + "." + ch.campo(), ch.medidor() ? (Object) v.asFloat() : v.asString());
-    }
+    anotarHud(o);
     // o registrarEscolha: na Decisão 6 o lado vai para a batalha; nas
     // leituras, fica registrado por que ângulo a decisão foi jogada
     Progresso.registrarEscolha(roteiro.id(), c.getString("id"), lado().getString("hud"));
   }
 
+  private void anotarHud(JsonValue o) {
+    for (Roteiro.Chip ch : roteiro.hud().get(lado)) {
+      JsonValue v = o.get(ch.campo());
+      if (v != null) hud.put(lado + "." + ch.campo(), ch.medidor() ? (Object) v.asFloat() : v.asString());
+    }
+  }
+
   void tentarOutra() {
+    // nas cenas SIMPLES, o again-btn volta os medidores aos valores do HTML
+    if (roteiro.modo() == Roteiro.Modo.SIMPLES) hud.clear();
     escolherLado(lado);
   }
 
@@ -336,6 +408,15 @@ public final class TelaNarrativa extends InputAdapter {
     g.scaleCanvas(PW / 900f, PW / 900f);
     roteiro.cenario().desenhar(g, lado == null ? "-" : lado, tempo);
     g.restore();
+    // os rótulos de contagem (texto do Phaser: Georgia em negrito, contorno
+    // escuro de 4 px, centrado) — aqui nas fontes do jogo
+    float k = PW / 900f;
+    for (Object[] r : roteiro.rotulos()) {
+      String s = (String) r[2];
+      medida.setText(rotulo, s);
+      // a cor já vem na fonte (o contorno é dela): branco não tinge
+      txt(rotulo, s, PX + (Float) r[0] * k - medida.width / 2, PY + (Float) r[1] * k - medida.height / 2 - 3, 0xffffff);
+    }
   }
 
   private static int mistura(int a, int b, float t) {
@@ -420,21 +501,60 @@ public final class TelaNarrativa extends InputAdapter {
     return h;
   }
 
-  /** Um papel (carta, revelação): fundo de pergaminho, tinta escura. */
+  /** Um papel (carta): fundo de pergaminho, tinta escura. */
   private float papel(Pincel g, float x, float y, float w, String rotulo, String corpo) {
-    float hRot = rotulo == null ? 0 : altura(pequeno, rotulo.toUpperCase(), w - 24) + 8;
-    float h = 12 + hRot + altura(texto, corpo, w - 24) + 14;
+    List<String[]> s = new ArrayList<>();
+    s.add(new String[] {rotulo, corpo});
+    return papel(g, x, y, w, s);
+  }
+
+  /** Um papel em seções (a revelação): cada rótulo em vermelho, o texto em tinta. */
+  private float papel(Pincel g, float x, float y, float w, List<String[]> secoes) {
+    float h = 10;
+    for (String[] sc : secoes) {
+      if (sc[0] != null) h += altura(pequeno, sc[0].toUpperCase(), w - 24) + 6;
+      h += altura(texto, sc[1], w - 24) + 14;
+    }
     g.fillStyle(PARCH, 1);
     g.fillRect(x, y, w, h);
     g.lineStyle(1, WOOD_DARK, 1);
     g.strokeRect(x, y, w, h);
-    if (rotulo != null) txt(pequeno, rotulo.toUpperCase(), x + 12, y + 10, RUBRO);
-    bloco(texto, corpo, x + 12, y + 10 + hRot, w - 24, INK);
+    float yy = y + 10;
+    for (String[] sc : secoes) {
+      if (sc[0] != null) {
+        txt(pequeno, sc[0].toUpperCase(), x + 12, yy, RUBRO);
+        yy += altura(pequeno, sc[0].toUpperCase(), w - 24) + 6;
+      }
+      yy += bloco(texto, sc[1], x + 12, yy, w - 24, INK) + 14;
+    }
     return h;
+  }
+
+  /** O corpo do painel das cenas SIMPLES: o texto e as escolhas do HTML. */
+  private float corpoSimples(Pincel g, float x, float y, float w) {
+    y += bloco(texto, plano(html(".caption")), x, y, w, CREAM_DIM) + 12;
+    y += papel(g, x, y, w, null, plano(html(".letter"))) + 14;
+    if (escolha < 0) {
+      y += bloco(texto, plano(html(".prompt")), x, y, w, CREAM) + 14;
+      List<String> chaves = chavesDasEscolhas();
+      for (int i = 0; i < chaves.size(); i++) {
+        String[] b = botaoDoHtml("[data-choice=\"" + chaves.get(i) + "\"] > span:not(.icon)");
+        int n = i;
+        y += escolhaBtn(g, x, y, w, i + 1, b[0], b[1], () -> decidir(n)) + 8;
+      }
+      return y;
+    }
+    JsonValue o = resultado();
+    y += bloco(texto, plano(o.getString("text")), x, y, w, CREAM) + 8;
+    y += bloco(pequeno, o.getString("delta"), x, y, w, BRASS_LIGHT) + 14;
+    y += papel(g, x, y, w, secoes(html(".reveal"))) + 14;
+    botao(g, x, y, w, 36, plano(html("#again-btn")), false, this::tentarOutra);
+    return y + 44;
   }
 
   /** O corpo do painel, de cima para baixo; devolve onde acabou. */
   private float corpo(Pincel g, float x, float y, float w) {
+    if (roteiro.modo() == Roteiro.Modo.SIMPLES) return corpoSimples(g, x, y, w);
     if (lado == null) {
       y += bloco(texto, plano(html("#side-select .prompt")), x, y, w, CREAM) + 16;
       for (int i = 0; i < 2; i++) {
@@ -472,10 +592,11 @@ public final class TelaNarrativa extends InputAdapter {
     y += bloco(texto, o.getString("text"), x, y, w, CREAM) + 8;
     y += bloco(pequeno, o.getString("delta"), x, y, w, BRASS_LIGHT) + 14;
     // os dois rótulos no mesmo papel, como no HTML: o que os registros
-    // dizem e, depois de uma linha, o que muda para você
-    String revela = plano(s.getString("revealText")) + "\n\n"
-        + plano(s.getString("changesLabel")).toUpperCase() + "\n" + plano(s.getString("changesText"));
-    y += papel(g, x, y, w, plano(s.getString("revealLabel")), revela) + 14;
+    // dizem e o que muda para você
+    List<String[]> secs = new ArrayList<>();
+    secs.add(new String[] {plano(s.getString("revealLabel")), plano(s.getString("revealText"))});
+    secs.add(new String[] {plano(s.getString("changesLabel")), plano(s.getString("changesText"))});
+    y += papel(g, x, y, w, secs) + 14;
     String outra = plano(html("#again-btn"));
     if (roteiro.modo() == Roteiro.Modo.LADO) {
       float bw = (w - 10) / 2;
@@ -493,6 +614,6 @@ public final class TelaNarrativa extends InputAdapter {
 
   public void dispose() {
     if (lote != null) lote.dispose();
-    for (BitmapFont f : new BitmapFont[] {titulo, texto, pequeno, botaoF}) if (f != null) f.dispose();
+    for (BitmapFont f : new BitmapFont[] {titulo, texto, pequeno, botaoF, rotulo}) if (f != null) f.dispose();
   }
 }

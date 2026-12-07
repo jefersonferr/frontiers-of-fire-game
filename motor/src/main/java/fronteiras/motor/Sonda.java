@@ -135,7 +135,7 @@ public final class Sonda extends ApplicationAdapter {
       }
       // Funções de desenho estáticas que recebem o Pincel primeiro: a arte,
       // e o campo da batalha.
-      for (Class<?> dono : new Class<?>[] {Arte.class, Campo.class, Mundo.class, Mirante.class, Abarracamento.class}) {
+      for (Class<?> dono : new Class<?>[] {Arte.class, Campo.class, Mundo.class, Mirante.class, Abarracamento.class, Roca.class, Fortim02.class}) {
         for (Method m : dono.getMethods()) {
           if (m.getName().equals(nome) && Modifier.isStatic(m.getModifiers())
               && m.getParameterCount() == n + 1 && m.getParameterTypes()[0] == Pincel.class) {

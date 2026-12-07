@@ -924,6 +924,39 @@ Fotos: `-Djogo.tela=03` (ou 04, 05), `-Djogo.lado=kaingang`,
 `-Djogo.decisao=1` e `-Djogo.tempoCena=ms`; `-Djogo.escolha.04=alto|colonial`
 força a herança do terreno.
 
+## As Decisões 1 e 3: a campanha inteira no PC
+
+As cenas 01 ("A colheita") e 02 ("A primeira visita") completam as cinco
+narrativas: a campanha do PC agora pede as mesmas cenas, na mesma ordem,
+que a do navegador, e nenhuma fase aparece mais como "no navegador".
+
+Elas trazem o terceiro modo da `TelaNarrativa`, o SIMPLES: uma
+perspectiva só, com a legenda, a carta, o prompt, as escolhas e a
+revelação no HTML (que o `tools/textos-cenas.mjs` já tinha extraído) e os
+resultados no `localize`; "Tentar outra decisão" volta os medidores aos
+valores do HTML, como o `again-btn` delas. A revelação vira um papel em
+seções, uma por `<span class="label">` — a da Decisão 3 tem três ("O que o
+padre escreveu", "Isto não é a carta da Esperança", "O que muda para
+você") —, e as leituras das Decisões 4 a 6 usam o mesmo papel.
+
+**Os dois cenários mais elaborados do jogo**, conferidos por pixels:
+`Roca` (o Morro Morungava, a araucária desenhada na própria cena, o
+milharal balançando, a escarpa com o riacho e a cachoeira, as curicacas,
+a escolta e os lavradores) e `Fortim02` (o fortim recém-erguido: paliçada,
+passarela, torre com sentinela, portão, barracão, capela, mosquetes, o
+lobo-guará cruzando o campo e o soldado da ronda na passarela). A ordem
+das camadas é a do Phaser — na 01, a camada "estática" é criada depois da
+dinâmica e fica POR CIMA do campo. Os rótulos "×30", "×12", "×5" e "×3" são
+texto do Phaser numa fonte do sistema: a captura os esconde, e a tela os
+escreve com a EB Garamond e o contorno da FreeType. Quatro quadros, todos
+passando na primeira execução (0,009% a 0,022% visível, 0 px de região).
+Mutações: o espaçamento do milho, a cumeada do Morungava, a velocidade do
+lobo, o portão mais estreito e o alcance da ronda reprovam; a velocidade
+da curicaca passa (a ave tem 17 x 5 px: o limite da régua de quadro
+inteiro, como a chama da 03), e tirar as pontas do trecho de paliçada que
+tapa o soldado é equivalente — ele cai exatamente sobre as estacas da
+paliçada da frente, com as mesmas pontas.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -934,7 +967,8 @@ Por tamanho medido, em ordem de risco:
 | `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
 | Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
-| 5 cenas narrativas | 3.254 | **03, 04 e 05** jogáveis no PC; o texto das cinco já extraído; as 01 e 02 por fazer |
+| 5 cenas narrativas | 3.254 | **as cinco jogáveis no PC**, texto extraído das cenas e cenário conferido por pixels |
+| A herança na batalha (`heranca()` da cena 06) | — | terreno e lado chegam; alimento, madeira e sementes iniciais, guarda, visão, atraso, firmeza e força do ataque ainda usam os medidores em 50 (o caso de quem não jogou as cenas) |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 
