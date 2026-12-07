@@ -26,7 +26,7 @@ de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 | M | liga e desliga a música (a escolha fica guardada) |
 | A, no menu | revê a abertura |
 | F11 | tela cheia |
-| Esc | sai |
+| Esc | larga a batalha e volta ao mapa da campanha |
 
 **O que esta versão é, e o que ainda não é.** É a batalha do Fortim
 Atalaia jogável **dos dois lados** — a tela inicial escolhe a dificuldade,
@@ -776,16 +776,59 @@ tempo anda em passos fixos de 1/60 s.
 | Esc | desmarca; sem ninguém marcado, volta ao menu |
 
 **A campanha.** O que se forja na ferraria fica guardado nas preferências
-do jogo (`Campanha`, o `lerCampanha` do `state.js`): com as espadas, o
-dragão nasce com ataque 11 na batalha, e o menu diz que elas vieram. O
-menu ganhou o botão da Fase 1 (tecla F); o mapa da campanha, com as cinco
-fases e o acervo de fatos, é o próximo passo.
+do jogo (`Progresso`, o `lerCampanha` do `state.js`): com as espadas, o
+dragão nasce com ataque 11 na batalha, e a tela da batalha diz que elas
+vieram. A Fase 1 começa pelo mapa da campanha (seção seguinte).
 
 Fotos de conferência: `-Djogo.fase=1` abre direto na fase,
 `-Djogo.adiantar=s` adianta (com `-Djogo.robo=true` o robô do espelho
 encomenda as obras), `-Djogo.alvo=x,y` centra a câmera,
 `-Djogo.selecionar=todos` marca quem trabalha e `-Djogo.tecnologias=…`
 força as tecnologias da campanha.
+
+## O mapa da campanha
+
+O jogo do PC abre, depois da abertura, no **mapa da campanha** (`TelaMapa`),
+como o `index.html`: a décima prancha da abertura com o trecho já
+percorrido realçado (halo claro e latão por cima do traço da arte) e o
+marcador da expedição; as cinco fases, cada uma com o seu estado, os
+objetivos e o botão da corrente; o acervo do que os registros dizem, com a
+fonte de cada fato; e o anúncio que cobre a tela quando uma fase se fecha
+e revela os fatos dela. O "Recomeçar" pede dois cliques, como na web (lá
+porque o `confirm` não abre num iframe; aqui porque é o mesmo jogo), e
+apaga a partida mas não o acervo.
+
+**Os dados vêm do `campanha.js`, e a lógica é conferida contra ele.** O
+`tools/espelho-campanha.mjs` roda o `state.js` e o `campanha.js` de
+verdade no Node e grava (1) o `campanha.txt` que o núcleo lê — estações,
+a rota lida da prancha, as fases, os fatos com a fonte — e (2) a resposta
+da campanha para cada um dos 128 conjuntos de cenas concluídas: estado de
+cada fase, fase corrente, próxima cena, posição, trechos percorridos e
+anúncios pendentes, com e sem o primeiro anúncio visto, e uma sequência
+de `revelar()`. O `CampanhaEspelhoTest` confere o núcleo
+(`fronteiras.sim.Campanha`) contra tudo isso. Sete mutações na lógica
+(fase a construir travando a fila, posição, trecho de obra contado como
+estrada, anúncio repetido, revelar devolvendo o que já se sabia, próxima
+cena): todas reprovam. No CI, o mesmo script confere que os dois arquivos
+ainda são o que o `campanha.js` diz.
+
+**O que o PC tem, e o que diz que não tem.** No PC existem a Fase 1 e a
+batalha; as cenas narrativas (01 a 05) ainda não. O núcleo recebe as cenas
+desta versão, e uma fase sem nenhuma delas aparece como "no navegador",
+com o nome das cenas, e — como a fase "a construir" do jogo — não trava a
+fila: depois da Fase 1, a corrente é a batalha. Com todas as cenas, a
+resposta é exatamente a do navegador (é o que o espelho confere). O mapa
+não mente sobre o que está pronto.
+
+O fluxo: abertura, mapa; a Fase 1 e a batalha começam pelo botão da fase
+corrente (Enter); a batalha passa pela tela de configuração, que ficou
+também como "Batalha avulsa". O fim de uma volta ao mapa, que anuncia a
+fase se ela se fechou — a batalha registra a cena 06 em qualquer
+desfecho, como o `registrarEscolha('06', result)` do jogo; a Fase 1, só na
+vitória.
+
+Fotos: `-Djogo.tela=mapa` abre no mapa; `-Djogo.concluidas=11,06`,
+`-Djogo.anunciadas=F1` e `-Djogo.acervo=…` forçam o progresso.
 
 ## O que falta
 
@@ -796,7 +839,7 @@ Por tamanho medido, em ordem de risco:
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
 | `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
-| Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | as tecnologias da Fase 1 chegam à batalha; o mapa, as fases e o acervo de fatos, não |
+| Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
 | 5 cenas narrativas | ~3.250 | nada |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |

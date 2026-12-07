@@ -54,6 +54,11 @@ public final class Jogo extends ApplicationAdapter {
   private Menu menu;
   private Abertura apresentacao;
   private TelaFase1 fase1;
+  /** O mapa da campanha, o centro do jogo; visível quando naTelaMapa. */
+  private TelaMapa telaMapa;
+  private boolean naTelaMapa;
+  /** A batalha corrente já foi registrada como concluída na campanha? */
+  private boolean batalhaRegistrada;
   /** -Djogo.aberturaMs adianta a abertura na foto, para fotografar uma prancha. */
   private final float aberturaMs = Float.parseFloat(System.getProperty("jogo.aberturaMs", "3000"));
   private Comando comando;
@@ -83,8 +88,11 @@ public final class Jogo extends ApplicationAdapter {
     campo = new CamadaFixa();
     perfil = new GLProfiler(Gdx.graphics);
     perfil.enable();
-    menu = new Menu(tela, this::iniciar, this::iniciarFase1);
+    menu = new Menu(tela, this::iniciar, this::irAoMapa);
     menu.criar(ortho);
+    telaMapa = new TelaMapa(tela, this::abrirCena, this::mostrarAbertura, this::irAoMenuDaBatalha,
+        () -> Gdx.app.exit());
+    telaMapa.criar(ortho);
     // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
     // do outro lado
     boolean comAbertura = foto == null ? !Boolean.getBoolean("jogo.direto") && Abertura.deveMostrar()
@@ -93,21 +101,25 @@ public final class Jogo extends ApplicationAdapter {
       mostrarAbertura();
     } else if ("1".equals(System.getProperty("jogo.fase"))) {
       iniciarFase1();
-    } else if ((foto != null && !Boolean.getBoolean("jogo.menu")) || Boolean.getBoolean("jogo.direto")) {
+    } else if ("mapa".equals(System.getProperty("jogo.tela"))) {
+      irAoMapa();
+    } else if (Boolean.getBoolean("jogo.menu")) {
+      irAoMenuDaBatalha();
+    } else if (foto != null || Boolean.getBoolean("jogo.direto")) {
       Config pad = Config.padrao(Long.getLong("jogo.semente", 1L));
       Lado lado = "kaingang".equals(System.getProperty("jogo.lado")) ? Lado.KAINGANG : Lado.COLONIAL;
       iniciar(new Config(pad.terreno(), lado, pad.dificuldade(), pad.semente()));
     } else {
-      Gdx.input.setInputProcessor(menu);
+      irAoMapa();
       if (foto == null) Som.tocarJogo();
     }
     System.out.println("msaa: " + tela.amostras() + "x");
   }
 
-  /** A abertura: as dez pranchas e a trilha, e depois o menu. */
+  /** A abertura: as dez pranchas e a trilha, e depois o mapa. */
   private void mostrarAbertura() {
     apresentacao = new Abertura(tela, () -> {
-      Gdx.input.setInputProcessor(menu);
+      irAoMapa();
       Som.tocarJogo();
     });
     apresentacao.criar(ortho);
@@ -120,7 +132,8 @@ public final class Jogo extends ApplicationAdapter {
    */
   private void iniciarFase1() {
     if (fase1 != null) fase1.dispose();
-    fase1 = new TelaFase1(tela, Campanha.tecnologias(), this::voltarAoMenu);
+    naTelaMapa = false;
+    fase1 = new TelaFase1(tela, Progresso.tecnologias(), this::irAoMapa);
     fase1.criar(ortho);
     if (adiantarS > 0) fase1.adiantar(adiantarS * 1000);
     String alvo = System.getProperty("jogo.alvo");
@@ -134,13 +147,49 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.input.setInputProcessor(fase1);
   }
 
-  private void voltarAoMenu() {
+  /** O mapa da campanha: relê o progresso, que a fase que acabou pode ter mudado. */
+  private void irAoMapa() {
     if (fase1 != null) {
       fase1.dispose();
       fase1 = null;
     }
     batalha = null;
+    naTelaMapa = true;
+    telaMapa.recarregar();
+    Gdx.input.setInputProcessor(telaMapa);
+  }
+
+  /** A tela de configuração da batalha (a da cena 06), antes de começar. */
+  private void irAoMenuDaBatalha() {
+    naTelaMapa = false;
+    batalha = null;
     Gdx.input.setInputProcessor(menu);
+  }
+
+  /** O botão da fase, no mapa: a cena pelo id. */
+  private void abrirCena(String id) {
+    switch (id) {
+      case "11" -> iniciarFase1();
+      case "06" -> irAoMenuDaBatalha();
+      default -> { }   // as cenas narrativas ainda não existem no PC: o mapa nem oferece
+    }
+  }
+
+  private void renderMapa() {
+    if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) telaCheia();
+    tela.comecar();
+    g.novoQuadro();
+    Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glEnable(GL20.GL_BLEND);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    telaMapa.desenhar(sr, g);
+    tela.terminar();
+    Gdx.graphics.setTitle("Fronteiras de Fogo — A Saga de Guarapuava");
+    if (foto != null && ++quadrosDeFoto == 3) {
+      gravar(foto);
+      Gdx.app.exit();
+    }
   }
 
   private void renderFase1() {
@@ -188,8 +237,10 @@ public final class Jogo extends ApplicationAdapter {
   private void iniciar(Config config) {
     if (hud != null) hud.dispose();
     // as espadas forjadas na Fase 1 chegam à batalha (o saco da campanha)
-    config = config.comEspadas(config.espadas() || Campanha.tecnologias().contains("espadas"));
+    config = config.comEspadas(config.espadas() || Progresso.tecnologias().contains("espadas"));
     batalha = new Batalha(config);
+    naTelaMapa = false;
+    batalhaRegistrada = false;
     camera = new Camera(mapa.camX, mapa.camY);
     // -Djogo.alvo=x,y centra a câmera num ponto do mundo (para conferir
     // uma região do mapa sem ninguém rolando a tela)
@@ -248,13 +299,8 @@ public final class Jogo extends ApplicationAdapter {
     }
   }
 
-  /** A tela inicial, enquanto não há batalha. */
+  /** A configuração da batalha, antes de ela começar (Esc volta ao mapa, pelo próprio Menu). */
   private void renderMenu() {
-    if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
-    if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
-      mostrarAbertura();
-      return;
-    }
     tela.comecar();
     g.novoQuadro();
     Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
@@ -282,6 +328,10 @@ public final class Jogo extends ApplicationAdapter {
     }
     if (apresentacao != null) {
       renderAbertura();
+      return;
+    }
+    if (naTelaMapa) {
+      renderMapa();
       return;
     }
     if (fase1 != null) {
@@ -351,8 +401,15 @@ public final class Jogo extends ApplicationAdapter {
   }
 
   private void entrada(double dt) {
+    // a batalha acabou: a campanha registra a cena, qualquer que seja o
+    // desfecho — como o registrarEscolha('06', result) do jogo
+    if (batalha.desfecho() != Batalha.Desfecho.INDEFINIDO && !batalhaRegistrada && foto == null) {
+      batalhaRegistrada = true;
+      Progresso.concluir("06");
+    }
     if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-      Gdx.app.exit();
+      irAoMapa();   // largar a batalha: volta ao mapa, sem registrar
+      return;
     }
     if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
       hud.pausado = !hud.pausado;
@@ -360,11 +417,10 @@ public final class Jogo extends ApplicationAdapter {
     if (Gdx.input.isKeyJustPressed(Input.Keys.P) && batalha.config().lado() == Lado.COLONIAL) {
       batalha.abrirPortao(!batalha.portaoAberto());
     }
-    // acabou: Enter volta à tela inicial para outra batalha
+    // acabou: Enter volta ao mapa, que anuncia a fase se ela se fechou
     if (batalha.desfecho() != Batalha.Desfecho.INDEFINIDO && foto == null
         && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-      batalha = null;
-      Gdx.input.setInputProcessor(menu);
+      irAoMapa();
       return;
     }
     if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) telaCheia();
@@ -430,6 +486,7 @@ public final class Jogo extends ApplicationAdapter {
     if (hud != null) hud.dispose();
     if (apresentacao != null) apresentacao.dispose();
     if (fase1 != null) fase1.dispose();
+    telaMapa.dispose();
     menu.dispose();
     Som.dispose();
     tela.dispose();

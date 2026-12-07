@@ -89,6 +89,8 @@ jobs:
         run: node tools/espelho-partida.mjs
       - name: A Fase 1 (cena 11) anda como a fixture
         run: node tools/espelho-fase1.mjs
+      - name: A campanha (dados e respostas do campanha.js)
+        run: node tools/espelho-campanha.mjs
 
   pixels:
     name: Pixels do motor contra o jogo (Xvfb + Mesa)

@@ -45,17 +45,17 @@ public final class Menu extends InputAdapter {
   private int grupo;
   private final Tela tela;
   private final Consumer<Config> iniciar;
-  private final Runnable iniciarFase1;
-  private float[] botaoFase1;
+  private final Runnable voltar;
   private SpriteBatch lote;
   private BitmapFont titulo, data, nome, tag, botao;
   private final List<float[]> alvos = new ArrayList<>();   // x, y, w, h, grupo, opção
   private float[] botaoIniciar;
 
-  public Menu(Tela tela, Consumer<Config> iniciar, Runnable iniciarFase1) {
+  /** @param voltar o Esc: volta ao mapa da campanha */
+  public Menu(Tela tela, Consumer<Config> iniciar, Runnable voltar) {
     this.tela = tela;
     this.iniciar = iniciar;
-    this.iniciarFase1 = iniciarFase1;
+    this.voltar = voltar;
   }
 
   public void criar(OrthographicCamera ortho) {
@@ -93,7 +93,7 @@ public final class Menu extends InputAdapter {
       case Input.Keys.LEFT -> escolha[grupo] = (escolha[grupo] + OPCOES[grupo].length - 1) % OPCOES[grupo].length;
       case Input.Keys.RIGHT -> escolha[grupo] = (escolha[grupo] + 1) % OPCOES[grupo].length;
       case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> comecar();
-      case Input.Keys.F -> iniciarFase1.run();
+      case Input.Keys.ESCAPE -> voltar.run();
       default -> {
         return false;
       }
@@ -111,11 +111,6 @@ public final class Menu extends InputAdapter {
         escolha[grupo] = (int) a[5];
         return true;
       }
-    }
-    float[] f1 = botaoFase1;
-    if (f1 != null && v[0] >= f1[0] && v[0] <= f1[0] + f1[2] && v[1] >= f1[1] && v[1] <= f1[1] + f1[3]) {
-      iniciarFase1.run();
-      return true;
     }
     float[] b = botaoIniciar;
     if (b != null && v[0] >= b[0] && v[0] <= b[0] + b[2] && v[1] >= b[1] && v[1] <= b[1] + b[3]) {
@@ -166,26 +161,18 @@ public final class Menu extends InputAdapter {
       }
       y += bh + 30;
     }
-    // A FASE 1, antes da batalha: a marcha de Curitiba a São Felipe. O que
-    // se forja na ferraria dela (as espadas) chega à batalha.
-    float bh = 64, by = py + ph - bh - 40, fw = 380, fx = px + 40;
-    g.fillStyle(WOOD_DARK, 1);
-    g.fillRect(fx, by, fw, bh);
-    g.lineStyle(1, BRASS, 1);
-    g.strokeRect(fx, by, fw, bh);
-    botaoFase1 = new float[] {fx, by, fw, bh};
-    ts.add(new Texto(botao, "Fase 1: a marcha", fx + 24, by + 8, CREAM));
-    ts.add(new Texto(tag, "Curityba a São Felipe, 1809 · tecla F", fx + 24, by + 40, CREAM_DIM));
-    float bx = fx + fw + 12, bw = pw - 80 - fw - 12;
+    float bh = 64, by = py + ph - bh - 40, bx = px + 40, bw = pw - 80;
     g.fillStyle(BRASS, 1);
     g.fillRect(bx, by, bw, bh);
     g.lineStyle(1, BRASS_LIGHT, 1);
     g.strokeRect(bx, by, bw, bh);
     botaoIniciar = new float[] {bx, by, bw, bh};
     ts.add(new Texto(botao, "Iniciar a batalha", bx + 24, by + 16, INK));
-    String espadas = Campanha.tecnologias().contains("espadas") ? " · com as espadas da Fase 1" : "";
-    ts.add(new Texto(tag, "setas escolhem · Enter inicia a batalha · F a Fase 1 · A revê a abertura · M música · Esc sai"
-        + espadas, px + 40, by - 34, CREAM_DIM));
+    // o que se forjou na ferraria da Fase 1 chega à batalha
+    String espadas = Progresso.tecnologias().contains("espadas")
+        ? " · os dragões trazem as espadas forjadas na Fase 1" : "";
+    ts.add(new Texto(tag, "setas escolhem · Enter inicia · M música · Esc volta ao mapa" + espadas,
+        px + 40, by - 34, CREAM_DIM));
     sr.end();
     lote.begin();
     for (Texto t : ts) {

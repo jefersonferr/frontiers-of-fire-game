@@ -43,8 +43,8 @@ import java.util.Set;
  * variável a mesma fase andaria diferente em máquinas diferentes.
  *
  * <p>Teclado: T marca quem trabalha, Esc desmarca (e, sem ninguém marcado,
- * volta ao menu), espaço pausa, 1 2 3 escolhem a intensidade, H esconde o
- * painel, setas e borda rolam a câmera, Enter no fim volta ao menu.
+ * volta ao mapa), espaço pausa, 1 2 3 escolhem a intensidade, H esconde o
+ * painel, setas e borda rolam a câmera, Enter no fim volta ao mapa.
  */
 public final class TelaFase1 extends InputAdapter {
 
@@ -142,7 +142,7 @@ public final class TelaFase1 extends InputAdapter {
     if (passos == MAX_PASSOS) acumulado = 0;
     if (f.resultado != null && !anunciouFim) {
       anunciouFim = true;
-      if ("vitoria".equals(f.resultado)) Campanha.concluir("11");
+      if ("vitoria".equals(f.resultado)) Progresso.concluir("11");
     }
   }
 
@@ -856,7 +856,7 @@ public final class TelaFase1 extends InputAdapter {
           String custo = "ferro " + (int) t.ferro() + (t.madeira() > 0 ? " · mad. " + (int) t.madeira() : "")
               + (t.alimento() > 0 ? " · alim. " + (int) t.alimento() : "");
           botaoUi(g, x + w - pad - 116, yy, 116, 40, "Forjar", custo, f.podeTec(t), false, () -> {
-            if (f.conquistar(t)) Campanha.ganharTecnologia(t.id());
+            if (f.conquistar(t)) Progresso.ganharTecnologia(t.id());
           });
         }
       });
@@ -1134,7 +1134,7 @@ public final class TelaFase1 extends InputAdapter {
           + "junho, resistiu ao ataque de 29 de agosto, e a freguesia foi fundada em 9 de dezembro de 1819.",
           x + 30, y + 96, w - 60, CREAM);
     }
-    txt(rotulo, "Enter volta ao menu", x + 30, y + h - 40, CREAM_DIM);
+    txt(rotulo, "Enter volta ao mapa da campanha", x + 30, y + h - 40, CREAM_DIM);
   }
 
   // ------------------------------------------------------------ o HUD toma o clique
