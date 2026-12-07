@@ -15,84 +15,88 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A DECISÃO 6 — "Com quem se alinhar" (cena 05) — no PC.
+ * UMA CENA NARRATIVA NO PC — as Decisões 4, 5 e 6 (cenas 03, 04 e 05).
  *
  * <p>O texto é o da cena, tirado dela pelo {@code tools/textos-cenas.mjs}
- * para {@code cenas/05.json} (os lados com o que o {@code i18n.localize}
- * recebe, e o HTML pelo que o {@code i18n.init} mapeia); o cenário é o
- * {@link Mirante}, conferido por pixels contra o canvas da cena.
+ * para {@code cenas/NN.json}; o cenário é conferido por pixels contra o
+ * canvas da cena pelo {@code tools/espelho-cenas.mjs}; o que muda de uma
+ * cena para outra está no {@link Roteiro}.
  *
- * <p>O fluxo é o da web: escolher o lado — e ele trava —, depois uma das três
- * decisões daquele lado, e o resultado com o que os registros dizem e o que
- * muda para você. A escolha é registrada como no {@code registrarEscolha}
- * (a cena fica concluída e a batalha herda o lado); "Tentar outra decisão"
- * volta às três do mesmo lado, e "Recomeçar do zero" esquece a cena, como o
- * {@code esquecerCena}.
+ * <p>Os dois modos da web. No de LADO (Decisão 6), escolhe-se o lado e ele
+ * trava; "Recomeçar do zero" esquece a cena, como o {@code esquecerCena}. No
+ * de LENTE (Decisões 4 e 5), as duas leituras se trocam livremente, cada
+ * uma com o seu HUD, e a cena abre na colonial, como o {@code setLens}. Em
+ * todas, a escolha é registrada como o {@code registrarEscolha} (a cena
+ * fica concluída) e "Tentar outra decisão" volta às três escolhas.
  *
- * <p>O palco fica à esquerda e o painel à direita, como o modo "docado" que
- * a web usa nas cenas narrativas. O painel rola com a roda do mouse.
+ * <p>O palco fica à esquerda e o painel à direita, como o modo "docado" das
+ * cenas narrativas na web. O painel rola com a roda do mouse. Teclas: 1, 2
+ * e 3 escolhem; Tab troca a leitura; Enter, no resultado, volta ao mapa; Esc
+ * volta ao mapa.
  */
-public final class TelaCena05 extends InputAdapter {
+public final class TelaNarrativa extends InputAdapter {
 
   private static final float W = Campo.VIEW_W, H = Campo.VIEW_H;
   private static final int WOOD = 0x3a2814, WOOD_DARK = 0x201509, WOOD_LIGHT = 0x4d341c;
   private static final int BRASS = 0xb0863e, BRASS_LIGHT = 0xe0bb6f, PARCH = 0xecdfb8;
-  private static final int INK = 0x241a0e, CREAM = 0xf1e6c8, CREAM_DIM = 0xc9b98e;
-  private static final int VERDE = 0x5c7a3d, AMBAR = 0xb8862f, RUBRO = 0x963826;
+  private static final int INK = 0x241a0e, CREAM = 0xf1e6c8, CREAM_DIM = 0xc9b98e, RUBRO = 0x963826;
 
   // o palco 16:9 do espaço de projeto (900 x 506) e o painel docado
-  private static final float PX = 16, PY = 52, PW = 1056, PH = PW * Mirante.H / Mirante.W;
+  private static final float PX = 16, PY = 52, PW = 1056, PH = PW * 506f / 900f;
   private static final float DX = PX + PW + 16, DY = 16, DW = W - DX - 16, DH = H - 32;
   private static final float RODAPE = 64;
 
   private final Tela tela;
   private final Runnable aoSair;
+  final Roteiro roteiro;
   private final JsonValue dados;
-  private final JsonValue lados;
+  private final JsonValue textos;
 
-  /** O lado escolhido ("colonial", "kaingang") ou null. */
+  /** O lado ou a leitura corrente ("colonial", "kaingang"), ou null antes de escolher o lado. */
   String lado;
-  /** A decisão tomada, ou -1. */
+  /** A escolha feita na leitura corrente, ou -1. */
   int escolha = -1;
   private float tempo;
   private float rolagem;
   private float alturaDoConteudo;
-
-  // os medidores do HUD, como os estilos iniciais do HTML
-  private float aliados = 20, divida = 15, confianca = 50;
-  private String ladoBatalha = "—";
+  /** O que cada chip do HUD mostra agora, por leitura e campo: o HTML não zera ao trocar. */
+  private final Map<String, Object> hud = new HashMap<>();
 
   private SpriteBatch lote;
-  private BitmapFont titulo, texto, textoItalico, pequeno, botaoF;
+  private BitmapFont titulo, texto, pequeno, botaoF;
   private final GlyphLayout medida = new GlyphLayout();
   private final List<float[]> alvos = new ArrayList<>();
   private final List<Runnable> acoes = new ArrayList<>();
-  private final List<Texto> textos = new ArrayList<>();
+  private final List<Texto> fila = new ArrayList<>();
 
   private record Texto(BitmapFont f, String s, float x, float y, int cor, float largura) {
   }
 
-  public TelaCena05(Tela tela, Runnable aoSair) {
+  public TelaNarrativa(Tela tela, Roteiro roteiro, Runnable aoSair) {
     this.tela = tela;
+    this.roteiro = roteiro;
     this.aoSair = aoSair;
+    String arq = "cenas/" + roteiro.id() + ".json";
     this.dados = new JsonReader().parse(Gdx.files == null
-        ? new com.badlogic.gdx.files.FileHandle(new java.io.File("src/main/resources/cenas/05.json"))
-        : Gdx.files.classpath("cenas/05.json"));
-    this.lados = dados.get("localize").get("s05.lados");
+        ? new com.badlogic.gdx.files.FileHandle(new java.io.File("src/main/resources/" + arq))
+        : Gdx.files.classpath(arq));
+    this.textos = dados.get("localize").get(roteiro.chaveTexto());
+    if (roteiro.modo() == Roteiro.Modo.LENTE) lado = "colonial";   // o setLens('colonial') do fim do script
   }
 
   public void criar(OrthographicCamera ortho) {
     lote = new SpriteBatch();
     lote.setProjectionMatrix(ortho.combined);
-    String acentos = "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÇ—–·×“”‘’";
+    String acentos = "áàâãéêíóôõúüçÁÉÍÓÚÇ—–·×“”‘’";
     FreeTypeFontGenerator fell = new FreeTypeFontGenerator(Gdx.files.classpath("fontes/IMFellEnglishSC.ttf"));
     FreeTypeFontGenerator gara = new FreeTypeFontGenerator(Gdx.files.classpath("fontes/EBGaramond.ttf"));
     titulo = Hud.fonte(fell, 24, acentos);
     texto = Hud.fonte(gara, 18, acentos);
-    textoItalico = Hud.fonte(gara, 18, acentos);
     pequeno = Hud.fonte(gara, 15, acentos);
     botaoF = Hud.fonte(fell, 18, acentos);
     fell.dispose();
@@ -101,7 +105,7 @@ public final class TelaCena05 extends InputAdapter {
 
   // ------------------------------------------------------------ o texto da cena
 
-  private String html(String seletor) {
+  String html(String seletor) {
     JsonValue h = dados.get("html").get(seletor);
     return h == null || h.isNull() ? "" : h.asString();
   }
@@ -113,18 +117,19 @@ public final class TelaCena05 extends InputAdapter {
   }
 
   /** O botão de lado do HTML: o rótulo antes do span.tag, e o tag. */
-  private String[] botaoDeLado(String lado) {
-    String h = html("[data-side=\"" + lado + "\"] > span:not(.icon)");
+  private String[] botaoDeLado(String l) {
+    String h = html("[data-side=\"" + l + "\"] > span:not(.icon)");
     int i = h.indexOf("<span class=\"tag\">");
     return i < 0 ? new String[] {plano(h), ""} : new String[] {plano(h.substring(0, i)), plano(h.substring(i))};
   }
 
   JsonValue lado() {
-    return lado == null ? null : lados.get(lado);
+    return lado == null ? null : textos.get(lado);
   }
 
   // ------------------------------------------------------------ as ações
 
+  /** chooseSide (Decisão 6) ou setLens (Decisões 4 e 5): o texto do lado, as três escolhas. */
   void escolherLado(String l) {
     lado = l;
     escolha = -1;
@@ -136,30 +141,30 @@ public final class TelaCena05 extends InputAdapter {
     JsonValue o = c.get("outcome");
     escolha = i;
     rolagem = 0;
-    if ("colonial".equals(lado().getString("hud"))) {
-      aliados = o.getFloat("allies");
-      divida = o.getFloat("debt");
-    } else {
-      ladoBatalha = o.getString("side");
-      confianca = o.getFloat("unity");
+    for (Roteiro.Chip ch : roteiro.hud().get(lado)) {
+      JsonValue v = o.get(ch.campo());
+      if (v != null) hud.put(lado + "." + ch.campo(), ch.medidor() ? (Object) v.asFloat() : v.asString());
     }
-    // a Decisão 6 define o lado da batalha: travada, só se desfaz recomeçando
-    Progresso.registrarEscolha("05", c.getString("id"), lado().getString("hud"));
+    // o registrarEscolha: na Decisão 6 o lado vai para a batalha; nas
+    // leituras, fica registrado por que ângulo a decisão foi jogada
+    Progresso.registrarEscolha(roteiro.id(), c.getString("id"), lado().getString("hud"));
   }
 
   void tentarOutra() {
     escolherLado(lado);
   }
 
+  /** "Recomeçar do zero" da Decisão 6: esquece a cena e volta à escolha do lado. */
   void recomecar() {
     lado = null;
     escolha = -1;
     rolagem = 0;
-    aliados = 20;
-    divida = 15;
-    confianca = 50;
-    ladoBatalha = "—";
-    Progresso.esquecerCena("05");
+    hud.clear();
+    Progresso.esquecerCena(roteiro.id());
+  }
+
+  private void trocarLeitura() {
+    if (roteiro.modo() == Roteiro.Modo.LENTE) escolherLado("colonial".equals(lado) ? "kaingang" : "colonial");
   }
 
   // ------------------------------------------------------------ entrada
@@ -174,7 +179,10 @@ public final class TelaCena05 extends InputAdapter {
       if (escolha >= 0) aoSair.run();
       return true;
     }
-    // 1, 2, 3: os botões do painel, na ordem
+    if (k == Input.Keys.TAB) {
+      trocarLeitura();
+      return true;
+    }
     int n = k == Input.Keys.NUM_1 || k == Input.Keys.NUMPAD_1 ? 0
         : k == Input.Keys.NUM_2 || k == Input.Keys.NUMPAD_2 ? 1
         : k == Input.Keys.NUM_3 || k == Input.Keys.NUMPAD_3 ? 2 : -1;
@@ -211,7 +219,7 @@ public final class TelaCena05 extends InputAdapter {
   // ------------------------------------------------------------ desenho
 
   private void txt(BitmapFont f, String s, float x, float y, int cor) {
-    textos.add(new Texto(f, s, x, y, cor, 0));
+    fila.add(new Texto(f, s, x, y, cor, 0));
   }
 
   private float altura(BitmapFont f, String s, float largura) {
@@ -221,7 +229,7 @@ public final class TelaCena05 extends InputAdapter {
   }
 
   private float bloco(BitmapFont f, String s, float x, float y, float largura, int cor) {
-    textos.add(new Texto(f, s, x, y, cor, largura));
+    fila.add(new Texto(f, s, x, y, cor, largura));
     return altura(f, s, largura);
   }
 
@@ -233,15 +241,15 @@ public final class TelaCena05 extends InputAdapter {
   public void desenhar(ShapeRenderer sr, Pincel g) {
     alvos.clear();
     acoes.clear();
-    textos.clear();
+    fila.clear();
 
     Gdx.gl.glEnable(GL20.GL_BLEND);
     sr.begin(ShapeRenderer.ShapeType.Filled);
     g.fillStyle(WOOD_DARK, 1);
     g.fillRect(0, 0, W, H);
     sr.end();
-    // o palco é recortado como o canvas da web: as araucárias da borda
-    // (x = -20 e x = 900) passavam para fora do quadro
+    // o palco é recortado como o canvas da web: as árvores da borda passam
+    // do quadro no espaço de projeto
     tela.recortar(PX, PY, PW, PH);
     sr.begin(ShapeRenderer.ShapeType.Filled);
     palco(g);
@@ -252,27 +260,28 @@ public final class TelaCena05 extends InputAdapter {
     g.strokeRect(PX, PY, PW, PH);
     hud(g);
     txt(pequeno, html(".dateline .place").toUpperCase(), PX, 18, BRASS_LIGHT);
-    txt(pequeno, html(".dateline .date"), PX + 210, 18, CREAM_DIM);
+    medida.setText(pequeno, html(".dateline .place").toUpperCase());
+    txt(pequeno, html(".dateline .date"), PX + medida.width + 18, 18, CREAM_DIM);
     sr.end();
     desenharTextos();
 
-    // o painel: o corpo rola, recortado; o título e o rodapé ficam
-    textos.clear();
+    // o painel: o corpo rola, recortado; o título, a troca de leitura e o rodapé ficam
+    fila.clear();
     sr.begin(ShapeRenderer.ShapeType.Filled);
     g.fillStyle(WOOD, 1);
     g.fillRect(DX, DY, DW, DH);
     g.lineStyle(1, BRASS, 1);
     g.strokeRect(DX, DY, DW, DH);
-    String tit = dados.getString("gaveta", "");
-    txt(titulo, tit, DX + 18, DY + 14, BRASS_LIGHT);
+    txt(titulo, dados.getString("gaveta", ""), DX + 18, DY + 14, BRASS_LIGHT);
+    float topo = DY + 56;
+    if (roteiro.modo() == Roteiro.Modo.LENTE) topo = lentes(g, DX + 18, topo, DW - 36) + 10;
     rodape(g);
     sr.end();
     desenharTextos();
 
-    float topo = DY + 56, base = DY + DH - RODAPE;
-    float visivel = base - topo;
+    float base = DY + DH - RODAPE, visivel = base - topo;
     rolagem = Math.max(0, Math.min(rolagem, Math.max(0, alturaDoConteudo - visivel)));
-    textos.clear();
+    fila.clear();
     int antes = alvos.size();
     tela.recortar(DX + 1, topo, DW - 2, visivel);
     sr.begin(ShapeRenderer.ShapeType.Filled);
@@ -289,7 +298,6 @@ public final class TelaCena05 extends InputAdapter {
       }
     }
     if (alturaDoConteudo > visivel) {
-      // a barra de rolagem, para dizer que há mais
       sr.begin(ShapeRenderer.ShapeType.Filled);
       float frac = visivel / alturaDoConteudo;
       float by = topo + (visivel - visivel * frac) * (rolagem / (alturaDoConteudo - visivel));
@@ -301,7 +309,7 @@ public final class TelaCena05 extends InputAdapter {
 
   private void desenharTextos() {
     lote.begin();
-    for (Texto t : textos) {
+    for (Texto t : fila) {
       t.f().setColor(new Color(((t.cor() >> 16) & 0xff) / 255f, ((t.cor() >> 8) & 0xff) / 255f,
           (t.cor() & 0xff) / 255f, 1));
       if (t.largura() > 0) t.f().draw(lote, t.s(), t.x(), t.y(), t.largura(), Align.left, true);
@@ -311,9 +319,9 @@ public final class TelaCena05 extends InputAdapter {
     Gdx.gl.glEnable(GL20.GL_BLEND);   // o lote.end() desliga
   }
 
-  /** O palco: o céu do .stage-wrap (o canvas é transparente) e o mirante por cima. */
+  /** O palco: o céu do .stage-wrap (o canvas é transparente) e o cenário por cima. */
   private void palco(Pincel g) {
-    int[][] ceu = {{0, 0x7ab1da}, {42, 0xb7d6e8}, {60, 0xd8e3d6}, {100, 0xd8e3d6}};
+    int[][] ceu = roteiro.ceu();
     int faixas = 90;
     for (int i = 0; i < faixas; i++) {
       float p = i * 100f / faixas;
@@ -325,8 +333,8 @@ public final class TelaCena05 extends InputAdapter {
     }
     g.save();
     g.translateCanvas(PX, PY);
-    g.scaleCanvas(PW / Mirante.W, PW / Mirante.W);
-    Mirante.mirante(g, lado == null ? "-" : lado, tempo);
+    g.scaleCanvas(PW / 900f, PW / 900f);
+    roteiro.cenario().desenhar(g, lado == null ? "-" : lado, tempo);
     g.restore();
   }
 
@@ -337,37 +345,47 @@ public final class TelaCena05 extends InputAdapter {
     return (r << 16) | (gg << 8) | bb;
   }
 
-  /** Os medidores da cena, embaixo do palco, quando há lado. */
+  /** Os chips do HUD da leitura corrente, embaixo do palco. */
   private void hud(Pincel g) {
     if (lado == null) return;
-    float y = PY + PH + 16, w = 300, h = 54;
-    if ("colonial".equals(lado)) {
-      medidor(g, PX, y, w, h, html("#hud-colonial .hud-chip:nth-of-type(1) .hud-label"), aliados,
-          aliados > 60 ? RUBRO : aliados > 35 ? AMBAR : VERDE);
-      medidor(g, PX + w + 12, y, w, h, html("#hud-colonial .hud-chip:nth-of-type(2) .hud-label"), divida,
-          divida > 60 ? RUBRO : divida > 35 ? AMBAR : (escolha < 0 ? AMBAR : VERDE));
-    } else {
+    float x = PX, y = PY + PH + 16, w = 300, h = 54;
+    for (Roteiro.Chip ch : roteiro.hud().get(lado)) {
       g.fillStyle(0x181006, 0.85f);
-      g.fillRect(PX, y, w, h);
+      g.fillRect(x, y, w, h);
       g.lineStyle(1, BRASS, 1);
-      g.strokeRect(PX, y, w, h);
-      txt(pequeno, html("#hud-kaingang .hud-chip:nth-of-type(1) .hud-label"), PX + 10, y + 6, CREAM_DIM);
-      txt(texto, ladoBatalha, PX + 10, y + 26, BRASS_LIGHT);
-      medidor(g, PX + w + 12, y, w, h, html("#hud-kaingang .hud-chip:nth-of-type(2) .hud-label"), confianca,
-          confianca < 35 ? RUBRO : confianca < 60 ? AMBAR : VERDE);
+      g.strokeRect(x, y, w, h);
+      txt(pequeno, html(ch.rotulo()), x + 10, y + 6, CREAM_DIM);
+      Object v = hud.get(lado + "." + ch.campo());
+      if (ch.medidor()) {
+        float pct = v == null ? ch.inicial() : (Float) v;
+        int cor = v == null || ch.cor() == null ? ch.corInicial() : ch.cor().apply(pct);
+        g.fillStyle(0x000000, 0.5f);
+        g.fillRect(x + 10, y + 32, w - 20, 9);
+        g.fillStyle(cor, 1);
+        g.fillRect(x + 10, y + 32, (w - 20) * pct / 100f, 9);
+      } else {
+        txt(texto, v == null ? ch.inicialTexto() : (String) v, x + 10, y + 26, BRASS_LIGHT);
+      }
+      x += w + 12;
     }
   }
 
-  private void medidor(Pincel g, float x, float y, float w, float h, String nome, float pct, int cor) {
-    g.fillStyle(0x181006, 0.85f);
-    g.fillRect(x, y, w, h);
-    g.lineStyle(1, BRASS, 1);
-    g.strokeRect(x, y, w, h);
-    txt(pequeno, nome, x + 10, y + 6, CREAM_DIM);
-    g.fillStyle(0x000000, 0.5f);
-    g.fillRect(x + 10, y + 32, w - 20, 9);
-    g.fillStyle(cor, 1);
-    g.fillRect(x + 10, y + 32, (w - 20) * pct / 100f, 9);
+  /** A troca de leitura (.lens-switch): os dois botões do HTML, o ativo em latão. */
+  private float lentes(Pincel g, float x, float y, float w) {
+    float bw = (w - 8) / 2, h = 44;
+    String[] ids = {"colonial", "kaingang"};
+    for (int i = 0; i < 2; i++) {
+      String l = ids[i];
+      boolean ativo = l.equals(lado);
+      float bx = x + i * (bw + 8);
+      g.fillStyle(ativo ? BRASS : WOOD_DARK, 1);
+      g.fillRect(bx, y, bw, h);
+      g.lineStyle(1, ativo ? BRASS_LIGHT : BRASS, 1);
+      g.strokeRect(bx, y, bw, h);
+      bloco(pequeno, plano(html("#btn-" + l)), bx + 8, y + 5, bw - 16, ativo ? INK : CREAM);
+      alvo(bx, y, bw, h, () -> escolherLado(l));
+    }
+    return y + h;
   }
 
   private void rodape(Pincel g) {
@@ -427,14 +445,17 @@ public final class TelaCena05 extends InputAdapter {
       return y;
     }
     JsonValue s = lado();
-    // a faixa do lado travado
-    String banner = s.getString("banner");
-    float hb = altura(pequeno, banner, w - 20) + 14;
-    g.fillStyle(0x6b1f12, 0.9f);
-    g.fillRect(x, y, w, hb);
-    txt(pequeno, banner, x + 10, y + 6, 0xffd9b0);
-    y += hb + 12;
-    y += bloco(textoItalico, s.getString("caption"), x, y, w, CREAM_DIM) + 12;
+    if (s.has("banner")) {
+      // a faixa do lado travado (Decisão 6)
+      String banner = s.getString("banner");
+      float hb = altura(pequeno, banner, w - 20) + 14;
+      g.fillStyle(0x6b1f12, 0.9f);
+      g.fillRect(x, y, w, hb);
+      txt(pequeno, banner, x + 10, y + 6, 0xffd9b0);
+      y += hb + 12;
+    }
+    if (s.has("note")) y += bloco(pequeno, s.getString("note"), x, y, w, CREAM_DIM) + 10;
+    y += bloco(texto, s.getString("caption"), x, y, w, CREAM_DIM) + 12;
     y += papel(g, x, y, w, null, s.getString("letter")) + 14;
 
     if (escolha < 0) {
@@ -455,17 +476,23 @@ public final class TelaCena05 extends InputAdapter {
     String revela = plano(s.getString("revealText")) + "\n\n"
         + plano(s.getString("changesLabel")).toUpperCase() + "\n" + plano(s.getString("changesText"));
     y += papel(g, x, y, w, plano(s.getString("revealLabel")), revela) + 14;
-    float bw = (w - 10) / 2;
-    botao(g, x, y, bw, 36, plano(html("#again-btn")).replace(" (mesmo lado)", ""), false, this::tentarOutra);
-    botao(g, x + bw + 10, y, bw, 36, "Recomeçar do zero", false, this::recomecar);
-    y += 44;
-    y += bloco(pequeno, "\"" + plano(html("#again-btn")) + "\" volta às três decisões; \""
-        + plano(html("#reset-link")) + "\" esquece esta cena.", x, y, w, CREAM_DIM) + 8;
+    String outra = plano(html("#again-btn"));
+    if (roteiro.modo() == Roteiro.Modo.LADO) {
+      float bw = (w - 10) / 2;
+      botao(g, x, y, bw, 36, outra.replace(" (mesmo lado)", ""), false, this::tentarOutra);
+      botao(g, x + bw + 10, y, bw, 36, "Recomeçar do zero", false, this::recomecar);
+      y += 44;
+      y += bloco(pequeno, "\"" + outra + "\" volta às três decisões; \""
+          + plano(html("#reset-link")) + "\" esquece esta cena.", x, y, w, CREAM_DIM) + 8;
+    } else {
+      botao(g, x, y, w, 36, outra, false, this::tentarOutra);
+      y += 44;
+    }
     return y;
   }
 
   public void dispose() {
     if (lote != null) lote.dispose();
-    for (BitmapFont f : new BitmapFont[] {titulo, texto, textoItalico, pequeno, botaoF}) if (f != null) f.dispose();
+    for (BitmapFont f : new BitmapFont[] {titulo, texto, pequeno, botaoF}) if (f != null) f.dispose();
   }
 }

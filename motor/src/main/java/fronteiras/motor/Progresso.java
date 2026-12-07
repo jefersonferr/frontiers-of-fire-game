@@ -23,8 +23,8 @@ import java.util.Set;
  */
 final class Progresso {
 
-  /** As cenas que existem no PC: a Fase 1 e a batalha. As narrativas, ainda não. */
-  static final List<String> CENAS_DO_PC = List.of("11", "05", "06");
+  /** As cenas que existem no PC: a Fase 1, as Decisões 4, 5 e 6, e a batalha. */
+  static final List<String> CENAS_DO_PC = List.of("11", "03", "04", "05", "06");
 
   private static final String TECNOLOGIAS = "campanha.tecnologias";
   private static final String CONCLUIDAS = "campanha.concluidas";

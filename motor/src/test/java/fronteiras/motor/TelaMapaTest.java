@@ -47,19 +47,23 @@ class TelaMapaTest {
     assertTrue(abertas.isEmpty());
     assertTrue(m.c.anunciadas.contains("F1"));
     m.keyDown(Input.Keys.ENTER);
-    assertEquals(List.of("05"), abertas, "a fase da batalha começa pela Decisão 6");
+    assertEquals(List.of("04"), abertas, "a Fase 3 no PC é a Decisão 5 (a cena 01 ainda não)");
   }
 
   @Test
-  void depoisDaDecisao6ABatalha() {
-    TelaMapa m = mapa("11,05", "F1");
-    m.keyDown(Input.Keys.ENTER);
-    assertEquals(List.of("06"), abertas);
+  void aOrdemDaCampanhaNoPc() {
+    String[][] passos = {{"11,04", "03"}, {"11,04,03", "05"}, {"11,04,03,05", "06"}};
+    for (String[] p : passos) {
+      abertas.clear();
+      TelaMapa m = mapa(p[0], "F1,F3,F4");
+      m.keyDown(Input.Keys.ENTER);
+      assertEquals(List.of(p[1]), abertas, "concluídas " + p[0]);
+    }
   }
 
   @Test
   void campanhaInteiraNaoAbreNada() {
-    TelaMapa m = mapa("11,05,06", "F1,F5");
+    TelaMapa m = mapa("11,04,03,05,06", "F1,F3,F4,F5");
     m.keyDown(Input.Keys.ENTER);
     assertTrue(abertas.isEmpty(), "tudo concluído: não há fase corrente a começar");
     assertEquals("atalaia", m.c.posicao());

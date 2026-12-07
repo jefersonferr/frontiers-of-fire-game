@@ -2,7 +2,7 @@
  * ESPELHO DAS CENAS NARRATIVAS — o cenário de cada cena, em pixels.
  *
  * Abre a cena de verdade no Chromium, faz o que o jogador faria para
- * chegar ao quadro (escolher o lado, na cena 05), põe o laço do Phaser para
+ * chegar ao quadro (escolher o lado na 05, trocar a leitura na 03 e na 04), põe o laço do Phaser para
  * dormir e anda UM passo no instante T — as nuvens e o balanço das figuras
  * dependem do tempo. O canvas sai sobre um fundo fixo. O motor desenha o
  * mesmo quadro pela Sonda, com a câmera da cena (zoom de 16/9 e o
@@ -21,12 +21,17 @@ phaserLocal(argv);
 const FUNDO = '0x202020';
 const Z = 16 / 9;
 
-// [nome, arquivo, ganchos, lado a escolher (ou null), T, comando da Sonda]
-const GANCHO_05 = [['  new Phaser.Game({', '  window.__jogo = new Phaser.Game({']];
+// [nome, arquivo, ganchos, botão a clicar (ou null), T, comando da Sonda]
+const GANCHO = [['  new Phaser.Game({', '  window.__jogo = new Phaser.Game({']];
 const CENAS = [
-  ['05-vazio', '05-com-quem-se-alinhar.html', GANCHO_05, null, 1000, ['mirante', '-', 1000]],
-  ['05-colonial', '05-com-quem-se-alinhar.html', GANCHO_05, 'colonial', 4321, ['mirante', 'colonial', 4321]],
-  ['05-kaingang', '05-com-quem-se-alinhar.html', GANCHO_05, 'kaingang', 61234, ['mirante', 'kaingang', 61234]]
+  ['05-vazio', '05-com-quem-se-alinhar.html', GANCHO, null, 1000, ['mirante', '-', 1000]],
+  ['05-colonial', '05-com-quem-se-alinhar.html', GANCHO, '[data-side="colonial"]', 4321, ['mirante', 'colonial', 4321]],
+  ['05-kaingang', '05-com-quem-se-alinhar.html', GANCHO, '[data-side="kaingang"]', 61234, ['mirante', 'kaingang', 61234]],
+  // a cena 04 abre na leitura colonial; a Kaingang pelo botão da lente
+  ['04-colonial', '04-onde-ficar.html', GANCHO, null, 2500, ['mirante04', 'colonial', 2500]],
+  ['04-kaingang', '04-onde-ficar.html', GANCHO, '#btn-kaingang', 33333, ['mirante04', 'kaingang', 33333]],
+  ['03-colonial', '03-ordem-do-padre.html', GANCHO, null, 1777, ['abarracamento', 'colonial', 1777]],
+  ['03-kaingang', '03-ordem-do-padre.html', GANCHO, '#btn-kaingang', 45678, ['abarracamento', 'kaingang', 45678]]
 ];
 
 const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'espelho-cenas-'));
@@ -34,9 +39,9 @@ console.log('compilando o motor…');
 const classpath = compilarMotor();
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
 const resultados = [];
-for (const [nome, arquivo, ganchos, lado, T, cmd] of CENAS) {
+for (const [nome, arquivo, ganchos, botao, T, cmd] of CENAS) {
   const { pagina, erros } = await abrirCenaNarrativa(nav, arquivo, ganchos);
-  if (lado) await pagina.click(`[data-side="${lado}"]`);
+  if (botao) await pagina.click(botao);
   const b64 = await pagina.evaluate(({ T, FUNDO }) => {
     const jogo = window.__jogo;
     jogo.loop.sleep();

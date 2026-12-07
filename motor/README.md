@@ -833,7 +833,7 @@ Fotos: `-Djogo.tela=mapa` abre no mapa; `-Djogo.concluidas=11,06`,
 ## A primeira cena narrativa: a Decisão 6
 
 A cena 05, "Com quem se alinhar", é a primeira das narrativas no PC
-(`TelaCena05`). Ela fecha a fase da batalha no mapa: no PC, a fase agora
+(hoje na `TelaNarrativa`). Ela fecha a fase da batalha no mapa: no PC, a fase agora
 pede a 05 e depois a 06, como no navegador.
 
 **O texto não é copiado: é tirado da cena.** O `tools/textos-cenas.mjs`
@@ -879,6 +879,51 @@ forçada gravavam a escolha na máquina de quem as tirava).
 `-Djogo.tela=05`, `-Djogo.lado05=colonial` e `-Djogo.decisao05=0` abrem a
 cena adiantada; `-Djogo.escolha.05=armar|colonial` força a herança.
 
+## As Decisões 4 e 5: as cenas com leituras
+
+As cenas 03 ("A ordem do padre") e 04 ("Onde ficar") entram no PC, e a
+`TelaCena05` virou a `TelaNarrativa`: uma tela só, movida por um `Roteiro`
+por cena, com o que no HTML é código — o modo (lado que trava, na Decisão
+6, ou duas leituras que se trocam à vontade, nas 4 e 5, abrindo na
+colonial como o `setLens`), o céu do palco (o gradiente do `.stage-wrap`,
+de entardecer na 03), o cenário, e os medidores do HUD com o valor e a cor
+iniciais do HTML e as faixas de cor de cada `applyChoice`. O texto continua
+vindo das cenas, pelo `tools/textos-cenas.mjs`. Tab troca a leitura.
+
+**Os cenários, por pixels.** A cena 04 usa o mesmo fundo do mirante da 05
+(o `drawBackdrop` das duas é idêntico) com outras figuras; a 03 é o
+`Abarracamento` traduzido inteiro — estrelas, lua crescente, três fileiras
+de araucárias, a paliçada com a passarela e o guarda-corpo, seis barracas
+e a fogueira, com a chama por cima das figuras, como a ordem das camadas
+do Phaser. Sete quadros no `tools/espelho-cenas.mjs`, todos passando na
+primeira execução: 0,003% a 0,004% visível, de 0 a 17 px de região.
+Mutações no abarracamento: a barraca deslocada, a lua mais fina e o padre
+menor reprovam. Duas passam, e ficam registradas como limite da régua, que
+não foi mexida: o espaçamento das tábuas da passarela (linhas de 1,6 px
+quase da cor da madeira — 17 níveis de diferença por pixel, abaixo do
+limiar, e fina demais para encher uma vizinhança 3x3) e a amplitude do
+tremor da chama (mesmo no pico do seno, 54 px de região para um teto de
+72: a chama é pequena para uma régua de quadro inteiro).
+
+A cena 03 é a do episódio das mulheres trazidas ao abarracamento. Ela não
+desenha nenhuma figura feminina, e o port também não: o guia de estilo
+veda a figura feminina deste episódio.
+
+**O que chega à batalha.** A escolha da leitura colonial da Decisão 5
+vira o terreno da batalha, pelo `TERRENO_POR_ESCOLHA` do `state.js`
+(campo, alto, dois postos); a leitura Kaingang registra posição e corte de
+suprimento, que não viram terreno — como no `configBatalha`. A tela da
+batalha esconde o que já foi decidido e diz: "Da sua partida: terreno …,
+da Decisão 5 e lado …, da Decisão 6".
+
+**A campanha no PC** agora pede, depois da Fase 1, a Decisão 5 (a Fase 3
+sem a cena 01), a Decisão 4 (a Fase 4 sem a cena 02), a Decisão 6 e a
+batalha. As cenas 01 e 02 aparecem no mapa como "no navegador".
+
+Fotos: `-Djogo.tela=03` (ou 04, 05), `-Djogo.lado=kaingang`,
+`-Djogo.decisao=1` e `-Djogo.tempoCena=ms`; `-Djogo.escolha.04=alto|colonial`
+força a herança do terreno.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -889,7 +934,7 @@ Por tamanho medido, em ordem de risco:
 | `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
 | Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
-| 5 cenas narrativas | 3.254 | a **05** jogável no PC; o texto das cinco já extraído; as 01 a 04 por fazer |
+| 5 cenas narrativas | 3.254 | **03, 04 e 05** jogáveis no PC; o texto das cinco já extraído; as 01 e 02 por fazer |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 

@@ -76,7 +76,8 @@ public final class Menu extends InputAdapter {
   /** A configuração escolhida, com a semente da partida. */
   public Config config(long semente) {
     Config.Dificuldade d = Config.Dificuldade.values()[escolha[0]];
-    Config.Terreno t = Config.Terreno.values()[escolha[1]];
+    Config.Terreno th = terrenoHerdado();
+    Config.Terreno t = th != null ? th : Config.Terreno.values()[escolha[1]];
     Lado herdado = ladoHerdado();
     Lado l = herdado != null ? herdado : escolha[2] == 0 ? Lado.COLONIAL : Lado.KAINGANG;
     return new Config(t, l, d, semente);
@@ -93,9 +94,35 @@ public final class Menu extends InputAdapter {
     return "kaingang".equals(e.lado()) ? Lado.KAINGANG : Lado.COLONIAL;
   }
 
-  /** Os grupos que ainda se perguntam: sem o lado, quando ele veio da partida. */
-  private int grupos() {
-    return ladoHerdado() != null ? 2 : GRUPOS.length;
+  /**
+   * O TERRENO DA DECISÃO 5 (cena 04): o TERRENO_POR_ESCOLHA do state.js. Só
+   * a leitura colonial escolhe terreno; a Kaingang registra posição e corte
+   * de suprimento, que não viram terreno — e aí nada se herda.
+   */
+  static Config.Terreno terrenoHerdado() {
+    Progresso.Escolha e = Progresso.escolhaDe("04");
+    if (e == null) return null;
+    return switch (e.id()) {
+      case "campo" -> Config.Terreno.CAMPO_ABERTO;
+      case "alto" -> Config.Terreno.ALTO_DEFENSAVEL;
+      case "dois_postos" -> Config.Terreno.DOIS_POSTOS;
+      default -> null;
+    };
+  }
+
+  /** Os grupos que ainda se perguntam, na ordem: o que veio da partida não se pergunta. */
+  private List<Integer> grupos() {
+    List<Integer> l = new ArrayList<>(List.of(0));
+    if (terrenoHerdado() == null) l.add(1);
+    if (ladoHerdado() == null) l.add(2);
+    return l;
+  }
+
+  /** O grupo vizinho entre os que ainda se perguntam. */
+  private int vizinho(int passo) {
+    List<Integer> gs = grupos();
+    int i = Math.max(0, gs.indexOf(grupo));
+    return gs.get((i + passo + gs.size()) % gs.size());
   }
 
   private void comecar() {
@@ -105,8 +132,8 @@ public final class Menu extends InputAdapter {
   @Override
   public boolean keyDown(int k) {
     switch (k) {
-      case Input.Keys.UP -> grupo = (grupo + grupos() - 1) % grupos();
-      case Input.Keys.DOWN -> grupo = (grupo + 1) % grupos();
+      case Input.Keys.UP -> grupo = vizinho(-1);
+      case Input.Keys.DOWN -> grupo = vizinho(1);
       case Input.Keys.LEFT -> escolha[grupo] = (escolha[grupo] + OPCOES[grupo].length - 1) % OPCOES[grupo].length;
       case Input.Keys.RIGHT -> escolha[grupo] = (escolha[grupo] + 1) % OPCOES[grupo].length;
       case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> comecar();
@@ -155,8 +182,8 @@ public final class Menu extends InputAdapter {
     ts.add(new Texto(data, "29 de agosto de 1810", px + 44, py + 98, CREAM_DIM));
 
     float y = py + 160;
-    if (grupo >= grupos()) grupo = 0;
-    for (int gi = 0; gi < grupos(); gi++) {
+    if (!grupos().contains(grupo)) grupo = 0;
+    for (int gi : grupos()) {
       ts.add(new Texto(nome, GRUPOS[gi], px + 40, y, gi == grupo ? BRASS_LIGHT : CREAM_DIM));
       y += 36;
       Opcao[] os = OPCOES[gi];
@@ -179,10 +206,17 @@ public final class Menu extends InputAdapter {
       }
       y += bh + 30;
     }
+    // O QUE JÁ FOI DECIDIDO NÃO SE PERGUNTA DE NOVO: fica só o que a partida trouxe, em texto
+    List<String> partes = new ArrayList<>();
+    Config.Terreno th = terrenoHerdado();
+    if (th != null) partes.add("terreno " + OPCOES[1][th.ordinal()].nome().toLowerCase() + ", da Decisão 5");
     Lado herdado = ladoHerdado();
     if (herdado != null) {
-      String l = herdado == Lado.KAINGANG ? "parcialidades Kaingang" : "expedição colonial";
-      ts.add(new Texto(nome, "Da sua partida: lado " + l + ", da Decisão 6.", px + 40, y, BRASS_LIGHT));
+      partes.add("lado " + (herdado == Lado.KAINGANG ? "parcialidades Kaingang" : "expedição colonial")
+          + ", da Decisão 6");
+    }
+    if (!partes.isEmpty()) {
+      ts.add(new Texto(nome, "Da sua partida: " + String.join(" e ", partes) + ".", px + 40, y, BRASS_LIGHT));
     }
     float bh = 64, by = py + ph - bh - 40, bx = px + 40, bw = pw - 80;
     g.fillStyle(BRASS, 1);

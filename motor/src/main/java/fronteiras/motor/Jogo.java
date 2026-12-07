@@ -54,7 +54,7 @@ public final class Jogo extends ApplicationAdapter {
   private Menu menu;
   private Abertura apresentacao;
   private TelaFase1 fase1;
-  private TelaCena05 cena05;
+  private TelaNarrativa narrativa;
   /** O mapa da campanha, o centro do jogo; visível quando naTelaMapa. */
   private TelaMapa telaMapa;
   private boolean naTelaMapa;
@@ -102,8 +102,8 @@ public final class Jogo extends ApplicationAdapter {
       mostrarAbertura();
     } else if ("1".equals(System.getProperty("jogo.fase"))) {
       iniciarFase1();
-    } else if ("05".equals(System.getProperty("jogo.tela"))) {
-      iniciarCena05();
+    } else if (Roteiro.porId(System.getProperty("jogo.tela", "")) != null) {
+      iniciarNarrativa(System.getProperty("jogo.tela"));
     } else if ("mapa".equals(System.getProperty("jogo.tela"))) {
       irAoMapa();
     } else if (Boolean.getBoolean("jogo.menu")) {
@@ -156,9 +156,9 @@ public final class Jogo extends ApplicationAdapter {
       fase1.dispose();
       fase1 = null;
     }
-    if (cena05 != null) {
-      cena05.dispose();
-      cena05 = null;
+    if (narrativa != null) {
+      narrativa.dispose();
+      narrativa = null;
     }
     batalha = null;
     naTelaMapa = true;
@@ -177,36 +177,40 @@ public final class Jogo extends ApplicationAdapter {
   private void abrirCena(String id) {
     switch (id) {
       case "11" -> iniciarFase1();
-      case "05" -> iniciarCena05();
+      case "03", "04", "05" -> iniciarNarrativa(id);
       case "06" -> irAoMenuDaBatalha();
       default -> { }   // as outras narrativas ainda não existem no PC: o mapa nem oferece
     }
   }
 
-  /** A Decisão 6. -Djogo.lado05=colonial e -Djogo.decisao05=0 a adiantam (fotos). */
-  private void iniciarCena05() {
+  /**
+   * Uma cena narrativa (03, 04, 05). -Djogo.lado=kaingang e -Djogo.decisao=0
+   * a adiantam (fotos); -Djogo.tempoCena=ms põe o relógio do cenário.
+   */
+  private void iniciarNarrativa(String id) {
     naTelaMapa = false;
-    cena05 = new TelaCena05(tela, this::irAoMapa);
-    cena05.criar(ortho);
-    String l = System.getProperty("jogo.lado05");
-    if (l != null) cena05.escolherLado(l);
-    String d = System.getProperty("jogo.decisao05");
-    if (l != null && d != null) cena05.decidir(Integer.parseInt(d));
-    Gdx.input.setInputProcessor(cena05);
+    narrativa = new TelaNarrativa(tela, Roteiro.porId(id), this::irAoMapa);
+    narrativa.criar(ortho);
+    String l = System.getProperty("jogo.lado");
+    if (l != null) narrativa.escolherLado(l);
+    String d = System.getProperty("jogo.decisao");
+    if (narrativa.lado != null && d != null) narrativa.decidir(Integer.parseInt(d));
+    narrativa.atualizar(Float.parseFloat(System.getProperty("jogo.tempoCena", "0")));
+    Gdx.input.setInputProcessor(narrativa);
   }
 
-  private void renderCena05() {
+  private void renderNarrativa() {
     if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) telaCheia();
-    cena05.atualizar(foto != null ? 0 : Math.min(100, Gdx.graphics.getDeltaTime() * 1000f));
+    narrativa.atualizar(foto != null ? 0 : Math.min(100, Gdx.graphics.getDeltaTime() * 1000f));
     tela.comecar();
     g.novoQuadro();
     Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-    cena05.desenhar(sr, g);
+    narrativa.desenhar(sr, g);
     tela.terminar();
-    Gdx.graphics.setTitle("Fronteiras de Fogo — Com Quem se Alinhar");
+    Gdx.graphics.setTitle("Fronteiras de Fogo — " + narrativa.html("title"));
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
       Gdx.app.exit();
@@ -376,8 +380,8 @@ public final class Jogo extends ApplicationAdapter {
       renderFase1();
       return;
     }
-    if (cena05 != null) {
-      renderCena05();
+    if (narrativa != null) {
+      renderNarrativa();
       return;
     }
     if (batalha == null) {
@@ -528,7 +532,7 @@ public final class Jogo extends ApplicationAdapter {
     if (hud != null) hud.dispose();
     if (apresentacao != null) apresentacao.dispose();
     if (fase1 != null) fase1.dispose();
-    if (cena05 != null) cena05.dispose();
+    if (narrativa != null) narrativa.dispose();
     telaMapa.dispose();
     menu.dispose();
     Som.dispose();

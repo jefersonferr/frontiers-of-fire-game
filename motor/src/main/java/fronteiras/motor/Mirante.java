@@ -12,7 +12,10 @@ package fronteiras.motor;
  * <p>A ordem das camadas é a do Phaser: as nuvens primeiro (o
  * {@code cloudGraphics} é criado antes), depois o fundo, depois a gente.
  *
- * <p>Conferido por pixels contra o canvas da própria cena pelo
+ * <p>A cena 04 (a Decisão 5) usa o mesmo fundo, com outras figuras
+ * ({@link #mirante04}).
+ *
+ * <p>Conferido por pixels contra o canvas das duas cenas pelo
  * {@code tools/espelho-cenas.mjs}.
  */
 public final class Mirante {
@@ -46,6 +49,24 @@ public final class Mirante {
     Arte.drawClouds(g, NUVENS, tempo, W, Opcoes.VAZIA);
     fundo(g);
     gente(g, lado, tempo);
+  }
+
+  /**
+   * A Decisão 5 (cena 04): o MESMO mirante — o drawBackdrop das duas cenas é
+   * idêntico — com quem olha para o monte, conforme a leitura.
+   */
+  public static void mirante04(Pincel g, String lente, float tempo) {
+    Arte.drawClouds(g, NUVENS, tempo, W, Opcoes.VAZIA);
+    fundo(g);
+    if ("colonial".equals(lente)) {
+      // padre e Rocha Loures no mirante, olhando para o monte
+      fila(g, 260, 300, 1, "padre", tempo, 1.0f);
+      fila(g, 316, 306, 1, "soldado", tempo, 1.0f);
+    } else {
+      // Katui e o grupo, observando de longe pela trilha
+      fila(g, 430, 292, 1, "kaingang-arqueiro", tempo, 0.85f);
+      fila(g, 500, 296, 3, "kaingang", tempo, 0.8f);
+    }
   }
 
   private static float suave(float t) {
