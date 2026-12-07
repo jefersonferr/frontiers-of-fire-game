@@ -91,6 +91,8 @@ jobs:
         run: node tools/espelho-fase1.mjs
       - name: A campanha (dados e respostas do campanha.js)
         run: node tools/espelho-campanha.mjs
+      - name: A herança das cenas narrativas na batalha
+        run: node tools/espelho-heranca.mjs
       - name: Os textos das cenas narrativas
         run: node tools/textos-cenas.mjs
 

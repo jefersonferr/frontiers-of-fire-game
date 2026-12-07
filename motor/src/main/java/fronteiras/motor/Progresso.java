@@ -3,8 +3,10 @@ package fronteiras.motor;
 import com.badlogic.gdx.Preferences;
 import fronteiras.sim.Campanha;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -109,17 +111,58 @@ final class Progresso {
 
   private static final String ESCOLHA = "campanha.escolha.";
 
-  /** A escolha registrada numa cena: o id e o lado, quando a cena tem lado. */
-  record Escolha(String id, String lado) {
+  /**
+   * A escolha registrada numa cena: o id, o lado (quando a cena tem lado) e
+   * os números que o registrarEscolha guarda junto — os medidores do
+   * resultado, que a batalha herda ({@link fronteiras.sim.Heranca}).
+   */
+  record Escolha(String id, String lado, Map<String, Double> numeros) {
+    Escolha(String id, String lado) {
+      this(id, lado, Map.of());
+    }
   }
 
   /** O registrarEscolha do state.js: guarda a escolha e marca a cena concluída. */
   static void registrarEscolha(String cena, String id, String lado) {
-    gravar(ESCOLHA + cena, List.of(id + "|" + (lado == null ? "" : lado)));
+    registrarEscolha(cena, id, lado, Map.of());
+  }
+
+  /** Com os números do resultado: gravados como {@code id|lado|chave=valor;chave=valor}. */
+  static void registrarEscolha(String cena, String id, String lado, Map<String, Double> numeros) {
+    gravar(ESCOLHA + cena, List.of(codificar(id, lado, numeros)));
     concluir(cena);
   }
 
-  /** -Djogo.escolha.05=armar|colonial força (fotos e testes). */
+  static String codificar(String id, String lado, Map<String, Double> numeros) {
+    StringBuilder sb = new StringBuilder(id).append('|').append(lado == null ? "" : lado).append('|');
+    String sep = "";
+    for (Map.Entry<String, Double> e : numeros.entrySet()) {
+      if (e.getValue() == null || e.getValue().isNaN()) continue;
+      sb.append(sep).append(e.getKey()).append('=').append(e.getValue());
+      sep = ";";
+    }
+    return sb.toString();
+  }
+
+  static Escolha decodificar(String s) {
+    if (s == null || s.isBlank()) return null;
+    String[] t = s.split("\\|", -1);
+    Map<String, Double> nums = new LinkedHashMap<>();
+    if (t.length > 2 && !t[2].isBlank()) {
+      for (String kv : t[2].split(";")) {
+        int i = kv.indexOf('=');
+        if (i <= 0) continue;
+        try {
+          nums.put(kv.substring(0, i), Double.parseDouble(kv.substring(i + 1)));
+        } catch (NumberFormatException e) {
+          // um número ilegível vale como não registrado: a herança lê 50
+        }
+      }
+    }
+    return new Escolha(t[0], t.length > 1 && !t[1].isBlank() ? t[1] : null, nums);
+  }
+
+  /** -Djogo.escolha.05=armar|colonial|aliados=70 força (fotos e testes). */
   static Escolha escolhaDe(String cena) {
     String s = System.getProperty("jogo.escolha." + cena);
     if (s == null) {
@@ -129,9 +172,17 @@ final class Progresso {
         s = "";
       }
     }
-    if (s.isBlank()) return null;
-    String[] t = s.split("\\|", -1);
-    return new Escolha(t[0], t.length > 1 && !t[1].isBlank() ? t[1] : null);
+    return decodificar(s);
+  }
+
+  /** Os números de cada cena narrativa jogada, como o {@code heranca()} os lê. */
+  static Map<String, Map<String, Double>> escolhas() {
+    Map<String, Map<String, Double>> m = new LinkedHashMap<>();
+    for (String c : List.of("01", "02", "03", "04", "05")) {
+      Escolha e = escolhaDe(c);
+      if (e != null) m.put(c, e.numeros());
+    }
+    return m;
   }
 
   /** O esquecerCena do state.js: a cena volta a não ter sido jogada. */

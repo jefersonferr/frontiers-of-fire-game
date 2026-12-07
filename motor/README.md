@@ -957,6 +957,52 @@ inteiro, como a chama da 03), e tirar as pontas do trecho de paliçada que
 tapa o soldado é equivalente — ele cai exatamente sobre as estacas da
 paliçada da frente, com as mesmas pontas.
 
+## A herança das decisões na batalha
+
+As cinco cenas narrativas deixam medidores, e a batalha começa com eles — o
+`heranca()` da cena 06, agora no núcleo (`Heranca.java`), com as fórmulas
+do JS na mesma ordem de operações:
+
+| Medidor | Vem de | Na batalha |
+|---|---|---|
+| suprimento | Decisão 1 | alimento no paiol (`round(sup × 4)`) e sementes (`max(4, round(4 + sup/6))`) |
+| corte de suprimento | Decisão 5, leitura Kaingang | lenha (`round(60 + (100 − corte) × 3)`) |
+| tensão | o maior entre Decisão 1 e Decisão 4 (Kaingang) | a guarda: quanto a guarnição persegue longe do posto |
+| informação | Decisão 3 | o alcance de vista da torre e da guarnição |
+| confiança | Decisão 3 | o atraso das ondas do assalto |
+| autoridade | Decisão 4 (colonial) | a firmeza (vida) de milicianos e trabalhadores e a chance da catequese |
+| atrito + confiança entre parcialidades | Decisões 4 e 6 | o tamanho da coluna do assalto |
+
+No PC, jogar uma cena grava a escolha com os números do resultado, com os
+mesmos nomes que o `registrarEscolha` da web usa (`id|lado|suprimento=78;…`);
+uma escolha gravada antes, sem números, vale 50, como no jogo. O menu da
+batalha lista o que a partida deixou, como o `textoDaHeranca`.
+
+Conferido em três lugares:
+
+- **`tools/espelho-heranca.mjs` → `HerancaEspelhoTest`**: a cena 06 aberta
+  de verdade com as escolhas gravadas em cinco perfis (neutra, alta, baixa,
+  força baixa, Kaingang alta), e o `heranca()` do jogo comparado campo a
+  campo; o povo no instante em que nasce — vida pela firmeza, guarda pela
+  tensão, tamanho da coluna pela força, avanço de cada atacante na faixa da
+  onda vezes o atraso. Um achado: com o jogador colonial, o `quantos()` do
+  jogo devolve a coluna **quebrada** (18,7 atacantes), e a formação usa
+  esse número para as linhas; o núcleo faz igual.
+- **`PartidaEspelhoTest`**, com três partidas novas: `heranca-alta` (a
+  catequese com autoridade 78, em sorteios — 0,512 e 0,552 — que a
+  autoridade neutra recusaria), `heranca-baixa` e `heranca-kaingang` (o
+  fortim da máquina sai em surtida e volta com a guarda da tensão). A
+  amostra da partida passou a levar a guarda de cada unidade. Erro 0 nas
+  três.
+- **`HerancaMotorTest`**: jogar as escolhas no motor grava os mesmos números
+  que a fixture tem da web, e a herança dá o mesmo paiol, guarda e força.
+
+Mutações: trocar visão, firmeza, guarda (no nascimento, na produção e na
+volta da surtida), autoridade da catequese, atraso ou força pelo valor
+neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
+menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
+antes de dividir pelas colunas da formação dá as mesmas linhas.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -968,7 +1014,7 @@ Por tamanho medido, em ordem de risco:
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
 | Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
 | 5 cenas narrativas | 3.254 | **as cinco jogáveis no PC**, texto extraído das cenas e cenário conferido por pixels |
-| A herança na batalha (`heranca()` da cena 06) | — | terreno e lado chegam; alimento, madeira e sementes iniciais, guarda, visão, atraso, firmeza e força do ataque ainda usam os medidores em 50 (o caso de quem não jogou as cenas) |
+| A herança na batalha (`heranca()` da cena 06) | — | **feito**: os oito medidores das cenas chegam à batalha, conferidos contra o jogo com escolhas gravadas |
 | `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 

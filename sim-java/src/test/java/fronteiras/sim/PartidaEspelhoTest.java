@@ -173,10 +173,15 @@ class PartidaEspelhoTest {
             pt = new Partida();
             pt.nome = p[1];
             Config pad = Config.padrao(1);
+            // a herança: os oito medidores que o jogo usou, depois das espadas
+            Heranca h = p.length > 18
+                ? new Heranca(num(p[11]), num(p[12]), num(p[13]), num(p[14]), num(p[15]), num(p[16]),
+                    num(p[17]), num(p[18]), "1".equals(p[10]))
+                : Heranca.NEUTRA;
             pt.b = Batalha.vazia(new Config(pad.terreno(), lado(p[2]), pad.dificuldade(), 1,
-                p.length > 9 && "1".equals(p[9])));
+                p.length > 9 && "1".equals(p[9])).comHeranca(h));
             pt.b.definirAssaltoPronto(num(p[3]));
-            assertEquals(Constantes.visao(50), num(p[4]), 0, "visão da herança");
+            assertEquals(h.visao(), num(p[4]), 0, "visão da herança");
             pt.b.despensa(Lado.COLONIAL).definir(num(p[5]), num(p[6]));
             pt.b.despensa(Lado.KAINGANG).definir(num(p[7]), num(p[8]));
             // as sementes do fortim: o espelho põe 40 (dez talhões) em toda partida
@@ -279,13 +284,15 @@ class PartidaEspelhoTest {
         double erro = Math.hypot(u.x() - num(s[3]), u.y() - num(s[4]));
         maior = Math.max(maior, erro);
         boolean difere = erro > 0 || u.vida() != num(s[5]) || u.viva() != "1".equals(s[6])
-            || u.escondida() != "1".equals(s[7]) || u.alvoId() != Integer.parseInt(s[8]);
+            || u.escondida() != "1".equals(s[7]) || u.alvoId() != Integer.parseInt(s[8])
+            // a guarda de quem nasceu no meio da partida e de quem voltou da surtida (a tensão herdada)
+            || (s.length > 9 && !"nan".equals(s[9]) && u.guarda() != num(s[9]));
         if (difere) {
-          primeiro = String.format("passo %d, %s %d: núcleo (%.6f, %.6f) vida %.3f %s%s alvo %d; "
-              + "jogo (%s, %s) vida %s %s%s alvo %s", k, u.tipo().chaveJs(), u.id(), u.x(), u.y(),
-              u.vida(), u.viva() ? "viva" : "morta", u.escondida() ? " escondida" : "", u.alvoId(),
+          primeiro = String.format("passo %d, %s %d: núcleo (%.6f, %.6f) vida %.3f %s%s alvo %d guarda %s; "
+              + "jogo (%s, %s) vida %s %s%s alvo %s guarda %s", k, u.tipo().chaveJs(), u.id(), u.x(), u.y(),
+              u.vida(), u.viva() ? "viva" : "morta", u.escondida() ? " escondida" : "", u.alvoId(), u.guarda(),
               s[3], s[4], s[5], "1".equals(s[6]) ? "viva" : "morta", "1".equals(s[7]) ? " escondida" : "",
-              s[8]);
+              s[8], s.length > 9 ? s[9] : "-");
           break;
         }
       }

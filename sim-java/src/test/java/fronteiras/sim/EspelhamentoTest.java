@@ -298,9 +298,9 @@ class EspelhamentoTest {
         "a fórmula da semente inicial mudou no JS");
 
     // e o caso padrão, que é o que o motor usa: todo medidor em 50
-    assertEquals(200, Constantes.alimentoInicial(50), 1e-9);
-    assertEquals(210, Constantes.madeiraInicial(50), 1e-9);
-    assertEquals(12, Constantes.sementesIniciais(50));
+    assertEquals(200, Heranca.NEUTRA.alimentoInicial(), 1e-9);
+    assertEquals(210, Heranca.NEUTRA.madeiraInicial(), 1e-9);
+    assertEquals(12, Heranca.NEUTRA.sementesIniciais());
   }
 
   @Test

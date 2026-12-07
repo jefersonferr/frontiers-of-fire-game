@@ -124,6 +124,28 @@ record Roteiro(String id, String chaveTexto, Modo modo, int[][] ceu, Cenario cen
           Chip.medidor(chip(1), "trust", 50, VERDE, abaixo(40, 55)),
           Chip.medidor(chip(2), "intel", 35, AMBAR, acima(60, 35)))), Fortim02.ROTULOS);
 
+  /**
+   * Os números que o registrarEscolha de cada cena guarda com a escolha:
+   * campo do {@code outcome} → nome no registro. São os que a batalha herda.
+   */
+  static Map<String, String> numeros(String id) {
+    return switch (id) {
+      case "01" -> ordem("supply", "suprimento", "tension", "tensao", "days", "dias");
+      case "02" -> ordem("trust", "confianca", "intel", "informacao");
+      case "03" -> ordem("authority", "autoridade", "friction", "atrito", "reading", "leituraRecusa",
+          "tension", "tensao");
+      case "04" -> ordem("exposure", "exposicao", "cutoff", "corteSuprimento");
+      case "05" -> ordem("allies", "aliados", "debt", "dividaMoral", "unity", "confiancaParcialidades");
+      default -> Map.of();
+    };
+  }
+
+  private static Map<String, String> ordem(String... kv) {
+    Map<String, String> m = new java.util.LinkedHashMap<>();
+    for (int i = 0; i + 1 < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
+    return m;
+  }
+
   static Roteiro porId(String id) {
     return switch (id) {
       case "01" -> C01;

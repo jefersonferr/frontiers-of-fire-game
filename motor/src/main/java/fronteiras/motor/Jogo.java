@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.profiling.GLProfiler;
 import fronteiras.sim.Batalha;
 import fronteiras.sim.Config;
+import fronteiras.sim.Heranca;
 import fronteiras.sim.Lado;
 
 import java.nio.ByteBuffer;
@@ -280,6 +281,8 @@ public final class Jogo extends ApplicationAdapter {
     if (hud != null) hud.dispose();
     // as espadas forjadas na Fase 1 chegam à batalha (o saco da campanha)
     config = config.comEspadas(config.espadas() || Progresso.tecnologias().contains("espadas"));
+    // e o que as cinco cenas narrativas decidiram: o heranca() da cena 06
+    config = config.comHeranca(Heranca.de(Progresso.escolhas()));
     batalha = new Batalha(config);
     naTelaMapa = false;
     batalhaRegistrada = false;

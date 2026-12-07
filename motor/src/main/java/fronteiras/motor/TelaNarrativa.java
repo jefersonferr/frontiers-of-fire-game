@@ -177,6 +177,11 @@ public final class TelaNarrativa extends InputAdapter {
     return lado == null || roteiro.modo() == Roteiro.Modo.SIMPLES ? null : textos.get(lado);
   }
 
+  /** O que a escolha corrente grava, com os nomes do registrarEscolha. */
+  java.util.Map<String, Double> numerosDaEscolha() {
+    return numeros(resultado());
+  }
+
   /** O resultado da escolha corrente: o outcome do lado, ou o do localize (SIMPLES). */
   private JsonValue resultado() {
     if (escolha < 0) return null;
@@ -200,7 +205,7 @@ public final class TelaNarrativa extends InputAdapter {
       escolha = i;
       rolagem = 0;
       anotarHud(textos.get(chaves.get(i)));
-      Progresso.registrarEscolha(roteiro.id(), chaves.get(i), null);
+      Progresso.registrarEscolha(roteiro.id(), chaves.get(i), null, numeros(resultado()));
       return;
     }
     JsonValue c = lado().get("choices").get(i);
@@ -210,7 +215,17 @@ public final class TelaNarrativa extends InputAdapter {
     anotarHud(o);
     // o registrarEscolha: na Decisão 6 o lado vai para a batalha; nas
     // leituras, fica registrado por que ângulo a decisão foi jogada
-    Progresso.registrarEscolha(roteiro.id(), c.getString("id"), lado().getString("hud"));
+    Progresso.registrarEscolha(roteiro.id(), c.getString("id"), lado().getString("hud"), numeros(resultado()));
+  }
+
+  /** Os números do resultado, com os nomes do registrarEscolha; o que a escolha não tem não vai. */
+  private java.util.Map<String, Double> numeros(JsonValue o) {
+    java.util.Map<String, Double> m = new java.util.LinkedHashMap<>();
+    for (java.util.Map.Entry<String, String> e : Roteiro.numeros(roteiro.id()).entrySet()) {
+      JsonValue v = o == null ? null : o.get(e.getKey());
+      if (v != null && v.isNumber()) m.put(e.getValue(), v.asDouble());
+    }
+    return m;
   }
 
   private void anotarHud(JsonValue o) {

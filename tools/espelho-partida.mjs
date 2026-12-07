@@ -31,10 +31,13 @@
 import { chromium } from './pw.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ, phaserLocal, abrirBatalha } from './espelho-comum.mjs';
+import { RAIZ, phaserLocal, abrirBatalha, ESCOLHAS } from './espelho-comum.mjs';
 
 const argv = process.argv.slice(2);
 const exportar = argv.includes('--exportar');
+// --so=nome roda uma partida só, para explorar (nunca com --exportar: a fixture tem todas)
+const so = (argv.find(a => a.startsWith('--so=')) || '').slice(5) || null;
+if (so && exportar) { console.error('--so não grava a fixture'); process.exit(2); }
 phaserLocal(argv);
 const ARQ = path.join(RAIZ, 'sim-java', 'src', 'test', 'resources', 'partida.txt');
 const DT = 1000 / 60, PASSOS = 21600, AMOSTRA = 120;   // até 360 s de jogo, amostra a cada 2 s
@@ -99,14 +102,33 @@ const PARTIDAS = [
   // JOGANDO DE KAINGANG: o fortim é da máquina (comandarFortim — surtidas e
   // portão), a produção da máquina é a do fortim, e a vista é da aldeia
   ['kaingang', 1817, [], [200, 210, 170, 120], [[600, 'assalto'], [9000, 'assalto']], 'kaingang'],
-  ['kaingang-2', 2024, [], [200, 210, 170, 120], [[600, 'arqueiros 380'], [6000, 'arqueiros 900']], 'kaingang']
+  ['kaingang-2', 2024, [], [200, 210, 170, 120], [[600, 'arqueiros 380'], [6000, 'arqueiros 900']], 'kaingang'],
+  // COM A HERANÇA DAS CENAS NARRATIVAS: a vista da guarnição (informação), a
+  // guarda de quem nasce e de quem volta da surtida (tensão), a vida de quem
+  // é formado (firmeza) e a chance da catequese (autoridade), durante a
+  // partida. O que muda no NASCIMENTO é do HerancaEspelhoTest.
+  //   a coluna da alta tem dois a mais, e a mesma pessoa da aldeia que as
+  //   ORDENS abordam (103) é aqui a 105
+  ['heranca-alta', 1817, [], [200, 210, 170, 120],
+    // e o capelão volta à aldeia mais vezes: cada abordagem é um sorteio
+    // contra a chance da autoridade
+    ORDENS.map(([k, o]) => [k, o === 'catequese 103' ? 'catequese 105' : o])
+      .concat([[5400, 'catequese 106'], [6600, 'catequese 107'], [8200, 'catequese 108'], [9800, 'catequese 109']])
+      .sort((a, b) => a[0] - b[0]), 'colonial', null, ESCOLHAS.alta],
+  ['heranca-baixa', 2024, [], [200, 210, 170, 120], [], 'colonial', null, ESCOLHAS.baixa],
+  // de Kaingang, o fortim da máquina sai em surtida e volta com a guarda da
+  // tensão, e forma gente com a firmeza da autoridade
+  ['heranca-kaingang', 2024, [], [200, 210, 170, 120], [[600, 'arqueiros 380'], [6000, 'arqueiros 900']],
+    'kaingang', null, ESCOLHAS.alta]
 ];
 
 const nav = await chromium.launch({ args: ['--no-sandbox'] });
 const todas = [];
 const erros = [];
-for (const [nome, semente, sem, estoque, ordens, lado = 'colonial', campanha = null] of PARTIDAS) {
-const { pagina, erros: e } = await abrirBatalha(nav, { semente, config: { side: lado }, campanha });
+for (const [nome, semente, sem, estoque, ordens, lado = 'colonial', campanha = null, escolhas = null] of PARTIDAS) {
+if (so && nome !== so) continue;
+const { pagina, erros: e } = await abrirBatalha(nav, { semente, config: { side: lado }, campanha,
+  escolhas: escolhas || undefined });
 const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA }) => {
   const s = window.__jogo.scene.scenes[0];
   const FORA = [...sem];
@@ -150,7 +172,11 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
   const lado = window.__config().side;
   const num = v => (v === Infinity ? 'inf' : v == null ? 'nan' : v);
   const espadas = !!((Guarapuava.state.lerCampanha().tecnologias || {}).espadas);
-  const L = [`partida ${nome} ${lado} ${s.assaltoPronto} ${s.h.visao} ${estoque.join(' ')} ${espadas ? 1 : 0}`];
+  // os medidores da herança vão no cabeçalho: o núcleo monta a mesma
+  const m = s.h.medidores;
+  const L = [`partida ${nome} ${lado} ${s.assaltoPronto} ${s.h.visao} ${estoque.join(' ')} ${espadas ? 1 : 0} ` +
+    `${s.h.jogou ? 1 : 0} ${m.suprimento} ${m.tensao} ${m.confianca} ${m.informacao} ${m.autoridade} ` +
+    `${m.atrito} ${m.corte} ${m.unidade}`];
   grupo.forEach(u => L.push(['u', u.id, u.kind, u.team, u.x, u.y, u.hp, u.maxHp, u.atk, u.range,
     u.speed, u.cooldown, num(u.guarda), u.posto.x, u.posto.y, u.hidden ? 1 : 0, u.daAldeia ? 1 : 0,
     u.arrivalDelay || 0, u.avanco || 0, num(u.avancarPara && u.avancarPara.x),
@@ -221,6 +247,17 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
     }
   };
   window.__sorteios = [];
+  // cada abordagem do capelão que termina sorteia contra a chance da
+  // autoridade: o resumo mostra os sorteios, para ver se a partida distingue
+  // uma autoridade de outra (a conversão ou o aviso de recusa vêm logo após)
+  const catequese = [];
+  const converter0 = s.converter.bind(s);
+  s.converter = alvo => { catequese.push(`${alvo.id}:${window.__sorteios.at(-1).toFixed(3)}✓`); return converter0(alvo); };
+  let aviso = s.avisoCatequese;
+  Object.defineProperty(s, 'avisoCatequese', { configurable: true, get: () => aviso, set: v => {
+    if (v && v.texto === 'recusa') catequese.push(`${window.__sorteios.at(-1).toFixed(3)}✗`);
+    aviso = v;
+  } });
   const NAO_COMBATE = ['trabalhador', 'aldeao', 'aldeia-mulher', 'aldeia-crianca', 'padre', 'paje'];
   let fimEm = -1;
   for (let k = 1; k <= PASSOS; k++) {
@@ -229,7 +266,7 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
     const fim = s.result != null;
     if (k % AMOSTRA === 0 || fim) {
       s.units.forEach(u => L.push(`p ${k} ${u.id} ${u.kind} ${u.team} ${u.x} ${u.y} ${u.hp} ` +
-        `${u.alive ? 1 : 0} ${u.hidden ? 1 : 0} ${u.targetId ?? -1}`));
+        `${u.alive ? 1 : 0} ${u.hidden ? 1 : 0} ${u.targetId ?? -1} ${num(u.guarda)}`));
       L.push(`m ${k} ` + s.wallSegments.map(w => `${w.hp} ${w.breached ? 1 : 0}`).join(' ') +
              ` ${s.exploredCells.size} ${s.alarmeDado ? 1 : 0} ${s.ordensDeAssalto}` +
              ` ${s.food} ${s.wood} ${s.foodKaingang} ${s.woodKaingang}` +
@@ -256,7 +293,7 @@ const r = await pagina.evaluate(({ nome, sem, estoque, ordens, DT, PASSOS, AMOST
     `combatentes coloniais ${vivos('colonial')}/${tot('colonial')}, kaingang ${vivos('kaingang')}/` +
     `${tot('kaingang')}; alarme ${s.alarmeDado ? 'dado' : 'não'}; ordens de assalto ` +
     `${s.ordensDeAssalto}; brechas ${s.wallSegments.filter(w => w.breached).length}; ` +
-    `${sorteios.length} sorteios` };
+    `${sorteios.length} sorteios` + (catequese.length ? `; catequese ${catequese.join(' ')}` : '') };
 }, { nome, sem, estoque, ordens, DT, PASSOS, AMOSTRA });
 console.log(`${nome.padEnd(14)} ${r.resumo}`);
 todas.push(...r.L);

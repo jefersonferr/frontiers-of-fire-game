@@ -188,14 +188,55 @@ async function servir(pagina, arquivoDaCena, ganchos) {
   });
 }
 
-/** Grava o saco da campanha (src/shared/state.js) antes de a página carregar. */
-async function comCampanha(pagina, campanha) {
-  await pagina.addInitScript(campanha => {
+/**
+ * AS ESCOLHAS DAS CENAS NARRATIVAS, para gravar a batalha com herança: os
+ * números reais dos outcomes de cada cena, com os campos que o
+ * registrarEscolha delas grava (o que a cena deixa undefined não vai — o
+ * JSON da partida também não guarda). As leituras da Decisão 5 são as
+ * Kaingang, que não mexem no terreno.
+ */
+export const ESCOLHAS = {
+  // tudo puxado para cima: milho salvo, tropa tensa, armas à vista, o
+  // padre impondo, o caminho deles cortado
+  alta: {
+    '01': { escolha: 'agora', suprimento: 78, tensao: 62, dias: 55 },
+    '02': { escolha: 'exibir', confianca: 30, informacao: 78 },
+    '03': { escolha: 'impor', leitura: 'colonial', autoridade: 78, atrito: 62 },
+    '04': { escolha: 'caminho', leitura: 'kaingang', terreno: null, posicao: 'No caminho Linhares–Atalaia', corteSuprimento: 78 },
+    '05': { escolha: 'armar', lado: 'colonial', aliados: 78, dividaMoral: 72, ladoBatalha: null }
+  },
+  // para baixo: pouco milho, tropa calma, armas escondidas, a recusa lida
+  // como costume, o grupo longe
+  baixa: {
+    '01': { escolha: 'esperar', suprimento: 40, tensao: 25, dias: 40 },
+    '02': { escolha: 'esconder', confianca: 48, informacao: 22 },
+    '03': { escolha: 'costume', leitura: 'kaingang', leituraRecusa: 68, tensao: 28 },
+    '04': { escolha: 'distancia', leitura: 'kaingang', terreno: null, posicao: 'Distante, à espreita', corteSuprimento: 14 },
+    '05': { escolha: 'neutralidade', lado: 'colonial', aliados: 18, dividaMoral: 14, ladoBatalha: null }
+  },
+  // o atrito baixo afina a coluna: 20 x 0,935 = 18,7
+  forcaBaixa: {
+    '03': { escolha: 'silenciar', leitura: 'colonial', autoridade: 34, atrito: 24 }
+  },
+  // jogando de Kaingang: atrito alto e a aliança entre as parcialidades
+  kaingangAlta: {
+    '03': { escolha: 'impor', leitura: 'colonial', autoridade: 78, atrito: 62 },
+    '05': { escolha: 'aliancakaingang', lado: 'kaingang', ladoBatalha: 'Aliança Kaingang', confiancaParcialidades: 70 }
+  }
+};
+
+/**
+ * Grava a partida (src/shared/state.js) antes de a página carregar: o saco
+ * da campanha e, se vierem, as escolhas das cenas narrativas — o que o
+ * registrarEscolha de cada cena teria deixado.
+ */
+async function comCampanha(pagina, campanha, escolhas = {}) {
+  await pagina.addInitScript(({ campanha, escolhas }) => {
     try {
       localStorage.setItem('guarapuava.run.v1', JSON.stringify(
-        { versao: 1, escolhas: {}, concluidas: [], campanha, atualizadoEm: null }));
+        { versao: 1, escolhas, concluidas: Object.keys(escolhas), campanha, atualizadoEm: null }));
     } catch (e) { /* sem storage */ }
-  }, campanha);
+  }, { campanha: campanha || {}, escolhas });
 }
 
 /**
@@ -264,7 +305,7 @@ export async function abrirBatalha(navegador, opcoes = {}) {
   // opcoes.campanha grava o saco da campanha (src/shared/state.js) antes de
   // a página carregar — o que a Fase 1 deixaria para a batalha, como as
   // tecnologias da ferraria
-  if (opcoes.campanha) await comCampanha(pagina, opcoes.campanha);
+  if (opcoes.campanha || opcoes.escolhas) await comCampanha(pagina, opcoes.campanha, opcoes.escolhas);
   if (opcoes.semente != null) {
     await pagina.addInitScript(semente => {
       let a = semente >>> 0;

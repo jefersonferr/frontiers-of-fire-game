@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import fronteiras.sim.Config;
+import fronteiras.sim.Heranca;
 import fronteiras.sim.Lado;
 import java.util.ArrayList;
 import java.util.List;
@@ -217,6 +218,15 @@ public final class Menu extends InputAdapter {
     }
     if (!partes.isEmpty()) {
       ts.add(new Texto(nome, "Da sua partida: " + String.join(" e ", partes) + ".", px + 40, y, BRASS_LIGHT));
+      // e, se as cenas narrativas foram jogadas, o que elas deixaram (o textoDaHeranca)
+      Heranca h = Heranca.de(Progresso.escolhas());
+      if (h.jogou()) {
+        float ly = y + 34;
+        for (String linha : linhasDaHeranca(h)) {
+          ts.add(new Texto(tag, "·  " + linha, px + 52, ly, CREAM_DIM));
+          ly += 23;
+        }
+      }
     }
     float bh = 64, by = py + ph - bh - 40, bx = px + 40, bw = pw - 80;
     g.fillStyle(BRASS, 1);
@@ -238,6 +248,38 @@ public final class Menu extends InputAdapter {
       t.f().draw(lote, t.s(), t.x(), t.y());
     }
     lote.end();
+  }
+
+  /**
+   * O {@code textoDaHeranca} da cena 06: o que a partida deixou para a
+   * batalha, em frases — um medidor acima de 58 é "alto", abaixo de 42
+   * "baixo"; a força do assalto só aparece se mudou.
+   */
+  static List<String> linhasDaHeranca(Heranca h) {
+    List<String> l = new ArrayList<>();
+    l.add(fmt(h.alimentoInicial()) + " de alimento já no paiol, do milho salvo na Decisão 1");
+    l.add(fmt(h.madeiraInicial()) + " de madeira em estoque, pelo suprimento da Decisão 5");
+    l.add(h.sementesIniciais() + " sementes guardadas da mesma roça — dá para " + (h.sementesIniciais() / 4)
+        + " talhões");
+    l.add(cmp(h.tensao(), "Tropa tensa: a guarnição persegue mais longe do posto",
+        "Tropa calma: a guarnição segura a linha da muralha", "Tropa em tensão comum"));
+    l.add(cmp(h.informacao(), "A vigia sabe de onde vem: enxerga mais longe da torre",
+        "Pouca informação: a coluna só é avistada de perto", "Informação comum sobre o que vem pelo mato"));
+    l.add(cmp(h.confianca(), "O assalto demora mais a vir", "O assalto vem mais cedo",
+        "O assalto vem no tempo esperado"));
+    l.add(cmp(h.autoridade(), "Milicianos e trabalhadores aguentam mais", "Milicianos e trabalhadores cedem antes",
+        "Milicianos e trabalhadores no normal"));
+    long fa = Math.round((h.forcaAtaque() - 1) * 100);
+    if (fa != 0) l.add(fa > 0 ? "O assalto vem " + fa + "% maior" : "O assalto vem " + -fa + "% menor");
+    return l;
+  }
+
+  private static String cmp(double v, String alto, String baixo, String neutro) {
+    return v > 58 ? alto : v < 42 ? baixo : neutro;
+  }
+
+  private static String fmt(double v) {
+    return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
   }
 
   /** Quebra o texto em linhas de até n caracteres, nas palavras. */

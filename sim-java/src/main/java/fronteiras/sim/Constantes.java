@@ -94,24 +94,11 @@ public final class Constantes {
   // HERANÇA DAS DECISÕES 1 A 5
   //
   // O jogo deriva os estoques iniciais dos medidores das cenas
-  // narrativas. Sem partida jogada, todo medidor vale 50 — e é esse o
-  // caso que o motor toma como padrão. As fórmulas estão em heranca().
+  // narrativas: as fórmulas do heranca() estão em Heranca.
   // ------------------------------------------------------------------
 
-  /** {@code alimentoInicial: Math.round(suprimento * 4)} */
-  public static double alimentoInicial(double suprimento) {
-    return Math.round(suprimento * 4);
-  }
 
-  /** {@code madeiraInicial: Math.round(60 + (100 - corte) * 3.0)} */
-  public static double madeiraInicial(double corte) {
-    return Math.round(60 + (100 - corte) * 3.0);
-  }
 
-  /** {@code sementesIniciais: Math.max(4, Math.round(4 + suprimento / 6))} */
-  public static int sementesIniciais(double suprimento) {
-    return (int) Math.max(4, Math.round(4 + suprimento / 6));
-  }
 
   // ------------------------------------------------------------------
   // movimento (ver Caminho) — os nomes são os da cena 06
@@ -137,28 +124,9 @@ public final class Constantes {
   /** Prazo da marcha do assalto, contado a partir da partida, em ms. */
   public static final double MARCHA_PRAZO = 150000;
 
-  /**
-   * heranca().firmeza: a vida de trabalhador e miliciano escala com a
-   * autoridade da cena 03. Sem partida narrativa, autoridade 50.
-   */
-  public static double firmeza(int autoridade) {
-    return 0.85 + autoridade / 100.0 * 0.3;
-  }
 
-  /** heranca().visao: a informação da cena 04 alarga o que se vê. */
-  public static double visao(int informacao) {
-    return 1 + (informacao - 50) / 100.0 * 0.5;
-  }
 
-  /** heranca().guarda: a tensão das cenas 01 e 03 alarga a guarda. */
-  public static double guarda(int tensao) {
-    return Math.round(GUARDA_FORTIM * (1 + (tensao - 50) / 100.0 * 0.7));
-  }
 
-  /** heranca().forcaAtaque: atrito (03) e confiança das parcialidades (05). */
-  public static double forcaAtaque(int atrito, int unidade) {
-    return 1 + ((atrito - 50) + (unidade - 50)) / 400.0;
-  }
 
   // --- combate --------------------------------------------------------
   /** Tiros de cada canhão. Sem munição a peça fica de pé, mas cala. */

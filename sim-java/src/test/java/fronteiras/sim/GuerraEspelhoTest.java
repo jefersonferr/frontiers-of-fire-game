@@ -86,7 +86,7 @@ class GuerraEspelhoTest {
             Config pad = Config.padrao(1);
             pt.b = Batalha.vazia(new Config(pad.terreno(), lado(p[2]), pad.dificuldade(), 1));
             pt.b.definirAssaltoPronto(num(p[3]));
-            assertEquals(Constantes.visao(50), num(p[4]), 0, "visão da herança");
+            assertEquals(Heranca.NEUTRA.visao(), num(p[4]), 0, "visão da herança");
             pt.b.despensa(Lado.COLONIAL).definir(200, 200);
             pt.b.despensa(Lado.KAINGANG).definir(100, 100);
             out.add(pt);
