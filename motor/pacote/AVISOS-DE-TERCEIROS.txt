@@ -20,6 +20,14 @@ LWJGL 3.3.3 — https://www.lwjgl.org
     jemalloc — BSD 2-Clause                  licencas/jemalloc-BSD-2-Clause.txt
     stb — MIT ou domínio público             licencas/stb-MIT-ou-dominio-publico.txt
 
+JLayer 1.0.1 (edição do libGDX) — JavaZOOM, decodificador de MP3
+  GNU LGPL 2.1                               licencas/JLayer-LGPL-2.1.txt
+    (vai dentro do jar do jogo, com as classes intactas em javazoom/jl;
+     o jar não é assinado nem ofuscado, e o usuário pode trocá-las por
+     outra versão do JLayer; código-fonte desta edição em
+     https://repo1.maven.org/maven2/com/badlogicgames/jlayer/jlayer/1.0.1-gdx/
+     jlayer-1.0.1-gdx-sources.jar)
+
 FreeType — https://freetype.org
   Partes deste software são copyright © The FreeType Project
   (www.freetype.org). Todos os direitos reservados.

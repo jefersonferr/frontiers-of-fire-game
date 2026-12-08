@@ -76,6 +76,17 @@
 
   <build>
     <plugins>
+      <!-- o idioma padrão segue o do sistema (como o navegador): os testes
+           fixam o português, a origem; o IdiomaEspelhoTest pede o inglês -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <jogo.idioma>pt-BR</jogo.idioma>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
       <!-- Usado pelo tools/espelho-arte.mjs para rodar a Sonda sem montar
            um jar: `mvn exec:java` com a classe e o destino do PNG. -->
       <plugin>

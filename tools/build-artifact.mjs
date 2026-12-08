@@ -129,6 +129,7 @@ const uiCss = await ler('src/shared/ui.css');
 const modulos = {
   i18n: await ler('src/shared/i18n.js'),
   state: await ler('src/shared/state.js'),
+  campanha: await ler('src/shared/campanha.js'),
   en: await ler('src/i18n/en.js'),
   art: await ler('src/shared/art.js'),
   drawer: await ler('src/shared/drawer.js'),
@@ -145,8 +146,16 @@ const telas = [];
   let script = scriptDaTela(html);
   // Os links do índice deixam de ser arquivos e passam a ser rotas de
   // hash; a página é uma só, então não há ?lang= para carregar adiante.
-  script = script.replace(/arquivo: 'cenas\/(\d\d)-[^']*\.html'/g, (m, id) => `arquivo: '#/cena/${id}'`);
-  script = script.replace(/i18n\.comIdioma\((alvo|c)\.arquivo\)/g, '$1.arquivo');
+  //
+  // A REESCRITA E POR LITERAL, nao por formato de propriedade. Era
+  // `arquivo: 'cenas/NN-....html'`, casando com a forma que o catalogo do
+  // indice tinha na epoca. Quando o indice virou MAPA DA CAMPANHA o
+  // catalogo mudou de forma (passou a ser um mapa id -> arquivo), a regex
+  // deixou de casar em silencio, e o botao "Iniciar" da pagina unica
+  // apontava para um arquivo que nao existe ali dentro: o clique nao fazia
+  // nada. Casar o LITERAL do caminho vale para qualquer forma futura.
+  script = script.replace(/'cenas\/(\d\d)-[^']*\.html'/g, (m, id) => `'#/cena/${id}'`);
+  script = script.replace(/i18n\.comIdioma\(([A-Za-z_$][\w$]*(?:\.[\w$]+)?)\)/g, '$1');
   telas.push({ id: 'hub', css: cssLocal(html), html: corpoHtml(html), script });
 }
 
@@ -230,6 +239,10 @@ ${modulos.i18n}
 <script>
 /* ===== src/shared/state.js ===== */
 ${modulos.state}
+</script>
+<script>
+/* ===== src/shared/campanha.js ===== */
+${modulos.campanha}
 </script>
 <script>
 /* ===== src/i18n/en.js ===== */

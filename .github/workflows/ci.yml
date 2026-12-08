@@ -87,6 +87,16 @@ jobs:
         run: node tools/espelho-guerra.mjs
       - name: Partida inteira (o update do jogo)
         run: node tools/espelho-partida.mjs
+      - name: A Fase 1 (cena 11) anda como a fixture
+        run: node tools/espelho-fase1.mjs
+      - name: A campanha (dados e respostas do campanha.js)
+        run: node tools/espelho-campanha.mjs
+      - name: A herança das cenas narrativas na batalha
+        run: node tools/espelho-heranca.mjs
+      - name: Os textos das cenas narrativas (e o que elas mostram em inglês)
+        run: node tools/textos-cenas.mjs
+      - name: O dicionário de inglês (o en.js do jogo)
+        run: node tools/textos-i18n.mjs
 
   pixels:
     name: Pixels do motor contra o jogo (Xvfb + Mesa)
@@ -124,6 +134,10 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: node tools/espelho-campo.mjs
+      - name: Cenas narrativas (o cenário da cena 05)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: node tools/espelho-cenas.mjs
       - name: O jar abre e desenha uma partida
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

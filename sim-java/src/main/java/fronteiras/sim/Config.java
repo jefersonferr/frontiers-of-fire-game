@@ -8,7 +8,31 @@ package fronteiras.sim;
  * resultado que não se consegue repetir não serve para comparar antes e
  * depois de uma mudança —, e no futuro não haveria replay no desktop.
  */
-public record Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente) {
+public record Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente,
+                     boolean espadas, Heranca heranca) {
+
+  /**
+   * Sem campanha jogada: nenhuma tecnologia comprada. {@code espadas} é a
+   * ferraria da Fase 1 — os dragões coloniais nascem com o ataque × 1,35.
+   */
+  public Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente) {
+    this(terreno, lado, dificuldade, semente, false);
+  }
+
+  /** Sem as cenas narrativas jogadas: a herança neutra, todo medidor em 50. */
+  public Config(Terreno terreno, Lado lado, Dificuldade dificuldade, long semente, boolean espadas) {
+    this(terreno, lado, dificuldade, semente, espadas, Heranca.NEUTRA);
+  }
+
+  /** A mesma configuração, com ou sem as espadas da ferraria. */
+  public Config comEspadas(boolean sim) {
+    return new Config(terreno, lado, dificuldade, semente, sim, heranca);
+  }
+
+  /** A mesma configuração, com o que as cenas narrativas deixaram (o heranca() da cena 06). */
+  public Config comHeranca(Heranca h) {
+    return new Config(terreno, lado, dificuldade, semente, espadas, h == null ? Heranca.NEUTRA : h);
+  }
 
   public static Config padrao(long semente) {
     return new Config(Terreno.ALTO_DEFENSAVEL, Lado.COLONIAL, Dificuldade.MEDIO, semente);

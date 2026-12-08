@@ -66,6 +66,7 @@ class EspelhamentoTest {
   private static Map<String, Double> espelhadas() {
     Map<String, Double> esperado = new LinkedHashMap<>();
     esperado.put("RACAO", Constantes.RACAO);
+    esperado.put("BONUS_ESPADAS", Constantes.BONUS_ESPADAS);
     esperado.put("LOBO_RENDE", Constantes.LOBO_RENDE);
     esperado.put("ALARME_PERTO", Constantes.ALARME_PERTO);
     esperado.put("ALARME_RAIO", Constantes.ALARME_RAIO);
@@ -297,9 +298,9 @@ class EspelhamentoTest {
         "a fórmula da semente inicial mudou no JS");
 
     // e o caso padrão, que é o que o motor usa: todo medidor em 50
-    assertEquals(200, Constantes.alimentoInicial(50), 1e-9);
-    assertEquals(210, Constantes.madeiraInicial(50), 1e-9);
-    assertEquals(12, Constantes.sementesIniciais(50));
+    assertEquals(200, Heranca.NEUTRA.alimentoInicial(), 1e-9);
+    assertEquals(210, Heranca.NEUTRA.madeiraInicial(), 1e-9);
+    assertEquals(12, Heranca.NEUTRA.sementesIniciais());
   }
 
   @Test

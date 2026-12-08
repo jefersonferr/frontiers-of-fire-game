@@ -1,0 +1,134 @@
+{
+  "cena": "03",
+  "arquivo": "03-ordem-do-padre.html",
+  "localize": {
+    "s03.lentes": {
+      "colonial": {
+        "note": "Você decide como o padre Francisco das Chagas Lima, capelão da expedição.",
+        "caption": "No abarracamento de Atalaia, poucos dias depois da chegada, o padre Chagas Lima enfrenta uma ordem que só ele tem autoridade para dar — e nenhum poder militar para fazer cumprir sozinho.",
+        "letter": "Mulheres foram trazidas ao abarracamento. Chagas Lima prometeu excomungar quem as tocasse. A ameaça foi feita diante da tropa — o que ele faz a seguir é outra decisão.",
+        "prompt": "Você é o padre Chagas Lima. Já anunciou a ameaça de excomunhão. Mas anunciar não é o mesmo que impor, e a tropa está observando o que você faz agora.",
+        "hud": "colonial",
+        "choices": [
+          {
+            "id": "impor",
+            "icon": "⚖️",
+            "label": "Impor a excomunhão publicamente, ali mesmo",
+            "tag": "A ordem fica inequívoca — e fica claro, também, que a partir de agora é você quem trava a vontade da tropa",
+            "outcome": {
+              "text": "Você declara a excomunhão diante de todos. Alguns obedecem por fé, outros por cautela — mas ninguém esquece quem impôs o limite, nem que ele foi imposto em público.",
+              "delta": "Autoridade do capelão alta, Atrito com a tropa alto",
+              "authority": 78,
+              "friction": 62
+            }
+          },
+          {
+            "id": "silenciar",
+            "icon": "📜",
+            "label": "Não fazer cena agora — registrar o caso para depois",
+            "tag": "A ordem continua valendo no papel, mas ninguém a viu ser cumprida diante de testemunhas",
+            "outcome": {
+              "text": "Você anota o episódio sem confronto público. A ameaça permanece registrada, mas quem quiser ignorá-la agora não tem ninguém na sua frente impedindo.",
+              "delta": "Autoridade do capelão baixa, Atrito com a tropa baixo",
+              "authority": 34,
+              "friction": 24
+            }
+          },
+          {
+            "id": "junta",
+            "icon": "📯",
+            "label": "Levar o caso à Junta da expedição",
+            "tag": "Ganha respaldo formal, se vier — mas entrega a uma autoridade distante uma decisão que só você estava ali para tomar a tempo",
+            "outcome": {
+              "text": "Você encaminha o caso, em vez de decidir sozinho. A resposta pode validar sua autoridade depois — mas hoje, no abarracamento, a ordem ficou em suspenso.",
+              "delta": "Autoridade do capelão média, Atrito com a tropa médio",
+              "authority": 55,
+              "friction": 40
+            }
+          }
+        ],
+        "revealLabel": "O que a memória do padre registra",
+        "revealText": "Chagas Lima escreveu, cerca de quinze anos depois, que mulheres foram trazidas ao abarracamento e que ele prometeu excomungar quem as tocasse. Não descreveu se enfrentou alguém publicamente, se recuou diante da tropa, ou se buscou apoio de um superior — só que a ameaça foi feita.<br><br>Fonte: Francisco das Chagas Lima, <em>Memória sobre o Descobrimento e Colônia de Guarapuava</em> (1842), escrita por volta de 1827 — quinze anos depois dos fatos que descreve.",
+        "changesLabel": "O que muda para você",
+        "changesText": "Autoridade do capelão e atrito com a tropa não desaparecem aqui — seguem com este destacamento para dentro dos próximos atos, junto com as outras escolhas já tomadas."
+      },
+      "kaingang": {
+        "note": "Você decide como Katui — personagem fictício, criado para este jogo, porque nenhum nome individual chegou até nós para esta cena.",
+        "caption": "A mesma cena, vista de outro lugar: mulheres foram levadas ao acampamento dos recém-chegados, e eles recusaram.",
+        "letter": "Chagas Lima registrou a recusa como devoção religiosa. Ele não perguntou aos Kaingang o que aquilo significava para eles — e a resposta que não foi dada não ficou escrita em lugar nenhum.",
+        "prompt": "Você é Katui. Um grupo levou mulheres ao acampamento dos recém-chegados. Eles recusaram, e um dos padres disse algo que ninguém ali traduziu. Como você entende essa recusa?",
+        "hud": "kaingang",
+        "choices": [
+          {
+            "id": "desprezo",
+            "icon": "🗡️",
+            "label": "Um insulto deliberado",
+            "tag": "Não há mal-entendido aqui — eles decidiram, e decidiram que não",
+            "outcome": {
+              "text": "Você lê a recusa como rejeição direta, um gesto para marcar distância. Isso muda como o grupo trata qualquer oferta seguinte dos recém-chegados — e a vigilância sobre eles aumenta.",
+              "delta": "Leitura da recusa: hostil — Tensão alta",
+              "reading": 20,
+              "tension": 76
+            }
+          },
+          {
+            "id": "costume",
+            "icon": "🌀",
+            "label": "Um costume estranho, que eles seguem entre si",
+            "tag": "Estranho, mas sem relação direta com quem estava diante deles",
+            "outcome": {
+              "text": "Você lê a recusa como parte de um hábito dos recém-chegados — algo interno ao grupo deles, não uma resposta a vocês especificamente. Não há motivo para reagir a isso agora.",
+              "delta": "Leitura da recusa: neutra — Tensão baixa",
+              "reading": 68,
+              "tension": 28
+            }
+          },
+          {
+            "id": "aviso",
+            "icon": "⚠️",
+            "label": "Um sinal sobre o que essa aliança vale",
+            "tag": "Não é sobre insulto pessoal — é sobre o que esperar deles depois",
+            "outcome": {
+              "text": "Você não lê a recusa como ofensa nem como hábito qualquer: lê como um sinal sobre o futuro. Seja lá o que prometem, algo neles hesita diante do que é oferecido agora — e isso pesa na guarda que o grupo mantém.",
+              "delta": "Leitura da recusa: cautelosa — Tensão média",
+              "reading": 46,
+              "tension": 52
+            }
+          }
+        ],
+        "revealLabel": "O que não sabemos",
+        "revealText": "Não existe registro Kaingang deste episódio. Tudo o que sabemos vem de Chagas Lima, quinze anos depois, e ele só contou o lado dele: a oferta, a recusa, a ameaça de excomunhão. O que a recusa significou para quem a fez — se foi desprezo, hábito ou outra coisa — não foi escrito por ninguém do outro lado.<br><br>Katui é um personagem fictício. O próprio termo \"Pahi\", usado nos relatos, é um título de liderança, não um nome próprio — não há um líder documentado e nomeado para esta cena.",
+        "changesLabel": "O que muda para você",
+        "changesText": "Leitura da recusa e tensão com os recém-chegados não desaparecem aqui — seguem com o grupo para dentro dos próximos atos, sem apagar que isto é uma reconstrução, não um registro do outro lado."
+      }
+    }
+  },
+  "html": {
+    "title": "A Ordem do Padre — Abarracamento de Atalaia, 1810",
+    ".dateline .place": "Abarracamento de Atalaia, Campos de Guarapuava",
+    ".dateline .date": "dias depois de 17 de junho de 1810",
+    "#t-nav-hub": "← Índice das cenas",
+    "#btn-colonial": "Leitura colonial — padre Chagas Lima",
+    "#btn-kaingang": "Leitura Kaingang — Katui",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "Autoridade do capelão",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "Atrito com a tropa",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "Leitura da recusa",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "Tensão com os recém-chegados",
+    "#again-btn": "Tentar outra decisão"
+  },
+  "chaves": {
+    "title": "s03.tituloAba",
+    ".dateline .place": "s03.lugar",
+    ".dateline .date": "s03.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    "#btn-colonial": "s03.botaoColonial",
+    "#btn-kaingang": "s03.botaoKaingang",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "s03.hud.autoridade",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "s03.hud.atrito",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "s03.hud.leituraRecusa",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "s03.hud.tensao",
+    "#again-btn": "ui.tentarOutra"
+  },
+  "gaveta": "Decisão 4 — a ordem do padre",
+  "chaveGaveta": "s03.gavetaTitulo"
+}

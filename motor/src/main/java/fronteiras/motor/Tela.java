@@ -110,6 +110,20 @@ public final class Tela implements Disposable {
     return amostras;
   }
 
+  /**
+   * Recorta o desenho a um retângulo da tela virtual (o painel que rola).
+   * O GL conta Y de baixo para cima; a câmera do jogo, de cima para baixo.
+   */
+  public void recortar(float x, float y, float w, float h) {
+    float s = (float) lw / largura;
+    Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+    Gdx.gl.glScissor(Math.round(x * s), Math.round((altura - y - h) * s), Math.round(w * s), Math.round(h * s));
+  }
+
+  public void soltarRecorte() {
+    Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
+  }
+
   /** Liga o quadro e zera o stencil — ver Pincel.novoQuadro. */
   public void comecar() {
     Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo);

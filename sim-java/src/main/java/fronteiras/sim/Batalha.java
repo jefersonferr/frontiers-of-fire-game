@@ -111,12 +111,11 @@ public final class Batalha {
     this.sorte = new Random(config.semente());
     this.aleatorio = sorte::nextDouble;
 
-    // Sem partida narrativa jogada, todo medidor vale 50 — é o caso padrão
-    // que heranca() produz no jogo.
-    despensas.put(Lado.COLONIAL, new Despensa(
-        Constantes.alimentoInicial(50),
-        Constantes.madeiraInicial(50),
-        Constantes.sementesIniciais(50)));
+    // O que as cenas narrativas deixaram (o heranca() do jogo): o milho
+    // salvo, a lenha que chegou e as sementes. Sem partida jogada, todo
+    // medidor vale 50.
+    Heranca h = config.heranca();
+    despensas.put(Lado.COLONIAL, new Despensa(h.alimentoInicial(), h.madeiraInicial(), h.sementesIniciais()));
     despensas.put(Lado.KAINGANG, new Despensa(
         Constantes.ALDEIA_INICIAL_ALIMENTO,
         Constantes.ALDEIA_INICIAL_MADEIRA,
@@ -136,7 +135,10 @@ public final class Batalha {
       frentes.add(f);
       proxFrenteId = Math.max(proxFrenteId, fi.id() + 1);
     }
-    if (povoar) povoar();
+    if (povoar) {
+      povoar();
+      for (Unidade u : unidades) forjar(u);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -287,18 +289,19 @@ public final class Batalha {
     double guarda;
     Unidade proto = new Unidade(-1, u.lado(), forma, 0, 0);
     if (u.lado() == Lado.COLONIAL && combatente(proto)) {
-      guarda = Constantes.guarda(50);
+      guarda = config.heranca().guarda();
     } else if (u.lado() == Lado.KAINGANG && combatente(proto)) {
       guarda = config.lado() == Lado.KAINGANG ? Constantes.GUARDA_FORTIM : Double.POSITIVE_INFINITY;
     } else {
       guarda = Double.POSITIVE_INFINITY;
       if (forma == Tipo.TRABALHADOR || forma == Tipo.KAINGANG) {
-        vida = Math.round(forma.vida() * (u.lado() == Lado.COLONIAL ? Constantes.firmeza(50) : 1));
+        vida = Math.round(forma.vida() * (u.lado() == Lado.COLONIAL ? config.heranca().firmeza() : 1));
       }
     }
     int maior = 0;
     for (Unidade o : unidades) maior = Math.max(maior, o.id());
     Unidade novo = new Unidade(maior + 1, u.lado(), forma, p[0], p[1], vida);
+    forjar(novo);
     novo.guarda = guarda;
     if (u.lado() == Lado.KAINGANG && forma == Tipo.KAINGANG) novo.marcarDaAldeia();
     if (u.lado() != config.lado() && combatente(novo)) {
@@ -448,7 +451,7 @@ public final class Batalha {
     for (Unidade u : unidades) {
       if (u.lado() != config.lado() || !u.viva()) continue;
       double base = u.tipo() == Tipo.TORRE ? 300 : naoCombate(u.tipo()) ? 150 : 205;
-      double raio = base * (u.lado() == Lado.COLONIAL ? Constantes.visao(50) : 1);
+      double raio = base * (u.lado() == Lado.COLONIAL ? config.heranca().visao() : 1);
       revelarEmVolta(u.x(), u.y(), raio);
     }
     alarmeDaPalicada();
@@ -703,7 +706,7 @@ public final class Batalha {
         if (todosDentro) {
           for (Unidade u : grupo) {
             u.ordenado = false;
-            u.guarda = Constantes.guarda(50);
+            u.guarda = config.heranca().guarda();
             u.postoX = u.x();
             u.postoY = u.y();
             u.semDestino();
@@ -1043,7 +1046,7 @@ public final class Batalha {
         u.tentativa = 0;
         u.converterId = -1;
         u.descanso = CATEQUESE_DESCANSO;
-        double chance = 0.2 + (50 / 100.0) * 0.55;   // autoridade da herança: 50
+        double chance = 0.2 + (config.heranca().autoridade() / 100) * 0.55;   // a autoridade da herança
         if (aleatorio.getAsDouble() < chance) converter(alvo);
       }
       return;
@@ -1195,6 +1198,13 @@ public final class Batalha {
   public boolean segundaTorre() { return segundaTorre; }
   public boolean quartelPronto() { return quartelPronto; }
   public int ocasNovas() { return ocasNovas; }
+
+  /** A forja: dragão colonial com as espadas da ferraria (ver Config.espadas). */
+  private void forjar(Unidade u) {
+    if (config.espadas() && u.tipo() == Tipo.DRAGAO && u.lado() == Lado.COLONIAL) {
+      u.atk = Math.round(u.tipo().ataque() * Constantes.BONUS_ESPADAS);
+    }
+  }
 
   private int proximoIdDeUnidade() {
     int maior = 0;
@@ -1668,6 +1678,16 @@ public final class Batalha {
    * O efetivo de cada tipo. A dificuldade mexe SÓ no efetivo combatente do
    * lado do jogador — é o {@code quantos()} do jogo.
    */
+  /**
+   * O quantos('kaingang', ...) do jogo: a base vezes a força do ataque; se
+   * o jogador é o Kaingang, a dificuldade arredonda, senão fica quebrado.
+   */
+  private double quantosAssalto(int base) {
+    double b = base * config.heranca().forcaAtaque();
+    if (config.lado() != Lado.KAINGANG) return b;
+    return Math.max(1, Math.round(b * config.dificuldade().fator()));
+  }
+
   private int quantos(Lado lado, Tipo tipo, int base) {
     boolean ehJogador = lado == config.lado();
     boolean ehCombatente = tipo.entraNaBatalha() && tipo != Tipo.TORRE;
@@ -1693,9 +1713,9 @@ public final class Batalha {
     Terreno t = caminho.terreno();
     double gx = t.portaoX, gy = t.portaoY;
     double bx = t.fx, by = t.fy, bw = t.fw, bh = t.fh;
-    // herança das cenas narrativas: sem partida jogada, todo medidor em 50
-    double firmeza = Constantes.firmeza(50);
-    double guarda = Constantes.guarda(50);
+    // a herança das cenas narrativas: a firmeza (vida) e a guarda da guarnição
+    double firmeza = config.heranca().firmeza();
+    double guarda = config.heranca().guarda();
     boolean dividida = config.terreno().defesaDividida();
 
     int nTrab = quantos(Lado.COLONIAL, Tipo.TRABALHADOR, 15);
@@ -1764,9 +1784,11 @@ public final class Batalha {
         fcx - 700);
     double baseY = prender(fcy + Trig.sin(angle) * dist, 150, Constantes.WORLD_H - 150);
     double espalha = 34 * config.terreno().espalhaAtacante();
-    double forca = Constantes.forcaAtaque(50, 50);
-    int nCorpo = quantos(Lado.KAINGANG, Tipo.KAINGANG, (int) Math.round(20 * forca));
-    int nArco = quantos(Lado.KAINGANG, Tipo.KAINGANG_ARQUEIRO, (int) Math.round(15 * forca));
+    // a força do ataque (atrito e confiança entre parcialidades) engrossa ou
+    // afina a coluna. No jogo o quantos devolve o número QUEBRADO quando não
+    // é o lado do jogador, e a formação o usa assim: o laço i < n dá
+    // ceil(n) pessoas, e as linhas saem de n/cols com o n quebrado
+    double nCorpo = quantosAssalto(20), nArco = quantosAssalto(15);
     List<double[]> linhaFrente = formacao(baseX, baseY - espalha * 1.6, nCorpo, espalha);
     List<double[]> linhaArco = formacao(baseX, baseY + espalha * 1.8, nArco, espalha);
 
@@ -1795,7 +1817,7 @@ public final class Batalha {
       Unidade u = new Unidade(proximoId++, Lado.KAINGANG, (Tipo) c[1], p[0], p[1]);
       u.escondida = true;
       u.avanco = atacando ? 0
-          : ((isca ? 30000 : 48000 + onda * 24000) + sorte.nextDouble() * 6000);
+          : ((isca ? 30000 : 48000 + onda * 24000) + sorte.nextDouble() * 6000) * config.heranca().atraso();
       u.guarda = atacando ? Constantes.GUARDA_FORTIM : Double.POSITIVE_INFINITY;
       assaltoPronto = Math.max(assaltoPronto, u.avanco);
       u.grupo = isca ? "isca" : ("onda" + onda);
@@ -1859,12 +1881,12 @@ public final class Batalha {
   }
 
   /** Pontos em grade quadrada centrada em (cx, cy) — a formacao() do jogo. */
-  static List<double[]> formacao(double cx, double cy, int n, double passo) {
+  static List<double[]> formacao(double cx, double cy, double n, double passo) {
     int cols = Math.max(1, (int) Math.ceil(Math.sqrt(n)));
     List<double[]> pontos = new ArrayList<>();
     for (int i = 0; i < n; i++) {
       int col = i % cols, row = i / cols;
-      int linhas = (int) Math.ceil((double) n / cols);
+      int linhas = (int) Math.ceil(n / cols);
       pontos.add(new double[] {
           cx + (col - (cols - 1) / 2.0) * passo,
           cy + (row - (linhas - 1) / 2.0) * passo});

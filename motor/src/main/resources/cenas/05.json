@@ -1,0 +1,138 @@
+{
+  "cena": "05",
+  "arquivo": "05-com-quem-se-alinhar.html",
+  "localize": {
+    "s05.lados": {
+      "colonial": {
+        "banner": "Lado escolhido: expedição colonial — travado para o Ato III",
+        "caption": "No fortim, a notícia chega antes da poeira assentar: Cames, Votorões, Dorins e Xocrens não se movem como um só povo, e a rivalidade entre eles pode virar arma ou fardo.",
+        "letter": "Chagas Lima registrou as parcialidades como grupos distintos, às vezes rivais entre si — não um bloco único. Os Votorões, que ele via como mais próximos dos portugueses, viriam a se instalar dentro do próprio fortim pouco depois.",
+        "prompt": "Você decide pela expedição colonial. As parcialidades não são uma só. Como vocês lidam com essa divisão antes do confronto?",
+        "hud": "colonial",
+        "choices": [
+          {
+            "id": "armar",
+            "icon": "⚔️",
+            "label": "Armar uma parcialidade contra a outra",
+            "tag": "Ganha braços armados agora — e uma dívida que essa aliança cobra depois",
+            "outcome": {
+              "text": "Vocês entregam armas e apoio a uma das parcialidades contra as rivais dela. Ganham reforço para o confronto que vem — e um compromisso que não desaparece quando a poeira baixar.",
+              "delta": "Aliados de batalha alto — Dívida moral alta",
+              "allies": 78,
+              "debt": 72
+            }
+          },
+          {
+            "id": "neutralidade",
+            "icon": "🕊️",
+            "label": "Declarar neutralidade entre eles",
+            "tag": "Não ganha braço armado nenhum — mas também não compra uma guerra que não é sua",
+            "outcome": {
+              "text": "Vocês não tomam partido nas rivalidades entre as parcialidades. Chegam ao confronto sem reforço indígena — e sem dívida pendurada com ninguém.",
+              "delta": "Aliados de batalha baixo — Dívida moral baixa",
+              "allies": 18,
+              "debt": 14
+            }
+          },
+          {
+            "id": "refugio",
+            "icon": "🏛️",
+            "label": "Oferecer o fortim como refúgio",
+            "tag": "Atrai quem foge de outro grupo, sem entrar diretamente na disputa deles",
+            "outcome": {
+              "text": "Vocês abrem o fortim a quem busca abrigo, sem tomar partido na disputa entre as parcialidades. Alguns se instalam ali — não como aliados de guerra, mas como vizinhos de dentro da paliçada.",
+              "delta": "Aliados de batalha médio — Dívida moral média",
+              "allies": 46,
+              "debt": 34
+            }
+          }
+        ],
+        "revealLabel": "O que os registros de fato dizem",
+        "revealText": "Chagas Lima nomeou as parcialidades da região — Cames, Votorões, Dorins, Xocrens — como grupos distintos e por vezes rivais entre si. Os Votorões, que ele descreveu como \"semi-bárbaros\", vieram a se instalar dentro do Fortim Atalaia pouco depois de sua fundação — não por um pacto de guerra formalmente registrado, mas por uma proximidade que se consolidou com o tempo.<br><br>Fonte: Almir Antonio de Souza e Jaisson Teixeira Lino, <em>Índios, milicianos e colonos no sul do Brasil...</em>, revista <em>História</em> (São Paulo), v.40, 2021; Fabio Pontarolo, <em>Terra, trabalho e resistência na fronteira agrária</em> (UNIOESTE, 2019).",
+        "changesLabel": "O que muda para você",
+        "changesText": "Aliados de batalha e dívida moral seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta."
+      },
+      "kaingang": {
+        "banner": "Lado escolhido: parcialidades Kaingang — travado para o Ato III",
+        "caption": "Katui ouve o que já sabia: Cames, Votorões, Dorins e Xocrens não vão para a guerra como um só povo. A pergunta não é se vão lutar — é ao lado de quem.",
+        "letter": "As rivalidades entre as parcialidades são mais antigas que a chegada dos recém-chegados. A guerra que vem não cria essa divisão — só decide o que cada grupo faz com ela.",
+        "prompt": "Você é Katui. Cames, Votorões, Dorins e Xocrens não são um bloco. Esta escolha decide de que lado você luta.",
+        "hud": "kaingang",
+        "choices": [
+          {
+            "id": "aliar",
+            "icon": "🤝",
+            "label": "Aliar-se aos brancos contra um rival",
+            "tag": "Ganha proteção agora — e escolhe lutar ao lado de quem chegou por último",
+            "outcome": {
+              "text": "Vocês se aliam à expedição contra uma parcialidade rival. Ganham armas e proteção diante do inimigo de sempre — e entram na guerra dos recém-chegados como parte dela, não como espectadores.",
+              "delta": "Lado da batalha: ao lado da expedição — Confiança entre parcialidades baixa",
+              "side": "Ao lado da expedição",
+              "unity": 32
+            }
+          },
+          {
+            "id": "aliancakaingang",
+            "icon": "🔥",
+            "label": "Buscar aliança entre as próprias parcialidades",
+            "tag": "Mais difícil de construir — mas não depende de quem acabou de chegar",
+            "outcome": {
+              "text": "Vocês tentam unir Cames, Votorões, Dorins e Xocrens contra o que ameaça todos, não só um. É mais difícil de sustentar — rivalidades antigas não somem por decreto — mas não amarra o grupo à guerra de outro povo.",
+              "delta": "Lado da batalha: aliança Kaingang — Confiança entre parcialidades alta",
+              "side": "Aliança Kaingang",
+              "unity": 70
+            }
+          },
+          {
+            "id": "retirada",
+            "icon": "🚶",
+            "label": "Retirar-se para o oeste",
+            "tag": "Evita a guerra por perto — mas abre mão do território em disputa",
+            "outcome": {
+              "text": "Vocês recuam, deixando o confronto para os outros. Ninguém do seu grupo entra na guerra que vem — mas o território que fica para trás não volta com a retirada.",
+              "delta": "Lado da batalha: fora do confronto — Confiança entre parcialidades média",
+              "side": "Fora do confronto (retirada)",
+              "unity": 50
+            }
+          }
+        ],
+        "revealLabel": "O que os registros não contam",
+        "revealText": "Os registros de Chagas Lima nomeiam as parcialidades e descrevem o resultado observável — os Votorões próximos do fortim, outros grupos mais distantes. Não descrevem a deliberação interna entre Cames, Votorões, Dorins e Xocrens, nem como cada um decidiu o que fazer diante da expedição. Essa parte é reconstrução, apoiada na lógica da situação, não relato direto.<br><br>Fonte: mesma referência do lado colonial (Souza &amp; Lino, 2021; Pontarolo, 2019).",
+        "changesLabel": "O que muda para você",
+        "changesText": "Lado da batalha e confiança entre parcialidades seguem travados para o confronto de agosto. Ao contrário das decisões anteriores, esta não se desfaz trocando de leitura — o lado que você escolheu aqui é o lado com que você luta."
+      }
+    }
+  },
+  "html": {
+    "title": "Com Quem se Alinhar — Campos de Guarapuava, 1810",
+    ".dateline .place": "Campos de Guarapuava",
+    ".dateline .date": "agosto de 1810, véspera do confronto",
+    "#t-nav-hub": "← Índice das cenas",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "Aliados de batalha",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "Dívida moral",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "Lado da batalha",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "Confiança entre parcialidades",
+    "#side-select .prompt": "Cames, Votorões, Dorins e Xocrens não são um bloco. Chegou a hora de escolher de que lado você luta — esta decisão, ao contrário das anteriores, não se desfaz.",
+    "[data-side=\"colonial\"] > span:not(.icon)": "Lutar do lado da expedição colonial <span class=\"tag\">Você decide, pela Coroa, como tratar as rivalidades entre as parcialidades indígenas</span>",
+    "[data-side=\"kaingang\"] > span:not(.icon)": "Lutar do lado das parcialidades Kaingang <span class=\"tag\">Você decide, como Katui, com quem se aliar diante da chegada dos recém-chegados</span>",
+    "#again-btn": "Tentar outra decisão (mesmo lado)",
+    "#reset-link": "Recomeçar do zero — escolher o outro lado"
+  },
+  "chaves": {
+    "title": "s05.tituloAba",
+    ".dateline .place": "s05.lugar",
+    ".dateline .date": "s05.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "s05.hud.aliados",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "s05.hud.divida",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "s05.hud.ladoBatalha",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "s05.hud.confianca",
+    "#side-select .prompt": "s05.promptEscolhaLado",
+    "[data-side=\"colonial\"] > span:not(.icon)": "s05.botaoColonial#html",
+    "[data-side=\"kaingang\"] > span:not(.icon)": "s05.botaoKaingang#html",
+    "#again-btn": "s05.tentarOutraMesmoLado",
+    "#reset-link": "s05.recomecarOutroLado"
+  },
+  "gaveta": "Decisão 6 — com quem se alinhar",
+  "chaveGaveta": "s05.gavetaTitulo"
+}

@@ -37,6 +37,102 @@
     // -----------------------------------------------------------------
     // Hub (index.html)
     // -----------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // O MAPA DA CAMPANHA. As fases, as estações e os fatos do acervo.
+    // `fases`, `estacoes` e `fatos` são objetos aninhados servidos por
+    // `localize`, e não chave por rótulo — ver o comentário no index.html.
+    // ------------------------------------------------------------------
+    mapa: {
+      onde: 'The expedition is at {onde}.',
+      acervoTitulo: 'What is known so far',
+      acervoVazio: 'Nothing yet. Each phase completed reveals what the records say about it.',
+      iniciar: 'Begin',
+      continuar: 'Continue the phase',
+      aConstruirAviso: 'This phase has not been built yet. The campaign begins at the first one that exists.',
+      anuncioTrajeto: 'Leg from {de} to {a} completed',
+      anuncioFase: '{titulo} — completed',
+      anuncioFechar: 'Back to the map',
+      marca: {
+        concluida: 'done', atual: 'now',
+        futura: 'ahead', aConstruir: 'to build'
+      },
+      estacoes: {
+        curitiba: 'Curitiba', saoFelipe: 'São Felipe',
+        linhares: 'Linhares', atalaia: 'Atalaia Stockade'
+      },
+      fases: {
+        F1: { titulo: 'Leg: Curitiba → São Felipe',
+              objetivos: ['Fields', 'Chapel', 'Two storehouses', 'Barracks', 'Forge',
+                          'Flour houses', 'Water mills', 'Weir'] },
+        F2: { titulo: 'Leg: São Felipe → Linhares',
+              objetivos: ['Field at São Miguel', 'Road from São Felipe to Linhares',
+                          'Bridges and causeways', 'Bridge over the Cupim river',
+                          'Raise the settlement of Linhares'] },
+        F3: { titulo: 'Leg: Linhares → Atalaia',
+              objetivos: ['Nova Esperança barracks', 'Climb the range',
+                          'Bring 300 people', 'Reach the grasslands'] },
+        F4: { titulo: 'Build the stockade',
+              objetivos: ['Chapel', 'Barracks', 'Storehouse', 'Magazine', 'Forge'] },
+        F5: { titulo: 'The battle', objetivos: ['Hold the stockade'] }
+      },
+      fatos: {
+        'f1.degredados': {
+          texto: 'The expedition was not only troops: it brought a consignment of ' +
+                 'convicts, driven by force to cut the road and raise the first shelters.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f1.ferro': {
+          texto: 'Brazil in 1810 produced almost no iron. What the expedition carried ' +
+                 'came already worked, from abroad, and was only re-forged at the forges ' +
+                 'along the way — which is why metal and ammunition are conserved, not made.',
+          fonte: 'Royal works of 1810; Ipanema never passed 30 t/year'
+        },
+        'f2.estrada': {
+          texto: 'Linhares was raised on the riverbank as a staging point along the ' +
+                 'way — not as a destination. The road, the bridges and the causeways ' +
+                 'between one point and the next were the expedition\'s own work.',
+          fonte: 'Project notes, pending documentary confirmation'
+        },
+        'f3.coranbang': {
+          texto: 'The territory the expedition called the Guarapuava grasslands had a ' +
+                 'name before it: <em>Coranbang-rê</em>, "wide bright field", in Kaingang.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f3.efetivo': {
+          texto: 'The expedition came to some 300 people: 200 soldiers, two cannon, ' +
+                 '100 settlers with cattle and enslaved people, two priests, a medical ' +
+                 'practitioner, barbers, a midwife and a flour-maker.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f4.fundacao': {
+          texto: 'The Atalaia stockade was raised on <strong>17 June 1810</strong>. ' +
+                 'Seventy-two days ran between its founding and the attack.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f4.oratorio': {
+          texto: 'The first oratory, of wattle and daub, was raised by the enslaved ' +
+                 'people who came with the expedition — the camp\'s third population, ' +
+                 'beside the troops and the settlers.',
+          fonte: 'Marcondes (1998)'
+        },
+        'f5.ataque': {
+          texto: 'The stockade was attacked on <strong>29 August 1810</strong> and ' +
+                 '<strong>held</strong>. That outcome is documented and does not change ' +
+                 'with what happened in your run.',
+          fonte: 'Junta dispatch; Marcondes (1998) places the attack on 28/08'
+        },
+        'f5.freguesia': {
+          texto: 'The parish of Nossa Senhora de Belém de Guarapuava was founded on ' +
+                 '<strong>9 December 1819</strong>.',
+          fonte: 'Project chronology'
+        },
+        'f5.aldeamento': {
+          texto: 'The Atalaia mission settlement was destroyed in 1825.',
+          fonte: 'Marcondes (1998)'
+        }
+      }
+    },
+
     hub: {
       tituloAba: 'Frontiers of Fire — The Guarapuava Saga',
       titulo: 'Frontiers of Fire<br>The Guarapuava Saga',
@@ -71,7 +167,8 @@
     // A trilha que toca baixa durante a partida — ver src/shared/trilha.js.
     trilha: {
       ligar: 'Turn the music on',
-      desligar: 'Turn the music off'
+      desligar: 'Turn the music off',
+      desligada: 'sound off'
     },
 
     // -----------------------------------------------------------------
@@ -85,6 +182,7 @@
       rotulo: 'Game opening',
       pular: 'Skip opening',
       prancha: 'Plate {n}',
+      somDesligado: 'sound off',
       somLigar: 'Turn the music on',
       somDesligar: 'Turn the music off',
       alt: {
@@ -151,6 +249,10 @@
       '06': {
         nome: 'The Battle of Atalaia',
         meta: '29 August 1810 — consumes the ground and the side you chose'
+      },
+      '11': {
+        nome: 'Curitiba to São Felipe',
+        meta: '1809–1810 — Phase 1: the eight works that get the march moving'
       }
     },
 
@@ -979,6 +1081,138 @@
       papel: {
         defensor: 'defender (colonial expedition)',
         atacante: 'attacker (Kaingang group)'
+      }
+    },
+
+    // -----------------------------------------------------------------
+    // Fase 1 — Trajeto Curitiba → São Felipe
+    // -----------------------------------------------------------------
+    f1: {
+      tituloAba: 'Phase 1 — Curitiba to São Felipe',
+      lugar: 'Curitiba → São Felipe',
+      data: '1809–1810',
+      voltarMapa: '← Campaign map',   // caractere literal: o bind usa textContent
+      abertura: 'Three hundred leave Curitiba, and a consignment of convicts ' +
+        'with them. Between here and São Felipe there is no road: there is only ' +
+        'what the expedition manages to raise. <strong>Build the eight ' +
+        'objectives</strong> and the march goes on. Somewhere out in this ' +
+        "scrub still runs the trail Botelho cut in 1771, for whoever goes " +
+        'looking for it.',
+      objetivos: 'Objectives',
+      pessoas: 'The expedition',
+      medRevolta: 'Unrest among the convicts',
+      medPaciencia: "Volunteers' patience",
+      notaPop: 'The convict was brought here by force: what stirs him is hard ' +
+        'labour on top of short rations. The volunteer came for the land he gets ' +
+        'at the end: what wears him down is the delay. <strong>Whoever deserts ' +
+        'does not come back.</strong>',
+      tecnologiasTitulo: 'Forge technologies',
+      notaTec: 'None of them is required: the phase can be completed without a ' +
+        'single one, only more slowly. Iron is not made here — it came from ' +
+        'outside, and what there is, is all there is.',
+      intensidade: 'Work intensity',
+      nivel: { branda: 'easy', firme: 'steady', forcada: 'driven' },
+      instrucoes: '<strong>Click a person</strong> to select them, or ' +
+        '<strong>drag</strong> to mark several; <strong>Ctrl+click</strong> adds ' +
+        'to the group, <strong>Alt+click or double click</strong> marks everyone ' +
+        'of the same kind and <strong>T</strong> marks the lot — the same ' +
+        'commands as the battle. With people marked, ' +
+        '<strong>click a working face</strong> (the tree or fruit tree with a ring ' +
+        'at its foot) to put them to work there, or <strong>click the field</strong> ' +
+        'to send them out to look — whoever goes to look sees further than whoever ' +
+        'only carries, and only they get through standing scrub. Click the ' +
+        '<strong>head of the road</strong> to put them to the axe. Once the road ' +
+        'reaches the site, mark workers and use <strong>Raise</strong> in the ' +
+        'footer: the works appear right there with their price, and picking one ' +
+        'pays the material and opens the building site — <strong>the work itself is raised by the people</strong>, and the ' +
+        'marked party goes straight to it. The same list is under Objectives, ' +
+        'further down. <strong>Right-click</strong> clears the selection. With no ' +
+        'orders at all the expedition works on its own: orders are there to steer ' +
+        'the work, not to replace it. The <strong>arrow keys</strong> scroll the map.',
+      avisoEstrada: 'São Felipe lies at the end of the road: <strong>no work ' +
+        'can be raised before the road reaches the site</strong>. {m} paces to ' +
+        'go — mark people and click the head of the road to put more axes on it.',
+      menuVazio: 'Nothing left to commission.',
+      erguerCurto: 'Raise',
+      faltaMaterial: 'Short of material: the cheapest work needs {m} timber and there is {h}. The party gathers on its own.',
+      marcados: '{n} marked',
+      tipo: {
+        degredado: 'Convict', voluntario: 'Volunteer',
+        soldado: 'Soldier', miliciano: 'Militiaman', dragao: 'Dragoon'
+      },
+      attr: {
+        papel: 'role', escolta: 'escort', trabalha: 'works', nao: 'no',
+        obra: 'on site', picada: 'on the axe', madeira: 'on timber',
+        comida: 'on food', carga: 'carrying', indo: 'on the way',
+        escoltaN: 'escorting',
+        estado: 'state', marchando: 'on the march', semServico: 'no work'
+      },
+      acao: {
+        erguer: 'Raise',
+        erguerDica: 'Choose the work to commission: pays the material and opens the site.',
+        semEstrada2: 'The road has not reached the site yet.',
+        construir: 'To site',
+        construirDica: 'Click a building site to put this party to raising it.',
+        picada: 'Axe',
+        picadaDica: 'Sends this party to the head of the road.',
+        explorar: 'Scout',
+        explorarDica: 'Click the field: whoever goes to look sees far, and gets through scrub.',
+        colher: 'To work',
+        colherDica: 'Returns the party to whatever work it finds for itself.',
+        voltar: 'Back',
+        voltarDica: 'Back to the orders.',
+        escoltar: 'To post',
+        escoltarDica: 'The escort returns to its place in the column.'
+      },
+      gavetaTitulo: 'The march',
+      pausar: 'Pause',
+      continuar: 'Resume',
+      pausarDica: 'Pause and resume — space bar.',
+      quebrou: 'The game stopped: {msg}. State: {estado}. {onde}',
+      semQuadros: 'The game loop has been stopped for {s} seconds, with no error. ' +
+        'State: t={t}s, people={g}, timber={m}. If this stays on screen, the freeze is here.',
+      obraPronta: '{obra} standing.',
+      emObra: 'Under construction: {p}%, {n} working.',
+      naObra: '{n} on site',
+      semGente: 'nobody on it',
+      encomendar: 'Commission it: pays the material and opens the site.',
+      semEstrada: 'The road has not reached the site yet.',
+      conquistada: 'acquired',
+      precisaFerraria: 'Needs the forge standing.',
+      semFrente: 'There is nothing left to cut or gather in what is already ' +
+        'known. Click the field to send people out — or the expedition stops here.',
+      chegouSitio: 'The road has reached the site: here São Felipe goes up.',
+      chegouBoca: 'The column has reached the edge of the wild: from here it is axe work.',
+      achouBotelho: "Botelho's road found — the 1771 trail, and timber already cut.",
+      desertou: 'A convict has deserted. He does not come back.',
+      voluntarioFoi: 'A volunteer gave up: the promised land is too far off.',
+      fimTitulo: 'Curitiba to São Felipe completed',
+      fimResumo: 'Eight works standing, {min} minutes of marching, {d} deserters.',
+      fimDerrota: 'The expedition broke up',
+      fimDerrotaTexto: 'With no people there is no march: this run ends here. ' +
+        '<strong>What is documented does not change because of it</strong> — the ' +
+        '1810 expedition reached the fields, Fortim Atalaia was raised on 17 June, ' +
+        'held against the assault of 29 August, and the parish was founded on ' +
+        '9 December 1819.',
+      obras: {
+        roca: 'Fields',
+        capela: 'Chapel',
+        armazem: 'Two storehouses',
+        quartel: 'Barracks',
+        ferraria: 'Forge',
+        farinha: 'Flour houses',
+        monjolo: 'Water-driven mills',
+        acude: 'Weir'
+      },
+      tecnologias: {
+        ferraduras: {
+          nome: 'Horseshoes',
+          efeito: 'Loads and people move 22% faster, here and in the phases that follow.'
+        },
+        espadas: {
+          nome: 'Swords',
+          efeito: 'The dragoons hit harder in the battle at the stockade.'
+        }
       }
     },
 

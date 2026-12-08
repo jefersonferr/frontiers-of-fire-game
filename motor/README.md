@@ -9,7 +9,7 @@ mvn -q package                           # núcleo + motor + testes, e monta o j
 java -jar motor/target/fronteiras-de-fogo.jar
 ```
 
-O jar (14 MB) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
+O jar (26 MB, 7,6 deles da abertura) leva o núcleo, o motor, a libGDX e as bibliotecas nativas
 de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 
 | Entrada | |
@@ -23,8 +23,10 @@ de Windows, macOS e Linux — o mesmo arquivo roda nos três.
 | R, C, U | arma plantar (trabalhador), catequese (capelão), cura (capelão ou pajé): o próximo clique escolhe |
 | ponteiro na borda, setas | rola o mapa |
 | espaço | pausa |
+| M | liga e desliga a música (a escolha fica guardada) |
+| A, no menu | revê a abertura |
 | F11 | tela cheia |
-| Esc | sai |
+| Esc | larga a batalha e volta ao mapa da campanha |
 
 **O que esta versão é, e o que ainda não é.** É a batalha do Fortim
 Atalaia jogável **dos dois lados** — a tela inicial escolhe a dificuldade,
@@ -46,8 +48,10 @@ FreeType do libGDX. A névoa é pintada como no `draw()` do jogo (um
 losango escuro por célula de 90 ainda não vista, sobre o mundo), e o
 minimapa é o `drawMinimapa` do jogo no canto de cima à direita — chão,
 água, névoa, frentes, gente e o quadro da câmera — e o clique nele leva a
-câmera para lá. Ainda **não** há: as cenas narrativas, o som, os idiomas
-e os instaladores.
+câmera para lá. Na primeira vez que abre, o jogo mostra a **abertura**
+(as dez pranchas da web, com a música dela), e depois toca a música da
+partida no menu e na batalha. Ainda **não** há: as cenas narrativas, a
+Fase 1 e o mapa da campanha, e os idiomas.
 
 ## Versão para quem joga (Linux e Windows)
 
@@ -655,6 +659,387 @@ catequese (o único sorteio caiu longe do limite), o crescimento da roça
 ordem veio depois de ele acabar).
 
 
+## A abertura, a música e o que veio da campanha 1808–1810
+
+**A abertura** é a do `index` da web, no motor (`Abertura`): as dez
+pranchas na ordem e no tempo de cada uma (8 a 11,5 s), o cruzamento de
+1,4 s, a deriva lenta de cada prancha (até 5,5% de zoom e ±0,9% de
+deslize, alternando o sentido entre pares e ímpares, como as animações
+`deriva-a` e `deriva-b` do CSS), o fundo desfocado da mesma prancha
+atrás da moldura, e a barra de baixo com o som, os dez pontos e "Pular
+abertura". Setas, espaço e Enter navegam, clique no palco avança, Esc
+pula. Ela aparece na primeira vez que o jogo abre (preferência
+`abertura.vista`), e o menu a mostra de novo com A. `-Djogo.abertura=1`
+força, `=0` pula.
+
+As imagens são as `abertura/slide-NN.webp` do jogo, convertidas uma vez
+por `tools/abertura-pc.mjs` — o próprio Chromium decodifica o webp, grava
+JPEG a 95% no tamanho nativo (1664×936) e faz o fundo com o mesmo filtro
+do CSS (`blur(26px) saturate(.7) brightness(.55)`), pela metade, porque
+vai desfocado mesmo. São 7,6 MB em `motor/src/main/resources/abertura/`,
+com os dois mp3 do jogo. O libGDX toca mp3 pelo JLayer (LGPL 2.1), que
+vai dentro do jar; o aviso e a licença estão em `motor/pacote/`.
+
+**Três coisas que a foto pegou.** A foto adianta o relógio de uma vez
+(`-Djogo.aberturaMs`), e com um salto único a prancha seguinte entrava no
+fim do salto, com opacidade zero — agora o relógio anda em passos de
+50 ms. A sombra da moldura saía como uma faixa preta dura: o
+`SpriteBatch.end()` desliga o `GL_BLEND`, e todo retângulo translúcido
+depois dele saía opaco. E o `AberturaTest` (sem tela) pegou o aviso de
+fim disparando a cada quadro depois de a abertura terminar.
+
+**Da campanha 1808–1810**, o que a batalha usa: a tecnologia das
+**espadas** — com ela, o dragão colonial nasce com ataque 11 em vez de 8
+(`BONUS_ESPADAS` = 1,35, arredondado como o jogo). Uma partida nova no
+espelho, "espadas", grava o jogo com a campanha no `localStorage`, e o
+núcleo reproduz bit a bit, com o ataque do dragão conferido. E quatro
+desenhos novos do `art.js` — ferraria, monjolo, casa da vila (três
+variantes) e o carro de boi, vazio e carregado — numa cena nova do
+espelho de pixels (`vila.json`).
+
+## A Fase 1: a marcha de Curitiba a São Felipe
+
+**O núcleo** (`sim-java/.../Fase1.java`) é a simulação da cena 11 inteira,
+traduzida linha a linha: o mundo (o gerador congruencial do
+`montarMundo`, na mesma ordem de sorteio — as 39 frentes, as 1.010 árvores
+do mato, a rua de Curitiba, a ruína do Caminho de Botelho), a gente
+(14 degredados, 8 voluntários e 18 da escolta, que come e não trabalha), a
+marcha de saída, a picada com a cota e as oito vagas da ponta, a coleta
+com a reserva de comida em minutos de ração, os canteiros, a ração, a
+revolta dos degredados, a paciência dos voluntários, a névoa por células,
+as ordens (`ordenar`, com o alvo do clique já resolvido) e o painel
+(`construir`, `conquistar`, e os botões do rodapé).
+
+**O espelho** (`tools/espelho-fase1.mjs`) abre a cena 11 de verdade, parada
+no instante zero, e anda o passo do próprio jogo quadro a quadro, com um
+robô encomendando as obras. Seis partidas: branda, firme e forçada sem
+ordem nenhuma, uma com ferraduras e seis ordens do jogador (olhar a ruína,
+dez ao machado, três à comida, metade dos degredados a um canteiro, a
+ordem armada de construir e a de explorar), uma sem obra até a paciência
+dos voluntários acabar, e a "ruína", feita para os casos que as outras não
+exercitam. O `Fase1EspelhoTest` confere o mundo no instante zero e cada
+amostra de cada partida — estoques, estrada, acampamento, deserções,
+frentes, névoa, canteiros, tecnologias, carros e cada pessoa —, até o
+desfecho. **Bit a bit na primeira execução.**
+
+| Partida | Desfecho | Tempo | Desertaram |
+|---|---|---|---|
+| branda | vitória | 16,70 min | 1 |
+| firme | vitória | 9,98 min | 0 |
+| forçada | vitória | 12,44 min | 14 (todos os degredados) |
+| ordens (com ferraduras) | vitória | 8,79 min | 0 |
+| sem obra | — (parada aos 20 min) | — | 5 voluntários |
+
+A firme fecha em 9,98 min, dentro do que fora medido no navegador para a
+calibração (10,1–11,2 min, em quatro mundos).
+
+**Mutação, e o que ela achou.** Dezessete mutações nas regras: catorze
+reprovaram de saída. As três que passaram apontaram buracos na gravação,
+e a partida "ruína" foi feita para fechá-los — o raio em que se acha a
+ruína (um olheiro chega a 205 dela e não acha, depois a 175 e acha), quem
+fica com as oito vagas da ponta (todos os 22 ao machado de uma vez) e o
+que acontece com quem carrega e é mandado ao mato. Agora reprovam. Uma
+sobra, equivalente por construção: o "encostou no mato" do `andar`.
+
+**Dois comportamentos do jogo que o espelho mostrou**, e que o núcleo faz
+igual — corrigir é decisão de jogo:
+
+- *Quem carrega não entra no mato, mas também não larga a ordem.* O
+  `andar` tem um desvio para "encostou no mato: desiste", que nunca
+  dispara: o passo não passa de 2,5 px e a beira da faixa devolve 14 px
+  para dentro. O degredado fica oscilando na beira (y entre 361 e 373),
+  com a carga, até receber outra ordem.
+- *A escolta não acha a ruína.* Mandado olhar, um dragão vai até ela e
+  volta: só o laço de quem trabalha confere o Caminho de Botelho ao
+  chegar. O roteiro do espelho mandava um dragão e nunca achava; trocado
+  por um voluntário, achou.
+
+**A tela** (`TelaFase1`) é o resto da cena: o `desenhar` (o chão, a faixa
+aberta, o leito, a boca do sertão, o sítio, o mato por colunas, as
+frentes, a rua de Curitiba, os carros de boi, a fogueira, os canteiros
+que sobem com o trabalho, as oito obras, a gente, a marca da ordem e a
+névoa), a câmera que acompanha a coluna até o jogador tocar nela, a
+seleção e as ordens no idioma da batalha, e o que no navegador é HTML: a
+barra de cima, o painel (objetivos com "Erguer", os medidores de revolta
+e paciência, a intensidade e as tecnologias), o rodapé da seleção com a
+ficha e as ordens, a faixa de aviso, o minimapa em planta e o fim. O
+tempo anda em passos fixos de 1/60 s.
+
+| Entrada na Fase 1 | |
+|---|---|
+| clique, Ctrl, caixa, Alt ou duplo clique | seleciona, como na batalha |
+| clique, com seleção | na ponta da estrada: picada; num canteiro: levantar; numa frente: trabalhar nela; no chão: ir olhar |
+| T | marca quem trabalha |
+| 1, 2, 3 | intensidade branda, firme, forçada |
+| H | esconde e mostra o painel |
+| espaço | pausa |
+| Esc | desmarca; sem ninguém marcado, volta ao menu |
+
+**A campanha.** O que se forja na ferraria fica guardado nas preferências
+do jogo (`Progresso`, o `lerCampanha` do `state.js`): com as espadas, o
+dragão nasce com ataque 11 na batalha, e a tela da batalha diz que elas
+vieram. A Fase 1 começa pelo mapa da campanha (seção seguinte).
+
+Fotos de conferência: `-Djogo.fase=1` abre direto na fase,
+`-Djogo.adiantar=s` adianta (com `-Djogo.robo=true` o robô do espelho
+encomenda as obras), `-Djogo.alvo=x,y` centra a câmera,
+`-Djogo.selecionar=todos` marca quem trabalha e `-Djogo.tecnologias=…`
+força as tecnologias da campanha.
+
+## O mapa da campanha
+
+O jogo do PC abre, depois da abertura, no **mapa da campanha** (`TelaMapa`),
+como o `index.html`: a décima prancha da abertura com o trecho já
+percorrido realçado (halo claro e latão por cima do traço da arte) e o
+marcador da expedição; as cinco fases, cada uma com o seu estado, os
+objetivos e o botão da corrente; o acervo do que os registros dizem, com a
+fonte de cada fato; e o anúncio que cobre a tela quando uma fase se fecha
+e revela os fatos dela. O "Recomeçar" pede dois cliques, como na web (lá
+porque o `confirm` não abre num iframe; aqui porque é o mesmo jogo), e
+apaga a partida mas não o acervo.
+
+**Os dados vêm do `campanha.js`, e a lógica é conferida contra ele.** O
+`tools/espelho-campanha.mjs` roda o `state.js` e o `campanha.js` de
+verdade no Node e grava (1) o `campanha.txt` que o núcleo lê — estações,
+a rota lida da prancha, as fases, os fatos com a fonte — e (2) a resposta
+da campanha para cada um dos 128 conjuntos de cenas concluídas: estado de
+cada fase, fase corrente, próxima cena, posição, trechos percorridos e
+anúncios pendentes, com e sem o primeiro anúncio visto, e uma sequência
+de `revelar()`. O `CampanhaEspelhoTest` confere o núcleo
+(`fronteiras.sim.Campanha`) contra tudo isso. Sete mutações na lógica
+(fase a construir travando a fila, posição, trecho de obra contado como
+estrada, anúncio repetido, revelar devolvendo o que já se sabia, próxima
+cena): todas reprovam. No CI, o mesmo script confere que os dois arquivos
+ainda são o que o `campanha.js` diz.
+
+**O que o PC tem, e o que diz que não tem.** No PC existem a Fase 1 e a
+batalha; as cenas narrativas (01 a 05) ainda não. O núcleo recebe as cenas
+desta versão, e uma fase sem nenhuma delas aparece como "no navegador",
+com o nome das cenas, e — como a fase "a construir" do jogo — não trava a
+fila: depois da Fase 1, a corrente é a batalha. Com todas as cenas, a
+resposta é exatamente a do navegador (é o que o espelho confere). O mapa
+não mente sobre o que está pronto.
+
+O fluxo: abertura, mapa; a Fase 1 e a batalha começam pelo botão da fase
+corrente (Enter); a batalha passa pela tela de configuração, que ficou
+também como "Batalha avulsa". O fim de uma volta ao mapa, que anuncia a
+fase se ela se fechou — a batalha registra a cena 06 em qualquer
+desfecho, como o `registrarEscolha('06', result)` do jogo; a Fase 1, só na
+vitória.
+
+Fotos: `-Djogo.tela=mapa` abre no mapa; `-Djogo.concluidas=11,06`,
+`-Djogo.anunciadas=F1` e `-Djogo.acervo=…` forçam o progresso.
+
+## A primeira cena narrativa: a Decisão 6
+
+A cena 05, "Com quem se alinhar", é a primeira das narrativas no PC
+(hoje na `TelaNarrativa`). Ela fecha a fase da batalha no mapa: no PC, a fase agora
+pede a 05 e depois a 06, como no navegador.
+
+**O texto não é copiado: é tirado da cena.** O `tools/textos-cenas.mjs`
+abre cada cena narrativa de verdade (01 a 05) e embrulha, antes de ela
+rodar, o `i18n.localize` (os objetos de dados — lados, escolhas,
+resultados, o que os registros dizem), o `i18n.init` (o texto do HTML,
+seletor a seletor, em português) e o `drawer.montar` (o título do
+painel). Grava em `motor/src/main/resources/cenas/NN.json`; o CI confere
+que ainda é o texto que a cena tem. As cinco já estão extraídas — as
+próximas cenas começam com o texto pronto.
+
+**O cenário é conferido por pixels.** O mirante (`Mirante`) é a
+`MiranteScene` traduzida, e o `tools/espelho-cenas.mjs` compara o canvas da
+própria cena — aberta no Chromium, o lado escolhido pelo botão do jogo, o
+laço parado e um passo dado no instante T — com o mesmo quadro desenhado
+pela Sonda, com a câmera da cena (zoom 16/9 e o meio pixel do `centerOn`).
+Três quadros (sem lado, colonial, Kaingang): 0,003% a 0,004% de pixels
+visivelmente diferentes, 0 a 17 px de região, para um teto de 0,2% e 72
+px. Cinco mutações de tradução (o brilho do rio, a cor do cume, a variante
+das araucárias, a cumeada, a amplitude do rio) reprovam. Duas mais finas
+passaram e foram trocadas: mudar só o primeiro ponto do brilho do rio, e
+a opacidade do cume de 0,7 para 0,6 — uma diferença de 3 níveis de cor,
+abaixo do limiar da régua, que é calibrado para erro visível e não foi
+mexido.
+
+**Um achado da Sonda:** a transformação do Pincel persiste entre quadros,
+e a Sonda desenha três; uma cena com `scaleCanvas` saía com o zoom
+aplicado três vezes. As cenas do espelho agora vão entre `save` e
+`restore`, como o Pincel exige do jogo.
+
+**O fluxo é o da web.** Escolher o lado — e ele trava —, uma das três
+decisões daquele lado (os medidores do HUD mudam como no jogo), e o
+resultado, com o que os registros dizem e o que muda para você. A escolha
+é registrada como o `registrarEscolha` (a cena fica concluída); "Tentar
+outra decisão" volta às três do mesmo lado, e "Recomeçar do zero" esquece
+a cena, como o `esquecerCena`. A tela da batalha herda o lado, como o
+`aplicarEstadoHerdado` da cena 06: a pergunta do lado some e aparece "Da
+sua partida: lado …, da Decisão 6". O painel rola com a roda do mouse;
+1, 2 e 3 escolhem, Enter volta ao mapa, Esc também.
+
+A foto de conferência nunca grava progresso (as fotos com decisão
+forçada gravavam a escolha na máquina de quem as tirava).
+`-Djogo.tela=05`, `-Djogo.lado05=colonial` e `-Djogo.decisao05=0` abrem a
+cena adiantada; `-Djogo.escolha.05=armar|colonial` força a herança.
+
+## As Decisões 4 e 5: as cenas com leituras
+
+As cenas 03 ("A ordem do padre") e 04 ("Onde ficar") entram no PC, e a
+`TelaCena05` virou a `TelaNarrativa`: uma tela só, movida por um `Roteiro`
+por cena, com o que no HTML é código — o modo (lado que trava, na Decisão
+6, ou duas leituras que se trocam à vontade, nas 4 e 5, abrindo na
+colonial como o `setLens`), o céu do palco (o gradiente do `.stage-wrap`,
+de entardecer na 03), o cenário, e os medidores do HUD com o valor e a cor
+iniciais do HTML e as faixas de cor de cada `applyChoice`. O texto continua
+vindo das cenas, pelo `tools/textos-cenas.mjs`. Tab troca a leitura.
+
+**Os cenários, por pixels.** A cena 04 usa o mesmo fundo do mirante da 05
+(o `drawBackdrop` das duas é idêntico) com outras figuras; a 03 é o
+`Abarracamento` traduzido inteiro — estrelas, lua crescente, três fileiras
+de araucárias, a paliçada com a passarela e o guarda-corpo, seis barracas
+e a fogueira, com a chama por cima das figuras, como a ordem das camadas
+do Phaser. Sete quadros no `tools/espelho-cenas.mjs`, todos passando na
+primeira execução: 0,003% a 0,004% visível, de 0 a 17 px de região.
+Mutações no abarracamento: a barraca deslocada, a lua mais fina e o padre
+menor reprovam. Duas passam, e ficam registradas como limite da régua, que
+não foi mexida: o espaçamento das tábuas da passarela (linhas de 1,6 px
+quase da cor da madeira — 17 níveis de diferença por pixel, abaixo do
+limiar, e fina demais para encher uma vizinhança 3x3) e a amplitude do
+tremor da chama (mesmo no pico do seno, 54 px de região para um teto de
+72: a chama é pequena para uma régua de quadro inteiro).
+
+A cena 03 é a do episódio das mulheres trazidas ao abarracamento. Ela não
+desenha nenhuma figura feminina, e o port também não: o guia de estilo
+veda a figura feminina deste episódio.
+
+**O que chega à batalha.** A escolha da leitura colonial da Decisão 5
+vira o terreno da batalha, pelo `TERRENO_POR_ESCOLHA` do `state.js`
+(campo, alto, dois postos); a leitura Kaingang registra posição e corte de
+suprimento, que não viram terreno — como no `configBatalha`. A tela da
+batalha esconde o que já foi decidido e diz: "Da sua partida: terreno …,
+da Decisão 5 e lado …, da Decisão 6".
+
+**A campanha no PC** agora pede, depois da Fase 1, a Decisão 5 (a Fase 3
+sem a cena 01), a Decisão 4 (a Fase 4 sem a cena 02), a Decisão 6 e a
+batalha. As cenas 01 e 02 aparecem no mapa como "no navegador".
+
+Fotos: `-Djogo.tela=03` (ou 04, 05), `-Djogo.lado=kaingang`,
+`-Djogo.decisao=1` e `-Djogo.tempoCena=ms`; `-Djogo.escolha.04=alto|colonial`
+força a herança do terreno.
+
+## As Decisões 1 e 3: a campanha inteira no PC
+
+As cenas 01 ("A colheita") e 02 ("A primeira visita") completam as cinco
+narrativas: a campanha do PC agora pede as mesmas cenas, na mesma ordem,
+que a do navegador, e nenhuma fase aparece mais como "no navegador".
+
+Elas trazem o terceiro modo da `TelaNarrativa`, o SIMPLES: uma
+perspectiva só, com a legenda, a carta, o prompt, as escolhas e a
+revelação no HTML (que o `tools/textos-cenas.mjs` já tinha extraído) e os
+resultados no `localize`; "Tentar outra decisão" volta os medidores aos
+valores do HTML, como o `again-btn` delas. A revelação vira um papel em
+seções, uma por `<span class="label">` — a da Decisão 3 tem três ("O que o
+padre escreveu", "Isto não é a carta da Esperança", "O que muda para
+você") —, e as leituras das Decisões 4 a 6 usam o mesmo papel.
+
+**Os dois cenários mais elaborados do jogo**, conferidos por pixels:
+`Roca` (o Morro Morungava, a araucária desenhada na própria cena, o
+milharal balançando, a escarpa com o riacho e a cachoeira, as curicacas,
+a escolta e os lavradores) e `Fortim02` (o fortim recém-erguido: paliçada,
+passarela, torre com sentinela, portão, barracão, capela, mosquetes, o
+lobo-guará cruzando o campo e o soldado da ronda na passarela). A ordem
+das camadas é a do Phaser — na 01, a camada "estática" é criada depois da
+dinâmica e fica POR CIMA do campo. Os rótulos "×30", "×12", "×5" e "×3" são
+texto do Phaser numa fonte do sistema: a captura os esconde, e a tela os
+escreve com a EB Garamond e o contorno da FreeType. Quatro quadros, todos
+passando na primeira execução (0,009% a 0,022% visível, 0 px de região).
+Mutações: o espaçamento do milho, a cumeada do Morungava, a velocidade do
+lobo, o portão mais estreito e o alcance da ronda reprovam; a velocidade
+da curicaca passa (a ave tem 17 x 5 px: o limite da régua de quadro
+inteiro, como a chama da 03), e tirar as pontas do trecho de paliçada que
+tapa o soldado é equivalente — ele cai exatamente sobre as estacas da
+paliçada da frente, com as mesmas pontas.
+
+## A herança das decisões na batalha
+
+As cinco cenas narrativas deixam medidores, e a batalha começa com eles — o
+`heranca()` da cena 06, agora no núcleo (`Heranca.java`), com as fórmulas
+do JS na mesma ordem de operações:
+
+| Medidor | Vem de | Na batalha |
+|---|---|---|
+| suprimento | Decisão 1 | alimento no paiol (`round(sup × 4)`) e sementes (`max(4, round(4 + sup/6))`) |
+| corte de suprimento | Decisão 5, leitura Kaingang | lenha (`round(60 + (100 − corte) × 3)`) |
+| tensão | o maior entre Decisão 1 e Decisão 4 (Kaingang) | a guarda: quanto a guarnição persegue longe do posto |
+| informação | Decisão 3 | o alcance de vista da torre e da guarnição |
+| confiança | Decisão 3 | o atraso das ondas do assalto |
+| autoridade | Decisão 4 (colonial) | a firmeza (vida) de milicianos e trabalhadores e a chance da catequese |
+| atrito + confiança entre parcialidades | Decisões 4 e 6 | o tamanho da coluna do assalto |
+
+No PC, jogar uma cena grava a escolha com os números do resultado, com os
+mesmos nomes que o `registrarEscolha` da web usa (`id|lado|suprimento=78;…`);
+uma escolha gravada antes, sem números, vale 50, como no jogo. O menu da
+batalha lista o que a partida deixou, como o `textoDaHeranca`.
+
+Conferido em três lugares:
+
+- **`tools/espelho-heranca.mjs` → `HerancaEspelhoTest`**: a cena 06 aberta
+  de verdade com as escolhas gravadas em cinco perfis (neutra, alta, baixa,
+  força baixa, Kaingang alta), e o `heranca()` do jogo comparado campo a
+  campo; o povo no instante em que nasce — vida pela firmeza, guarda pela
+  tensão, tamanho da coluna pela força, avanço de cada atacante na faixa da
+  onda vezes o atraso. Um achado: com o jogador colonial, o `quantos()` do
+  jogo devolve a coluna **quebrada** (18,7 atacantes), e a formação usa
+  esse número para as linhas; o núcleo faz igual.
+- **`PartidaEspelhoTest`**, com três partidas novas: `heranca-alta` (a
+  catequese com autoridade 78, em sorteios — 0,512 e 0,552 — que a
+  autoridade neutra recusaria), `heranca-baixa` e `heranca-kaingang` (o
+  fortim da máquina sai em surtida e volta com a guarda da tensão). A
+  amostra da partida passou a levar a guarda de cada unidade. Erro 0 nas
+  três.
+- **`HerancaMotorTest`**: jogar as escolhas no motor grava os mesmos números
+  que a fixture tem da web, e a herança dá o mesmo paiol, guarda e força.
+
+Mutações: trocar visão, firmeza, guarda (no nascimento, na produção e na
+volta da surtida), autoridade da catequese, atraso ou força pelo valor
+neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
+menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
+antes de dividir pelas colunas da formação dá as mesmas linhas.
+
+## Em inglês
+
+O PC fala as duas línguas do jogo, com o **mesmo dicionário**: o
+`src/i18n/en.js` é gravado em `i18n/en.json` pelo `tools/textos-i18n.mjs`
+(584 textos), e o `Idioma.java` é o `i18n.js` portado — `t`, `localize`, e
+a fusão de listas **por índice** (a tradução de uma lista de escolhas traz
+só os textos; ids e números continuam vindo do português). O português
+continua sendo a origem; uma chave sem tradução cai nele.
+
+- **Conferido contra o jogo em inglês:** o `textos-cenas.mjs` abre cada
+  cena narrativa também com `?lang=en` e grava o que ela recebeu — o
+  objeto do `localize` e o HTML depois do `init`. O `IdiomaEspelhoTest`
+  parte do mesmo português e do mesmo dicionário e tem de chegar ao mesmo
+  texto, objeto a objeto e seletor a seletor. Mutações no porte (fundir
+  lista inteira em vez de por índice, perder a ordem de um objeto, ignorar
+  a tradução) quebram o teste.
+- **Toda chave existe:** o mesmo teste lê o código das telas e exige que
+  cada chave pedida esteja no dicionário do jogo — uma chave escrita errado
+  cairia no português em silêncio.
+- **O que só o PC diz** (teclas, botões que a web não tem, a linha de
+  título da janela) mora à parte, em `i18n/pc.en.json`, sob `pc.` — o
+  `en.json` é do jogo e não se edita à mão. O teste também cobra que nada
+  ali fique sem uso.
+- **A abertura**, como na web: o texto está desenhado nas pranchas, em
+  português, e em inglês entra uma legenda numa tira sobre a prancha.
+
+O idioma segue o do sistema na primeira vez (o `navigator.language` da
+web) e fica guardado; o botão no canto do mapa ou a tecla **L** troca, e a
+tela é remontada — lá a página recarrega —, para nada ficar meio
+traduzido. `-Djogo.idioma=en` força. A foto de conferência é sempre em
+português, qualquer que seja a máquina.
+
+Uma observação sobre o dicionário do jogo, não do port: o subtítulo do
+hub em inglês (`hub.subtitulo`) ainda é o antigo, "Six scenes…", enquanto
+o português já fala das fases da campanha. O PC mostra o que o jogo
+mostra.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -662,21 +1047,20 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
-| `cenas/11-trajeto-…` (Fase 1) | ~2.400 | nada, e **não** tem espelho em Java |
-| 5 cenas narrativas | ~3.250 | nada |
-| `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
-| Áudio | — | libGDX toca mp3/ogg; falta ligar a preferência de mudo |
-| Texto | — | ainda nenhuma fonte carregada (`BitmapFont`/FreeType) |
+| `cenas/06-batalha-atalaia.html` | 6.155 | **completa**: a tela (campo + mundo) e, no núcleo, o `update()` inteiro bit a bit — economia, coleta, combate, IA do assalto, produção, movimento, o comando do fortim jogando de Kaingang e a fauna |
+| `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
+| Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
+| 5 cenas narrativas | 3.254 | **as cinco jogáveis no PC**, texto extraído das cenas e cenário conferido por pixels |
+| A herança na batalha (`heranca()` da cena 06) | — | **feito**: os oito medidores das cenas chegam à batalha, conferidos contra o jogo com escolhas gravadas |
+| `src/i18n/en.js` | 1.233 | **feito**: o mesmo dicionário, conferido contra as cenas em inglês; troca no mapa (L) |
+| Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 
-**Correção do que este README dizia antes:** a linha da batalha afirmava
-"lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio
-cabeçalho da `Batalha.java` diz que o núcleo modela duas fatias — economia
-e coleta — e não tem combate. O que falta da batalha é a maior parte da
-lógica dela, não só a tela. As 18 constantes de regra que o núcleo ainda
-não usa estão listadas, com a fatia de cada uma, em `AINDA_NAO_MODELADAS`
-no `EspelhamentoTest` — e o teste quebra se aparecer constante nova no JS
-sem destino declarado.
+**Correção do que esta tabela dizia até o sprint anterior:** a linha da
+batalha ainda dizia que o comando do fortim e a fauna não estavam no
+núcleo. Estavam — as partidas `kaingang`, `kaingang-2` e `fauna` do
+`PartidaEspelhoTest` os reproduzem bit a bit, e o `EspelhamentoTest` não
+tem nenhuma constante do jogo sem destino declarado (`AINDA_NAO_MODELADAS`
+vazio).
 
 **A dívida que mais importa:** todo o balanceamento da Fase 1 foi medido
 no navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior

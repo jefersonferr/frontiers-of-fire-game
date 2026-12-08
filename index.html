@@ -98,6 +98,114 @@
   }
   .botao.secundario:hover { background: rgba(224, 187, 111, 0.14); color: var(--cream); }
 
+  /* =====================================================================
+   * O MAPA DA CAMPANHA
+   * O mapa e o painel de fases dividem a largura; abaixo de 900px empilham,
+   * com o mapa em cima — ele e a figura, e figura cortada nao serve.
+   * ================================================================== */
+  /* A FOLHA DO MAPA E MAIS LARGA que a das cenas. 800px bastavam para uma
+   * lista de links; a carta espremida em 430px fica com os rotulos ilegiveis
+   * e deixa metade da tela vazia ao lado. */
+  .sheet.ampla { max-width: 1280px; }
+
+  .campanha {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    gap: 14px;
+    padding: 0 clamp(14px, 3vw, 26px);
+    align-items: start;
+  }
+  @media (max-width: 900px) { .campanha { grid-template-columns: minmax(0, 1fr); } }
+
+  .mapa-caixa {
+    border: 2px solid var(--brass);
+    background: linear-gradient(170deg, #e7d8ae 0%, var(--parch) 45%, var(--parch-dark) 100%);
+    box-shadow: inset 0 0 36px rgba(90, 60, 20, 0.28), 0 3px 14px rgba(0,0,0,0.4);
+    line-height: 0;
+  }
+  .mapa-caixa svg { display: block; width: 100%; height: auto; }
+
+  .fases { display: flex; flex-direction: column; gap: 7px; }
+  .fase {
+    border: 1px solid rgba(176, 134, 62, 0.55);
+    background: rgba(0, 0, 0, 0.22);
+    padding: 8px 10px;
+  }
+  .fase.atual { border-color: var(--brass-light); background: rgba(176, 134, 62, 0.14); }
+  .fase.concluida { opacity: 0.72; }
+  .fase.aConstruir { border-style: dashed; opacity: 0.6; }
+  .fase-cabeca { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .fase-nome {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.88rem, 1.9vw, 0.98rem);
+    color: var(--cream);
+  }
+  .fase-marca {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 1px 7px;
+    border: 1px solid var(--brass);
+    color: var(--cream-dim);
+    white-space: nowrap;
+  }
+  .fase.concluida .fase-marca { background: rgba(92, 122, 61, 0.5); color: var(--cream); }
+  .fase.atual .fase-marca { background: var(--brass); color: var(--ink); }
+  .fase-obj { margin: 5px 0 0; padding-left: 15px; font-size: 0.84rem; color: var(--cream-dim); line-height: 1.4; }
+  /* As decisoes da fase: lista propria, em versalete, para nao se confundir
+   * com a lista de objetivos logo acima. Riscada quando ja foi jogada. */
+  .fase-cenas {
+    margin: 6px 0 0; padding-left: 17px;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.82rem; color: var(--brass-light); line-height: 1.45;
+  }
+  .fase-cenas li.feita { color: var(--cream-dim); text-decoration: line-through; }
+  .fase-obj li { margin-top: 1px; }
+  .fase .botao { margin-top: 7px; display: inline-block; font-size: 0.9rem; padding: 6px 12px; }
+  .fase-aviso { margin: 6px 0 0; font-size: 0.8rem; font-style: italic; color: var(--cream-dim); }
+
+  /* O anuncio de fase concluida: cobre a tela, porque e o momento em que o
+   * jogo entrega o que ele existe para entregar. */
+  .anuncio-fundo {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 7, 3, 0.78);
+  }
+  .anuncio-fundo[hidden] { display: none; }
+  .anuncio {
+    width: min(620px, 100%);
+    max-height: 86dvh; overflow-y: auto;
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 8%, var(--wood) 100%);
+    border: 2px solid var(--brass);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    padding: 16px 18px;
+  }
+  .anuncio h2 {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(1.02rem, 2.3vw, 1.2rem);
+    color: var(--brass-light);
+    margin: 0 0 10px;
+  }
+  .fato {
+    background: var(--parch); color: var(--ink);
+    border: 1px solid var(--wood-dark);
+    padding: 10px 12px; margin-bottom: 8px;
+    font-size: clamp(0.95rem, 2vw, 1.05rem); line-height: 1.5;
+  }
+  .fato .fonte {
+    display: block; margin-top: 5px;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.78rem; color: var(--hp-red);
+  }
+
+  .acervo { padding: 14px clamp(14px, 3vw, 26px) 0; }
+  .acervo h2 {
+    font-family: 'IM Fell English SC', serif;
+    font-size: clamp(0.95rem, 2vw, 1.08rem);
+    color: var(--brass-light); margin: 0 0 7px;
+  }
+  .acervo .vazio-aviso { font-size: 0.9rem; color: var(--cream-dim); font-style: italic; }
+
   /* Lista de cenas */
   .cenas {
     list-style: none;
@@ -179,41 +287,44 @@
 </head>
 <body>
 
-<div class="sheet">
+<div class="sheet ampla">
   <div class="topo">
     <h1 class="titulo" id="t-titulo">Fronteiras de Fogo<br>A Saga de Guarapuava</h1>
     <div id="seletor-idioma"></div>
   </div>
 
   <p class="subtitulo" id="t-subtitulo">
-    Fortim Atalaia, 1810. Seis cenas sobre a conquista e a colonização dos
-    campos de Guarapuava — cada uma uma decisão, vista por mais de um lado.
+    De Curitiba aos campos de Guarapuava, 1810. Cada fase cumprida revela o
+    que os registros dizem — e isso não muda com o seu desfecho nem com o
+    lado que você escolher.
   </p>
 
-  <section class="partida">
-    <h2 id="t-partida">Sua partida</h2>
-    <div class="estado-grade">
-      <div class="estado-item">
-        <span class="rotulo" id="t-rot-progresso">Decisões tomadas</span>
-        <span class="valor" id="v-progresso">—</span>
-      </div>
-      <div class="estado-item">
-        <span class="rotulo" id="t-rot-terreno">Terreno tático (Decisão 5)</span>
-        <span class="valor vazio" id="v-terreno">ainda não decidido</span>
-      </div>
-      <div class="estado-item">
-        <span class="rotulo" id="t-rot-lado">Lado no confronto (Decisão 6)</span>
-        <span class="valor vazio" id="v-lado">ainda não decidido</span>
-      </div>
-    </div>
-    <div class="partida-acoes">
-      <a class="botao" id="btn-continuar" href="#">Continuar</a>
-      <button class="botao secundario" id="btn-abertura" type="button">Ver a abertura</button>
-      <button class="botao secundario" id="btn-reiniciar" type="button">Recomeçar a partida</button>
-    </div>
+  <p class="subtitulo" id="t-onde">—</p>
+
+  <section class="campanha">
+    <div class="mapa-caixa"><svg id="mapa" viewBox="0 0 1000 540" role="img"
+         aria-labelledby="t-mapa-alt"><title id="t-mapa-alt">O caminho da
+         expedição, de Curitiba aos campos de Guarapuava</title></svg></div>
+    <aside class="fases" id="lista-fases"></aside>
   </section>
 
-  <ul class="cenas" id="lista-cenas"></ul>
+  <section class="acervo">
+    <h2 id="t-acervo">O que já se sabe</h2>
+    <div id="lista-acervo"></div>
+  </section>
+
+  <div class="partida-acoes" style="padding:12px clamp(14px,3vw,26px) 0">
+    <button class="botao secundario" id="btn-abertura" type="button">Ver a abertura</button>
+    <button class="botao secundario" id="btn-reiniciar" type="button">Recomeçar a partida</button>
+  </div>
+
+  <div class="anuncio-fundo" id="anuncio-fundo" hidden>
+    <div class="anuncio">
+      <h2 id="anuncio-titulo">—</h2>
+      <div id="anuncio-fatos"></div>
+      <button class="botao" id="btn-anuncio-ok" type="button">Voltar ao mapa</button>
+    </div>
+  </div>
 
   <p class="nota" id="t-nota-fato">
     <strong>O resultado histórico não muda com a sua escolha.</strong>
@@ -237,6 +348,7 @@
 
 <script src="src/shared/i18n.js"></script>
 <script src="src/shared/state.js"></script>
+<script src="src/shared/campanha.js"></script>
 <script src="src/i18n/en.js"></script>
 <script src="src/shared/abertura.js"></script>
 <script src="src/shared/trilha.js"></script>
@@ -246,119 +358,327 @@
   var i18n = Guarapuava.i18n;
   var state = Guarapuava.state;
 
-  // ---------------------------------------------------------------------
-  // Catalogo das cenas. O texto em portugues mora aqui; o ingles vem da
-  // camada de src/i18n/en.js, como no resto do projeto.
-  // ---------------------------------------------------------------------
-  var CENAS = [
-    { id: '01', arquivo: 'cenas/01-roca-esperanca.html',
-      nome: 'A Roça da Esperança',
-      meta: '22 de novembro de 1810 — Decisão 1: a colheita sob escolta' },
-    { id: '02', arquivo: 'cenas/02-primeiro-encontro.html',
-      nome: 'O Primeiro Encontro',
-      meta: 'junho de 1810 — Decisão 3: como receber a primeira visita' },
-    { id: '03', arquivo: 'cenas/03-ordem-do-padre.html',
-      nome: 'A Ordem do Padre',
-      meta: 'Decisão 4: impor a ameaça, ou não — leitura colonial e Kaingang' },
-    { id: '04', arquivo: 'cenas/04-onde-ficar.html',
-      nome: 'Onde Ficar',
-      meta: 'Decisão 5: o sítio decide o terreno da batalha antes dela começar' },
-    { id: '05', arquivo: 'cenas/05-com-quem-se-alinhar.html',
-      nome: 'Com Quem se Alinhar',
-      meta: 'Decisão 6: de que lado você luta — escolha travada' },
-    { id: '06', arquivo: 'cenas/06-batalha-atalaia.html',
-      nome: 'A Batalha do Fortim Atalaia',
-      meta: '29 de agosto de 1810 — consome o terreno e o lado que você escolheu' }
-  ];
+  var campanha = Guarapuava.campanha;
 
-  var TERRENO_NOME = {
-    campo_aberto: 'Campo aberto',
-    alto_defensavel: 'Alto defensável',
-    dois_postos: 'Dois postos'
+  // ---------------------------------------------------------------------
+  // TEXTO. O portugues mora aqui; o ingles vem por cima, de src/i18n/en.js.
+  // Duas chaves so, com objeto aninhado, em vez de uma chave por rotulo: e o
+  // que `localize` existe para fazer, e evita trinta chaves soltas.
+  //
+  // O PORTUGUES DAS FASES E DERIVADO, NAO COPIADO. Esta lista era escrita a
+  // mao aqui, com os mesmos titulos e objetivos que ja estavam no
+  // campanha.js — duas fontes de verdade para o mesmo texto. Elas
+  // divergiram em silencio na primeira vez que um objetivo mudou: o ingles
+  // acompanhou (o overlay casa por chave) e o portugues ficou no texto
+  // velho, que e o pior jeito de errar, porque so quem joga em portugues ve.
+  // Agora o campanha.js manda, como ja mandava nos fatos logo abaixo.
+  // ---------------------------------------------------------------------
+  var FASES_PT = (function () {
+    var o = {};
+    campanha.FASES.forEach(function (f) {
+      o[f.id] = { titulo: f.titulo, objetivos: f.objetivos };
+    });
+    return o;
+  })();
+
+  // ISTO NAO E DUPLICACAO DE `campanha.ESTACOES[].nome`, e outro conjunto:
+  // ali ficam as grafias de epoca (Curityba, Atalaya), que a propria prancha
+  // do mapa ja traz desenhadas; aqui ficam os nomes correntes, que sao os
+  // que entram nas FRASES — "a expedicao esta em ...", o anuncio de trecho
+  // concluido. O mapa nao escreve rotulo nenhum por cima da arte.
+  var ESTACOES_PT = {
+    curitiba: 'Curitiba', saoFelipe: 'São Felipe',
+    linhares: 'Linhares', atalaia: 'Fortim Atalaia'
   };
-  var LADO_NOME = {
-    colonial: 'Expedição colonial — defender o fortim',
-    kaingang: 'Kaingang — atacar o fortim'
-  };
+
+  var txtFases = i18n.localize('mapa.fases', FASES_PT);
+  var txtEstacoes = i18n.localize('mapa.estacoes', ESTACOES_PT);
+  var txtFatos = i18n.localize('mapa.fatos', (function () {
+    var o = {};
+    Object.keys(campanha.FATOS).forEach(function (k) {
+      o[k] = { texto: campanha.FATOS[k].texto, fonte: campanha.FATOS[k].fonte };
+    });
+    return o;
+  })());
 
   function t(chave, pt, vars) { return i18n.t(chave, pt, vars); }
+  function nomeEstacao(id) { return txtEstacoes[id] || id; }
+
+  // ---------------------------------------------------------------------
+  // O MAPA, em SVG.
+  //
+  // SVG e nao canvas porque o mapa e estatico, vetorial e precisa escalar
+  // junto com a folha: um traco pintado continua nitido em qualquer largura,
+  // e nao ha laco de animacao para manter. O Phaser fica para as cenas, que
+  // tem simulacao.
+  //
+  // As coordenadas das estacoes vem do campanha.js, em fracao de 0 a 1 — o
+  // mapa nao guarda geografia propria, so a converte para o viewBox.
+  // ---------------------------------------------------------------------
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  // ---------------------------------------------------------------------
+  // O MAPA E A PRANCHA DA ABERTURA, com uma camada por cima.
+  //
+  // A decima prancha ja e o mapa da expedicao, desenhada a mao, com as
+  // quatro estacoes, a rota, a Serra da Esperanca e o relevo em posicoes
+  // proximas das reais. Desenhar outro mapa em SVG ao lado dela seria
+  // inventar uma segunda geografia para o mesmo jogo — e a minha era pior.
+  //
+  // O que o codigo poe por cima e so o que MUDA: o trecho ja percorrido,
+  // realcado sobre o traco que a arte ja tem, e o marcador da expedicao.
+  // As coordenadas vem do campanha.js, extraidas da propria imagem.
+  // ---------------------------------------------------------------------
+  var LARG = 1000;
+  var ALT = Math.round(LARG / campanha.MAPA_PROPORCAO);
+
+  function px(est) {
+    var e = campanha.ESTACOES[est];
+    return { x: e.x * LARG, y: e.y * ALT };
+  }
+
+  function cria(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  /** O `d` de um trecho da rota, a partir dos pontos lidos da arte. */
+  function dDaRota(faseId) {
+    var pts = campanha.ROTA[faseId];
+    if (!pts || !pts.length) return null;
+    return pts.map(function (p, i) {
+      return (i === 0 ? 'M ' : 'L ') + (p[0] * LARG).toFixed(1) + ' ' + (p[1] * ALT).toFixed(1);
+    }).join(' ');
+  }
+
+  function desenharMapa() {
+    var svg = document.getElementById('mapa');
+    svg.setAttribute('viewBox', '0 0 ' + LARG + ' ' + ALT);
+    var titulo = svg.querySelector('title');
+    svg.innerHTML = '';
+    if (titulo) svg.appendChild(titulo);
+
+    // A arte, em tamanho natural do viewBox.
+    svg.appendChild(cria('image', {
+      href: campanha.MAPA_IMAGEM, x: 0, y: 0, width: LARG, height: ALT
+    }));
+
+    var g = cria('g', {});
+    svg.appendChild(g);
+
+    var percorrido = campanha.percorrido();
+
+    // O TRECHO PERCORRIDO, realcado sobre o traco que a arte ja tem: um
+    // halo claro por baixo e a linha em latao por cima. E leitura imediata
+    // de "este pedaco a expedicao ja andou", sem apagar o desenho.
+    campanha.FASES.forEach(function (f) {
+      if (percorrido.indexOf(f.id) === -1) return;
+      var d = dDaRota(f.id);
+      if (!d) return;
+      g.appendChild(cria('path', { d: d, fill: 'none', stroke: '#fff3d2',
+        'stroke-width': 11, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round', opacity: 0.55 }));
+      g.appendChild(cria('path', { d: d, fill: 'none', stroke: '#c9881f',
+        'stroke-width': 5.5, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round', opacity: 0.95 }));
+    });
+
+    // O MARCADOR DA EXPEDICAO, na estacao onde ela esta. Dois aneis para
+    // ele se ler tanto sobre o pergaminho claro quanto sobre o relevo
+    // escuro — um so sumiria num dos dois.
+    var pe = px(campanha.posicao());
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 13, fill: 'none',
+      stroke: '#fff3d2', 'stroke-width': 5, opacity: 0.75 }));
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 13, fill: 'none',
+      stroke: '#8f2f1d', 'stroke-width': 2.6 }));
+    g.appendChild(cria('circle', { cx: pe.x, cy: pe.y, r: 4.2, fill: '#8f2f1d' }));
+  }
+
+  // ---------------------------------------------------------------------
+  // O PAINEL DAS FASES
+  // ---------------------------------------------------------------------
+  var MARCA = {
+    concluida:  ['mapa.marca.concluida',  'concluída'],
+    atual:      ['mapa.marca.atual',      'agora'],
+    futura:     ['mapa.marca.futura',     'adiante'],
+    aConstruir: ['mapa.marca.aConstruir', 'a construir']
+  };
+
+  function desenharFases() {
+    var caixa = document.getElementById('lista-fases');
+    caixa.innerHTML = '';
+
+    campanha.estados().forEach(function (item) {
+      var f = item.fase, est = item.estado;
+      var txt = txtFases[f.id] || { titulo: f.titulo, objetivos: f.objetivos };
+
+      var div = document.createElement('div');
+      div.className = 'fase ' + est;
+
+      var cab = document.createElement('div');
+      cab.className = 'fase-cabeca';
+      var nome = document.createElement('span');
+      nome.className = 'fase-nome';
+      nome.textContent = txt.titulo;
+      var marca = document.createElement('span');
+      marca.className = 'fase-marca';
+      marca.textContent = t(MARCA[est][0], MARCA[est][1]);
+      cab.appendChild(nome); cab.appendChild(marca);
+      div.appendChild(cab);
+
+      // Os objetivos so aparecem na fase CORRENTE. Nas outras seriam ruido:
+      // na concluida ja nao valem, na futura ainda nao valem.
+      if (est === 'atual' || est === 'aConstruir') {
+        var ul = document.createElement('ul');
+        ul.className = 'fase-obj';
+        (txt.objetivos || []).forEach(function (o) {
+          var li = document.createElement('li');
+          li.textContent = o;
+          ul.appendChild(li);
+        });
+        div.appendChild(ul);
+      }
+
+      // AS DECISOES QUE CAEM NESTA FASE, por nome. Sem isto o painel dizia
+      // o que a fase pede construir, mas nao o que ela pede DECIDIR — e as
+      // decisoes sao a parte do jogo que ja existe. Cada uma marcada com o
+      // que ja foi jogado, para a fase mostrar o proprio andamento.
+      if (f.cenas.length > 1) {
+        var ol = document.createElement('ol');
+        ol.className = 'fase-cenas';
+        f.cenas.forEach(function (cid) {
+          var li = document.createElement('li');
+          li.textContent = t('cena.' + cid + '.nome', NOME_CENA[cid]);
+          if (state.concluida(cid)) li.className = 'feita';
+          ol.appendChild(li);
+        });
+        div.appendChild(ol);
+      }
+
+      if (est === 'aConstruir') {
+        var aviso = document.createElement('p');
+        aviso.className = 'fase-aviso';
+        aviso.textContent = t('mapa.aConstruirAviso',
+          'Esta fase ainda não foi construída. A campanha começa na primeira que existe.');
+        div.appendChild(aviso);
+      }
+
+      if (est === 'atual') {
+        var prox = campanha.proximaCena(f.id);
+        if (prox) {
+          var cena = ARQUIVO[prox];
+          var a = document.createElement('a');
+          a.className = 'botao';
+          a.href = i18n.comIdioma(cena);
+          var comecou = f.cenas.some(function (c) { return state.concluida(c); });
+          a.textContent = comecou ? t('mapa.continuar', 'Continuar a fase')
+                                  : t('mapa.iniciar', 'Iniciar');
+          div.appendChild(a);
+        }
+      }
+
+      caixa.appendChild(div);
+    });
+  }
+
+  // Nome de cada cena. As chaves `cena.NN.nome` ja existiam no en.js, do
+  // tempo em que o indice era uma lista — continuam servindo.
+  var NOME_CENA = {
+    '01': 'A Roça da Esperança',
+    '02': 'O Primeiro Encontro',
+    '03': 'A Ordem do Padre',
+    '04': 'Onde Ficar',
+    '05': 'Com Quem se Alinhar',
+    '06': 'A Batalha do Fortim Atalaia',
+    '11': 'Trajeto Curitiba até São Felipe'
+  };
+
+  // id da cena -> arquivo. Mora aqui porque e coisa de navegacao desta
+  // pagina; o campanha.js guarda so os ids, que sao o que o state conhece.
+  var ARQUIVO = {
+    '01': 'cenas/01-roca-esperanca.html',
+    '02': 'cenas/02-primeiro-encontro.html',
+    '03': 'cenas/03-ordem-do-padre.html',
+    '04': 'cenas/04-onde-ficar.html',
+    '05': 'cenas/05-com-quem-se-alinhar.html',
+    '06': 'cenas/06-batalha-atalaia.html',
+    '11': 'cenas/11-trajeto-curitiba-sao-felipe.html'
+  };
+
+  // ---------------------------------------------------------------------
+  // O ACERVO — o que o jogador ja descobriu. E a recompensa do jogo, entao
+  // ele fica na tela, nao atras de um botao.
+  // ---------------------------------------------------------------------
+  function blocoFato(id) {
+    var f = txtFatos[id] || campanha.FATOS[id];
+    var div = document.createElement('div');
+    div.className = 'fato';
+    div.innerHTML = f.texto;
+    var fonte = document.createElement('span');
+    fonte.className = 'fonte';
+    fonte.textContent = f.fonte;
+    div.appendChild(fonte);
+    return div;
+  }
+
+  function desenharAcervo() {
+    var caixa = document.getElementById('lista-acervo');
+    caixa.innerHTML = '';
+    var sabidos = campanha.acervo();
+    if (!sabidos.length) {
+      var p = document.createElement('p');
+      p.className = 'vazio-aviso';
+      p.textContent = t('mapa.acervoVazio',
+        'Nada ainda. Cada fase concluída revela o que os registros dizem sobre ela.');
+      caixa.appendChild(p);
+      return;
+    }
+    sabidos.forEach(function (id) {
+      if (campanha.FATOS[id]) caixa.appendChild(blocoFato(id));
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // O ANUNCIO de fase concluida. E o momento em que o jogo entrega o que
+  // ele existe para entregar, entao cobre a tela em vez de ser uma tarja.
+  // ---------------------------------------------------------------------
+  function anunciar() {
+    var pendentes = campanha.anunciosPendentes();
+    if (!pendentes.length) return false;
+    var f = pendentes[0];
+    var txt = txtFases[f.id] || { titulo: f.titulo };
+
+    document.getElementById('anuncio-titulo').textContent =
+      f.de !== f.a
+        ? t('mapa.anuncioTrajeto', 'Trajeto {de} até {a} concluído',
+            { de: nomeEstacao(f.de), a: nomeEstacao(f.a) })
+        : t('mapa.anuncioFase', '{titulo} — concluída', { titulo: txt.titulo });
+
+    var caixa = document.getElementById('anuncio-fatos');
+    caixa.innerHTML = '';
+    // Revela ANTES de mostrar: assim o acervo ja esta gravado quando o
+    // jogador fecha o anuncio, e fechar sem ler nao custa o fato.
+    campanha.revelar(f.id);
+    f.fatos.forEach(function (id) { caixa.appendChild(blocoFato(id)); });
+
+    document.getElementById('anuncio-fundo').hidden = false;
+    document.getElementById('btn-anuncio-ok').onclick = function () {
+      campanha.marcarAnunciada(f.id);
+      document.getElementById('anuncio-fundo').hidden = true;
+      render();
+    };
+    return true;
+  }
 
   function render() {
-    var e = state.get();
-    var cfg = state.configBatalha();
-    var prox = state.proximaCena();
-
-    // --- painel da partida ---
-    var feitas = e.concluidas.length;
-    document.getElementById('v-progresso').textContent =
-      t('hub.progresso', '{n} de {total}', { n: feitas, total: CENAS.length });
-
-    var elTerreno = document.getElementById('v-terreno');
-    if (cfg.terreno) {
-      elTerreno.textContent = t('terreno.' + cfg.terreno, TERRENO_NOME[cfg.terreno]);
-      elTerreno.classList.remove('vazio');
-    } else {
-      elTerreno.textContent = t('hub.naoDecidido', 'ainda não decidido');
-      elTerreno.classList.add('vazio');
-    }
-
-    var elLado = document.getElementById('v-lado');
-    if (cfg.lado) {
-      elLado.textContent = t('lado.' + cfg.lado, LADO_NOME[cfg.lado]);
-      elLado.classList.remove('vazio');
-    } else {
-      elLado.textContent = t('hub.naoDecidido', 'ainda não decidido');
-      elLado.classList.add('vazio');
-    }
-
-    // --- botao continuar ---
-    var btn = document.getElementById('btn-continuar');
-    var alvo = CENAS.filter(function (c) { return c.id === prox.id; })[0] || CENAS[0];
-    btn.href = i18n.comIdioma(alvo.arquivo);
-    btn.textContent = feitas === 0
-      ? t('hub.comecar', 'Começar pela primeira cena')
-      : t('hub.continuar', 'Continuar: {nome}', { nome: t('cena.' + alvo.id + '.nome', alvo.nome) });
-
-    // --- lista de cenas ---
-    var ul = document.getElementById('lista-cenas');
-    ul.innerHTML = '';
-    CENAS.forEach(function (c, ix) {
-      var feita = e.concluidas.indexOf(c.id) !== -1;
-      var ehProxima = c.id === prox.id && !feita;
-
-      var a = document.createElement('a');
-      a.className = 'cena' + (feita ? ' feita' : '') + (ehProxima ? ' proxima' : '') +
-                    (c.id === '06' ? ' batalha' : '');
-      a.href = i18n.comIdioma(c.arquivo);
-
-      var num = document.createElement('span');
-      num.className = 'num';
-      num.textContent = String(ix + 1);
-
-      var meio = document.createElement('span');
-      var nome = document.createElement('span');
-      nome.className = 'nome';
-      nome.textContent = t('cena.' + c.id + '.nome', c.nome);
-      var meta = document.createElement('span');
-      meta.className = 'meta';
-      meta.textContent = t('cena.' + c.id + '.meta', c.meta);
-      meio.appendChild(nome);
-      meio.appendChild(meta);
-
-      var marca = document.createElement('span');
-      marca.className = 'marca';
-      marca.textContent = feita ? t('hub.marca.feita', 'jogada')
-                        : ehProxima ? t('hub.marca.proxima', 'próxima')
-                        : t('hub.marca.aberta', 'aberta');
-
-      a.appendChild(num);
-      a.appendChild(meio);
-      a.appendChild(marca);
-
-      var li = document.createElement('li');
-      li.appendChild(a);
-      ul.appendChild(li);
-    });
+    var onde = campanha.posicao();
+    document.getElementById('t-onde').textContent =
+      t('mapa.onde', 'A expedição está em {onde}.', { onde: nomeEstacao(onde) });
+    desenharMapa();
+    desenharFases();
+    desenharAcervo();
+    anunciar();
   }
 
   // REINICIO EM DOIS CLIQUES, SEM DIALOGO.
@@ -403,10 +723,8 @@
     'title': 'hub.tituloAba',
     '#t-titulo': 'hub.titulo#html',
     '#t-subtitulo': 'hub.subtitulo',
-    '#t-partida': 'hub.partida',
-    '#t-rot-progresso': 'hub.rotProgresso',
-    '#t-rot-terreno': 'hub.rotTerreno',
-    '#t-rot-lado': 'hub.rotLado',
+    '#t-acervo': 'mapa.acervoTitulo',
+    '#btn-anuncio-ok': 'mapa.anuncioFechar',
     '#btn-abertura': 'hub.verAbertura',
     '#btn-reiniciar': 'hub.reiniciar',
     '#t-nota-fato': 'hub.notaFato#html',

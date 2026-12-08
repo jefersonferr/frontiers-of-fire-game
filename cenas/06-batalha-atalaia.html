@@ -1227,11 +1227,23 @@
   // parada), 'miliciano' (defensor, morador armado), 'trabalhador'
   // (lavrador pobre agregado ou pessoa escravizada: coleta, nao combate).
   // ---------------------------------------------------------------------
+  // AS ESPADAS DA FERRARIA. A tecnologia e comprada na Fase 1, custa ferro
+  // — que nao se produz aqui e por isso nao volta — e e permanente: vale
+  // ate esta batalha, que e onde ela foi prometida. Se o jogador abrir a
+  // batalha sem ter jogado a fase, nao ha bonus e nada muda.
+  const BONUS_ESPADAS = 1.35;
+  function temEspadas(){
+    try { return !!(Guarapuava.state.lerCampanha().tecnologias || {}).espadas; }
+    catch (e){ return false; }
+  }
+
   function makeUnit(id, team, kind, x, y, stats){
+    const forja = (kind === 'dragao' && team === 'colonial' && temEspadas()) ? BONUS_ESPADAS : 1;
     return {
       id, team, kind, x, y,
       hp: stats.hp, maxHp: stats.hp,
-      atk: stats.atk, range: stats.range, speed: stats.speed, cooldown: stats.cooldown,
+      atk: Math.round(stats.atk * forja),
+      range: stats.range, speed: stats.speed, cooldown: stats.cooldown,
       cd: 0, dest: null, targetId: null, alive: true, arrivalDelay: stats.arrivalDelay || 0,
       hidden: stats.hidden || false,
       avanco: stats.avanco || 0, avancarPara: null,
