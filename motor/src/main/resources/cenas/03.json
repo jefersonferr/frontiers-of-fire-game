@@ -116,5 +116,19 @@
     "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "Tensão com os recém-chegados",
     "#again-btn": "Tentar outra decisão"
   },
-  "gaveta": "Decisão 4 — a ordem do padre"
+  "chaves": {
+    "title": "s03.tituloAba",
+    ".dateline .place": "s03.lugar",
+    ".dateline .date": "s03.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    "#btn-colonial": "s03.botaoColonial",
+    "#btn-kaingang": "s03.botaoKaingang",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "s03.hud.autoridade",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "s03.hud.atrito",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "s03.hud.leituraRecusa",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "s03.hud.tensao",
+    "#again-btn": "ui.tentarOutra"
+  },
+  "gaveta": "Decisão 4 — a ordem do padre",
+  "chaveGaveta": "s03.gavetaTitulo"
 }

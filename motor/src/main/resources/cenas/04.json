@@ -119,5 +119,19 @@
     "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "Corte de suprimento",
     "#again-btn": "Tentar outra decisão"
   },
-  "gaveta": "Decisão 5 — onde ficar"
+  "chaves": {
+    "title": "s04.tituloAba",
+    ".dateline .place": "s04.lugar",
+    ".dateline .date": "s04.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    "#btn-colonial": "s04.botaoColonial",
+    "#btn-kaingang": "s04.botaoKaingang",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "s04.hud.terreno",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "s04.hud.exposicao",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "s04.hud.posicao",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "s04.hud.corte",
+    "#again-btn": "ui.tentarOutra"
+  },
+  "gaveta": "Decisão 5 — onde ficar",
+  "chaveGaveta": "s04.gavetaTitulo"
 }

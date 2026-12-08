@@ -85,7 +85,8 @@ public final class TelaNarrativa extends InputAdapter {
     this.dados = new JsonReader().parse(Gdx.files == null
         ? new com.badlogic.gdx.files.FileHandle(new java.io.File("src/main/resources/" + arq))
         : Gdx.files.classpath(arq));
-    this.textos = dados.get("localize").get(roteiro.chaveTexto());
+    // no idioma corrente: o localize do jogo, com o dicionário dele
+    this.textos = Idioma.localize(roteiro.chaveTexto(), dados.get("localize").get(roteiro.chaveTexto()));
     if (roteiro.modo() == Roteiro.Modo.LENTE) lado = "colonial";   // o setLens('colonial') do fim do script
     if (roteiro.modo() == Roteiro.Modo.SIMPLES) lado = Roteiro.UNICA;
   }
@@ -157,9 +158,12 @@ public final class TelaNarrativa extends InputAdapter {
 
   // ------------------------------------------------------------ o texto da cena
 
+  /** O texto de um seletor do HTML, no idioma corrente (o bindDom do jogo, pela chave do init). */
   String html(String seletor) {
     JsonValue h = dados.get("html").get(seletor);
-    return h == null || h.isNull() ? "" : h.asString();
+    if (h == null || h.isNull()) return "";
+    JsonValue ch = dados.has("chaves") ? dados.get("chaves").get(seletor) : null;
+    return ch == null || ch.isNull() ? h.asString() : Idioma.t(ch.asString().replaceAll("#(html|title)$", ""), h.asString());
   }
 
   /** O HTML do jogo em texto: as quebras viram linha, as marcas somem, as entidades voltam. */
@@ -359,7 +363,8 @@ public final class TelaNarrativa extends InputAdapter {
     g.fillRect(DX, DY, DW, DH);
     g.lineStyle(1, BRASS, 1);
     g.strokeRect(DX, DY, DW, DH);
-    txt(titulo, dados.getString("gaveta", ""), DX + 18, DY + 14, BRASS_LIGHT);
+    txt(titulo, Idioma.t(dados.getString("chaveGaveta", ""), dados.getString("gaveta", "")), DX + 18, DY + 14,
+        BRASS_LIGHT);
     float topo = DY + 56;
     if (roteiro.modo() == Roteiro.Modo.LENTE) topo = lentes(g, DX + 18, topo, DW - 36) + 10;
     rodape(g);
@@ -487,7 +492,8 @@ public final class TelaNarrativa extends InputAdapter {
   private void rodape(Pincel g) {
     float y = DY + DH - RODAPE + 12, x = DX + 18, w = DW - 36;
     boolean pronto = escolha >= 0;
-    botao(g, x, y, w, 40, pronto ? "Voltar ao mapa da campanha" : "Voltar ao mapa (Esc)", pronto, aoSair);
+    botao(g, x, y, w, 40, pronto ? Idioma.t("pc.voltarMapaCampanha", "Voltar ao mapa da campanha")
+        : Idioma.t("pc.voltarMapaEsc", "Voltar ao mapa (Esc)"), pronto, aoSair);
   }
 
   private void botao(Pincel g, float x, float y, float w, float h, String rotulo, boolean principal,
@@ -615,11 +621,11 @@ public final class TelaNarrativa extends InputAdapter {
     String outra = plano(html("#again-btn"));
     if (roteiro.modo() == Roteiro.Modo.LADO) {
       float bw = (w - 10) / 2;
-      botao(g, x, y, bw, 36, outra.replace(" (mesmo lado)", ""), false, this::tentarOutra);
-      botao(g, x + bw + 10, y, bw, 36, "Recomeçar do zero", false, this::recomecar);
+      botao(g, x, y, bw, 36, Idioma.t("ui.tentarOutra", "Tentar outra decisão"), false, this::tentarOutra);
+      botao(g, x + bw + 10, y, bw, 36, Idioma.t("pc.recomecar", "Recomeçar do zero"), false, this::recomecar);
       y += 44;
-      y += bloco(pequeno, "\"" + outra + "\" volta às três decisões; \""
-          + plano(html("#reset-link")) + "\" esquece esta cena.", x, y, w, CREAM_DIM) + 8;
+      y += bloco(pequeno, Idioma.t("pc.outraOuRecomecar", "\"{outra}\" volta às três decisões; \"{recomecar}\" esquece esta cena.",
+          java.util.Map.of("outra", outra, "recomecar", plano(html("#reset-link")))), x, y, w, CREAM_DIM) + 8;
     } else {
       botao(g, x, y, w, 36, outra, false, this::tentarOutra);
       y += 44;

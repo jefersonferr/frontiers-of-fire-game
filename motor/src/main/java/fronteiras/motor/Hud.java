@@ -18,6 +18,7 @@ import fronteiras.sim.Tipo;
 import fronteiras.sim.Unidade;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -203,9 +204,11 @@ public final class Hud extends InputAdapter {
 
     float x = 10, y = 8, h = 48;
     String[][] grandes = daAldeia
-        ? new String[][] {{"Seus combatentes", String.valueOf(meus)}, {"Inimigos à vista", String.valueOf(inimigos)}}
-        : new String[][] {{"Seus combatentes", String.valueOf(meus)},
-            {"Trabalhadores", String.valueOf(trab)}, {"Inimigos à vista", String.valueOf(inimigos)}};
+        ? new String[][] {{Idioma.t("s06.hud.minhas", "Seus combatentes"), String.valueOf(meus)},
+            {Idioma.t("s06.hud.inimigos", "Inimigos à vista"), String.valueOf(inimigos)}}
+        : new String[][] {{Idioma.t("s06.hud.minhas", "Seus combatentes"), String.valueOf(meus)},
+            {Idioma.t("s06.hud.trabalhadores", "Trabalhadores"), String.valueOf(trab)},
+            {Idioma.t("s06.hud.inimigos", "Inimigos à vista"), String.valueOf(inimigos)}};
     for (String[] gr : grandes) {
       chip(g, x, y, 168, h, false);
       t.add(new Texto(rotulo, gr[0], x + 9, y + 5, CREAM_DIM));
@@ -213,7 +216,7 @@ public final class Hud extends InputAdapter {
       x += 176;
     }
     chip(g, x, y, 200, h, false);
-    t.add(new Texto(rotulo, daAldeia ? "Aldeia" : "Muralha", x + 9, y + 5, CREAM_DIM));
+    t.add(new Texto(rotulo, daAldeia ? Idioma.t("s06.hud.aldeia", "Aldeia") : Idioma.t("s06.hud.muralha", "Muralha"), x + 9, y + 5, CREAM_DIM));
     g.fillStyle(0x000000, 0.5f);
     g.fillRect(x + 9, y + 30, 182, 8);
     int corBarra = pct < 0.30 ? 0x963826 : pct < 0.65 ? 0xb8862f : 0x5c7a3d;
@@ -224,11 +227,11 @@ public final class Hud extends InputAdapter {
     var dc = b.despensa(eu);
     boolean fome = dc.emFome();
     String[][] minis = daAldeia
-        ? new String[][] {{"Madeira", String.valueOf((int) Math.floor(dc.madeira()))},
-            {"Alimento", String.valueOf((int) Math.floor(dc.alimento()))}}
-        : new String[][] {{"Madeira", String.valueOf((int) Math.floor(dc.madeira()))},
-            {"Alimento", String.valueOf((int) Math.floor(dc.alimento()))},
-            {"Sementes", String.valueOf(dc.sementes())}};
+        ? new String[][] {{Idioma.t("pc.madeiraC", "Madeira"), String.valueOf((int) Math.floor(dc.madeira()))},
+            {Idioma.t("pc.alimentoC", "Alimento"), String.valueOf((int) Math.floor(dc.alimento()))}}
+        : new String[][] {{Idioma.t("pc.madeiraC", "Madeira"), String.valueOf((int) Math.floor(dc.madeira()))},
+            {Idioma.t("pc.alimentoC", "Alimento"), String.valueOf((int) Math.floor(dc.alimento()))},
+            {Idioma.t("pc.sementesC", "Sementes"), String.valueOf(dc.sementes())}};
     for (int i = 0; i < minis.length; i++) {
       boolean f = i == 1 && fome;
       // a fome pulsa, como no CSS (1,1 s)
@@ -243,14 +246,14 @@ public final class Hud extends InputAdapter {
       x += 152;
     }
     // pausa
-    String nome = pausado ? "Continuar" : "Pausar";
-    botao(g, t, x, y, 132, h, nome, "espaço", true, pausado, () -> pausado = !pausado);
+    String nome = pausado ? Idioma.t("s06.continuar2", "Continuar") : Idioma.t("s06.pausar", "Pausar");
+    botao(g, t, x, y, 132, h, nome, Idioma.t("pc.espaco", "espaço"), true, pausado, () -> pausado = !pausado);
     // relógio da partida
     int s = (int) b.decorridoS();
     String hora = String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     float lw = Math.max(70, largura(valor, hora) + 24);
     chip(g, Campo.VIEW_W - 10 - lw, y, lw, h, false);
-    t.add(new Texto(rotulo, "Tempo", Campo.VIEW_W - 10 - lw + 9, y + 5, CREAM_DIM));
+    t.add(new Texto(rotulo, Idioma.t("pc.tempo", "Tempo"), Campo.VIEW_W - 10 - lw + 9, y + 5, CREAM_DIM));
     t.add(new Texto(valor, hora, Campo.VIEW_W - 10 - lw + 9, y + 22, BRASS_LIGHT));
   }
 
@@ -372,8 +375,8 @@ public final class Hud extends InputAdapter {
     String quem = nomeDe(u0.tipo()) + (sel.size() > 1 ? "  ×" + sel.size() : "");
     t.add(new Texto(valor, quem, 24, y + 6, BRASS_LIGHT));
     String vida = sel.size() == 1
-        ? String.format(Locale.ROOT, "vida %d de %d", (int) Math.ceil(u0.vida()), (int) u0.vidaMaxima())
-        : iguais == sel.size() ? "" : "tipos diferentes";
+        ? Idioma.t("pc.vidaDe", "vida {v} de {m}", Map.of("v", (int) Math.ceil(u0.vida()), "m", (int) u0.vidaMaxima()))
+        : iguais == sel.size() ? "" : Idioma.t("pc.tiposDiferentes", "tipos diferentes");
     t.add(new Texto(rotulo, vida, 24, y + 36, CREAM_DIM));
 
     float x = 300, bw = 118, bh = h;
@@ -381,14 +384,14 @@ public final class Hud extends InputAdapter {
     var dc = b.despensa(eu);
     Unidade padre = sel.stream().filter(u -> u.tipo() == Tipo.PADRE).findFirst().orElse(null);
     if (padre != null) {
-      botao(g, t, x, y, bw, bh, "Catequizar", "clique", padre.descanso() <= 0, c.catequizando,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.catequizar", "Catequizar"), Idioma.t("s06.acao.clique", "clique"), padre.descanso() <= 0, c.catequizando,
           () -> { c.catequizando = !c.catequizando; c.curando = c.plantando = false; });
       x += bw + 6;
     }
     Unidade tratador = sel.stream().filter(u -> (u.tipo() == Tipo.PAJE || u.tipo() == Tipo.PADRE)
         && u.lado() == eu).findFirst().orElse(null);
     if (tratador != null) {
-      botao(g, t, x, y, bw, bh, "Tratar", "clique", tratador.descanso() <= 0, c.curando,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.curar", "Tratar"), Idioma.t("s06.acao.clique", "clique"), tratador.descanso() <= 0, c.curando,
           () -> { c.curando = !c.curando; c.catequizando = c.plantando = false; });
       x += bw + 6;
     }
@@ -397,25 +400,25 @@ public final class Hud extends InputAdapter {
     boolean comColetor = eu == Lado.KAINGANG
         && sel.stream().anyMatch(u -> u.lado() == Lado.KAINGANG && u.daAldeia());
     if (comColetor && b.ocasNovas() < fronteiras.sim.Constantes.MAX_OCAS_NOVAS) {
-      botao(g, t, x, y, bw, bh, "Oca", "madeira 45", dc.madeira() >= 45, false, b::construirOca);
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.oca", "Oca"), custo("madeira", 45), dc.madeira() >= 45, false, b::construirOca);
       x += bw + 6;
     }
     if (comTrabalhador) {
-      botao(g, t, x, y, bw, bh, "2ª torre", "madeira 100",
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.torre", "2ª torre"), custo("madeira", 100),
           !b.segundaTorre() && dc.madeira() >= 100, false, b::construirTorre);
       x += bw + 6;
       boolean muralhaInteira = b.caminho().terreno().muralha.stream().allMatch(s -> !s.breached && s.hp >= s.maxHp);
-      botao(g, t, x, y, bw, bh, "Muralha", "madeira 40", dc.madeira() >= 40 && !muralhaInteira, false,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.muralha", "Muralha"), custo("madeira", 40), dc.madeira() >= 40 && !muralhaInteira, false,
           b::consertarMuralha);
       x += bw + 6;
-      botao(g, t, x, y, bw, bh, "Torre", "madeira 60", dc.madeira() >= 60 && b.torreMaisBatida() != null,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.consertarTorre", "Torre"), custo("madeira", 60), dc.madeira() >= 60 && b.torreMaisBatida() != null,
           false, b::consertarTorre);
       x += bw + 6;
-      botao(g, t, x, y, bw, bh, "Roça", "sementes 4", dc.sementes() >= 4, c.plantando,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.roca", "Roça"), custo("sementes", 4), dc.sementes() >= 4, c.plantando,
           () -> { c.plantando = !c.plantando; c.catequizando = c.curando = false; });
       x += bw + 6;
       if (!b.quartelPronto()) {
-        botao(g, t, x, y, bw, bh, "Quartel", "madeira 90", dc.madeira() >= 90, false, b::construirQuartel);
+        botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.quartel", "Quartel"), custo("madeira", 90), dc.madeira() >= 90, false, b::construirQuartel);
         x += bw + 6;
       }
     }
@@ -423,10 +426,10 @@ public final class Hud extends InputAdapter {
     List<Unidade> coletoresSel = sel.stream().filter(u -> u.coleta() && u.lado() == eu).toList();
     if (!coletoresSel.isEmpty()) {
       long emPinhao = coletoresSel.stream().filter(u -> u.modoArvore().equals("pinhao")).count();
-      botao(g, t, x, y, bw, bh, "Pinhão", "árvore de pé", true, emPinhao == coletoresSel.size(),
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.pinhao", "Pinhão"), Idioma.t("pc.arvoreDePe", "árvore de pé"), true, emPinhao == coletoresSel.size(),
           () -> b.marcarModoArvore(coletoresSel, "pinhao"));
       x += bw + 6;
-      botao(g, t, x, y, bw, bh, "Madeira", "derruba", true, emPinhao == 0,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.madeira", "Madeira"), Idioma.t("s06.acao.derruba", "derruba"), true, emPinhao == 0,
           () -> b.marcarModoArvore(coletoresSel, "madeira"));
       x += bw + 6;
     }
@@ -435,8 +438,8 @@ public final class Hud extends InputAdapter {
     if (predio != null) {
       List<Receita> rs = Receita.de(predio.tipo());
       for (Receita r : rs) {
-        String custo = r.madeira() > 0 ? "alimento " + r.alimento() + " · madeira " + r.madeira()
-            : "alimento " + r.alimento();
+        String custo = r.madeira() > 0 ? custo("alimento", r.alimento()) + " · " + custo("madeira", r.madeira())
+            : custo("alimento", r.alimento());
         boolean ok = predio.encomenda() == null && dc.alimento() >= r.alimento() && dc.madeira() >= r.madeira();
         botao(g, t, x, y, bw + 40, bh, nomeDe(r.forma()), custo, ok, false,
             () -> b.encomendar(predio, r.forma()));
@@ -444,17 +447,17 @@ public final class Hud extends InputAdapter {
       }
       if (predio.encomenda() != null) {
         int falta = (int) Math.max(0, Math.round(predio.encomenda().restanteMs() / 1000));
-        botao(g, t, x, y, bw, bh, "Cancelar", falta + " s", true, false, () -> b.cancelarEncomenda(predio));
+        botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.cancelar", "Cancelar"), falta + " s", true, false, () -> b.cancelarEncomenda(predio));
         x += bw + 6;
       }
     }
     List<Unidade> lutam = sel.stream().filter(u -> u.lado() == eu && u.ataque() > 0 && u.passo() > 0).toList();
     if (!lutam.isEmpty()) {
       long emEspera = lutam.stream().filter(Unidade::emEspera).count();
-      botao(g, t, x, y, bw, bh, "Atacar", "engaja sozinho", true, emEspera == 0,
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.atacar", "Atacar"), Idioma.t("pc.engajaSozinho", "engaja sozinho"), true, emEspera == 0,
           () -> b.mudarPostura(lutam, false));
       x += bw + 6;
-      botao(g, t, x, y, bw, bh, "Esperar", "só por ordem", true, emEspera == lutam.size(),
+      botao(g, t, x, y, bw, bh, Idioma.t("s06.acao.esperar", "Esperar"), Idioma.t("pc.soPorOrdem", "só por ordem"), true, emEspera == lutam.size(),
           () -> b.mudarPostura(lutam, true));
     }
   }
@@ -463,37 +466,48 @@ public final class Hud extends InputAdapter {
     if (b.desfecho() == Batalha.Desfecho.INDEFINIDO) return;
     boolean fortimDePe = b.desfecho() == Batalha.Desfecho.KAINGANG_ACABOU;
     boolean vitoria = fortimDePe == (b.config().lado() == Lado.COLONIAL);
-    String linha = (vitoria ? "Vitória — " : "Derrota — ") + (fortimDePe ? "o fortim resistiu" : "o fortim caiu");
+    String linha = (vitoria ? Idioma.t("pc.vitoria", "Vitória") : Idioma.t("pc.derrota", "Derrota")) + " — "
+        + (fortimDePe ? Idioma.t("pc.fortimResistiu", "o fortim resistiu") : Idioma.t("pc.fortimCaiu", "o fortim caiu"));
     float w = 560, h = 110, x = (Campo.VIEW_W - w) / 2, y = Campo.VIEW_H / 2f - h;
     g.fillStyle(WOOD_DARK, 0.92f);
     g.fillRect(x, y, w, h);
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(x, y, w, h);
     t.add(new Texto(titulo, linha, x + (w - largura(titulo, linha)) / 2, y + 18, BRASS_LIGHT));
-    String sub = "Enter para outra batalha · Esc para sair";
+    String sub = Idioma.t("pc.teclasFim", "Enter para outra batalha · Esc para sair");
     t.add(new Texto(rotulo, sub, x + (w - largura(rotulo, sub)) / 2, y + 72, CREAM_DIM));
+  }
+
+  /** "madeira 45": o custo, com o nome do recurso no idioma corrente. */
+  static String custo(String recurso, int n) {
+    String nome = switch (recurso) {
+      case "madeira" -> Idioma.t("pc.madeira", "madeira");
+      case "alimento" -> Idioma.t("pc.alimento", "alimento");
+      default -> Idioma.t("pc.sementes", "sementes");
+    };
+    return nome + " " + n;
   }
 
   /** O fichaDe do jogo: como cada tipo se chama na tela. */
   static String nomeDe(Tipo k) {
     return switch (k) {
-      case SOLDADO -> "Soldado";
-      case MILICIANO -> "Miliciano";
-      case CANHAO -> "Canhão";
-      case DRAGAO -> "Dragão a cavalo";
-      case KAINGANG -> "Kaingang";
-      case KAINGANG_ARQUEIRO -> "Kaingang arqueiro";
-      case TORRE -> "Torre de vigia";
-      case OCA_GRANDE -> "Oca-grande";
-      case OCA -> "Oca";
-      case CASA_COMANDO -> "Casa do Comando";
-      case QUARTEL -> "Quartel";
-      case TRABALHADOR -> "Trabalhador";
-      case ALDEAO -> "Aldeão";
-      case PADRE -> "Capelão";
-      case PAJE -> "Pajé (kujà)";
-      case ALDEIA_MULHER -> "Moradora da aldeia";
-      case ALDEIA_CRIANCA -> "Criança da aldeia";
+      case SOLDADO -> Idioma.t("s06.tipo.soldado", "Soldado");
+      case MILICIANO -> Idioma.t("s06.tipo.miliciano", "Miliciano");
+      case CANHAO -> Idioma.t("s06.tipo.canhao", "Canhão");
+      case DRAGAO -> Idioma.t("s06.tipo.dragao", "Dragão a cavalo");
+      case KAINGANG -> Idioma.t("s06.tipo.kaingang", "Kaingang");
+      case KAINGANG_ARQUEIRO -> Idioma.t("s06.tipo.arqueiro", "Kaingang arqueiro");
+      case TORRE -> Idioma.t("s06.tipo.torre", "Torre de vigia");
+      case OCA_GRANDE -> Idioma.t("s06.tipo.ocaGrande", "Oca-grande");
+      case OCA -> Idioma.t("s06.tipo.oca", "Oca");
+      case CASA_COMANDO -> Idioma.t("s06.tipo.casaComando", "Casa do Comando");
+      case QUARTEL -> Idioma.t("s06.tipo.quartel", "Quartel");
+      case TRABALHADOR -> Idioma.t("s06.tipo.trabalhador", "Trabalhador");
+      case ALDEAO -> Idioma.t("s06.tipo.aldeao", "Aldeão");
+      case PADRE -> Idioma.t("s06.tipo.padre", "Capelão");
+      case PAJE -> Idioma.t("s06.tipo.paje", "Pajé (kujà)");
+      case ALDEIA_MULHER -> Idioma.t("s06.tipo.aldeiaMulher", "Moradora da aldeia");
+      case ALDEIA_CRIANCA -> Idioma.t("s06.tipo.aldeiaCrianca", "Criança da aldeia");
     };
   }
 

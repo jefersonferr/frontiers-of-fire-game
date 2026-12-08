@@ -14,6 +14,7 @@ import fronteiras.sim.Heranca;
 import fronteiras.sim.Lado;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -29,10 +30,34 @@ public final class Menu extends InputAdapter {
   private static final int WOOD = 0x3a2814, WOOD_DARK = 0x201509, BRASS = 0xb0863e;
   private static final int BRASS_LIGHT = 0xe0bb6f, INK = 0x241a0e, CREAM = 0xf1e6c8, CREAM_DIM = 0xc9b98e;
 
-  private record Opcao(String nome, String tag) {
+  record Opcao(String nome, String tag) {
   }
 
   private static final String[] GRUPOS = {"Dificuldade", "Terreno tático (Decisão 5)", "Seu lado (Decisão 6)"};
+  private static final String[] CHAVES_GRUPOS = {"s06.grupoDificuldade", "s06.grupoTerreno", "s06.grupoLado"};
+  private static final String[][] CHAVES_OPCOES = {
+      {"s06.nivel.facil", "s06.nivel.medio", "s06.nivel.dificil"},
+      {"s06.opt.campoAberto", "s06.opt.altoDefensavel", "s06.opt.doisPostos"},
+      {"s06.opt.defender", "s06.opt.atacar"}};
+
+  /** O rótulo do grupo, no idioma corrente. */
+  static String grupo(int gi) {
+    return Idioma.t(CHAVES_GRUPOS[gi], GRUPOS[gi]);
+  }
+
+  /**
+   * A opção, no idioma corrente: no jogo, rótulo e descrição são um HTML só
+   * ({@code nome<span class="tag">descrição</span>}), e a tradução vem inteira.
+   */
+  static Opcao opcao(int gi, int oi) {
+    Opcao pt = OPCOES[gi][oi];
+    String html = Idioma.t(CHAVES_OPCOES[gi][oi], pt.tag() == null ? pt.nome()
+        : pt.nome() + "<span class=\"tag\">" + pt.tag() + "</span>");
+    int i = html.indexOf("<span class=\"tag\">");
+    return i < 0 ? new Opcao(TelaNarrativa.plano(html), null)
+        : new Opcao(TelaNarrativa.plano(html.substring(0, i)), TelaNarrativa.plano(html.substring(i)));
+  }
+
   private static final Opcao[][] OPCOES = {
       {new Opcao("Fácil", null), new Opcao("Médio", null), new Opcao("Difícil", null)},
       {new Opcao("Campo aberto", "Sem bônus defensivo — mais linhas de ataque"),
@@ -179,15 +204,16 @@ public final class Menu extends InputAdapter {
     g.fillRect(px, py, pw, ph);
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(px, py, pw, ph);
-    ts.add(new Texto(titulo, "Fortim Atalaia", px + 40, py + 30, BRASS_LIGHT));
-    ts.add(new Texto(data, "29 de agosto de 1810", px + 44, py + 98, CREAM_DIM));
+    ts.add(new Texto(titulo, Idioma.t("s06.lugar", "Fortim Atalaia"), px + 40, py + 30, BRASS_LIGHT));
+    ts.add(new Texto(data, Idioma.t("s06.data", "29 de agosto de 1810"), px + 44, py + 98, CREAM_DIM));
 
     float y = py + 160;
     if (!grupos().contains(grupo)) grupo = 0;
     for (int gi : grupos()) {
-      ts.add(new Texto(nome, GRUPOS[gi], px + 40, y, gi == grupo ? BRASS_LIGHT : CREAM_DIM));
+      ts.add(new Texto(nome, grupo(gi), px + 40, y, gi == grupo ? BRASS_LIGHT : CREAM_DIM));
       y += 36;
-      Opcao[] os = OPCOES[gi];
+      Opcao[] os = new Opcao[OPCOES[gi].length];
+      for (int oi = 0; oi < os.length; oi++) os[oi] = opcao(gi, oi);
       float gap = 8, bw = (pw - 80 - gap * (os.length - 1)) / os.length;
       float bh = os[0].tag() == null ? 48 : 84;
       for (int oi = 0; oi < os.length; oi++) {
@@ -208,16 +234,9 @@ public final class Menu extends InputAdapter {
       y += bh + 30;
     }
     // O QUE JÁ FOI DECIDIDO NÃO SE PERGUNTA DE NOVO: fica só o que a partida trouxe, em texto
-    List<String> partes = new ArrayList<>();
-    Config.Terreno th = terrenoHerdado();
-    if (th != null) partes.add("terreno " + OPCOES[1][th.ordinal()].nome().toLowerCase() + ", da Decisão 5");
-    Lado herdado = ladoHerdado();
-    if (herdado != null) {
-      partes.add("lado " + (herdado == Lado.KAINGANG ? "parcialidades Kaingang" : "expedição colonial")
-          + ", da Decisão 6");
-    }
-    if (!partes.isEmpty()) {
-      ts.add(new Texto(nome, "Da sua partida: " + String.join(" e ", partes) + ".", px + 40, y, BRASS_LIGHT));
+    String daPartida = daPartida();
+    if (daPartida != null) {
+      ts.add(new Texto(nome, daPartida, px + 40, y, BRASS_LIGHT));
       // e, se as cenas narrativas foram jogadas, o que elas deixaram (o textoDaHeranca)
       Heranca h = Heranca.de(Progresso.escolhas());
       if (h.jogou()) {
@@ -234,11 +253,11 @@ public final class Menu extends InputAdapter {
     g.lineStyle(1, BRASS_LIGHT, 1);
     g.strokeRect(bx, by, bw, bh);
     botaoIniciar = new float[] {bx, by, bw, bh};
-    ts.add(new Texto(botao, "Iniciar a batalha", bx + 24, by + 16, INK));
+    ts.add(new Texto(botao, Idioma.t("s06.iniciar", "Iniciar a batalha"), bx + 24, by + 16, INK));
     // o que se forjou na ferraria da Fase 1 chega à batalha
     String espadas = Progresso.tecnologias().contains("espadas")
-        ? " · os dragões trazem as espadas forjadas na Fase 1" : "";
-    ts.add(new Texto(tag, "setas escolhem · Enter inicia · M música · Esc volta ao mapa" + espadas,
+        ? Idioma.t("pc.espadasNaBatalha", " · os dragões trazem as espadas forjadas na Fase 1") : "";
+    ts.add(new Texto(tag, Idioma.t("pc.teclasMenu", "setas escolhem · Enter inicia · M música · Esc volta ao mapa") + espadas,
         px + 40, by - 34, CREAM_DIM));
     sr.end();
     lote.begin();
@@ -251,35 +270,64 @@ public final class Menu extends InputAdapter {
   }
 
   /**
+   * O que a partida já decidiu, numa frase — o aviso do aplicarEstadoHerdado
+   * da cena 06; null se nada foi herdado.
+   */
+  static String daPartida() {
+    List<String> partes = new ArrayList<>();
+    Config.Terreno th = terrenoHerdado();
+    if (th != null) {
+      partes.add(Idioma.t("s06.herdado.terreno", "terreno <strong>{v}</strong>, da Decisão 5",
+          java.util.Map.of("v", Idioma.t("terreno." + th.chaveJs(), OPCOES[1][th.ordinal()].nome()))));
+    }
+    Lado herdado = ladoHerdado();
+    if (herdado != null) {
+      partes.add(Idioma.t("s06.herdado.lado", "lado <strong>{v}</strong>, da Decisão 6",
+          java.util.Map.of("v", Idioma.t("s06.lado." + herdado.chaveJs(),
+              herdado == Lado.COLONIAL ? "expedição colonial" : "parcialidades Kaingang"))));
+    }
+    if (partes.isEmpty()) return null;
+    return TelaNarrativa.plano(Idioma.t("s06.herdado.prefixo", "Da sua partida: {lista}.",
+        java.util.Map.of("lista", String.join(Idioma.t("s06.herdado.conector", " e "), partes))));
+  }
+
+  /**
    * O {@code textoDaHeranca} da cena 06: o que a partida deixou para a
    * batalha, em frases — um medidor acima de 58 é "alto", abaixo de 42
    * "baixo"; a força do assalto só aparece se mudou.
    */
   static List<String> linhasDaHeranca(Heranca h) {
     List<String> l = new ArrayList<>();
-    l.add(fmt(h.alimentoInicial()) + " de alimento já no paiol, do milho salvo na Decisão 1");
-    l.add(fmt(h.madeiraInicial()) + " de madeira em estoque, pelo suprimento da Decisão 5");
-    l.add(h.sementesIniciais() + " sementes guardadas da mesma roça — dá para " + (h.sementesIniciais() / 4)
-        + " talhões");
-    l.add(cmp(h.tensao(), "Tropa tensa: a guarnição persegue mais longe do posto",
-        "Tropa calma: a guarnição segura a linha da muralha", "Tropa em tensão comum"));
-    l.add(cmp(h.informacao(), "A vigia sabe de onde vem: enxerga mais longe da torre",
-        "Pouca informação: a coluna só é avistada de perto", "Informação comum sobre o que vem pelo mato"));
-    l.add(cmp(h.confianca(), "O assalto demora mais a vir", "O assalto vem mais cedo",
-        "O assalto vem no tempo esperado"));
-    l.add(cmp(h.autoridade(), "Milicianos e trabalhadores aguentam mais", "Milicianos e trabalhadores cedem antes",
-        "Milicianos e trabalhadores no normal"));
+    l.add(TelaNarrativa.plano(Idioma.t("s06.efeito.alimento",
+        "<strong>{v}</strong> de alimento já no paiol, do milho salvo na Decisão 1", Map.of("v", h.alimentoInicial()))));
+    l.add(TelaNarrativa.plano(Idioma.t("s06.efeito.madeira",
+        "<strong>{v}</strong> de madeira em estoque, pelo suprimento da Decisão 5", Map.of("v", h.madeiraInicial()))));
+    l.add(TelaNarrativa.plano(Idioma.t("s06.efeito.semente",
+        "<strong>{v}</strong> sementes guardadas da mesma roça — dá para {n} talhões",
+        Map.of("v", h.sementesIniciais(), "n", h.sementesIniciais() / 4))));
+    l.add(cmp(h.tensao(), Idioma.t("s06.efeito.tensaoAlta", "Tropa tensa: a guarnição persegue mais longe do posto"),
+        Idioma.t("s06.efeito.tensaoBaixa", "Tropa calma: a guarnição segura a linha da muralha"),
+        Idioma.t("s06.efeito.tensaoMedia", "Tropa em tensão comum")));
+    l.add(cmp(h.informacao(), Idioma.t("s06.efeito.infoAlta", "A vigia sabe de onde vem: enxerga mais longe da torre"),
+        Idioma.t("s06.efeito.infoBaixa", "Pouca informação: a coluna só é avistada de perto"),
+        Idioma.t("s06.efeito.infoMedia", "Informação comum sobre o que vem pelo mato")));
+    l.add(cmp(h.confianca(), Idioma.t("s06.efeito.confiancaAlta", "O assalto demora mais a vir"),
+        Idioma.t("s06.efeito.confiancaBaixa", "O assalto vem mais cedo"),
+        Idioma.t("s06.efeito.confiancaMedia", "O assalto vem no tempo esperado")));
+    l.add(cmp(h.autoridade(), Idioma.t("s06.efeito.autoridadeAlta", "Milicianos e trabalhadores aguentam mais"),
+        Idioma.t("s06.efeito.autoridadeBaixa", "Milicianos e trabalhadores cedem antes"),
+        Idioma.t("s06.efeito.autoridadeMedia", "Milicianos e trabalhadores no normal")));
     long fa = Math.round((h.forcaAtaque() - 1) * 100);
-    if (fa != 0) l.add(fa > 0 ? "O assalto vem " + fa + "% maior" : "O assalto vem " + -fa + "% menor");
+    if (fa != 0) {
+      l.add(TelaNarrativa.plano(fa > 0
+          ? Idioma.t("s06.efeito.ataqueMaior", "O assalto vem <strong>{v}% maior</strong>", Map.of("v", fa))
+          : Idioma.t("s06.efeito.ataqueMenor", "O assalto vem <strong>{v}% menor</strong>", Map.of("v", -fa))));
+    }
     return l;
   }
 
   private static String cmp(double v, String alto, String baixo, String neutro) {
     return v > 58 ? alto : v < 42 ? baixo : neutro;
-  }
-
-  private static String fmt(double v) {
-    return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
   }
 
   /** Quebra o texto em linhas de até n caracteres, nas palavras. */

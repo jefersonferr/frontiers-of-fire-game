@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.JsonValue;
 import fronteiras.sim.Campanha;
 import fronteiras.sim.Campanha.Estado;
 import fronteiras.sim.Campanha.Fase;
@@ -55,6 +56,65 @@ public final class TelaMapa extends InputAdapter {
       "04", "Onde Ficar", "05", "Com Quem se Alinhar", "06", "A Batalha do Fortim Atalaia",
       "11", "Trajeto Curitiba até São Felipe");
 
+  // no idioma corrente, como o index.html: localize sobre o português da campanha
+  private final JsonValue txtFases, txtEstacoes, txtFatos;
+
+  private static JsonValue fasesPt() {
+    JsonValue o = new JsonValue(JsonValue.ValueType.object);
+    for (Fase f : Campanha.FASES) {
+      JsonValue fv = new JsonValue(JsonValue.ValueType.object);
+      fv.addChild("titulo", new JsonValue(f.titulo()));
+      JsonValue obj = new JsonValue(JsonValue.ValueType.array);
+      for (String ob : f.objetivos()) obj.addChild(new JsonValue(ob));
+      fv.addChild("objetivos", obj);
+      o.addChild(f.id(), fv);
+    }
+    return o;
+  }
+
+  private static JsonValue estacoesPt() {
+    JsonValue o = new JsonValue(JsonValue.ValueType.object);
+    for (String k : List.of("curitiba", "saoFelipe", "linhares", "atalaia")) o.addChild(k, new JsonValue(ESTACOES_PT.get(k)));
+    return o;
+  }
+
+  private static JsonValue fatosPt() {
+    JsonValue o = new JsonValue(JsonValue.ValueType.object);
+    for (Campanha.Fato f : Campanha.FATOS.values()) {
+      JsonValue fv = new JsonValue(JsonValue.ValueType.object);
+      fv.addChild("texto", new JsonValue(f.texto()));
+      fv.addChild("fonte", new JsonValue(f.fonte()));
+      o.addChild(f.id(), fv);
+    }
+    return o;
+  }
+
+  String tituloFase(Fase f) {
+    return txtFases.get(f.id()).getString("titulo");
+  }
+
+  List<String> objetivos(Fase f) {
+    List<String> l = new ArrayList<>();
+    for (JsonValue v = txtFases.get(f.id()).get("objetivos").child; v != null; v = v.next) l.add(v.asString());
+    return l;
+  }
+
+  String estacao(String id) {
+    return txtEstacoes.getString(id, id);
+  }
+
+  String textoFato(String id) {
+    return txtFatos.get(id).getString("texto");
+  }
+
+  String fonteFato(String id) {
+    return txtFatos.get(id).getString("fonte");
+  }
+
+  static String nomeCena(String id) {
+    return Idioma.t("cena." + id + ".nome", NOME_CENA.get(id));
+  }
+
   // o mapa: 16:9, como a prancha
   private static final float MX = 24, MY = 112, MW = 920, MH = MW * 936f / 1664f;
   /** A coluna da direita: as fases em cima, os botões embaixo. */
@@ -87,6 +147,19 @@ public final class TelaMapa extends InputAdapter {
   /**
    * @param abrirCena começa uma cena pelo id ("11" a Fase 1, "06" a batalha)
    */
+  private Runnable aoTrocarIdioma = () -> { };
+
+  /** Quem remonta as telas quando o idioma muda (o recarregar da página, na web). */
+  void aoTrocarIdioma(Runnable r) {
+    aoTrocarIdioma = r;
+  }
+
+  /** O seletor de idioma do jogo: são dois, e a troca remonta a tela. */
+  void trocarIdioma() {
+    Idioma.definir(Idioma.outro());
+    aoTrocarIdioma.run();
+  }
+
   public TelaMapa(Tela tela, Consumer<String> abrirCena, Runnable verAbertura, Runnable batalhaAvulsa,
                   Runnable sair) {
     this.tela = tela;
@@ -94,6 +167,9 @@ public final class TelaMapa extends InputAdapter {
     this.verAbertura = verAbertura;
     this.batalhaAvulsa = batalhaAvulsa;
     this.sair = sair;
+    this.txtFases = Idioma.localize("mapa.fases", fasesPt());
+    this.txtEstacoes = Idioma.localize("mapa.estacoes", estacoesPt());
+    this.txtFatos = Idioma.localize("mapa.fatos", fatosPt());
     recarregar();
   }
 
@@ -156,6 +232,7 @@ public final class TelaMapa extends InputAdapter {
     switch (k) {
       case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> comecarAtual();
       case Input.Keys.A -> verAbertura.run();
+      case Input.Keys.L -> trocarIdioma();
       case Input.Keys.ESCAPE -> sair.run();
       default -> {
         return false;
@@ -252,7 +329,7 @@ public final class TelaMapa extends InputAdapter {
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(MX, MY, MW, MH);
     rota(g);
-    cabecalho();
+    cabecalho(g);
     fases(g);
     acervo(g);
     rodape(g);
@@ -310,21 +387,25 @@ public final class TelaMapa extends InputAdapter {
     g.fillCircle(px(pts[pts.length - 1][0]), py(pts[pts.length - 1][1]), largura / 2);
   }
 
-  private void cabecalho() {
-    txt(titulo, "Fronteiras de Fogo — A Saga de Guarapuava", MX, 18, BRASS_LIGHT);
-    txt(subtitulo, "De Curitiba aos campos de Guarapuava, 1810. Cada fase cumprida revela o que os "
-        + "registros dizem — e isso não muda com o seu desfecho nem com o lado que você escolher.", MX, 66, CREAM_DIM);
-    txt(subtitulo, "A expedição está em " + ESTACOES_PT.getOrDefault(c.posicao(), c.posicao()) + ".",
+  private void cabecalho(Pincel g) {
+    txt(titulo, TelaNarrativa.plano(Idioma.t("hub.titulo", "Fronteiras de Fogo<br>A Saga de Guarapuava"))
+        .replace("\n", " — "), MX, 18, BRASS_LIGHT);
+    txt(subtitulo, Idioma.t("hub.subtitulo", "De Curitiba aos campos de Guarapuava, 1810. Cada fase cumprida revela o que os "
+        + "registros dizem — e isso não muda com o seu desfecho nem com o lado que você escolher."), MX, 66, CREAM_DIM);
+    // o seletor de idioma, como o mountSwitcher do index: o outro idioma, pelo nome
+    botao(g, W - 24 - 150, 22, 150, 32, Idioma.traduzindo() ? "Português (PT)" : "English (EN)", false, false,
+        this::trocarIdioma);
+    txt(subtitulo, Idioma.t("mapa.onde", "A expedição está em {onde}.", Map.of("onde", estacao(c.posicao()))),
         MX + 4, MY + MH + 10, CREAM);
   }
 
   private static String marca(Estado e) {
     return switch (e) {
-      case CONCLUIDA -> "concluída";
-      case ATUAL -> "agora";
-      case FUTURA -> "adiante";
-      case A_CONSTRUIR -> "a construir";
-      case FORA_DESTA_VERSAO -> "no navegador";
+      case CONCLUIDA -> Idioma.t("mapa.marca.concluida", "concluída");
+      case ATUAL -> Idioma.t("mapa.marca.atual", "agora");
+      case FUTURA -> Idioma.t("mapa.marca.futura", "adiante");
+      case A_CONSTRUIR -> Idioma.t("mapa.marca.aConstruir", "a construir");
+      case FORA_DESTA_VERSAO -> Idioma.t("pc.noNavegador", "no navegador");
     };
   }
 
@@ -336,14 +417,15 @@ public final class TelaMapa extends InputAdapter {
       boolean atual = e == Estado.ATUAL;
       // o conteúdo do cartão, medido antes para o fundo ter a altura certa
       float pad = 12, cy = 34;
-      String obj = String.join(" · ", f.objetivos());
+      String obj = String.join(" · ", objetivos(f));
       boolean comObj = atual || e == Estado.A_CONSTRUIR || e == Estado.FORA_DESTA_VERSAO;
       if (comObj) cy += altura(pequeno, obj, w - 2 * pad) + 8;
       String aviso = switch (e) {
-        case A_CONSTRUIR -> "Esta fase ainda não foi construída. A campanha começa na primeira que existe.";
-        case FORA_DESTA_VERSAO -> "As cenas desta fase (" + String.join(", ",
-            f.cenas().stream().map(NOME_CENA::get).toList()) + ") existem no jogo do navegador e ainda não "
-            + "foram trazidas para o PC. A campanha segue sem elas.";
+        case A_CONSTRUIR -> Idioma.t("mapa.aConstruirAviso",
+            "Esta fase ainda não foi construída. A campanha começa na primeira que existe.");
+        case FORA_DESTA_VERSAO -> Idioma.t("pc.foraDestaVersao", "As cenas desta fase ({cenas}) existem no jogo do "
+            + "navegador e ainda não foram trazidas para o PC. A campanha segue sem elas.",
+            Map.of("cenas", String.join(", ", f.cenas().stream().map(TelaMapa::nomeCena).toList())));
         default -> null;
       };
       if (aviso != null) cy += altura(pequeno, aviso, w - 2 * pad) + 6;
@@ -360,7 +442,7 @@ public final class TelaMapa extends InputAdapter {
       g.strokeRect(x, y, w, h);
       int corNome = atual ? BRASS_LIGHT : e == Estado.CONCLUIDA ? CREAM : CREAM_DIM;
       // a seta do título não existe na IM Fell: vira travessão
-      txt(nome, f.titulo().replace(" → ", " — "), x + pad, y + 8, corNome);
+      txt(nome, tituloFase(f).replace(" → ", " — "), x + pad, y + 8, corNome);
       String m = marca(e);
       medida.setText(pequeno, m);
       txt(pequeno, m, x + w - pad - medida.width, y + 12, atual ? BRASS_LIGHT : CREAM_DIM);
@@ -372,7 +454,7 @@ public final class TelaMapa extends InputAdapter {
         for (String cid : f.cenas()) {
           boolean feita = c.concluidas.contains(cid);
           boolean aqui = Progresso.CENAS_DO_PC.contains(cid);
-          String rot = NOME_CENA.get(cid) + (aqui ? "" : " (no navegador)");
+          String rot = nomeCena(cid) + (aqui ? "" : " (" + Idioma.t("pc.noNavegador", "no navegador") + ")");
           marcaFeita(g, x + pad + 4, yy + 3, feita);
           txt(pequeno, rot, x + pad + 20, yy, feita ? CREAM : aqui ? CREAM_DIM : 0x8a7a58);
           yy += 19;
@@ -382,7 +464,8 @@ public final class TelaMapa extends InputAdapter {
       if (prox != null) {
         boolean comecou = f.cenas().stream().anyMatch(c.concluidas::contains);
         String cena = prox;
-        botao(g, x + pad, yy, w - 2 * pad, 36, comecou ? "Continuar a fase" : "Iniciar", true, false,
+        botao(g, x + pad, yy, w - 2 * pad, 36, comecou ? Idioma.t("mapa.continuar", "Continuar a fase")
+            : Idioma.t("mapa.iniciar", "Iniciar"), true, false,
             () -> abrirCena.accept(cena));
       }
       y += h + 10;
@@ -406,11 +489,12 @@ public final class TelaMapa extends InputAdapter {
 
   private void acervo(Pincel g) {
     float x = MX, y = MY + MH + 44, w = MW, hMax = H - y - 12;
-    txt(nome, "O que já se sabe", x, y, BRASS_LIGHT);
+    txt(nome, Idioma.t("mapa.acervoTitulo", "O que já se sabe"), x, y, BRASS_LIGHT);
     List<String> sabidos = new ArrayList<>();
     for (String id : c.acervo) if (Campanha.FATOS.containsKey(id)) sabidos.add(id);
     if (sabidos.isEmpty()) {
-      txt(texto, "Nada ainda. Cada fase concluída revela o que os registros dizem sobre ela.", x, y + 32, CREAM_DIM);
+      txt(texto, Idioma.t("mapa.acervoVazio", "Nada ainda. Cada fase concluída revela o que os registros dizem sobre ela."),
+          x, y + 32, CREAM_DIM);
       return;
     }
     // em duas colunas, em páginas do que couber
@@ -446,17 +530,17 @@ public final class TelaMapa extends InputAdapter {
       yc[cc] += fato(g, id, fx, yc[cc], colW) + 10;
     }
     if (paginas.size() > 1) {
-      String p = (paginaAcervo + 1) + " de " + paginas.size();
+      String p = Idioma.t("pc.paginaDe", "{p} de {n}", Map.of("p", paginaAcervo + 1, "n", paginas.size()));
       medida.setText(pequeno, p);
       txt(pequeno, p, x + w - 190 - medida.width, y + 6, CREAM_DIM);
-      botao(g, x + w - 180, y - 2, 84, 28, "anterior", false, false, () -> paginaAcervo--);
-      botao(g, x + w - 88, y - 2, 88, 28, "seguinte", false, false, () -> paginaAcervo++);
+      botao(g, x + w - 180, y - 2, 84, 28, Idioma.t("pc.anterior", "anterior"), false, false, () -> paginaAcervo--);
+      botao(g, x + w - 88, y - 2, 88, 28, Idioma.t("pc.seguinte", "seguinte"), false, false, () -> paginaAcervo++);
     }
   }
 
   private float alturaFato(String id, float w) {
     Campanha.Fato f = Campanha.FATOS.get(id);
-    return altura(texto, Campanha.semMarcas(f.texto()), w - 20) + 42;
+    return altura(texto, Campanha.semMarcas(textoFato(id)), w - 20) + 42;
   }
 
   /** Um fato, com a fonte embaixo — sem fonte não entra. Devolve a altura. */
@@ -467,24 +551,24 @@ public final class TelaMapa extends InputAdapter {
     g.fillRect(x, y, w, h);
     g.fillStyle(BRASS, 1);
     g.fillRect(x, y, 3, h);
-    bloco(texto, Campanha.semMarcas(f.texto()), x + 12, y + 6, w - 20, CREAM);
-    txt(pequeno, f.fonte(), x + 12, y + h - 24, CREAM_DIM);
+    bloco(texto, Campanha.semMarcas(textoFato(id)), x + 12, y + 6, w - 20, CREAM);
+    txt(pequeno, fonteFato(id), x + 12, y + h - 24, CREAM_DIM);
     return h;
   }
 
   private void rodape(Pincel g) {
     float x = CX, w = CW, y = H - 150;
-    String nota = "O resultado histórico não muda com a sua escolha: o fortim resiste ao ataque de 29 de "
-        + "agosto de 1810 em qualquer caminho. O que as decisões mudam é o estado com que se chega lá.";
+    String nota = Idioma.t("pc.notaFato", "O resultado histórico não muda com a sua escolha: o fortim resiste ao "
+        + "ataque de 29 de agosto de 1810 em qualquer caminho. O que as decisões mudam é o estado com que se chega lá.");
     bloco(pequeno, nota, x, y, w, CREAM_DIM);
     float by = H - 84, gap = 8, bw = (w - 2 * gap) / 3;
-    botao(g, x, by, bw, 34, "Ver a abertura", false, false, verAbertura);
-    botao(g, x + bw + gap, by, bw, 34, "Recomeçar", false, System.currentTimeMillis() < reinicioArmadoAte,
+    botao(g, x, by, bw, 34, Idioma.t("pc.verAbertura", "Ver a abertura"), false, false, verAbertura);
+    botao(g, x + bw + gap, by, bw, 34, Idioma.t("pc.recomecarCurto", "Recomeçar"), false, System.currentTimeMillis() < reinicioArmadoAte,
         this::reiniciar);
-    botao(g, x + 2 * (bw + gap), by, bw, 34, "Batalha avulsa", false, false, batalhaAvulsa);
+    botao(g, x + 2 * (bw + gap), by, bw, 34, Idioma.t("pc.batalhaAvulsa", "Batalha avulsa"), false, false, batalhaAvulsa);
     String dica = System.currentTimeMillis() < reinicioArmadoAte
-        ? "Clique de novo em Recomeçar para apagar as decisões desta partida (o acervo fica)."
-        : "Enter começa a fase · A abertura · M música · Esc sai";
+        ? Idioma.t("pc.confirmaReinicio", "Clique de novo em Recomeçar para apagar as decisões desta partida (o acervo fica).")
+        : Idioma.t("pc.teclasMapa", "Enter começa a fase · A abertura · L idioma · M música · Esc sai");
     txt(pequeno, dica, x, by + 44, System.currentTimeMillis() < reinicioArmadoAte ? 0xe8a07a : 0x8a7a58);
   }
 
@@ -505,12 +589,15 @@ public final class TelaMapa extends InputAdapter {
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(x, y, w, h);
     String tit = anuncio.trajeto()
-        ? "Trajeto " + ESTACOES_PT.get(anuncio.de()) + " até " + ESTACOES_PT.get(anuncio.a()) + " concluído"
-        : anuncio.titulo() + " — concluída";
-    txt(titulo, tit, x + pad, y + 22, BRASS_LIGHT);
+        ? Idioma.t("mapa.anuncioTrajeto", "Trajeto {de} até {a} concluído",
+            Map.of("de", estacao(anuncio.de()), "a", estacao(anuncio.a())))
+        : Idioma.t("mapa.anuncioFase", "{titulo} — concluída", Map.of("titulo", tituloFase(anuncio)));
+    // em inglês o título do trecho é mais longo que o painel: desce para a fonte dos nomes
+    medida.setText(titulo, tit);
+    txt(medida.width <= w - 2 * pad ? titulo : nome, tit, x + pad, y + 22, BRASS_LIGHT);
     float yy = y + 90;
     for (String id : fatosDoAnuncio) yy += fato(g, id, x + pad, yy, w - 2 * pad) + 12;
-    botao(g, x + pad, y + h - 56, 220, 38, "Voltar ao mapa", true, false, this::fecharAnuncio);
+    botao(g, x + pad, y + h - 56, 220, 38, Idioma.t("mapa.anuncioFechar", "Voltar ao mapa"), true, false, this::fecharAnuncio);
   }
 
   public void dispose() {

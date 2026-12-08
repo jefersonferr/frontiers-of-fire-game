@@ -43,5 +43,23 @@
     ".reveal": "<span class=\"label\">O que a carta de fato registra</span> Chagas Lima escreveu a Diogo Pinto avisando que doze lavradores já seguiam para a colheita, com duas escoltas — uma de trinta homens — e pediu cautela: fumaça dos Kaingang fora avistada naquela manhã, e a serragem da madeira começava no mesmo dia. Os ratos já haviam levado parte do milho plantado. <br><br> Fonte: carta de Francisco das Chagas Lima a Diogo Pinto de Azevedo Portugal, 22 de novembro de 1810, transcrita em Arthur Martins Franco, <em>Diogo Pinto e a Conquista de Guarapuava</em> (1943), citada em Fabio Pontarolo, <em>Terra, trabalho e resistência na fronteira agrária</em> (UNIOESTE, 2019). <br><br> <span class=\"label\" style=\"margin-top:10px\">O que muda para você</span> Os números acima não somem. Suprimento, tensão e dias são o estado com que este destacamento chega ao confronto de agosto — o resultado documentado (o ataque acontece, é repelido) não muda, mas quantas unidades você tem, e o quanto elas aguentam, sim.",
     "#again-btn": "Tentar outra decisão"
   },
-  "gaveta": "Decisão 1 — a colheita"
+  "chaves": {
+    "title": "s01.tituloAba",
+    ".dateline .place": "s01.lugar",
+    ".dateline .date": "s01.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    ".hud-chip:nth-of-type(1) .hud-label": "s01.hud.suprimento",
+    ".hud-chip:nth-of-type(2) .hud-label": "s01.hud.tensao",
+    ".hud-chip:nth-of-type(3) .hud-label": "s01.hud.dias",
+    ".caption": "s01.caption#html",
+    ".letter": "s01.letter",
+    ".prompt": "s01.prompt",
+    "[data-choice=\"agora\"] > span:not(.icon)": "s01.escolhas.agora#html",
+    "[data-choice=\"esperar\"] > span:not(.icon)": "s01.escolhas.esperar#html",
+    "[data-choice=\"dividir\"] > span:not(.icon)": "s01.escolhas.dividir#html",
+    ".reveal": "s01.reveal#html",
+    "#again-btn": "ui.tentarOutra"
+  },
+  "gaveta": "Decisão 1 — a colheita",
+  "chaveGaveta": "s01.gavetaTitulo"
 }

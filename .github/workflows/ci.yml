@@ -93,8 +93,10 @@ jobs:
         run: node tools/espelho-campanha.mjs
       - name: A herança das cenas narrativas na batalha
         run: node tools/espelho-heranca.mjs
-      - name: Os textos das cenas narrativas
+      - name: Os textos das cenas narrativas (e o que elas mostram em inglês)
         run: node tools/textos-cenas.mjs
+      - name: O dicionário de inglês (o en.js do jogo)
+        run: node tools/textos-i18n.mjs
 
   pixels:
     name: Pixels do motor contra o jogo (Xvfb + Mesa)

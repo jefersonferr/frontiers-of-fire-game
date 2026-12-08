@@ -102,6 +102,8 @@ public final class TelaFase1 extends InputAdapter {
     this.tela = tela;
     this.aoSair = aoSair;
     this.f = new Fase1(tecnologias);
+    this.txtObras = Idioma.localize("f1.obras", obrasPt());
+    this.txtTec = Idioma.localize("f1.tecnologias", tecPt());
     for (Fase1.Mato m : f.mato) {
       matoPorColuna.computeIfAbsent((int) Math.floor(m.x() / Fase1.COLUNA_MATO), k -> new ArrayList<>()).add(m);
     }
@@ -695,12 +697,12 @@ public final class TelaFase1 extends InputAdapter {
     double total = f.vilaX0 - f.sitio.x, feito = f.vilaX0 - f.estradaAte;
     long estrada = Math.max(0, Math.min(100, Math.round(feito / total * 100)));
     String[][] chips = {
-        {"Madeira", String.valueOf((long) Math.floor(f.madeira))},
-        {"Alimento", String.valueOf((long) Math.floor(f.alimento))},
-        {"Ferro", String.valueOf((long) Math.floor(f.ferro))},
-        {"Gente", String.valueOf(f.bocas())},
-        {"Estrada", estrada + "%"},
-        {"Obras", f.feitas.size() + "/" + Fase1.OBRAS.size()}};
+        {Idioma.t("pc.madeiraC", "Madeira"), String.valueOf((long) Math.floor(f.madeira))},
+        {Idioma.t("pc.alimentoC", "Alimento"), String.valueOf((long) Math.floor(f.alimento))},
+        {Idioma.t("pc.ferroC", "Ferro"), String.valueOf((long) Math.floor(f.ferro))},
+        {Idioma.t("pc.gente", "Gente"), String.valueOf(f.bocas())},
+        {Idioma.t("pc.estrada", "Estrada"), estrada + "%"},
+        {Idioma.t("pc.obras", "Obras"), f.feitas.size() + "/" + Fase1.OBRAS.size()}};
     for (int i = 0; i < chips.length; i++) {
       boolean fm = i == 1 && fome;
       if (fm) {
@@ -713,16 +715,17 @@ public final class TelaFase1 extends InputAdapter {
       txt(valor, chips[i][1], x + 9, y + 23, fm ? 0xffd9b0 : BRASS_LIGHT);
       x += 134;
     }
-    botaoUi(g, x, y, 132, h, pausado ? "Continuar" : "Pausar", "espaço", true, pausado,
+    botaoUi(g, x, y, 132, h, pausado ? Idioma.t("f1.continuar", "Continuar") : Idioma.t("f1.pausar", "Pausar"),
+        Idioma.t("pc.espaco", "espaço"), true, pausado,
         () -> pausado = !pausado);
     x += 140;
-    botaoUi(g, x, y, 132, h, painel ? "Esconder painel" : "Mostrar painel", "H", true, false,
+    botaoUi(g, x, y, 132, h, painel ? Idioma.t("pc.esconderPainel", "Esconder painel") : Idioma.t("pc.mostrarPainel", "Mostrar painel"), "H", true, false,
         () -> painel = !painel);
     int s = (int) (f.elapsed / 1000);
     String hora = String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     float lw = Math.max(70, largura(valor, hora) + 24);
     chip(g, VIEW_W - 10 - lw, y, lw, h, false);
-    txt(rotulo, "Tempo", VIEW_W - 10 - lw + 9, y + 5, CREAM_DIM);
+    txt(rotulo, Idioma.t("pc.tempo", "Tempo"), VIEW_W - 10 - lw + 9, y + 5, CREAM_DIM);
     txt(valor, hora, VIEW_W - 10 - lw + 9, y + 23, BRASS_LIGHT);
   }
 
@@ -735,17 +738,19 @@ public final class TelaFase1 extends InputAdapter {
     float cy = y + pad;
 
     final float ty0 = cy;
-    conteudo.add(() -> txt(titulo, "A marcha", x + pad, ty0 - 4, BRASS_LIGHT));
+    conteudo.add(() -> txt(titulo, Idioma.t("f1.gavetaTitulo", "A marcha"), x + pad, ty0 - 4, BRASS_LIGHT));
     cy += 36;
     final float tl = cy;
-    conteudo.add(() -> txt(rotulo, "Curityba · 1809", x + pad, tl, CREAM_DIM));
+    conteudo.add(() -> txt(rotulo, Idioma.t("pc.curitybaData", "Curityba · 1809"), x + pad, tl, CREAM_DIM));
     cy += 22;
 
     if (!f.chegouAoSitio()) {
       long falta = Math.max(0, Math.round(f.estradaAte - f.sitio.x));
-      String av = "São Felipe fica no fim do caminho: nenhuma obra pode ser levantada antes de a "
-          + "estrada chegar ao sítio. Faltam " + falta + " passos — marque gente e clique na boca do "
-          + "sertão para pôr mais machados na picada.";
+      String av = TelaNarrativa.plano(Idioma.t("f1.avisoEstrada",
+          "São Felipe fica no fim do caminho: <strong>nenhuma obra pode ser "
+          + "levantada antes de a estrada chegar ao sítio</strong>. Faltam {m} "
+          + "passos — marque gente e clique na boca do sertão para pôr mais "
+          + "machados na picada.", Map.of("m", falta)));
       medida.setText(rotulo, av, cor(CREAM), w - 2 * pad - 12, com.badlogic.gdx.utils.Align.left, true);
       final float ah = medida.height + 14, ay = cy;
       conteudo.add(() -> {
@@ -759,7 +764,7 @@ public final class TelaFase1 extends InputAdapter {
     }
 
     final float to = cy;
-    conteudo.add(() -> txt(valor, "Objetivos", x + pad, to, BRASS_LIGHT));
+    conteudo.add(() -> txt(valor, Idioma.t("f1.objetivos", "Objetivos"), x + pad, to, BRASS_LIGHT));
     cy += 26;
     for (Obra o : Fase1.OBRAS) {
       final float oy = cy;
@@ -778,7 +783,7 @@ public final class TelaFase1 extends InputAdapter {
           g.fillStyle(CREAM_DIM, 1);
           g.fillCircle(x + pad + 5, oy + 13, 2);
         }
-        txt(texto, o.nome(), x + pad + 18, oy + 3, feita ? CREAM_DIM : CREAM);
+        txt(texto, nomeObra(o), x + pad + 18, oy + 3, feita ? CREAM_DIM : CREAM);
         if (feita) return;
         if (emObra != null) {
           long pct = Math.round(emObra.feito / emObra.esforco * 100);
@@ -792,12 +797,14 @@ public final class TelaFase1 extends InputAdapter {
           g.fillRect(bx, oy + 9, bw, 6);
           g.fillStyle(BRASS_LIGHT, 1);
           g.fillRect(bx, oy + 9, bw * pct / 100f, 6);
-          txt(rotulo, pct + "% · " + (quantos > 0 ? quantos + " na obra" : "sem ninguém"), bx + bw + 6,
+          txt(rotulo, pct + "% · " + (quantos > 0 ? Idioma.t("f1.naObra", "{n} na obra", Map.of("n", quantos))
+              : Idioma.t("f1.semGente", "sem ninguém")), bx + bw + 6,
               oy + 3, CREAM_DIM);
         } else {
-          String custo = "madeira " + (int) o.madeira() + (o.alimento() > 0 ? " · alimento " + (int) o.alimento() : "");
+          String custo = Hud.custo("madeira", (int) o.madeira())
+              + (o.alimento() > 0 ? " · " + Hud.custo("alimento", (int) o.alimento()) : "");
           txt(rotulo, custo, x + pad + 18, oy + 19, f.podeObra(o) ? CREAM_DIM : 0x8a7a58);
-          botaoUi(g, x + w - pad - 72, oy + 3, 72, 28, "Erguer", null, f.podeObra(o), false,
+          botaoUi(g, x + w - pad - 72, oy + 3, 72, 28, Idioma.t("f1.erguerCurto", "Erguer"), null, f.podeObra(o), false,
               () -> f.construir(o));
         }
       });
@@ -817,9 +824,9 @@ public final class TelaFase1 extends InputAdapter {
     long pp = Math.round(f.paciencia * 100);
     final float my = cy;
     conteudo.add(() -> {
-      medidor(g, x + pad, my, w - 2 * pad, "Revolta dos degredados", pr,
+      medidor(g, x + pad, my, w - 2 * pad, Idioma.t("f1.medRevolta", "Revolta dos degredados"), pr,
           pr > 66 ? 0x963826 : pr > 33 ? 0xb8862f : 0x5c7a3d);
-      medidor(g, x + pad, my + 36, w - 2 * pad, "Paciência dos voluntários", pp,
+      medidor(g, x + pad, my + 36, w - 2 * pad, Idioma.t("f1.medPaciencia", "Paciência dos voluntários"), pp,
           pp < 25 ? 0x963826 : pp < 55 ? 0xb8862f : 0x5c7a3d);
     });
     cy += 74;
@@ -827,12 +834,12 @@ public final class TelaFase1 extends InputAdapter {
     // a intensidade
     final float iy = cy;
     conteudo.add(() -> {
-      txt(rotulo, "Intensidade do trabalho (1 2 3)", x + pad, iy, CREAM_DIM);
+      txt(rotulo, Idioma.t("f1.intensidade", "Intensidade do trabalho") + " (1 2 3)", x + pad, iy, CREAM_DIM);
       Fase1.Intensidade[] vs = Fase1.Intensidade.values();
       float bw = (w - 2 * pad - 2 * 6) / 3;
       for (int i = 0; i < vs.length; i++) {
         Fase1.Intensidade it = vs[i];
-        botaoUi(g, x + pad + i * (bw + 6), iy + 20, bw, 28, it.rotulo, null, true, f.intensidade == it,
+        botaoUi(g, x + pad + i * (bw + 6), iy + 20, bw, 28, Idioma.t("f1.nivel." + it.name().toLowerCase(java.util.Locale.ROOT), it.rotulo), null, true, f.intensidade == it,
             () -> f.intensidade = it);
       }
     });
@@ -840,22 +847,23 @@ public final class TelaFase1 extends InputAdapter {
 
     // as tecnologias
     final float tt = cy;
-    conteudo.add(() -> txt(valor, "Tecnologias da ferraria", x + pad, tt, BRASS_LIGHT));
+    conteudo.add(() -> txt(valor, Idioma.t("f1.tecnologiasTitulo", "Tecnologias da ferraria"), x + pad, tt, BRASS_LIGHT));
     cy += 28;
     for (Tecnologia t : Fase1.TECNOLOGIAS) {
       final float yy = cy;
       boolean tem = f.tecnologias.contains(t.id());
-      medida.setText(rotulo, t.efeito(), cor(CREAM), w - 2 * pad - 124, com.badlogic.gdx.utils.Align.left, true);
+      medida.setText(rotulo, efeitoTec(t), cor(CREAM), w - 2 * pad - 124, com.badlogic.gdx.utils.Align.left, true);
       float hh = Math.max(46, medida.height + 26);
       conteudo.add(() -> {
-        txt(botao, t.nome(), x + pad, yy, tem ? BRASS_LIGHT : CREAM);
-        bloco(rotulo, t.efeito(), x + pad, yy + 20, w - 2 * pad - 124, CREAM_DIM);
+        txt(botao, nomeTec(t), x + pad, yy, tem ? BRASS_LIGHT : CREAM);
+        bloco(rotulo, efeitoTec(t), x + pad, yy + 20, w - 2 * pad - 124, CREAM_DIM);
         if (tem) {
-          txt(rotulo, "conquistada", x + w - pad - 110, yy + 4, BRASS_LIGHT);
+          txt(rotulo, Idioma.t("f1.conquistada", "conquistada"), x + w - pad - 110, yy + 4, BRASS_LIGHT);
         } else {
-          String custo = "ferro " + (int) t.ferro() + (t.madeira() > 0 ? " · mad. " + (int) t.madeira() : "")
-              + (t.alimento() > 0 ? " · alim. " + (int) t.alimento() : "");
-          botaoUi(g, x + w - pad - 116, yy, 116, 40, "Forjar", custo, f.podeTec(t), false, () -> {
+          String custo = Idioma.t("pc.ferro", "ferro") + " " + (int) t.ferro()
+              + (t.madeira() > 0 ? " · " + Idioma.t("pc.mad", "mad.") + " " + (int) t.madeira() : "")
+              + (t.alimento() > 0 ? " · " + Idioma.t("pc.alim", "alim.") + " " + (int) t.alimento() : "");
+          botaoUi(g, x + w - pad - 116, yy, 116, 40, Idioma.t("pc.forjar", "Forjar"), custo, f.podeTec(t), false, () -> {
             if (f.conquistar(t)) Progresso.ganharTecnologia(t.id());
           });
         }
@@ -864,7 +872,7 @@ public final class TelaFase1 extends InputAdapter {
     }
     if (!f.feitas.contains("ferraria")) {
       final float ny = cy;
-      conteudo.add(() -> txt(rotulo, "Dependem da ferraria de pé. O ferro não se repõe.", x + pad, ny, CREAM_DIM));
+      conteudo.add(() -> txt(rotulo, Idioma.t("pc.dependemFerraria", "Dependem da ferraria de pé. O ferro não se repõe."), x + pad, ny, CREAM_DIM));
       cy += 22;
     }
     cy += pad;
@@ -965,9 +973,10 @@ public final class TelaFase1 extends InputAdapter {
     List<Pessoa> tropas = new ArrayList<>(), obreiros = new ArrayList<>();
     for (Pessoa u : sel) (u.tropa() ? tropas : obreiros).add(u);
     Pessoa um = sel.size() == 1 ? sel.get(0) : null;
-    String nome = um != null ? tipo(um) : sel.size() + " marcados";
+    String nome = um != null ? tipo(um) : Idioma.t("f1.marcados", "{n} marcados", Map.of("n", sel.size()));
     txt(titulo, nome, x + 16, y + 8, BRASS_LIGHT);
-    if (um == null) txt(rotulo, obreiros.size() + " trabalham · " + tropas.size() + " de escolta", x + 16, y + 50, CREAM_DIM);
+    if (um == null) txt(rotulo, Idioma.t("pc.trabalhamEscolta", "{t} trabalham · {e} de escolta",
+        Map.of("t", obreiros.size(), "e", tropas.size())), x + 16, y + 50, CREAM_DIM);
 
     // a barra: o que sobra de paciência de quem está marcado
     double frac = 1;
@@ -990,8 +999,8 @@ public final class TelaFase1 extends InputAdapter {
     // os atributos
     List<String[]> attrs = new ArrayList<>();
     if (!tropas.isEmpty() && obreiros.isEmpty()) {
-      attrs.add(new String[] {"papel", "escolta"});
-      attrs.add(new String[] {"trabalha", "não"});
+      attrs.add(new String[] {Idioma.t("f1.attr.papel", "papel"), Idioma.t("f1.attr.escolta", "escolta")});
+      attrs.add(new String[] {Idioma.t("f1.attr.trabalha", "trabalha"), Idioma.t("f1.attr.nao", "não")});
     } else {
       int cortando = 0, colhendo = 0, naPicada = 0, naObra = 0, indo = 0, voltando = 0;
       for (Pessoa u : obreiros) {
@@ -1004,14 +1013,14 @@ public final class TelaFase1 extends InputAdapter {
           if (fr != null && fr.madeira) cortando++; else if (fr != null) colhendo++;
         }
       }
-      if (naObra > 0) attrs.add(new String[] {"na obra", "" + naObra});
-      if (naPicada > 0) attrs.add(new String[] {"na picada", "" + naPicada});
-      if (cortando > 0) attrs.add(new String[] {"na madeira", "" + cortando});
-      if (colhendo > 0) attrs.add(new String[] {"na comida", "" + colhendo});
-      if (voltando > 0) attrs.add(new String[] {"com carga", "" + voltando});
-      if (indo > 0) attrs.add(new String[] {"a caminho", "" + indo});
-      if (!tropas.isEmpty()) attrs.add(new String[] {"de escolta", "" + tropas.size()});
-      if (attrs.isEmpty()) attrs.add(new String[] {"estado", f.marchaInicial ? "em marcha" : "sem serviço"});
+      if (naObra > 0) attrs.add(new String[] {Idioma.t("f1.attr.obra", "na obra"), "" + naObra});
+      if (naPicada > 0) attrs.add(new String[] {Idioma.t("f1.attr.picada", "na picada"), "" + naPicada});
+      if (cortando > 0) attrs.add(new String[] {Idioma.t("f1.attr.madeira", "na madeira"), "" + cortando});
+      if (colhendo > 0) attrs.add(new String[] {Idioma.t("f1.attr.comida", "na comida"), "" + colhendo});
+      if (voltando > 0) attrs.add(new String[] {Idioma.t("f1.attr.carga", "com carga"), "" + voltando});
+      if (indo > 0) attrs.add(new String[] {Idioma.t("f1.attr.indo", "a caminho"), "" + indo});
+      if (!tropas.isEmpty()) attrs.add(new String[] {Idioma.t("f1.attr.escoltaN", "de escolta"), "" + tropas.size()});
+      if (attrs.isEmpty()) attrs.add(new String[] {Idioma.t("f1.attr.estado", "estado"), f.marchaInicial ? Idioma.t("f1.attr.marchando", "em marcha") : Idioma.t("f1.attr.semServico", "sem serviço")});
     }
     float ax = x + 256;
     for (int i = 0; i < attrs.size(); i++) {
@@ -1024,7 +1033,7 @@ public final class TelaFase1 extends InputAdapter {
     float bx = x + 560, by = y + 14, bw = 126, bh = 84, gap = 8;
     List<Object[]> acoes = new ArrayList<>();
     if (menuObras && !obreiros.isEmpty() && f.chegouAoSitio()) {
-      acoes.add(new Object[] {"Voltar", "às ordens", true, false, (Runnable) () -> menuObras = false});
+      acoes.add(new Object[] {Idioma.t("f1.acao.voltar", "Voltar"), Idioma.t("pc.asOrdens", "às ordens"), true, false, (Runnable) () -> menuObras = false});
       boolean alguma = false;
       Obra menor = null;
       for (Obra o : Fase1.OBRAS) {
@@ -1032,39 +1041,41 @@ public final class TelaFase1 extends InputAdapter {
         boolean pode = f.podeObra(o);
         alguma |= pode;
         if (menor == null || o.madeira() < menor.madeira()) menor = o;
-        String custo = "mad. " + (int) o.madeira() + (o.alimento() > 0 ? " · alim. " + (int) o.alimento() : "");
-        acoes.add(new Object[] {o.nome(), custo, pode, false, (Runnable) () -> {
+        String custo = Idioma.t("pc.mad", "mad.") + " " + (int) o.madeira()
+            + (o.alimento() > 0 ? " · " + Idioma.t("pc.alim", "alim.") + " " + (int) o.alimento() : "");
+        acoes.add(new Object[] {nomeObra(o), custo, pode, false, (Runnable) () -> {
           if (f.erguer(o, selecao())) menuObras = false;
         }});
       }
       if (menor == null) {
-        txt(texto, "Não falta obra nenhuma por encomendar.", bx + bw + gap + 10, by + 30, CREAM_DIM);
+        txt(texto, Idioma.t("f1.menuVazio", "Não falta obra nenhuma por encomendar."), bx + bw + gap + 10, by + 30, CREAM_DIM);
       } else if (!alguma) {
-        txt(rotulo, "Falta material: a obra mais barata pede " + (int) menor.madeira() + " de madeira e há "
-            + (long) Math.floor(f.madeira) + ". A turma colhe sozinha.", bx, by + bh + 2, CREAM_DIM);
+        txt(rotulo, Idioma.t("f1.faltaMaterial", "Falta material: a obra mais barata pede {m} de madeira e há {h}. "
+            + "A turma colhe sozinha.", Map.of("m", (int) menor.madeira(), "h", (long) Math.floor(f.madeira))), bx, by + bh + 2, CREAM_DIM);
       }
     } else {
       if (!obreiros.isEmpty()) {
         boolean temCanteiro = f.canteiros.stream().anyMatch(Canteiro::aberto);
-        acoes.add(new Object[] {"Erguer", f.chegouAoSitio() ? "escolher a obra" : "sem estrada ainda",
+        acoes.add(new Object[] {Idioma.t("f1.acao.erguer", "Erguer"), f.chegouAoSitio() ? Idioma.t("pc.escolherObra", "escolher a obra")
+            : Idioma.t("pc.semEstrada", "sem estrada ainda"),
             f.chegouAoSitio(), menuObras, (Runnable) () -> menuObras = !menuObras});
         if (temCanteiro) {
-          acoes.add(new Object[] {"Ao canteiro", "clique num canteiro", true, "construir".equals(armado),
+          acoes.add(new Object[] {Idioma.t("f1.acao.construir", "Ao canteiro"), Idioma.t("pc.cliqueCanteiro", "clique num canteiro"), true, "construir".equals(armado),
               (Runnable) () -> armado = "construir".equals(armado) ? null : "construir"});
         }
         if (!f.chegouAoSitio()) {
-          acoes.add(new Object[] {"Picada", "à ponta da estrada", true, false,
+          acoes.add(new Object[] {Idioma.t("f1.acao.picada", "Picada"), Idioma.t("pc.pontaEstrada", "à ponta da estrada"), true, false,
               (Runnable) () -> f.picada(selecao())});
         }
-        acoes.add(new Object[] {"Explorar", "clique no campo", true, "explorar".equals(armado),
+        acoes.add(new Object[] {Idioma.t("f1.acao.explorar", "Explorar"), Idioma.t("pc.cliqueCampo", "clique no campo"), true, "explorar".equals(armado),
             (Runnable) () -> armado = "explorar".equals(armado) ? null : "explorar"});
-        acoes.add(new Object[] {"Ao serviço", "trabalho que achar", true, false, (Runnable) () -> {
+        acoes.add(new Object[] {Idioma.t("f1.acao.colher", "Ao serviço"), Idioma.t("pc.trabalhoQueAchar", "trabalho que achar"), true, false, (Runnable) () -> {
           f.aoServico(selecao());
           armado = null;
         }});
       }
       if (!tropas.isEmpty()) {
-        acoes.add(new Object[] {"Ao posto", "a escolta volta", true, false, (Runnable) () -> f.aoPosto(selecao())});
+        acoes.add(new Object[] {Idioma.t("f1.acao.escoltar", "Ao posto"), Idioma.t("pc.escoltaVolta", "a escolta volta"), true, false, (Runnable) () -> f.aoPosto(selecao())});
       }
     }
     for (int i = 0; i < acoes.size(); i++) {
@@ -1078,13 +1089,58 @@ public final class TelaFase1 extends InputAdapter {
   private static String tipo(Pessoa u) {
     if (u.tropa()) {
       return switch (u.kind) {
-        case "soldado" -> "Soldado";
-        case "miliciano" -> "Miliciano";
-        case "dragao" -> "Dragão";
+        case "soldado" -> Idioma.t("f1.tipo.soldado", "Soldado");
+        case "miliciano" -> Idioma.t("f1.tipo.miliciano", "Miliciano");
+        case "dragao" -> Idioma.t("f1.tipo.dragao", "Dragão");
         default -> u.kind;
       };
     }
-    return u.classe.equals("degredado") ? "Degredado" : "Voluntário";
+    return u.classe.equals("degredado") ? Idioma.t("f1.tipo.degredado", "Degredado")
+        : Idioma.t("f1.tipo.voluntario", "Voluntário");
+  }
+
+  // os nomes no idioma corrente: o localize de f1.obras e f1.tecnologias, como a cena
+  private final com.badlogic.gdx.utils.JsonValue txtObras, txtTec;
+
+  private static com.badlogic.gdx.utils.JsonValue obrasPt() {
+    var o = new com.badlogic.gdx.utils.JsonValue(com.badlogic.gdx.utils.JsonValue.ValueType.object);
+    for (Fase1.Obra ob : Fase1.OBRAS) o.addChild(ob.id(), new com.badlogic.gdx.utils.JsonValue(ob.nome()));
+    return o;
+  }
+
+  private static com.badlogic.gdx.utils.JsonValue tecPt() {
+    var o = new com.badlogic.gdx.utils.JsonValue(com.badlogic.gdx.utils.JsonValue.ValueType.object);
+    for (Tecnologia t : Fase1.TECNOLOGIAS) {
+      var v = new com.badlogic.gdx.utils.JsonValue(com.badlogic.gdx.utils.JsonValue.ValueType.object);
+      v.addChild("nome", new com.badlogic.gdx.utils.JsonValue(t.nome()));
+      v.addChild("efeito", new com.badlogic.gdx.utils.JsonValue(t.efeito()));
+      o.addChild(t.id(), v);
+    }
+    return o;
+  }
+
+  String nomeObra(Fase1.Obra o) {
+    return txtObras.getString(o.id(), o.nome());
+  }
+
+  String nomeTec(Tecnologia t) {
+    return txtTec.get(t.id()).getString("nome");
+  }
+
+  String efeitoTec(Tecnologia t) {
+    return txtTec.get(t.id()).getString("efeito");
+  }
+
+  /** O aviso no idioma corrente: o núcleo guarda a chave do jogo junto do português. */
+  String textoDoAviso(Fase1.Aviso a) {
+    if ("f1.obraPronta".equals(a.chave())) {
+      for (Fase1.Obra o : Fase1.OBRAS) {
+        if (a.texto().equals(o.nome() + " de pé.")) {
+          return Idioma.t(a.chave(), "{obra} de pé.", Map.of("obra", nomeObra(o)));
+        }
+      }
+    }
+    return Idioma.t(a.chave(), a.texto());
   }
 
   /** A faixa: o impasse manda em qualquer outro aviso. */
@@ -1092,11 +1148,11 @@ public final class TelaFase1 extends InputAdapter {
     String msg = null;
     boolean grave = false;
     if (f.semOndeTrabalhar()) {
-      msg = "Não há mais o que cortar nem o que colher no que já se conhece. Clique no campo para "
-          + "mandar explorar — ou a expedição para por aqui.";
+      msg = Idioma.t("f1.semFrente", "Não há mais o que cortar nem o que colher no que já se conhece. "
+          + "Clique no campo para mandar explorar — ou a expedição para por aqui.");
       grave = true;
     } else if (f.aviso != null && f.elapsed - f.aviso.em() < 7000) {
-      msg = f.aviso.texto();
+      msg = textoDoAviso(f.aviso);
     }
     if (msg == null) return;
     float w = Math.min(900, largura(texto, msg) + 40), h = 40;
@@ -1120,21 +1176,26 @@ public final class TelaFase1 extends InputAdapter {
     g.lineStyle(2, BRASS, 1);
     g.strokeRect(x, y, w, h);
     if ("vitoria".equals(f.resultado)) {
-      txt(titulo, "Trajeto Curitiba até São Felipe concluído", x + 30, y + 30, BRASS_LIGHT);
-      bloco(texto, String.format(Locale.ROOT, "Oito obras de pé, %.1f minutos de marcha, %d desertores.",
-          f.elapsed / 60000, f.desertaram), x + 30, y + 96, w - 60, CREAM);
+      txt(titulo, Idioma.t("f1.fimTitulo", "Trajeto Curitiba até São Felipe concluído"), x + 30, y + 30, BRASS_LIGHT);
+      bloco(texto, Idioma.t("f1.fimResumo", "Oito obras de pé, {min} minutos de marcha, {d} desertores.",
+          Map.of("min", String.format(Locale.ROOT, "%.1f", f.elapsed / 60000), "d", f.desertaram)),
+          x + 30, y + 96, w - 60, CREAM);
       if (!f.tecnologias.isEmpty()) {
-        bloco(texto, "Tecnologias que seguem com a expedição: " + String.join(", ", f.tecnologias) + ".",
-            x + 30, y + 136, w - 60, CREAM_DIM);
+        List<String> nomes = new ArrayList<>();
+        for (Tecnologia t : Fase1.TECNOLOGIAS) if (f.tecnologias.contains(t.id())) nomes.add(nomeTec(t));
+        bloco(texto, Idioma.t("pc.tecnologiasSeguem", "Tecnologias que seguem com a expedição: {lista}.",
+            Map.of("lista", String.join(", ", nomes))), x + 30, y + 136, w - 60, CREAM_DIM);
       }
     } else {
-      txt(titulo, "A expedição se dissolveu", x + 30, y + 30, BRASS_LIGHT);
-      bloco(texto, "Sem gente, não há marcha: esta partida acaba aqui. O que está documentado não muda "
-          + "com isso — a expedição de 1810 chegou aos campos, o Fortim Atalaia foi erguido em 17 de "
-          + "junho, resistiu ao ataque de 29 de agosto, e a freguesia foi fundada em 9 de dezembro de 1819.",
+      txt(titulo, Idioma.t("f1.fimDerrota", "A expedição se dissolveu"), x + 30, y + 30, BRASS_LIGHT);
+      bloco(texto, TelaNarrativa.plano(Idioma.t("f1.fimDerrotaTexto",
+          "Sem gente, não há marcha: esta partida acaba aqui. <strong>O que está "
+          + "documentado não muda com isso</strong> — a expedição de 1810 chegou aos "
+          + "campos, o Fortim Atalaia foi erguido em 17 de junho, resistiu ao ataque "
+          + "de 29 de agosto, e a freguesia foi fundada em 9 de dezembro de 1819.")),
           x + 30, y + 96, w - 60, CREAM);
     }
-    txt(rotulo, "Enter volta ao mapa da campanha", x + 30, y + h - 40, CREAM_DIM);
+    txt(rotulo, Idioma.t("pc.enterVoltaMapa", "Enter volta ao mapa da campanha"), x + 30, y + h - 40, CREAM_DIM);
   }
 
   // ------------------------------------------------------------ o HUD toma o clique

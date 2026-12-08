@@ -92,9 +92,7 @@ public final class Jogo extends ApplicationAdapter {
     perfil.enable();
     menu = new Menu(tela, this::iniciar, this::irAoMapa);
     menu.criar(ortho);
-    telaMapa = new TelaMapa(tela, this::abrirCena, this::mostrarAbertura, this::irAoMenuDaBatalha,
-        () -> Gdx.app.exit());
-    telaMapa.criar(ortho);
+    criarTelaMapa();
     // A FOTO e -Djogo.direto pulam a tela inicial; -Djogo.lado=kaingang joga
     // do outro lado
     boolean comAbertura = foto == null ? !Boolean.getBoolean("jogo.direto") && Abertura.deveMostrar()
@@ -152,6 +150,18 @@ public final class Jogo extends ApplicationAdapter {
   }
 
   /** O mapa da campanha: relê o progresso, que a fase que acabou pode ter mudado. */
+  private void criarTelaMapa() {
+    telaMapa = new TelaMapa(tela, this::abrirCena, this::mostrarAbertura, this::irAoMenuDaBatalha,
+        () -> Gdx.app.exit());
+    telaMapa.aoTrocarIdioma(() -> {
+      // como a página que recarrega: a tela é montada de novo, já no outro idioma
+      telaMapa.dispose();
+      criarTelaMapa();
+      irAoMapa();
+    });
+    telaMapa.criar(ortho);
+  }
+
   private void irAoMapa() {
     if (fase1 != null) {
       fase1.dispose();
@@ -211,7 +221,7 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     narrativa.desenhar(sr, g);
     tela.terminar();
-    Gdx.graphics.setTitle("Fronteiras de Fogo — " + narrativa.html("title"));
+    Gdx.graphics.setTitle(nomeDoJogo() + " — " + narrativa.html("title"));
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
       Gdx.app.exit();
@@ -228,7 +238,7 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     telaMapa.desenhar(sr, g);
     tela.terminar();
-    Gdx.graphics.setTitle("Fronteiras de Fogo — A Saga de Guarapuava");
+    Gdx.graphics.setTitle(TelaNarrativa.plano(Idioma.t("hub.tituloAba", "Fronteiras de Fogo — A Saga de Guarapuava")));
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
       Gdx.app.exit();
@@ -259,7 +269,8 @@ public final class Jogo extends ApplicationAdapter {
     tf.desenhar(sr, g);
     tela.terminar();
     int s = (int) (tf.f.elapsed / 1000);
-    Gdx.graphics.setTitle(String.format(Locale.ROOT, "Fronteiras de Fogo — Fase 1 · %d:%02d", s / 60, s % 60));
+    Gdx.graphics.setTitle(nomeDoJogo() + " — " + Idioma.t("pc.fase1", "Fase 1")
+        + String.format(Locale.ROOT, " · %d:%02d", s / 60, s % 60));
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
       System.out.printf(Locale.ROOT, "foto: %s aos %.1f s de marcha, estrada em %.0f, %d obras%n",
@@ -337,7 +348,7 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     apresentacao.desenhar(sr, g);
     tela.terminar();
-    Gdx.graphics.setTitle("Fronteiras de Fogo");
+    Gdx.graphics.setTitle(nomeDoJogo());
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
       Gdx.app.exit();
@@ -354,7 +365,7 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     menu.desenhar(sr, g);
     tela.terminar();
-    Gdx.graphics.setTitle("Fronteiras de Fogo — Fortim Atalaia");
+    Gdx.graphics.setTitle(nomeDoJogo() + " — " + Idioma.t("s06.lugar", "Fortim Atalaia"));
     // -Djogo.foto com -Djogo.menu=true fotografa a tela inicial
     if (foto != null && ++quadrosDeFoto == 3) {
       gravar(foto);
@@ -493,23 +504,28 @@ public final class Jogo extends ApplicationAdapter {
     proximoTitulo = agora + 0.5;
     int s = (int) agora;
     String fim = switch (batalha.desfecho()) {
-      case INDEFINIDO -> pausado ? " · PAUSA" : "";
-      case KAINGANG_ACABOU -> " · VITÓRIA";
-      case COLONIAL_ACABOU -> " · DERROTA";
+      case INDEFINIDO -> pausado ? " · " + Idioma.t("pc.pausa", "PAUSA") : "";
+      case KAINGANG_ACABOU -> " · " + Idioma.t("pc.vitoria", "Vitória").toUpperCase(Locale.ROOT);
+      case COLONIAL_ACABOU -> " · " + Idioma.t("pc.derrota", "Derrota").toUpperCase(Locale.ROOT);
     };
-    String modo = comando.plantando ? " · clique onde plantar"
-        : comando.catequizando ? " · clique em quem abordar"
-        : comando.curando ? " · clique em quem tratar" : "";
+    String modo = comando.plantando ? " · " + Idioma.t("pc.cliquePlantar", "clique onde plantar")
+        : comando.catequizando ? " · " + Idioma.t("pc.cliqueAbordar", "clique em quem abordar")
+        : comando.curando ? " · " + Idioma.t("pc.cliqueTratar", "clique em quem tratar") : "";
     int sel = comando.selecao().size();
-    Gdx.graphics.setTitle(String.format(Locale.ROOT,
-        "Fronteiras de Fogo — %d:%02d · alimento %d · madeira %d · sementes %d · gente %d · portão %s%s%s%s",
-        s / 60, s % 60,
-        (int) batalha.despensa(batalha.config().lado()).alimento(),
-        (int) batalha.despensa(batalha.config().lado()).madeira(),
-        batalha.despensa(Lado.COLONIAL).sementes(),
-        batalha.bocas(batalha.config().lado()),
-        batalha.portaoAberto() ? "aberto" : "fechado",
-        sel > 0 ? " · " + sel + " selecionado(s)" : "", modo, fim));
+    Gdx.graphics.setTitle(nomeDoJogo() + String.format(Locale.ROOT, " — %d:%02d · ", s / 60, s % 60)
+        + Idioma.t("pc.tituloBatalha", "alimento {a} · madeira {m} · sementes {s} · gente {g} · portão {p}",
+            java.util.Map.of("a", (int) batalha.despensa(batalha.config().lado()).alimento(),
+                "m", (int) batalha.despensa(batalha.config().lado()).madeira(),
+                "s", batalha.despensa(Lado.COLONIAL).sementes(),
+                "g", batalha.bocas(batalha.config().lado()),
+                "p", batalha.portaoAberto() ? Idioma.t("pc.aberto", "aberto") : Idioma.t("pc.fechado", "fechado")))
+        + (sel > 0 ? " · " + Idioma.t("pc.selecionados", "{n} selecionado(s)", java.util.Map.of("n", sel)) : "")
+        + modo + fim);
+  }
+
+  /** "Fronteiras de Fogo", no idioma corrente: a primeira linha do título do hub. */
+  static String nomeDoJogo() {
+    return TelaNarrativa.plano(Idioma.t("hub.titulo", "Fronteiras de Fogo<br>A Saga de Guarapuava")).split("\n")[0];
   }
 
   private static void gravar(String destino) {

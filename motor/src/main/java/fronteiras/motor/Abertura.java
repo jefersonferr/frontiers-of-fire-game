@@ -34,8 +34,9 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
  *
  * Mostra-se só na primeira vez (a preferência "abertura.vista", como o
  * localStorage da web); o menu tem como rever. O texto está desenhado nas
- * pranchas, em português — a legenda da web só existe em inglês, e o PC
- * ainda não tem a troca de idioma.
+ * pranchas, em português; em inglês, como na web, a tradução entra como
+ * legenda numa tira sobre a prancha (abertura.legenda.*, do dicionário do
+ * jogo) — não há como traduzir um pixel.
  */
 public final class Abertura extends InputAdapter {
 
@@ -56,7 +57,11 @@ public final class Abertura extends InputAdapter {
   private final Tela tela;
   private final Runnable aoTerminar;
   private SpriteBatch lote;
-  private BitmapFont fonte;
+  private BitmapFont fonte, legendaF;
+
+  /** As chaves das legendas, na ordem das pranchas (o SLIDES do abertura.js). */
+  private static final String[] CHAVES = {"capa", "antesDaCoroa", "jesuitas", "duasCoroas", "botelho", "rio1808",
+      "cartas", "cartaRegia", "comandante", "mapa"};
   private final GlyphLayout medida = new GlyphLayout();
   private final Texture[] slides = new Texture[PRANCHAS.length];
   private final Texture[] fundos = new Texture[PRANCHAS.length];
@@ -94,6 +99,9 @@ public final class Abertura extends InputAdapter {
     FreeTypeFontGenerator fell = new FreeTypeFontGenerator(Gdx.files.classpath("fontes/IMFellEnglishSC.ttf"));
     fonte = Hud.fonte(fell, 17, "áàâãéêíóôõúçÁÉÍÓÚÇ");
     fell.dispose();
+    FreeTypeFontGenerator gara = new FreeTypeFontGenerator(Gdx.files.classpath("fontes/EBGaramond.ttf"));
+    legendaF = Hud.fonte(gara, 22, "áàâãéêíóôõúçÁÉÍÓÚÇ—–’“”");
+    gara.dispose();
     carregar(0);
     carregar(1);
     Som.tocarAbertura();
@@ -253,6 +261,31 @@ public final class Abertura extends InputAdapter {
     }
     lote.end();
 
+    // a legenda, só em inglês (o português está desenhado na prancha): a tira
+    // em degradê no pé da moldura e o texto centrado, até 68 letras de largura
+    String leg = atual >= 0 && Idioma.traduzindo() ? Idioma.t("abertura.legenda." + CHAVES[atual], "") : "";
+    if (!leg.isEmpty() && legendaF != null) {
+      float lw = Math.min(mw - 120, 760);
+      GlyphLayout gl = new GlyphLayout(legendaF, leg, Color.WHITE, lw, com.badlogic.gdx.utils.Align.center, true);
+      float th = gl.height + 34 + 18, ty = my + mh - th;
+      float a = opacidade(atual) * geral;
+      Gdx.gl.glEnable(GL20.GL_BLEND);
+      sr.begin(ShapeRenderer.ShapeType.Filled);
+      // linear-gradient(transparente 0%, rgba(18,12,5,.78) 55%)
+      for (int k = 0; k < 24; k++) {
+        float f = (k + 0.5f) / 24, alfa = 0.78f * Math.min(1, f / 0.55f);
+        g.fillStyle(0x120c05, alfa * a);
+        g.fillRect(mx, ty + th * k / 24f, mw, th / 24f + 0.5f);
+      }
+      sr.end();
+      lote.begin();
+      legendaF.setColor(0, 0, 0, 0.9f * a);
+      legendaF.draw(lote, leg, mx + (mw - lw) / 2 + 1, ty + 34 + 2, lw, com.badlogic.gdx.utils.Align.center, true);
+      legendaF.setColor(0xf1 / 255f, 0xe6 / 255f, 0xc8 / 255f, a);
+      legendaF.draw(lote, leg, mx + (mw - lw) / 2, ty + 34, lw, com.badlogic.gdx.utils.Align.center, true);
+      lote.end();
+    }
+
     Gdx.gl.glEnable(GL20.GL_BLEND);   // o lote.end() desliga
     sr.begin(ShapeRenderer.ShapeType.Filled);
     g.lineStyle(2, BRASS, geral);
@@ -296,7 +329,7 @@ public final class Abertura extends InputAdapter {
       }
     }
     // pular
-    String pular = "Pular abertura";
+    String pular = Idioma.t("abertura.pular", "Pular abertura");
     medida.setText(fonte, pular);
     float pw = medida.width + 28, pxb = W - 26 - pw;
     btnPular = new float[] {pxb, cy - 17, pw, 34};
@@ -311,7 +344,7 @@ public final class Abertura extends InputAdapter {
     fonte.draw(lote, pular, pxb + 14, cy - medida.height / 2 - 2);
     if (mudo) {
       fonte.setColor(new Color(0xc9 / 255f, 0xb9 / 255f, 0x8e / 255f, geral));
-      fonte.draw(lote, "som desligado", sx + 32, cy - medida.height / 2 - 2);
+      fonte.draw(lote, Idioma.t("abertura.somDesligado", "som desligado"), sx + 32, cy - medida.height / 2 - 2);
     }
     lote.end();
   }
@@ -378,6 +411,7 @@ public final class Abertura extends InputAdapter {
   public void dispose() {
     if (lote != null) lote.dispose();
     if (fonte != null) fonte.dispose();
+    if (legendaF != null) legendaF.dispose();
     for (Texture x : slides) if (x != null) x.dispose();
     for (Texture x : fundos) if (x != null) x.dispose();
   }

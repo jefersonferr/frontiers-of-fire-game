@@ -1003,6 +1003,43 @@ neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
 menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
 antes de dividir pelas colunas da formação dá as mesmas linhas.
 
+## Em inglês
+
+O PC fala as duas línguas do jogo, com o **mesmo dicionário**: o
+`src/i18n/en.js` é gravado em `i18n/en.json` pelo `tools/textos-i18n.mjs`
+(584 textos), e o `Idioma.java` é o `i18n.js` portado — `t`, `localize`, e
+a fusão de listas **por índice** (a tradução de uma lista de escolhas traz
+só os textos; ids e números continuam vindo do português). O português
+continua sendo a origem; uma chave sem tradução cai nele.
+
+- **Conferido contra o jogo em inglês:** o `textos-cenas.mjs` abre cada
+  cena narrativa também com `?lang=en` e grava o que ela recebeu — o
+  objeto do `localize` e o HTML depois do `init`. O `IdiomaEspelhoTest`
+  parte do mesmo português e do mesmo dicionário e tem de chegar ao mesmo
+  texto, objeto a objeto e seletor a seletor. Mutações no porte (fundir
+  lista inteira em vez de por índice, perder a ordem de um objeto, ignorar
+  a tradução) quebram o teste.
+- **Toda chave existe:** o mesmo teste lê o código das telas e exige que
+  cada chave pedida esteja no dicionário do jogo — uma chave escrita errado
+  cairia no português em silêncio.
+- **O que só o PC diz** (teclas, botões que a web não tem, a linha de
+  título da janela) mora à parte, em `i18n/pc.en.json`, sob `pc.` — o
+  `en.json` é do jogo e não se edita à mão. O teste também cobra que nada
+  ali fique sem uso.
+- **A abertura**, como na web: o texto está desenhado nas pranchas, em
+  português, e em inglês entra uma legenda numa tira sobre a prancha.
+
+O idioma segue o do sistema na primeira vez (o `navigator.language` da
+web) e fica guardado; o botão no canto do mapa ou a tecla **L** troca, e a
+tela é remontada — lá a página recarrega —, para nada ficar meio
+traduzido. `-Djogo.idioma=en` força. A foto de conferência é sempre em
+português, qualquer que seja a máquina.
+
+Uma observação sobre o dicionário do jogo, não do port: o subtítulo do
+hub em inglês (`hub.subtitulo`) ainda é o antigo, "Six scenes…", enquanto
+o português já fala das fases da campanha. O PC mostra o que o jogo
+mostra.
+
 ## O que falta
 
 Por tamanho medido, em ordem de risco:
@@ -1010,22 +1047,20 @@ Por tamanho medido, em ordem de risco:
 | Peça | Linhas | Situação |
 |---|---|---|
 | `src/shared/art.js` | 2.292 | **27 de 27 — completo**, cada função em ao menos uma cena do espelho |
-| `cenas/06-batalha-atalaia.html` | 6.155 | tela **completa** (campo + mundo); no núcleo, economia, **coleta**, **combate**, **IA do assalto**, **produção** e **movimento** — o `update()` inteiro, bit a bit; comando do fortim (jogando de kaingang) e fauna **não** |
+| `cenas/06-batalha-atalaia.html` | 6.155 | **completa**: a tela (campo + mundo) e, no núcleo, o `update()` inteiro bit a bit — economia, coleta, combate, IA do assalto, produção, movimento, o comando do fortim jogando de Kaingang e a fauna |
 | `cenas/11-trajeto-…` (Fase 1) | 2.708 | **jogável no PC**: a simulação inteira no núcleo, bit a bit (`Fase1EspelhoTest`), e a tela (`TelaFase1`) |
 | Mapa da campanha (`campanha.js`, `index`) | 340 + 757 | **feito**: a lógica no núcleo, espelhada nos 128 estados; o mapa é o centro do jogo no PC |
 | 5 cenas narrativas | 3.254 | **as cinco jogáveis no PC**, texto extraído das cenas e cenário conferido por pixels |
 | A herança na batalha (`heranca()` da cena 06) | — | **feito**: os oito medidores das cenas chegam à batalha, conferidos contra o jogo com escolhas gravadas |
-| `src/i18n/en.js` | 999 | vira dado; o mecanismo não |
+| `src/i18n/en.js` | 1.233 | **feito**: o mesmo dicionário, conferido contra as cenas em inglês; troca no mapa (L) |
 | Abertura e música | — | **feito**: as dez pranchas, a música da abertura e a da partida, mudo guardado |
 
-**Correção do que este README dizia antes:** a linha da batalha afirmava
-"lógica já espelhada em `sim-java`; falta a tela". Errado. O próprio
-cabeçalho da `Batalha.java` diz que o núcleo modela duas fatias — economia
-e coleta — e não tem combate. O que falta da batalha é a maior parte da
-lógica dela, não só a tela. As 18 constantes de regra que o núcleo ainda
-não usa estão listadas, com a fatia de cada uma, em `AINDA_NAO_MODELADAS`
-no `EspelhamentoTest` — e o teste quebra se aparecer constante nova no JS
-sem destino declarado.
+**Correção do que esta tabela dizia até o sprint anterior:** a linha da
+batalha ainda dizia que o comando do fortim e a fauna não estavam no
+núcleo. Estavam — as partidas `kaingang`, `kaingang-2` e `fauna` do
+`PartidaEspelhoTest` os reproduzem bit a bit, e o `EspelhamentoTest` não
+tem nenhuma constante do jogo sem destino declarado (`AINDA_NAO_MODELADAS`
+vazio).
 
 **A dívida que mais importa:** todo o balanceamento da Fase 1 foi medido
 no navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior

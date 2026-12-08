@@ -118,5 +118,21 @@
     "#again-btn": "Tentar outra decisão (mesmo lado)",
     "#reset-link": "Recomeçar do zero — escolher o outro lado"
   },
-  "gaveta": "Decisão 6 — com quem se alinhar"
+  "chaves": {
+    "title": "s05.tituloAba",
+    ".dateline .place": "s05.lugar",
+    ".dateline .date": "s05.data",
+    "#t-nav-hub": "ui.voltarIndice",
+    "#hud-colonial .hud-chip:nth-of-type(1) .hud-label": "s05.hud.aliados",
+    "#hud-colonial .hud-chip:nth-of-type(2) .hud-label": "s05.hud.divida",
+    "#hud-kaingang .hud-chip:nth-of-type(1) .hud-label": "s05.hud.ladoBatalha",
+    "#hud-kaingang .hud-chip:nth-of-type(2) .hud-label": "s05.hud.confianca",
+    "#side-select .prompt": "s05.promptEscolhaLado",
+    "[data-side=\"colonial\"] > span:not(.icon)": "s05.botaoColonial#html",
+    "[data-side=\"kaingang\"] > span:not(.icon)": "s05.botaoKaingang#html",
+    "#again-btn": "s05.tentarOutraMesmoLado",
+    "#reset-link": "s05.recomecarOutroLado"
+  },
+  "gaveta": "Decisão 6 — com quem se alinhar",
+  "chaveGaveta": "s05.gavetaTitulo"
 }
