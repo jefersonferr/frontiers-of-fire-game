@@ -160,7 +160,7 @@ class Fase1EspelhoTest {
       double dt = Double.parseDouble(cab[2]);
       Set<String> tecs = cab[4].equals("-") ? Set.of() : new LinkedHashSet<>(Arrays.asList(cab[4].split(",")));
       boolean robo = cab[5].equals("1"), tec = cab[6].equals("1");
-      Fase1 f = new Fase1(tecs);
+      Fase1 f = new Fase1(tecs, cab.length > 7 ? Long.parseLong(cab[7]) : 1);
       f.intensidade = Fase1.Intensidade.values()[Integer.parseInt(cab[3])];
 
       // o que a partida gravou, por passo

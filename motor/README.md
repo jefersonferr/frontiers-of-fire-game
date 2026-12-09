@@ -1003,6 +1003,109 @@ neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
 menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
 antes de dividir pelas colunas da formação dá as mesmas linhas.
 
+## O equilíbrio da Fase 1, medido de novo
+
+A dívida que este README apontava — o balanceamento da Fase 1 foi medido
+no navegador, e esses números não sobrevivem sozinhos ao port — tem agora
+resposta em duas metades: o que depende da **simulação** (o núcleo é o jogo,
+bit a bit, e roda uma partida de 20 minutos em milissegundos) e o que
+depende do **desenho** (que só o jar, no renderer de verdade, mede).
+
+### A simulação, em seis mundos
+
+O jogo só tem o mundo de semente 1, mas uma semente não separa a política do
+mundo (a seção 15.8 do `docs/FASES-DA-CAMPANHA.md` já tinha pago por isso).
+O núcleo ganhou a semente do `montarMundo` como parâmetro (`Fase1(tecs,
+semente)`; o jogo continua na 1), e o espelho gravou **dois mundos a mais no
+jogo real** — as sementes 2 e 5, injetadas na página por um gancho do teste —
+que o núcleo reproduz bit a bit; ignorar a semente no núcleo derruba o
+teste.
+
+O jogador automático do documento não ficou no repositório. Este é novo
+(`Fase1Equilibrio`, no teste do `sim-java`): só usa as ordens que o jogador
+tem — encomendar, mandar à picada, mandar um olheiro à névoa a cada 12 s,
+forjar —, e agora está guardado. Seis mundos, firme salvo onde indicado:
+
+| política | vitórias | duração média | degredados / voluntários no fim | pico de revolta |
+|---|---|---|---|---|
+| só a autonomia (sem ordem de machado) | 6/6 | 10,00 min | 14 / 8 | 61% |
+| + ferraduras (forja na ordem da lista) | 6/6 | 9,92 min | 14 / 8 | 60% |
+| + ferraduras, forja como 1ª obra | 6/6 | 10,04 min | 11,7 / 8 | 63% |
+| branda | 6/6 | 14,67 min | 11,8 / 7,2 | 31% |
+| forçada | **4/6** | 15,29 min | **0** / 5,3 | 100% |
+| 8 voluntários ao machado | 6/6 | 9,17 min | 14 / 8 | 55% |
+| 14 voluntários ao machado | 6/6 | 8,79 min | 14 / 8 | 52% |
+| 8 **degredados** ao machado | 5/6 | 11,63 min | 11,2 / 6,7 | 64% |
+
+**O que confere com o documento** (e o `Fase1EquilibrioTest` guarda, em cada
+mundo e não só na média): a fase fecha sozinha, sem perder ninguém, nos seis
+mundos; a intensidade máxima o tempo todo deixa **zero degredados** em todos
+e perde a fase em dois; a branda é mais lenta que a firme em todos; e o
+bônus das ferraduras de graça nunca sai pior que o da comprada (o erro de
+15.8). A firme sem tecnologia dá 10,00 min contra os 10,28 do documento.
+Trocar a velocidade da branda, a revolta da forçada, a paciência dos
+voluntários ou a ração faz algum desses testes falhar.
+
+**O que não confere, e fica dito em vez de ajustado:**
+
+- *Ferraduras:* o documento fala em −4,2 a −4,9%. Aqui, comprando na ordem
+  da lista, são **−0,8%**; com a forja como primeira obra, o ganho aparece
+  em cinco mundos (−0,3 a −1,2 min), mas num sexto a forja cedo come a
+  madeira e a expedição perde os 14 degredados. O tamanho do ganho depende
+  da ordem das obras — que o robô do documento escolhia de um jeito que não
+  sei.
+- *Machado:* o documento (15.11) diz que mandar gente ao machado "quase não
+  encurta" a fase (10,44 contra 10,56). Mandar os **voluntários** encurta
+  **8–12%**; mandar os **degredados** é pior que não mandar ninguém (+16%) e
+  perde a fase num mundo — a revolta dos degredados no trabalho pesado. *Quem*
+  vai importa mais que *quantos*, e isso o documento não tinha medido.
+- *Branda e forçada:* 14,67 contra 13,84 min, e a forçada perde em 2 de 6
+  mundos (nos outros quatro fecha em 11–13 min, e o documento dava 11,55). As
+  sementes do documento não estão registradas; os números não são
+  comparáveis além da ordem das políticas, que é a mesma.
+
+### O desenho, no jar
+
+Sem GPU nesta máquina (Xvfb + Mesa/llvmpipe, 1600×900, MSAA 4× em software,
+vsync desligado), com as sondas novas do jar — `-Djogo.medirFps=N` mede N
+quadros depois de 60 de aquecimento e imprime os fps com a decomposição do
+quadro; `-Djogo.semVsync=true`; e, para o pior caso da Fase 1,
+`-Djogo.intensidade=1 -Djogo.robo=true -Djogo.adiantar=570 -Djogo.revelar=true
+-Djogo.alvo=1500,546` (sete das oito obras de pé, o mapa todo destapado, a
+câmera no sítio). Três medidas por cena, na mesma máquina:
+
+| cena | fps | quadro |
+|---|---|---|
+| batalha, partida nova | 17,8–18,7 | 55 ms |
+| Fase 1, a vila, névoa fechada | 20,7–21,8 | 47 ms |
+| Fase 1, câmera no sítio, névoa fechada | 15,7–16,4 | 63 ms |
+| **Fase 1, pior caso (mapa destapado)** | **10,3–10,6** | **96 ms** |
+
+A densidade do mato (o ponto da seção 15.5), medida aqui em quatro valores:
+
+| árvores | fps | desenhar | resolver o MSAA |
+|---|---|---|---|
+| 650 | 13,9 | 35 ms | 31 ms |
+| 850 | 11,8 | 42 ms | 37 ms |
+| 1100 (a do jogo) | 10,4 | 51 ms | 40 ms |
+| 1500 | 8,8 | 65 ms | 44 ms |
+
+O que isto diz, e o que não diz:
+
+- **Não há número comparável com os 34 fps do navegador**: lá havia GPU, aqui
+  não. O que se pode comparar é a forma. A curva é a mesma — o quadro cresce
+  em linha reta com as árvores —, e o custo de 650 para 1100 árvores é 1,34×
+  aqui e 1,41× lá.
+- **Dos 96 ms do pior caso, uns 40 são a resolução do MSAA em software**, um
+  custo que quase não varia com a densidade (31–44 ms) e que numa GPU não
+  existe. O resto é o `desenhar`, que aqui inclui a rasterização do llvmpipe.
+- **Mas há uma diferença de forma que não é da GPU:** no navegador o pior
+  caso da Fase 1 andava no mesmo nível da batalha (34 contra 37 fps, 0,92);
+  aqui ele é **0,58** da batalha. Destapar o mapa dobra o `desenhar` (27 → 51
+  ms) — o desenho do mato do port custa mais por árvore, relativamente, que o
+  do Phaser. É a pista de onde cortar se uma GPU real confirmar o problema;
+  sem GPU para confirmar, deixei como está, em vez de otimizar às cegas.
+
 ## Em inglês
 
 O PC fala as duas línguas do jogo, com o **mesmo dicionário**: o
@@ -1062,8 +1165,8 @@ núcleo. Estavam — as partidas `kaingang`, `kaingang-2` e `fauna` do
 tem nenhuma constante do jogo sem destino declarado (`AINDA_NAO_MODELADAS`
 vazio).
 
-**A dívida que mais importa:** todo o balanceamento da Fase 1 foi medido
-no navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
-caso). Esses números não sobrevivem sozinhos ao port. A Sonda existe para
-que possam ser medidos de novo aqui — sob Xvfb, sem GPU, no renderer de
-verdade — em vez de virarem palpite.
+**A dívida que mais importa** — o balanceamento da Fase 1, medido no
+navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
+caso) — está paga em parte: a simulação foi medida de novo em seis mundos e
+o desenho, no jar, sob Xvfb (seção "O equilíbrio da Fase 1, medido de
+novo"). Falta o que só uma GPU responde: os fps reais do pior caso.

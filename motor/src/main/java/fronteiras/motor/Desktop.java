@@ -48,7 +48,7 @@ public final class Desktop {
     // GL 3.2: a Tela precisa de framebuffer multiamostrado e glBlitFramebuffer
     cfg.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
     cfg.setBackBufferConfig(8, 8, 8, 8, 0, 0, 0);
-    cfg.useVsync(true);
+    cfg.useVsync(!Boolean.getBoolean("jogo.semVsync"));
     cfg.setForegroundFPS(Integer.getInteger("jogo.fps", 0));
     if (Boolean.getBoolean("jogo.telaCheia")) {
       cfg.setFullscreenMode(Lwjgl3ApplicationConfiguration.getDisplayMode());

@@ -137,7 +137,15 @@ public final class Jogo extends ApplicationAdapter {
     naTelaMapa = false;
     fase1 = new TelaFase1(tela, Progresso.tecnologias(), this::irAoMapa);
     fase1.criar(ortho);
+    // medição (docs 15.5, o pior caso): a intensidade de saída e o mapa todo destapado
+    String inten = System.getProperty("jogo.intensidade");
+    if (inten != null) fase1.f.intensidade = fronteiras.sim.Fase1.Intensidade.values()[Integer.parseInt(inten)];
     if (adiantarS > 0) fase1.adiantar(adiantarS * 1000);
+    if (Boolean.getBoolean("jogo.revelar")) {
+      for (double x = 0; x <= fronteiras.sim.Fase1.WORLD_W; x += 60) {
+        for (double y = 0; y <= fronteiras.sim.Fase1.WORLD_H; y += 60) fase1.f.revelar(x, y, 80);
+      }
+    }
     String alvo = System.getProperty("jogo.alvo");
     if (alvo != null) {
       String[] xy = alvo.split(",");
@@ -266,8 +274,14 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    long t0 = System.nanoTime();
     tf.desenhar(sr, g);
+    long t1 = System.nanoTime();
     tela.terminar();
+    if (quadrosMedidos > AQUECIMENTO) {
+      nsDesenho += t1 - t0;
+      nsTerminar += System.nanoTime() - t1;
+    }
     int s = (int) (tf.f.elapsed / 1000);
     Gdx.graphics.setTitle(nomeDoJogo() + " — " + Idioma.t("pc.fase1", "Fase 1")
         + String.format(Locale.ROOT, " · %d:%02d", s / 60, s % 60));
@@ -373,8 +387,36 @@ public final class Jogo extends ApplicationAdapter {
     }
   }
 
+  // -Djogo.medirFps=N: mede N quadros (depois de 60 de aquecimento), imprime os fps e sai.
+  // Com -Djogo.semVsync=true, sem o vsync no caminho: a medição honesta (o quadro vai ao limite).
+  private static final int MEDIR_QUADROS = Integer.getInteger("jogo.medirFps", 0);
+  private static final int AQUECIMENTO = 60;
+  private int quadrosMedidos;
+  private long inicioMedicao, nsDesenho, nsTerminar;
+
+  private void medirFps() {
+    if (MEDIR_QUADROS <= 0 || ++quadrosMedidos < AQUECIMENTO) return;
+    if (quadrosMedidos == AQUECIMENTO) {
+      inicioMedicao = System.nanoTime();
+      return;
+    }
+    if (quadrosMedidos - AQUECIMENTO >= MEDIR_QUADROS) {
+      double seg = (System.nanoTime() - inicioMedicao) / 1e9;
+      System.out.printf(Locale.ROOT, "fps: %.1f  (%d quadros em %.2fs, %.1f ms/quadro)%n", MEDIR_QUADROS / seg,
+          MEDIR_QUADROS, seg, seg * 1000 / MEDIR_QUADROS);
+      if (nsDesenho > 0) {
+        // onde o quadro vai: montar o desenho (CPU do Java), resolver o MSAA e o resto (troca de buffers)
+        System.out.printf(Locale.ROOT, "  por quadro: desenhar %.1f ms · resolver/blit %.1f ms · resto %.1f ms%n",
+            nsDesenho / 1e6 / MEDIR_QUADROS, nsTerminar / 1e6 / MEDIR_QUADROS,
+            seg * 1000 / MEDIR_QUADROS - (nsDesenho + nsTerminar) / 1e6 / MEDIR_QUADROS);
+      }
+      Gdx.app.exit();
+    }
+  }
+
   @Override
   public void render() {
+    medirFps();
     if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
       boolean mudo = !Som.mudo();
       Som.definirMudo(mudo);

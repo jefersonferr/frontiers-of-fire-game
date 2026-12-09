@@ -254,7 +254,9 @@ const GANCHOS_F1 = [
    '  function construir(o) {'],
   ['  function conquistar(tec) {',
    '  window.__conquistar = function (id) { conquistar(TECNOLOGIAS.filter(function (t) { return t.id === id; })[0]); };\n' +
-   '  function conquistar(tec) {']
+   '  function conquistar(tec) {'],
+  // a semente do mundo (o jogo só usa a 1): para medir o equilíbrio em outros mundos
+  ['      var r = 1;\n      function sorte() {', '      var r = window.__semente || 1;\n      function sorte() {']
 ];
 
 /** Abre a cena 11 parada no instante zero. opcoes.campanha como na batalha. */
@@ -264,6 +266,7 @@ export async function abrirFase1(navegador, opcoes = {}) {
   pagina.on('pageerror', e => erros.push(e.message));
   await servir(pagina, '11-trajeto-curitiba-sao-felipe.html', GANCHOS_F1);
   await pagina.addInitScript(() => { window.__parado = true; });
+  if (opcoes.semente) await pagina.addInitScript(s => { window.__semente = s; }, opcoes.semente);
   if (opcoes.campanha) await comCampanha(pagina, opcoes.campanha);
   await pagina.goto('http://jogo.local/cenas/11-trajeto-curitiba-sao-felipe.html');
   await pagina.waitForFunction(() => window.__f1 && window.__f1.gente && window.__construir, null,
