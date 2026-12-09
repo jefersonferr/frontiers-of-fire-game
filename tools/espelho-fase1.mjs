@@ -45,7 +45,10 @@ const PARTIDAS = [
   ['ordens', 16.667, 1, 60000, { robo: true, tec: true, ordens: true, pessoas: 120,
                                  campanha: { tecnologias: { ferraduras: true } } }],
   ['sem-obra', 40, 0, 30000, { pessoas: 600 }],
-  ['ruina', 16.667, 1, 40000, { ordens: 'ruina', pessoas: 240 }]
+  ['ruina', 16.667, 1, 40000, { ordens: 'ruina', pessoas: 240 }],
+  // outros mundos (semente do montarMundo): o equilíbrio da fase se mede neles
+  ['mundo-2', 16.667, 1, 60000, { robo: true, pessoas: 600, semente: 2 }],
+  ['mundo-5', 16.667, 0, 100000, { robo: true, pessoas: 600, semente: 5 }]
 ];
 const AMOSTRA = 60;
 
@@ -59,7 +62,7 @@ const linhas = [
 const erros = [];
 let mundoGravado = false;
 for (const [nome, dt, intensidade, limite, extra] of PARTIDAS) {
-  const { pagina, erros: e } = await abrirFase1(nav, { campanha: extra.campanha });
+  const { pagina, erros: e } = await abrirFase1(nav, { campanha: extra.campanha, semente: extra.semente });
   const r = await pagina.evaluate(({ nome, dt, intensidade, limite, extra, AMOSTRA, comMundo }) => {
     const s = window.__f1;
     const L = [];
@@ -76,7 +79,7 @@ for (const [nome, dt, intensidade, limite, extra] of PARTIDAS) {
         L.push(`lugar ${id} ${s.lugarDaObra[id].x} ${s.lugarDaObra[id].y}`));
       L.push('exploradas ' + Object.keys(s.exploradas).sort().join(' '));
     }
-    L.push(`partida ${nome} ${dt} ${intensidade} ${tec} ${extra.robo ? 1 : 0} ${extra.tec ? 1 : 0}`);
+    L.push(`partida ${nome} ${dt} ${intensidade} ${tec} ${extra.robo ? 1 : 0} ${extra.tec ? 1 : 0} ${extra.semente || 1}`);
 
     const pessoa = (k, u) => `p ${k} ${u.id} ${u.x} ${u.y} ${u.carga} ${u.cd} ${u.viva ? 1 : 0} ` +
       `${u.frente == null ? -1 : u.frente} ${u.naEstrada ? 1 : 0} ${u.revolta} ` +

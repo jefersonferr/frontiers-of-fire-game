@@ -267,6 +267,17 @@ public final class Fase1 {
 
   /** @param tecnologias as que a campanha já tem (lerTecnologias, no create) */
   public Fase1(Set<String> tecnologias) {
+    this(tecnologias, 1);
+  }
+
+  /**
+   * Um mundo de outra semente. O jogo só tem a semente 1 — é a que o
+   * jogador vê —; as outras existem para medir o equilíbrio da fase em mais
+   * de um mundo (docs/FASES-DA-CAMPANHA.md, 15.8), onde uma semente só não
+   * separa a política do mundo.
+   */
+  public Fase1(Set<String> tecnologias, long semente) {
+    this.sorte = semente;
     this.tecnologias.addAll(tecnologias);
 
     // ------ montarMundo
