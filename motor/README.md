@@ -1125,14 +1125,48 @@ O custo do pior caso cresce com a contagem — e com as **chamadas de desenho**,
 não só com os vértices: cada traço translúcido de uma árvore (e a araucária
 tem vários, nos galhos e no tronco com alfa 0,7) é pintado como uma forma
 só, por stencil, e isso obriga a esvaziar o lote antes e depois de cada um.
-É o preço da fidelidade com o canvas (ver o cabeçalho do `Pincel`), e é onde
-cortar de verdade: **pintar a araucária uma vez numa textura e desenhá-la
-como sprite** tira milhares de chamadas do quadro. Não fiz: o ganho que se
-mede aqui (llvmpipe) é incerto numa GPU de verdade, e a reescrita mexe na
-fidelidade do traço, que o espelho guarda pixel a pixel.
+É o preço da fidelidade com o canvas (ver o cabeçalho do `Pincel`). O teto do
+que se podia ganhar, medido tirando o mato do quadro: **13 → 33 fps**, de 3.127
+para 182 chamadas de desenho.
 
-O que fiz, com a medida de cada coisa (alternando as execuções, cinco de
-cada, 1600×900 sob Xvfb):
+### O mato como sprite (`Sprites`)
+
+Cada árvore do mato é pintada **uma vez**, com o mesmo `Arte.drawVegetacao` e o
+mesmo antisserrilhado (MSAA 8×, como o quadro), numa célula de uma folha de
+textura de 2048² — cor pré-multiplicada, mistura de alfa separada, resolvida
+por dois blits (o GL só resolve multiamostrado para um retângulo idêntico) —,
+e dali em diante o quadro desenha o sprite, na posição arredondada ao pixel.
+A pintura é sob demanda, 24 por quadro no máximo; as que ainda esperam saem
+pelo desenho direto, para nada aparecer depois das outras. As frentes (a
+árvore que o povo corta, com a fruta que amadurece) continuam diretas: mudam.
+
+| cena (Fase 1, 1600×900, Xvfb) | direto | sprites | |
+|---|---|---|---|
+| a vila | 26,8 fps | 32,0 | ×1,19 |
+| sítio, névoa fechada | 19,5 | 30,4 | ×1,56 |
+| **pior caso (mapa destapado)** | **12,5** | **29,4** | **×2,35** |
+
+No pior caso: 3.132 → 183 chamadas de desenho, 402 mil → 60 mil vértices,
+32 mil → 1,8 mil chamadas de GL, e `desenhar` de 37 ms para 4,5. Pintar custa
+~0,9 ms por árvore (400 árvores, uma folha). A medida é toda em software; numa
+GPU o ganho em fps é provavelmente menor, mas as chamadas de desenho que ele
+tira são as mesmas.
+
+Como se confere que isto não estragou a árvore:
+
+- **Contra o desenho direto, no mesmo jar** (`-Djogo.semSprites=true`, a foto
+  do pior caso das duas formas): 276 pixels de 1,17 milhão diferem em mais de
+  24 níveis (0,024%), e lado a lado, ampliadas, as árvores não se distinguem.
+  Não é bit a bit — a árvore cai no pixel inteiro, o direto no meio-pixel —,
+  e não há espelho de pixels da Fase 1 contra o navegador (só o do campo da
+  batalha e o das 31 funções do `art.js`, que não mudaram).
+- **A caixa de cada célula**: `-Djogo.verificarSprites=true` pinta as 1.010
+  árvores do mundo, lê a folha de volta e acusa toda célula cuja borda de 1 px
+  não seja transparente (árvore cortada). Resultado: 0 de 1.010. Encolhendo
+  a caixa de propósito, acusa 913 — o teste enxerga. O CI roda isso.
+
+O que mais se tentou, com a medida de cada coisa (alternando as execuções,
+cinco de cada, 1600×900 sob Xvfb):
 
 - **Polígonos convexos em leque** em vez de triangulação por orelhas (o
   `EarClippingTriangulator` aparecia com 31% das amostras de Java no
@@ -1215,5 +1249,5 @@ navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
 caso) — está paga em parte: a simulação foi medida de novo em seis mundos e
 o desenho, no jar, sob Xvfb (seção "O equilíbrio da Fase 1, medido de
 novo"). Os fps numa GPU de verdade seguem sem resposta — não há GPU para
-medir —, e a única alavanca grande que sobrou (a araucária como sprite) está
-descrita na mesma seção, sem ter sido feita.
+medir —, e o desenho em software foi atacado pela alavanca grande (o mato como
+sprite, na mesma seção).

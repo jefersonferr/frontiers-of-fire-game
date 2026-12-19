@@ -100,6 +100,12 @@ public final class Pincel {
     return this;
   }
 
+  /** Despacha o que está no lote, antes de outro desenhista (um SpriteBatch) pintar por cima. */
+  public Pincel flush() {
+    sr.flush();
+    return this;
+  }
+
   public Pincel lineStyle(float largura, int rgb) {
     return lineStyle(largura, rgb, 1f);
   }

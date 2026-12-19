@@ -147,6 +147,14 @@ jobs:
             java -Djogo.foto="$RUNNER_TEMP/foto-da-partida.png" -Djogo.adiantar=60 \
                  -jar motor/target/fronteiras-de-fogo.jar
           test -s "$RUNNER_TEMP/foto-da-partida.png"
+      - name: O mato da Fase 1 cabe nas células dos sprites (nenhuma árvore cortada)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" \
+            java -Djogo.verificarSprites=true -Djogo.medirFps=30 -Djogo.semVsync=true \
+                 -Djogo.direto=true -Djogo.fase=1 -jar motor/target/fronteiras-de-fogo.jar | tee "$RUNNER_TEMP/sprites.txt"
+          grep -aE ": 0 de [0-9]+ c" "$RUNNER_TEMP/sprites.txt"
       - name: Guardar a foto da partida
         if: always()
         uses: actions/upload-artifact@v4

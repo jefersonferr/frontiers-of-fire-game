@@ -417,6 +417,10 @@ public final class Jogo extends ApplicationAdapter {
         System.out.printf(Locale.ROOT, "  por quadro: %d chamadas de desenho · %d vértices · %d chamadas de GL%n",
             chamadasMedidas / MEDIR_QUADROS, verticesMedidos / MEDIR_QUADROS, glTotal / MEDIR_QUADROS);
       }
+      if (fase1 != null) {
+        System.out.println("  sprites do mato: " + fase1.resumoDosSprites());
+        if (Boolean.getBoolean("jogo.verificarSprites")) System.out.println("  conferência: " + fase1.verificarSprites());
+      }
       if (nsDesenho > 0) {
         // onde o quadro vai: montar o desenho (CPU do Java), resolver o MSAA e o resto (troca de buffers)
         System.out.printf(Locale.ROOT, "  por quadro: desenhar %.1f ms · resolver/blit %.1f ms · resto %.1f ms%n",

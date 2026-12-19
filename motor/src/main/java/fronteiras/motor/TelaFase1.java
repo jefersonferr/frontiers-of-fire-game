@@ -112,7 +112,11 @@ public final class TelaFase1 extends InputAdapter {
     camY = Fase1.projY(f.vila.x - 120, f.eixoY) - VIEW_H / 2;
   }
 
+  private OrthographicCamera ortho;
+
   public void criar(OrthographicCamera ortho) {
+    this.ortho = ortho;
+    sprites = new Sprites(tela);
     lote = new SpriteBatch();
     lote.setProjectionMatrix(ortho.combined);
     String acentos = "áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÇ—–·×";
@@ -424,6 +428,17 @@ public final class TelaFase1 extends InputAdapter {
     interfaceDaFase(sr, g);
   }
 
+  private static final boolean SEM_SPRITES = Boolean.getBoolean("jogo.semSprites");
+  private Sprites sprites;
+
+  String resumoDosSprites() {
+    return sprites == null ? "sem sprites" : sprites.resumo();
+  }
+
+  String verificarSprites() {
+    return sprites == null ? "sem sprites" : sprites.verificar(f.mato);
+  }
+
   private void mundo(Pincel g) {
     double el = f.elapsed;
     // chão
@@ -461,13 +476,31 @@ public final class TelaFase1 extends InputAdapter {
     double x0 = Math.min(Math.min(a[0], b[0]), Math.min(c[0], d[0])) - 120;
     double x1 = Math.max(Math.max(a[0], b[0]), Math.max(c[0], d[0])) + 120;
     int c0 = (int) Math.floor(x0 / Fase1.COLUNA_MATO), c1 = (int) Math.floor(x1 / Fase1.COLUNA_MATO);
+    // o mato pintado uma vez (Sprites): as árvores já na folha saem como sprite, numa
+    // chamada só; as que ainda não foram pintadas (o orçamento do quadro) saem pelo
+    // desenho direto — para nenhuma esperar nem aparecer depois das outras
+    sprites.novoQuadro();
+    List<Sprites.Celula> celulas = new ArrayList<>();
+    List<float[]> posicoes = new ArrayList<>();
+    boolean pintouAgora = false;
     for (int col = c0; col <= c1; col++) {
       List<Fase1.Mato> lote = matoPorColuna.get(col);
       if (lote == null) continue;
       for (Fase1.Mato m : lote) {
         if (fora(Fase1.projX(m.x(), m.y()), Fase1.projY(m.x(), m.y()), 70) || !f.explorado(m.x(), m.y())) continue;
-        Arte.drawVegetacao(g, m.tipo(), tx(m.x(), m.y()), ty(m.x(), m.y()), (float) m.h(), 1, m.variante(), 0);
+        float px = tx(m.x(), m.y()), py = ty(m.x(), m.y());
+        Sprites.Celula cel = SEM_SPRITES ? null : sprites.obter(m);
+        if (cel != null) {
+          celulas.add(cel);
+          posicoes.add(new float[] {px, py});
+        } else {
+          Arte.drawVegetacao(g, m.tipo(), px, py, (float) m.h(), 1, m.variante(), 0);
+        }
       }
+    }
+    if (!celulas.isEmpty()) {
+      g.flush();
+      sprites.desenhar(ortho, celulas, posicoes);
     }
 
     // a ruína, quando achada
@@ -1231,6 +1264,7 @@ public final class TelaFase1 extends InputAdapter {
 
   public void dispose() {
     if (lote != null) lote.dispose();
+    if (sprites != null) sprites.dispose();
     for (BitmapFont fo : new BitmapFont[] {rotulo, valor, botao, titulo, texto}) if (fo != null) fo.dispose();
   }
 }
