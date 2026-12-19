@@ -1096,15 +1096,60 @@ O que isto diz, e o que não diz:
   não. O que se pode comparar é a forma. A curva é a mesma — o quadro cresce
   em linha reta com as árvores —, e o custo de 650 para 1100 árvores é 1,34×
   aqui e 1,41× lá.
-- **Dos 96 ms do pior caso, uns 40 são a resolução do MSAA em software**, um
-  custo que quase não varia com a densidade (31–44 ms) e que numa GPU não
-  existe. O resto é o `desenhar`, que aqui inclui a rasterização do llvmpipe.
+- **Correção do que este README dizia no sprint anterior** ("uns 40 ms são a
+  resolução do MSAA em software"): era uma atribuição sem medida, e a medida
+  seguinte a desmentiu. Com `-Djogo.msaa=1`, 2 e 4 o quadro sai igual (12,3,
+  13,9 e 13,3 fps no pior caso; 24,0, 24,0 e 25,2 na batalha): sob llvmpipe
+  o antisserrilhado não custa nada que se veja. O balde "resolver/blit" é o
+  tempo até o GL terminar o que foi enfileirado — a rasterização, que roda
+  assíncrona, mais os blits —, e tem um chão de ~20–26 ms mesmo numa cena
+  quase vazia (a vila, 7 ms de `desenhar`).
 - **Mas há uma diferença de forma que não é da GPU:** no navegador o pior
   caso da Fase 1 andava no mesmo nível da batalha (34 contra 37 fps, 0,92);
   aqui ele é **0,58** da batalha. Destapar o mapa dobra o `desenhar` (27 → 51
   ms) — o desenho do mato do port custa mais por árvore, relativamente, que o
-  do Phaser. É a pista de onde cortar se uma GPU real confirmar o problema;
-  sem GPU para confirmar, deixei como está, em vez de otimizar às cegas.
+  do Phaser. A seção seguinte conta de onde vem (as chamadas de desenho) e o
+  que se tentou.
+
+### O que custa no quadro, contado
+
+Com `-Djogo.perfil=true` as sondas contam o que o GL recebe por quadro:
+
+| cena | chamadas de desenho | vértices | chamadas de GL | `desenhar` |
+|---|---|---|---|---|
+| Fase 1, a vila | 504 | 88 mil | 5,2 mil | 7,6 ms |
+| Fase 1, sítio, névoa fechada | 1.299 | 189 mil | 13,4 mil | 19,5 ms |
+| Fase 1, pior caso | **3.116** | **400 mil** | **32 mil** | 40,8 ms |
+
+O custo do pior caso cresce com a contagem — e com as **chamadas de desenho**,
+não só com os vértices: cada traço translúcido de uma árvore (e a araucária
+tem vários, nos galhos e no tronco com alfa 0,7) é pintado como uma forma
+só, por stencil, e isso obriga a esvaziar o lote antes e depois de cada um.
+É o preço da fidelidade com o canvas (ver o cabeçalho do `Pincel`), e é onde
+cortar de verdade: **pintar a araucária uma vez numa textura e desenhá-la
+como sprite** tira milhares de chamadas do quadro. Não fiz: o ganho que se
+mede aqui (llvmpipe) é incerto numa GPU de verdade, e a reescrita mexe na
+fidelidade do traço, que o espelho guarda pixel a pixel.
+
+O que fiz, com a medida de cada coisa (alternando as execuções, cinco de
+cada, 1600×900 sob Xvfb):
+
+- **Polígonos convexos em leque** em vez de triangulação por orelhas (o
+  `EarClippingTriangulator` aparecia com 31% das amostras de Java no
+  perfil, mas o perfil só vê Java — o tempo nativo do GL some dele). A
+  região é a mesma; o espelho do campo passa igual ou melhor (cinco cenas,
+  ±1 px na região, a fração de pixels visíveis de 0,043–0,059% contra o teto
+  de 0,2%). **Batalha +6%** (22,5 → 23,9 fps); **Fase 1, pior caso −3%**,
+  dentro do ruído (12,9 → 12,4; as faixas se sobrepõem) — a verificação de
+  convexidade custa nos polígonos côncavos, que são a maioria das árvores.
+- **Tabela dos 32 senos da elipse**, bit a bit igual (mesma expressão).
+- **O `GLProfiler` só liga na foto de conferência** (ele checa o erro do GL
+  depois de toda chamada e só servia para imprimir a contagem na foto): sem
+  ganho mensurável, mas é trabalho a menos.
+- **Tentei e desfiz:** resolver o MSAA direto na janela quando ela tem o
+  tamanho do quadro (um blit a menos). −3 ms de blit, +1 ms de resto: ~+1
+  fps, e o preço é um caminho do GL que, em driver estranho, é o erro que já
+  deixou a primeira janela preta (comentário em `Tela`). Não vale.
 
 ## Em inglês
 
@@ -1169,4 +1214,6 @@ vazio).
 navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
 caso) — está paga em parte: a simulação foi medida de novo em seis mundos e
 o desenho, no jar, sob Xvfb (seção "O equilíbrio da Fase 1, medido de
-novo"). Falta o que só uma GPU responde: os fps reais do pior caso.
+novo"). Os fps numa GPU de verdade seguem sem resposta — não há GPU para
+medir —, e a única alavanca grande que sobrou (a araucária como sprite) está
+descrita na mesma seção, sem ter sido feita.

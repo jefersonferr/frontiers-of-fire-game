@@ -85,11 +85,14 @@ public final class Jogo extends ApplicationAdapter {
     // eixo invertido: as coordenadas do art.js valem como estão (ver Pincel)
     ortho.setToOrtho(true, Campo.VIEW_W, Campo.VIEW_H);
     sr.setProjectionMatrix(ortho.combined);
-    tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, 8);
+    tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, Integer.getInteger("jogo.msaa", 8));
     mapa = Mapa.daBatalha();
     campo = new CamadaFixa();
+    // O GLProfiler confere o erro do GL depois de CADA chamada — o que custa
+    // quadros — e só serve para contar chamadas de desenho na foto de
+    // conferência. Fora dela fica desligado (-Djogo.perfil=true liga).
     perfil = new GLProfiler(Gdx.graphics);
-    perfil.enable();
+    if (foto != null || Boolean.getBoolean("jogo.perfil")) perfil.enable();
     menu = new Menu(tela, this::iniciar, this::irAoMapa);
     menu.criar(ortho);
     criarTelaMapa();
@@ -274,9 +277,15 @@ public final class Jogo extends ApplicationAdapter {
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    perfil.reset();
     long t0 = System.nanoTime();
     tf.desenhar(sr, g);
     long t1 = System.nanoTime();
+    if (perfil.isEnabled() && quadrosMedidos > AQUECIMENTO) {
+      chamadasMedidas += perfil.getDrawCalls();
+      verticesMedidos += perfil.getVertexCount().total;
+      glTotal += perfil.getCalls();
+    }
     tela.terminar();
     if (quadrosMedidos > AQUECIMENTO) {
       nsDesenho += t1 - t0;
@@ -392,7 +401,7 @@ public final class Jogo extends ApplicationAdapter {
   private static final int MEDIR_QUADROS = Integer.getInteger("jogo.medirFps", 0);
   private static final int AQUECIMENTO = 60;
   private int quadrosMedidos;
-  private long inicioMedicao, nsDesenho, nsTerminar;
+  private long inicioMedicao, nsDesenho, nsTerminar, chamadasMedidas, verticesMedidos, glTotal;
 
   private void medirFps() {
     if (MEDIR_QUADROS <= 0 || ++quadrosMedidos < AQUECIMENTO) return;
@@ -404,6 +413,10 @@ public final class Jogo extends ApplicationAdapter {
       double seg = (System.nanoTime() - inicioMedicao) / 1e9;
       System.out.printf(Locale.ROOT, "fps: %.1f  (%d quadros em %.2fs, %.1f ms/quadro)%n", MEDIR_QUADROS / seg,
           MEDIR_QUADROS, seg, seg * 1000 / MEDIR_QUADROS);
+      if (chamadasMedidas > 0) {
+        System.out.printf(Locale.ROOT, "  por quadro: %d chamadas de desenho · %d vértices · %d chamadas de GL%n",
+            chamadasMedidas / MEDIR_QUADROS, verticesMedidos / MEDIR_QUADROS, glTotal / MEDIR_QUADROS);
+      }
       if (nsDesenho > 0) {
         // onde o quadro vai: montar o desenho (CPU do Java), resolver o MSAA e o resto (troca de buffers)
         System.out.printf(Locale.ROOT, "  por quadro: desenhar %.1f ms · resolver/blit %.1f ms · resto %.1f ms%n",
