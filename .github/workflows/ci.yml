@@ -51,6 +51,7 @@ jobs:
         run: mvn -B package
       - name: Guardar o jar do jogo
         uses: actions/upload-artifact@v4
+        continue-on-error: true   # a cota de artefatos do Actions não derruba a CI
         with:
           name: fronteiras-de-fogo-jar
           path: motor/target/fronteiras-de-fogo.jar
@@ -165,6 +166,7 @@ jobs:
       - name: Guardar a foto da partida
         if: always()
         uses: actions/upload-artifact@v4
+        continue-on-error: true   # a cota de artefatos do Actions não derruba a CI
         with:
           name: foto-da-partida
           path: ${{ runner.temp }}/foto-da-partida.png
@@ -173,6 +175,7 @@ jobs:
       - name: Guardar as imagens dos espelhos (se falhou)
         if: failure()
         uses: actions/upload-artifact@v4
+        continue-on-error: true   # a cota de artefatos do Actions não derruba a CI
         with:
           name: espelhos-pixels
           path: /tmp/espelho-*
