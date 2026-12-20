@@ -1003,6 +1003,32 @@ neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
 menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
 antes de dividir pelas colunas da formação dá as mesmas linhas.
 
+## A ajuda (F1)
+
+O jogo da web tem um "como jogar" — um parágrafo de instruções na batalha
+(`#instructions`) e outro na Fase 1 (`#t-instrucoes`). O PC não tinha: quem
+jogava não sabia que Alt+clique seleciona todos do mesmo tipo, que o
+trabalhador espera ordem, que a araucária tem duas escolhas. Agora **F1**
+abre a ajuda da tela em que se está, **a mesma do jogo, nos dois idiomas**,
+com os destaques (`<strong>`) na cor do latão e as teclas que só o PC tem
+numa linha à parte. Abre sozinha na primeira vez que se entra na batalha e na
+Fase 1 (preferência guardada); fecha com F1, Esc ou um clique; e o jogo
+espera, câmera inclusive, enquanto ela está aberta.
+
+- **O texto não é copiado à mão:** `tools/textos-ajuda.mjs` abre a batalha e
+  a Fase 1 de verdade, em português e em inglês, e grava o que elas mostram
+  (`ajuda.json`; `ajuda-en.json` nos testes). O `AjudaTest` exige que o
+  inglês montado pelo PC (`Idioma.t` sobre o português) seja o que o jogo
+  mostra, e que a conversão do HTML para as marcas da libGDX não perca nem
+  ganhe uma letra. Mutações na conversão e na chave do dicionário o quebram.
+- **O F1 de verdade, no jar:** `tools/conferir-ajuda.sh` abre uma batalha sob
+  Xvfb e um robô (`tools/RoboAjuda.java`, XTest) aperta F1, Esc, F1, F1 e
+  conta os pixels do painel. O Esc que fecha a ajuda não pode largar a
+  partida — o mapa pinta cartões da mesma cor, então o robô pega os dois
+  erros. Tirando a guarda de propósito, o robô acusa (no F1 seguinte).
+- O texto da Fase 1 em inglês fala de "Objectives, further down": é o jogo,
+  e o painel de objetivos está no PC também.
+
 ## O equilíbrio da Fase 1, medido de novo
 
 A dívida que este README apontava — o balanceamento da Fase 1 foi medido

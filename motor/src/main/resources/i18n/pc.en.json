@@ -1,6 +1,8 @@
 {
  "pc": {
   "aberto": "open",
+  "ajudaFechar": "F1, Esc or click to close",
+  "ajudaTitulo": "How to play",
   "alim": "food",
   "alimento": "food",
   "alimentoC": "Food",
@@ -53,6 +55,8 @@
   "sementes": "seeds",
   "sementesC": "Seeds",
   "soPorOrdem": "only on order",
+  "teclasBatalha": "Space pauses · P opens and closes the gate · T selects all of a kind · F11 full screen · M music · Esc back to the map",
+  "teclasFase1": "Space pauses · H hides the panel · 1, 2 and 3 set the intensity · T marks everyone · F11 full screen · M music · Esc back to the map",
   "teclasFim": "Enter for another battle · Esc to quit",
   "teclasMapa": "Enter starts the phase · A opening · L language · M music · Esc quits",
   "teclasMenu": "arrows choose · Enter starts · M music · Esc back to the map",
