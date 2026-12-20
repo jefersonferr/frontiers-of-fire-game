@@ -94,6 +94,7 @@ jobs:
             motor/target/pacote/*.deb
             motor/target/pacote/foto-linux.png
           if-no-files-found: error
+          retention-days: 1
 
   windows:
     needs: versao
@@ -145,6 +146,7 @@ jobs:
             motor/target/pacote/*.msi
             motor/target/pacote/foto-windows.png
           if-no-files-found: error
+          retention-days: 1
 
   publicar:
     if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')

@@ -55,6 +55,7 @@ jobs:
           name: fronteiras-de-fogo-jar
           path: motor/target/fronteiras-de-fogo.jar
           if-no-files-found: error
+          retention-days: 3
 
   espelhos:
     name: Espelhos contra o jogo real (Chromium)
@@ -168,6 +169,7 @@ jobs:
           name: foto-da-partida
           path: ${{ runner.temp }}/foto-da-partida.png
           if-no-files-found: ignore
+          retention-days: 3
       - name: Guardar as imagens dos espelhos (se falhou)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -175,3 +177,4 @@ jobs:
           name: espelhos-pixels
           path: /tmp/espelho-*
           if-no-files-found: ignore
+          retention-days: 3
