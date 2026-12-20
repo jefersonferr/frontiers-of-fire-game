@@ -266,6 +266,7 @@ export async function abrirFase1(navegador, opcoes = {}) {
   pagina.on('pageerror', e => erros.push(e.message));
   await servir(pagina, '11-trajeto-curitiba-sao-felipe.html', GANCHOS_F1);
   await pagina.addInitScript(() => { window.__parado = true; });
+  if (opcoes.idioma) await pagina.addInitScript(l => { localStorage.setItem('guarapuava.locale', l); }, opcoes.idioma);
   if (opcoes.semente) await pagina.addInitScript(s => { window.__semente = s; }, opcoes.semente);
   if (opcoes.campanha) await comCampanha(pagina, opcoes.campanha);
   await pagina.goto('http://jogo.local/cenas/11-trajeto-curitiba-sao-felipe.html');
@@ -308,6 +309,7 @@ export async function abrirBatalha(navegador, opcoes = {}) {
   // opcoes.campanha grava o saco da campanha (src/shared/state.js) antes de
   // a página carregar — o que a Fase 1 deixaria para a batalha, como as
   // tecnologias da ferraria
+  if (opcoes.idioma) await pagina.addInitScript(l => { localStorage.setItem('guarapuava.locale', l); }, opcoes.idioma);
   if (opcoes.campanha || opcoes.escolhas) await comCampanha(pagina, opcoes.campanha, opcoes.escolhas);
   if (opcoes.semente != null) {
     await pagina.addInitScript(semente => {

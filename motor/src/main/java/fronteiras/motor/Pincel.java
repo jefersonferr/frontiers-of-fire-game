@@ -100,6 +100,12 @@ public final class Pincel {
     return this;
   }
 
+  /** Despacha o que está no lote, antes de outro desenhista (um SpriteBatch) pintar por cima. */
+  public Pincel flush() {
+    sr.flush();
+    return this;
+  }
+
   public Pincel lineStyle(float largura, int rgb) {
     return lineStyle(largura, rgb, 1f);
   }
@@ -148,6 +154,20 @@ public final class Pincel {
   public Pincel fillPath() {
     if (caminho.size >= 6) {
       sr.setColor(pr, pg, pb, pa);
+      if (convexo()) {
+        // um polígono convexo parte-se em leque, de graça; a triangulação por
+        // orelhas é O(n²) e era o grosso do custo do desenho em Java (a
+        // elipse de 32 lados, as copas, os telhados). A região coberta é a
+        // mesma: as duas triangulações a particionam, sem sobrepor nem deixar
+        // fresta, então o pixel não muda (o espelho confere).
+        int n = caminho.size / 2;
+        float x0 = caminho.get(0), y0 = caminho.get(1);
+        for (int i = 1; i + 1 < n; i++) {
+          sr.triangle(x0, y0, caminho.get(i * 2), caminho.get(i * 2 + 1),
+                      caminho.get(i * 2 + 2), caminho.get(i * 2 + 3));
+        }
+        return this;
+      }
       ShortArray indices = triangulador.computeTriangles(caminho);
       for (int i = 0; i + 2 < indices.size; i += 3) {
         int a = indices.get(i) * 2, b = indices.get(i + 1) * 2, c = indices.get(i + 2) * 2;
@@ -157,6 +177,44 @@ public final class Pincel {
       }
     }
     return this;
+  }
+
+  /**
+   * O caminho é um polígono convexo simples? Todas as curvas para o mesmo
+   * lado, e o contorno sobe e desce uma vez só em cada eixo — o que deixa de
+   * fora o pentagrama (todas as curvas para o mesmo lado, mas se cruza) e
+   * qualquer coisa côncava. Pontos repetidos e colineares não contam.
+   */
+  private boolean convexo() {
+    int n = caminho.size / 2;
+    if (n < 3) return false;
+    int sinal = 0, viradasX = 0, viradasY = 0, ultimoX = 0, ultimoY = 0, primeiroX = 0, primeiroY = 0;
+    for (int i = 0; i < n; i++) {
+      int j = (i + 1) % n, k = (i + 2) % n;
+      float ax = caminho.get(j * 2) - caminho.get(i * 2), ay = caminho.get(j * 2 + 1) - caminho.get(i * 2 + 1);
+      float bx = caminho.get(k * 2) - caminho.get(j * 2), by = caminho.get(k * 2 + 1) - caminho.get(j * 2 + 1);
+      double cruz = (double) ax * by - (double) ay * bx;
+      if (cruz != 0) {
+        int sg = cruz > 0 ? 1 : -1;
+        if (sinal == 0) sinal = sg;
+        else if (sg != sinal) return false;
+      }
+      int sx = ax > 0 ? 1 : ax < 0 ? -1 : 0, sy = ay > 0 ? 1 : ay < 0 ? -1 : 0;
+      if (sx != 0) {
+        if (ultimoX == 0) primeiroX = sx;
+        else if (sx != ultimoX) viradasX++;
+        ultimoX = sx;
+      }
+      if (sy != 0) {
+        if (ultimoY == 0) primeiroY = sy;
+        else if (sy != ultimoY) viradasY++;
+        ultimoY = sy;
+      }
+    }
+    // fechando o laço, a última direção em cada eixo encontra a primeira
+    if (ultimoX != 0 && primeiroX != 0 && ultimoX != primeiroX) viradasX++;
+    if (ultimoY != 0 && primeiroY != 0 && ultimoY != primeiroY) viradasY++;
+    return sinal != 0 && viradasX <= 2 && viradasY <= 2;
   }
 
   public Pincel strokePath() {
@@ -307,8 +365,18 @@ public final class Pincel {
   private void pontosElipse(float x, float y, float w, float h) {
     beginPath();
     for (int i = 0; i < LADOS_ELIPSE; i++) {
+      lineTo(x + (float) (w / 2.0 * COS_ELIPSE[i]), y + (float) (h / 2.0 * SIN_ELIPSE[i]));
+    }
+  }
+
+  /** Os senos e cossenos dos 32 ângulos, calculados uma vez, pela mesma expressão de antes. */
+  private static final double[] COS_ELIPSE = new double[LADOS_ELIPSE], SIN_ELIPSE = new double[LADOS_ELIPSE];
+
+  static {
+    for (int i = 0; i < LADOS_ELIPSE; i++) {
       double a = (double) i / LADOS_ELIPSE * 2 * Math.PI;
-      lineTo(x + (float) (w / 2.0 * Math.cos(a)), y + (float) (h / 2.0 * Math.sin(a)));
+      COS_ELIPSE[i] = Math.cos(a);
+      SIN_ELIPSE[i] = Math.sin(a);
     }
   }
 

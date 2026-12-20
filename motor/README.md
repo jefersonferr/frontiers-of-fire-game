@@ -1003,6 +1003,32 @@ neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
 menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
 antes de dividir pelas colunas da formação dá as mesmas linhas.
 
+## A ajuda (F1)
+
+O jogo da web tem um "como jogar" — um parágrafo de instruções na batalha
+(`#instructions`) e outro na Fase 1 (`#t-instrucoes`). O PC não tinha: quem
+jogava não sabia que Alt+clique seleciona todos do mesmo tipo, que o
+trabalhador espera ordem, que a araucária tem duas escolhas. Agora **F1**
+abre a ajuda da tela em que se está, **a mesma do jogo, nos dois idiomas**,
+com os destaques (`<strong>`) na cor do latão e as teclas que só o PC tem
+numa linha à parte. Abre sozinha na primeira vez que se entra na batalha e na
+Fase 1 (preferência guardada); fecha com F1, Esc ou um clique; e o jogo
+espera, câmera inclusive, enquanto ela está aberta.
+
+- **O texto não é copiado à mão:** `tools/textos-ajuda.mjs` abre a batalha e
+  a Fase 1 de verdade, em português e em inglês, e grava o que elas mostram
+  (`ajuda.json`; `ajuda-en.json` nos testes). O `AjudaTest` exige que o
+  inglês montado pelo PC (`Idioma.t` sobre o português) seja o que o jogo
+  mostra, e que a conversão do HTML para as marcas da libGDX não perca nem
+  ganhe uma letra. Mutações na conversão e na chave do dicionário o quebram.
+- **O F1 de verdade, no jar:** `tools/conferir-ajuda.sh` abre uma batalha sob
+  Xvfb e um robô (`tools/RoboAjuda.java`, XTest) aperta F1, Esc, F1, F1 e
+  conta os pixels do painel. O Esc que fecha a ajuda não pode largar a
+  partida — o mapa pinta cartões da mesma cor, então o robô pega os dois
+  erros. Tirando a guarda de propósito, o robô acusa (no F1 seguinte).
+- O texto da Fase 1 em inglês fala de "Objectives, further down": é o jogo,
+  e o painel de objetivos está no PC também.
+
 ## O equilíbrio da Fase 1, medido de novo
 
 A dívida que este README apontava — o balanceamento da Fase 1 foi medido
@@ -1096,15 +1122,94 @@ O que isto diz, e o que não diz:
   não. O que se pode comparar é a forma. A curva é a mesma — o quadro cresce
   em linha reta com as árvores —, e o custo de 650 para 1100 árvores é 1,34×
   aqui e 1,41× lá.
-- **Dos 96 ms do pior caso, uns 40 são a resolução do MSAA em software**, um
-  custo que quase não varia com a densidade (31–44 ms) e que numa GPU não
-  existe. O resto é o `desenhar`, que aqui inclui a rasterização do llvmpipe.
+- **Correção do que este README dizia no sprint anterior** ("uns 40 ms são a
+  resolução do MSAA em software"): era uma atribuição sem medida, e a medida
+  seguinte a desmentiu. Com `-Djogo.msaa=1`, 2 e 4 o quadro sai igual (12,3,
+  13,9 e 13,3 fps no pior caso; 24,0, 24,0 e 25,2 na batalha): sob llvmpipe
+  o antisserrilhado não custa nada que se veja. O balde "resolver/blit" é o
+  tempo até o GL terminar o que foi enfileirado — a rasterização, que roda
+  assíncrona, mais os blits —, e tem um chão de ~20–26 ms mesmo numa cena
+  quase vazia (a vila, 7 ms de `desenhar`).
 - **Mas há uma diferença de forma que não é da GPU:** no navegador o pior
   caso da Fase 1 andava no mesmo nível da batalha (34 contra 37 fps, 0,92);
   aqui ele é **0,58** da batalha. Destapar o mapa dobra o `desenhar` (27 → 51
   ms) — o desenho do mato do port custa mais por árvore, relativamente, que o
-  do Phaser. É a pista de onde cortar se uma GPU real confirmar o problema;
-  sem GPU para confirmar, deixei como está, em vez de otimizar às cegas.
+  do Phaser. A seção seguinte conta de onde vem (as chamadas de desenho) e o
+  que se tentou.
+
+### O que custa no quadro, contado
+
+Com `-Djogo.perfil=true` as sondas contam o que o GL recebe por quadro:
+
+| cena | chamadas de desenho | vértices | chamadas de GL | `desenhar` |
+|---|---|---|---|---|
+| Fase 1, a vila | 504 | 88 mil | 5,2 mil | 7,6 ms |
+| Fase 1, sítio, névoa fechada | 1.299 | 189 mil | 13,4 mil | 19,5 ms |
+| Fase 1, pior caso | **3.116** | **400 mil** | **32 mil** | 40,8 ms |
+
+O custo do pior caso cresce com a contagem — e com as **chamadas de desenho**,
+não só com os vértices: cada traço translúcido de uma árvore (e a araucária
+tem vários, nos galhos e no tronco com alfa 0,7) é pintado como uma forma
+só, por stencil, e isso obriga a esvaziar o lote antes e depois de cada um.
+É o preço da fidelidade com o canvas (ver o cabeçalho do `Pincel`). O teto do
+que se podia ganhar, medido tirando o mato do quadro: **13 → 33 fps**, de 3.127
+para 182 chamadas de desenho.
+
+### O mato como sprite (`Sprites`)
+
+Cada árvore do mato é pintada **uma vez**, com o mesmo `Arte.drawVegetacao` e o
+mesmo antisserrilhado (MSAA 8×, como o quadro), numa célula de uma folha de
+textura de 2048² — cor pré-multiplicada, mistura de alfa separada, resolvida
+por dois blits (o GL só resolve multiamostrado para um retângulo idêntico) —,
+e dali em diante o quadro desenha o sprite, na posição arredondada ao pixel.
+A pintura é sob demanda, 24 por quadro no máximo; as que ainda esperam saem
+pelo desenho direto, para nada aparecer depois das outras. As frentes (a
+árvore que o povo corta, com a fruta que amadurece) continuam diretas: mudam.
+
+| cena (Fase 1, 1600×900, Xvfb) | direto | sprites | |
+|---|---|---|---|
+| a vila | 26,8 fps | 32,0 | ×1,19 |
+| sítio, névoa fechada | 19,5 | 30,4 | ×1,56 |
+| **pior caso (mapa destapado)** | **12,5** | **29,4** | **×2,35** |
+
+No pior caso: 3.132 → 183 chamadas de desenho, 402 mil → 60 mil vértices,
+32 mil → 1,8 mil chamadas de GL, e `desenhar` de 37 ms para 4,5. Pintar custa
+~0,9 ms por árvore (400 árvores, uma folha). A medida é toda em software; numa
+GPU o ganho em fps é provavelmente menor, mas as chamadas de desenho que ele
+tira são as mesmas.
+
+Como se confere que isto não estragou a árvore:
+
+- **Contra o desenho direto, no mesmo jar** (`-Djogo.semSprites=true`, a foto
+  do pior caso das duas formas): 276 pixels de 1,17 milhão diferem em mais de
+  24 níveis (0,024%), e lado a lado, ampliadas, as árvores não se distinguem.
+  Não é bit a bit — a árvore cai no pixel inteiro, o direto no meio-pixel —,
+  e não há espelho de pixels da Fase 1 contra o navegador (só o do campo da
+  batalha e o das 31 funções do `art.js`, que não mudaram).
+- **A caixa de cada célula**: `-Djogo.verificarSprites=true` pinta as 1.010
+  árvores do mundo, lê a folha de volta e acusa toda célula cuja borda de 1 px
+  não seja transparente (árvore cortada). Resultado: 0 de 1.010. Encolhendo
+  a caixa de propósito, acusa 913 — o teste enxerga. O CI roda isso.
+
+O que mais se tentou, com a medida de cada coisa (alternando as execuções,
+cinco de cada, 1600×900 sob Xvfb):
+
+- **Polígonos convexos em leque** em vez de triangulação por orelhas (o
+  `EarClippingTriangulator` aparecia com 31% das amostras de Java no
+  perfil, mas o perfil só vê Java — o tempo nativo do GL some dele). A
+  região é a mesma; o espelho do campo passa igual ou melhor (cinco cenas,
+  ±1 px na região, a fração de pixels visíveis de 0,043–0,059% contra o teto
+  de 0,2%). **Batalha +6%** (22,5 → 23,9 fps); **Fase 1, pior caso −3%**,
+  dentro do ruído (12,9 → 12,4; as faixas se sobrepõem) — a verificação de
+  convexidade custa nos polígonos côncavos, que são a maioria das árvores.
+- **Tabela dos 32 senos da elipse**, bit a bit igual (mesma expressão).
+- **O `GLProfiler` só liga na foto de conferência** (ele checa o erro do GL
+  depois de toda chamada e só servia para imprimir a contagem na foto): sem
+  ganho mensurável, mas é trabalho a menos.
+- **Tentei e desfiz:** resolver o MSAA direto na janela quando ela tem o
+  tamanho do quadro (um blit a menos). −3 ms de blit, +1 ms de resto: ~+1
+  fps, e o preço é um caminho do GL que, em driver estranho, é o erro que já
+  deixou a primeira janela preta (comentário em `Tela`). Não vale.
 
 ## Em inglês
 
@@ -1169,4 +1274,6 @@ vazio).
 navegador (firme 10,1–11,2 min, ferraduras −4,2 a −4,9%, 34 fps no pior
 caso) — está paga em parte: a simulação foi medida de novo em seis mundos e
 o desenho, no jar, sob Xvfb (seção "O equilíbrio da Fase 1, medido de
-novo"). Falta o que só uma GPU responde: os fps reais do pior caso.
+novo"). Os fps numa GPU de verdade seguem sem resposta — não há GPU para
+medir —, e o desenho em software foi atacado pela alavanca grande (o mato como
+sprite, na mesma seção).

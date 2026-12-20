@@ -55,6 +55,7 @@ jobs:
           name: fronteiras-de-fogo-jar
           path: motor/target/fronteiras-de-fogo.jar
           if-no-files-found: error
+          retention-days: 3
 
   espelhos:
     name: Espelhos contra o jogo real (Chromium)
@@ -97,6 +98,8 @@ jobs:
         run: node tools/textos-cenas.mjs
       - name: O dicionário de inglês (o en.js do jogo)
         run: node tools/textos-i18n.mjs
+      - name: As instruções da batalha e da Fase 1 (a ajuda do PC)
+        run: node tools/textos-ajuda.mjs
 
   pixels:
     name: Pixels do motor contra o jogo (Xvfb + Mesa)
@@ -147,6 +150,18 @@ jobs:
             java -Djogo.foto="$RUNNER_TEMP/foto-da-partida.png" -Djogo.adiantar=60 \
                  -jar motor/target/fronteiras-de-fogo.jar
           test -s "$RUNNER_TEMP/foto-da-partida.png"
+      - name: F1 abre e fecha a ajuda no jar, e o Esc que a fecha não larga a batalha
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: bash tools/conferir-ajuda.sh
+      - name: O mato da Fase 1 cabe nas células dos sprites (nenhuma árvore cortada)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" \
+            java -Djogo.verificarSprites=true -Djogo.medirFps=30 -Djogo.semVsync=true \
+                 -Djogo.direto=true -Djogo.fase=1 -jar motor/target/fronteiras-de-fogo.jar | tee "$RUNNER_TEMP/sprites.txt"
+          grep -aE ": 0 de [0-9]+ c" "$RUNNER_TEMP/sprites.txt"
       - name: Guardar a foto da partida
         if: always()
         uses: actions/upload-artifact@v4
@@ -154,6 +169,7 @@ jobs:
           name: foto-da-partida
           path: ${{ runner.temp }}/foto-da-partida.png
           if-no-files-found: ignore
+          retention-days: 3
       - name: Guardar as imagens dos espelhos (se falhou)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -161,3 +177,4 @@ jobs:
           name: espelhos-pixels
           path: /tmp/espelho-*
           if-no-files-found: ignore
+          retention-days: 3

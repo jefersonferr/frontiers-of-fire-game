@@ -51,6 +51,8 @@ public final class Jogo extends ApplicationAdapter {
   private boolean pausado;
   private double proximoTitulo;
   private GLProfiler perfil;
+  private Ajuda ajuda;
+  private com.badlogic.gdx.InputProcessor processadorDaAjuda;
   private CamadaFixa campo;
   private Menu menu;
   private Abertura apresentacao;
@@ -85,11 +87,16 @@ public final class Jogo extends ApplicationAdapter {
     // eixo invertido: as coordenadas do art.js valem como estão (ver Pincel)
     ortho.setToOrtho(true, Campo.VIEW_W, Campo.VIEW_H);
     sr.setProjectionMatrix(ortho.combined);
-    tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, 8);
+    ajuda = new Ajuda();
+    ajuda.criar(ortho);
+    tela = new Tela(Campo.VIEW_W, Campo.VIEW_H, Integer.getInteger("jogo.msaa", 8));
     mapa = Mapa.daBatalha();
     campo = new CamadaFixa();
+    // O GLProfiler confere o erro do GL depois de CADA chamada — o que custa
+    // quadros — e só serve para contar chamadas de desenho na foto de
+    // conferência. Fora dela fica desligado (-Djogo.perfil=true liga).
     perfil = new GLProfiler(Gdx.graphics);
-    perfil.enable();
+    if (foto != null || Boolean.getBoolean("jogo.perfil")) perfil.enable();
     menu = new Menu(tela, this::iniciar, this::irAoMapa);
     menu.criar(ortho);
     criarTelaMapa();
@@ -155,6 +162,7 @@ public final class Jogo extends ApplicationAdapter {
       for (fronteiras.sim.Fase1.Pessoa u : fase1.f.vivos()) fase1.selecionados.add(u.id);
     }
     Gdx.input.setInputProcessor(fase1);
+    ajudaDaEntrada(Ajuda.Tela.FASE1);
   }
 
   /** O mapa da campanha: relê o progresso, que a fase que acabou pode ter mudado. */
@@ -171,6 +179,10 @@ public final class Jogo extends ApplicationAdapter {
   }
 
   private void irAoMapa() {
+    if (ajuda.aberta()) {   // a ajuda não segue para o mapa
+      ajuda.fechar();
+      processadorDaAjuda = null;
+    }
     if (fase1 != null) {
       fase1.dispose();
       fase1 = null;
@@ -265,18 +277,30 @@ public final class Jogo extends ApplicationAdapter {
       dt = 0;   // na foto o tempo não anda: a fase já foi adiantada
     }
     TelaFase1 tf = fase1;
+    if (ajuda.aberta()) {
+      dt = 0;   // a fase espera, e a câmera também
+      px = py = Double.NaN;
+    }
+    boolean livre = !ajuda.aberta();
     tf.atualizar(dt, px, py,
-        Gdx.input.isKeyPressed(Input.Keys.LEFT), Gdx.input.isKeyPressed(Input.Keys.RIGHT),
-        Gdx.input.isKeyPressed(Input.Keys.UP), Gdx.input.isKeyPressed(Input.Keys.DOWN));
+        livre && Gdx.input.isKeyPressed(Input.Keys.LEFT), livre && Gdx.input.isKeyPressed(Input.Keys.RIGHT),
+        livre && Gdx.input.isKeyPressed(Input.Keys.UP), livre && Gdx.input.isKeyPressed(Input.Keys.DOWN));
     tela.comecar();
     g.novoQuadro();
     Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     Gdx.gl.glEnable(GL20.GL_BLEND);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    perfil.reset();
     long t0 = System.nanoTime();
     tf.desenhar(sr, g);
+    ajuda.desenhar(sr, g);
     long t1 = System.nanoTime();
+    if (perfil.isEnabled() && quadrosMedidos > AQUECIMENTO) {
+      chamadasMedidas += perfil.getDrawCalls();
+      verticesMedidos += perfil.getVertexCount().total;
+      glTotal += perfil.getCalls();
+    }
     tela.terminar();
     if (quadrosMedidos > AQUECIMENTO) {
       nsDesenho += t1 - t0;
@@ -328,6 +352,7 @@ public final class Jogo extends ApplicationAdapter {
     abertura = 0;
     // o HUD fica na frente: o clique num botão não vira ordem no mapa
     Gdx.input.setInputProcessor(new com.badlogic.gdx.InputMultiplexer(hud, comando));
+    ajudaDaEntrada(Ajuda.Tela.BATALHA);
 
     if (adiantarS > 0) {
       while (batalha.decorridoS() < adiantarS && batalha.desfecho() == Batalha.Desfecho.INDEFINIDO) {
@@ -392,7 +417,7 @@ public final class Jogo extends ApplicationAdapter {
   private static final int MEDIR_QUADROS = Integer.getInteger("jogo.medirFps", 0);
   private static final int AQUECIMENTO = 60;
   private int quadrosMedidos;
-  private long inicioMedicao, nsDesenho, nsTerminar;
+  private long inicioMedicao, nsDesenho, nsTerminar, chamadasMedidas, verticesMedidos, glTotal;
 
   private void medirFps() {
     if (MEDIR_QUADROS <= 0 || ++quadrosMedidos < AQUECIMENTO) return;
@@ -404,6 +429,14 @@ public final class Jogo extends ApplicationAdapter {
       double seg = (System.nanoTime() - inicioMedicao) / 1e9;
       System.out.printf(Locale.ROOT, "fps: %.1f  (%d quadros em %.2fs, %.1f ms/quadro)%n", MEDIR_QUADROS / seg,
           MEDIR_QUADROS, seg, seg * 1000 / MEDIR_QUADROS);
+      if (chamadasMedidas > 0) {
+        System.out.printf(Locale.ROOT, "  por quadro: %d chamadas de desenho · %d vértices · %d chamadas de GL%n",
+            chamadasMedidas / MEDIR_QUADROS, verticesMedidos / MEDIR_QUADROS, glTotal / MEDIR_QUADROS);
+      }
+      if (fase1 != null) {
+        System.out.println("  sprites do mato: " + fase1.resumoDosSprites());
+        if (Boolean.getBoolean("jogo.verificarSprites")) System.out.println("  conferência: " + fase1.verificarSprites());
+      }
       if (nsDesenho > 0) {
         // onde o quadro vai: montar o desenho (CPU do Java), resolver o MSAA e o resto (troca de buffers)
         System.out.printf(Locale.ROOT, "  por quadro: desenhar %.1f ms · resolver/blit %.1f ms · resto %.1f ms%n",
@@ -414,9 +447,44 @@ public final class Jogo extends ApplicationAdapter {
     }
   }
 
+  /**
+   * F1 abre a ajuda da batalha ou da Fase 1; F1, Esc ou um clique a fecham.
+   * Enquanto ela está aberta ninguém recebe a entrada (o processador é
+   * guardado e devolvido), e o jogo não anda.
+   */
+  private void ajudaDoQuadro() {
+    boolean emJogo = fase1 != null || (batalha != null && narrativa == null && !naTelaMapa);
+    if (ajuda.aberta()) {
+      if (Gdx.input.isKeyJustPressed(Input.Keys.F1) || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)
+          || Gdx.input.justTouched()) {
+        ajuda.fechar();
+        Gdx.input.setInputProcessor(processadorDaAjuda);
+        processadorDaAjuda = null;
+      }
+    } else if (emJogo && foto == null && Gdx.input.isKeyJustPressed(Input.Keys.F1)) {
+      abrirAjuda(fase1 != null ? Ajuda.Tela.FASE1 : Ajuda.Tela.BATALHA);
+    }
+  }
+
+  private void abrirAjuda(Ajuda.Tela t) {
+    if (ajuda.aberta()) return;
+    processadorDaAjuda = Gdx.input.getInputProcessor();
+    Gdx.input.setInputProcessor(null);
+    ajuda.abrir(t);
+  }
+
+  /** Na primeira vez que se entra na tela, a ajuda abre sozinha; -Djogo.ajuda=batalha|fase1 força (fotos). */
+  private void ajudaDaEntrada(Ajuda.Tela t) {
+    String forcada = System.getProperty("jogo.ajuda");
+    boolean quer = forcada != null ? forcada.equals(t == Ajuda.Tela.FASE1 ? "fase1" : "batalha")
+        : foto == null && !Boolean.getBoolean("jogo.direto") && Ajuda.primeiraVez(t);
+    if (quer) abrirAjuda(t);
+  }
+
   @Override
   public void render() {
     medirFps();
+    ajudaDoQuadro();
     if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
       boolean mudo = !Som.mudo();
       Som.definirMudo(mudo);
@@ -445,9 +513,13 @@ public final class Jogo extends ApplicationAdapter {
       return;
     }
     double dt = Math.min(100, Gdx.graphics.getDeltaTime() * 1000.0);
-    entrada(dt);
-    if (batalha == null) return;   // voltou à tela inicial
-    pausado = hud.pausado;   // o botão de pausa do HUD e o espaço mexem no mesmo lugar
+    // com a ajuda aberta (ou no quadro em que ela fechou) a entrada não vale: o Esc que a
+    // fechou não pode largar a batalha
+    if (!ajuda.aberta() && !ajuda.fechouAgora()) {
+      entrada(dt);
+      if (batalha == null) return;   // voltou à tela inicial
+    }
+    pausado = hud.pausado || ajuda.aberta();   // o botão de pausa do HUD e o espaço mexem no mesmo lugar
 
     if (!pausado && foto == null) {
       acumulado += dt;
@@ -489,6 +561,7 @@ public final class Jogo extends ApplicationAdapter {
     comando.desenhar(g);
     sr.end();
     hud.desenhar(sr, g);
+    ajuda.desenhar(sr, g);
     int chamadas = perfil.getDrawCalls();
     tela.terminar();
 
@@ -590,6 +663,7 @@ public final class Jogo extends ApplicationAdapter {
   @Override
   public void dispose() {
     sr.dispose();
+    ajuda.dispose();
     if (hud != null) hud.dispose();
     if (apresentacao != null) apresentacao.dispose();
     if (fase1 != null) fase1.dispose();

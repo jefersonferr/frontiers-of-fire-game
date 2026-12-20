@@ -205,6 +205,28 @@ public final class Tela implements Disposable {
     gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
   }
 
+  /**
+   * Copia um retângulo do quadro, já resolvido, para outro framebuffer de
+   * textura — o que a folha de sprites usa para guardar cada árvore pintada.
+   * O canto de baixo-esquerda do retângulo de origem é (0, la - alt): o
+   * desenho vai de cima para baixo e o GL conta de baixo para cima. São dois
+   * passos porque o GL só resolve multiamostrado para um retângulo
+   * idêntico (o Mesa recusa com INVALID_OPERATION); o segundo, sem amostras,
+   * já aceita outro lugar.
+   */
+  public void copiarRetangulo(int fboDestino, int larg, int alt, int destX, int destY) {
+    GL30 gl = Gdx.gl30;
+    int y0 = la - alt;
+    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+    gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboResolvido);
+    gl.glBlitFramebuffer(0, y0, larg, la, 0, y0, larg, la, GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
+    gl.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fboResolvido);
+    gl.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fboDestino);
+    gl.glBlitFramebuffer(0, y0, larg, la, destX, destY, destX + larg, destY + alt,
+        GL20.GL_COLOR_BUFFER_BIT, GL20.GL_NEAREST);
+    gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, 0);
+  }
+
   @Override
   public void dispose() {
     Gdx.gl.glDeleteFramebuffer(fbo);
