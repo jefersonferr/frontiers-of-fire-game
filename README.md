@@ -1,15 +1,26 @@
 # Fronteiras de Fogo — A Saga de Guarapuava
 
 Jogo histórico de estratégia narrativa sobre a conquista e a colonização de
-Guarapuava-PR, centrado no episódio do Fortim Atalaia (1810). Seis cenas
-jogáveis, cada decisão vista por mais de um lado, em português e inglês.
+Guarapuava-PR, centrado no episódio do Fortim Atalaia (1810). Uma campanha
+com a marcha da Fase 1, cinco decisões e a batalha, cada decisão vista por
+mais de um lado, em português e inglês — no navegador e **no PC**.
 
-Abra **`index.html`** — é o índice, e o único ponto de entrada de que você
-precisa. Não há build step para jogar nem para desenvolver.
+**No navegador:** abra **`index.html`** — é o mapa da campanha, e o único
+ponto de entrada de que você precisa. Não há build step para jogar nem para
+desenvolver.
+
+**No PC (Linux e Windows):** a versão desktop, em Java, está na página de
+[Releases](../../releases) — `.tar.gz` ou `.deb` para Linux, `.zip` ou `.msi`
+para Windows, com o Java dentro (não é preciso instalar nada). É o mesmo
+jogo: a simulação em Java é conferida, bit a bit, contra a deste repositório.
+Como rodar do código, as teclas, a arquitetura e o que foi medido estão em
+[`motor/README.md`](motor/README.md). Dentro do jogo, **F1** abre o "como
+jogar" da tela, **L** troca o idioma no mapa e **F11** a tela cheia.
 
 ```
-index.html                     índice: progresso, estado da partida, idioma
-cenas/                         as seis cenas
+index.html                     o mapa da campanha: fases, acervo, idioma
+cenas/                         as cenas: a Fase 1 (11), as decisões (01 a 05) e a batalha (06)
+motor/, sim-java/              a versão para PC (libGDX) e o núcleo da simulação, em Java
 src/shared/art.js              sprites, araucária, nuvens, paleta
 src/shared/ui.css              estilo compartilhado
 src/shared/i18n.js             tradução pt-BR / en
@@ -21,6 +32,13 @@ tools/build-artifact.mjs       gera o jogo todo numa pagina unica, em dist/
 vendor/phaser.min.js           Phaser 3.70.0, para funcionar offline
 docs/GUIA-DE-ESTILO.md         arte, técnica, conteúdo e fontes
 ```
+
+## A campanha
+
+O mapa leva da **Fase 1** (a marcha de Curitiba a São Felipe, cena 11) às
+decisões e à batalha. As fases 2 a 4 estão **desenhadas em
+`docs/FASES-DA-CAMPANHA.md` e ainda não construídas**: o mapa as mostra como
+"a construir". As decisões e a batalha são as seis cenas abaixo.
 
 ## As seis cenas
 
@@ -64,11 +82,18 @@ o lado escolhido é o lado com que você luta.
 
 ## Como as decisões atravessam
 
-`src/shared/state.js` grava a escolha de cada cena em `localStorage`. O
-índice mostra o progresso e o estado acumulado; a batalha abre com o terreno
-da Decisão 5 e o lado da Decisão 6 já marcados, com uma nota dizendo de onde
-vieram. Quem abre a batalha direto, sem ter jogado as cenas, continua
-escolhendo no próprio painel.
+`src/shared/state.js` grava a escolha de cada cena em `localStorage`. A
+batalha abre com o terreno da Decisão 5 e o lado da Decisão 6 já marcados,
+com uma nota dizendo de onde vieram — e começa com o que as cinco cenas
+deixaram (o `heranca()` da cena 06): o alimento e a lenha de saída
+(suprimento e corte de suprimento), as sementes, até onde a guarnição
+persegue do posto (tensão), até onde a torre enxerga (informação), quanto o
+assalto demora (confiança), a firmeza de milicianos e trabalhadores e a
+chance da catequese (autoridade) e o tamanho da coluna do assalto (atrito e
+confiança entre parcialidades). A Fase 1 também deixa algo: as tecnologias
+da ferraria, como as espadas dos dragões. Quem abre a batalha direto, sem ter
+jogado as cenas, tem todos os medidores em 50 e continua escolhendo no
+próprio painel.
 
 Sem `localStorage` (janela privada, dados bloqueados) o jogo funciona igual —
 só não lembra.
@@ -157,6 +182,9 @@ estilo.
 
 ## Pendências conhecidas
 
+- **As fases 2 a 4 da campanha** estão só no papel (`docs/FASES-DA-CAMPANHA.md`:
+  objetivos e desafios, sem desenho de jogo fechado). O mapa as marca como "a
+  construir".
 - **Rocha Loures como terceira perspectiva jogável.** O documento de design
   original tinha três papéis — Chagas Lima, Rocha Loures, Katui — e Loures
   nunca virou uma leitura própria.
@@ -167,9 +195,14 @@ estilo.
   por palavra; se essas foram conferidas na fonte, vale registrar isso no
   guia — se não, vale parafrasear.
 - **Estrutura exata do cocar Kaingang**, além da paleta de cores.
-- Os medidores das Decisões 1 a 4 são gravados no estado da partida, mas a
-  batalha ainda só consome terreno e lado. Suprimento, tensão, autoridade e
-  confiança ainda não alteram a mecânica do confronto.
+- **O subtítulo do mapa em inglês** (`hub.subtitulo`, em `src/i18n/en.js`)
+  ainda é o antigo, "Six scenes…", enquanto o português já fala das fases da
+  campanha.
+- **Os números de equilíbrio da Fase 1** (`docs/FASES-DA-CAMPANHA.md`, 15.x)
+  foram medidos com um jogador automático que não ficou no repositório; a
+  remedição no PC (em `motor/README.md`) confirma a ordem das políticas mas
+  não o tamanho de alguns ganhos — as ferraduras dão −0,8% lá contra −4,9% no
+  documento.
 
 ## Licença
 
