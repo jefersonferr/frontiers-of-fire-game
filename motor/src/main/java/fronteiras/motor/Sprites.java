@@ -138,6 +138,23 @@ final class Sprites implements Disposable {
     return cortadas + " de " + feitas.size() + " células com a borda suja (árvore cortada)";
   }
 
+  /** Grava a primeira folha (a que tem mais árvores) num PNG, com o fundo cinza para o alfa aparecer. */
+  void salvarFolha(String arquivo) {
+    if (folhas.isEmpty()) return;
+    FrameBuffer fb = folhas.get(0);
+    fb.begin();
+    Pixmap px = Pixmap.createFromFrameBuffer(0, 0, FOLHA, FOLHA);
+    fb.end();
+    // o GL lê de baixo para cima; o PNG, de cima para baixo
+    Pixmap certo = new Pixmap(FOLHA, FOLHA, Pixmap.Format.RGBA8888);
+    for (int y = 0; y < FOLHA; y++) {
+      for (int x = 0; x < FOLHA; x++) certo.drawPixel(x, y, px.getPixel(x, FOLHA - 1 - y));
+    }
+    com.badlogic.gdx.graphics.PixmapIO.writePNG(Gdx.files.absolute(arquivo), certo);
+    px.dispose();
+    certo.dispose();
+  }
+
   private Celula pintar(Fase1.Mato m) {
     long t0 = System.nanoTime();
     float h = (float) m.h();

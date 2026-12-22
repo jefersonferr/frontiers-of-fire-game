@@ -435,6 +435,8 @@ public final class Jogo extends ApplicationAdapter {
       }
       if (fase1 != null) {
         System.out.println("  sprites do mato: " + fase1.resumoDosSprites());
+        String folha = System.getProperty("jogo.salvarFolha");
+        if (folha != null) fase1.salvarFolha(folha);
         if (Boolean.getBoolean("jogo.verificarSprites")) System.out.println("  conferência: " + fase1.verificarSprites());
       }
       if (nsDesenho > 0) {

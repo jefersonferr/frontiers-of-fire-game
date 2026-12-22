@@ -431,6 +431,10 @@ public final class TelaFase1 extends InputAdapter {
   private static final boolean SEM_SPRITES = Boolean.getBoolean("jogo.semSprites");
   private Sprites sprites;
 
+  void salvarFolha(String arquivo) {
+    if (sprites != null) sprites.salvarFolha(arquivo);
+  }
+
   String resumoDosSprites() {
     return sprites == null ? "sem sprites" : sprites.resumo();
   }
