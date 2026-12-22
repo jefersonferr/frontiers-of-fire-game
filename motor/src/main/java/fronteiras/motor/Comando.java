@@ -222,13 +222,13 @@ public final class Comando extends InputAdapter {
           .filter(u -> (u.tipo() == Tipo.PAJE || u.tipo() == Tipo.PADRE) && u.lado() == eu)
           .findFirst().orElse(null);
       Unidade alvo = tratador == null ? null
-          : unidadeEm(px, py, o -> b.podeSerCurado(o, tratador), 16);
+          : unidadeEm(px, py, o -> b.podeSerCurado(o, tratador), 16 * Mundo.AMPLIACAO);
       curando = false;
       if (alvo != null) b.mandarCurar(tratador, alvo);
       return;
     }
     if (catequizando) {
-      Unidade alvo = unidadeEm(px, py, b::podeSerCatequizado, 16);
+      Unidade alvo = unidadeEm(px, py, b::podeSerCatequizado, 16 * Mundo.AMPLIACAO);
       catequizando = false;
       Unidade padre = selecao().stream().filter(u -> u.tipo() == Tipo.PADRE).findFirst().orElse(null);
       if (alvo != null && padre != null) b.mandarCatequese(padre, alvo);
@@ -243,7 +243,7 @@ public final class Comando extends InputAdapter {
       return;
     }
 
-    Unidade inimigo = unidadeEm(px, py, u -> u.lado() != eu && u.viva() && !u.escondida(), 16);
+    Unidade inimigo = unidadeEm(px, py, u -> u.lado() != eu && u.viva() && !u.escondida(), 16 * Mundo.AMPLIACAO);
     if (inimigo == null) {
       inimigo = unidadeEm(px, py, u -> u.lado() != eu && u.viva() && u.tipo().ehPredio(), 44);
     }

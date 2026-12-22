@@ -430,6 +430,7 @@ public final class TelaFase1 extends InputAdapter {
 
   private static final boolean SEM_SPRITES = Boolean.getBoolean("jogo.semSprites");
   private Sprites sprites;
+  private final Passo passos = new Passo();
 
   void salvarFolha(String arquivo) {
     if (sprites != null) sprites.salvarFolha(arquivo);
@@ -598,11 +599,13 @@ public final class TelaFase1 extends InputAdapter {
         g.strokeEllipse(px, py + 1, 19, 8);
       }
       String kind = u.tropa() ? u.kind : (u.classe.equals("degredado") ? "trabalhador" : "colono");
-      Arte.drawFigure(g, kind, px, py, "dragao".equals(u.kind) ? 0.55f : 0.5f, (float) el, u.id,
-          Opcoes.de("anchor", "ground", "pose", "rest", "espelho", true));
+      float fase = passos.fase(u.id, u.x, u.y);
+      Arte.drawFigure(g, kind, px, py, ("dragao".equals(u.kind) ? 0.55f : 0.5f) * Mundo.AMPLIACAO, (float) el, u.id,
+          Float.isNaN(fase) ? Opcoes.de("anchor", "ground", "pose", "rest", "espelho", true)
+              : Opcoes.de("anchor", "ground", "pose", "rest", "espelho", true, "andar", fase));
       if (u.carga > 0) {
         g.fillStyle(u.cargaMadeira ? 0x6b4f30 : 0x7a9c4e, 1);
-        g.fillCircle(px + 7, py - 30, 3.2f);
+        g.fillCircle(px + 7 * Mundo.AMPLIACAO, py - 30 * Mundo.AMPLIACAO, 3.2f * Mundo.AMPLIACAO);
       }
     }
 

@@ -1729,6 +1729,52 @@ public final class Arte {
    * opts.pose: 'musket' | 'rest' para armados; 'enxada' | 'none' no colono.
    * opts.espelho: o dragão olha para o outro lado.
    */
+  // ===================================================================
+  // A CAMINHADA — só do PC. O art.js desenha as figuras de pé, de membros
+  // parados, e o resto do jogo as desliza pelo chão. Aqui, a opção "andar"
+  // (a fase do passo, em radianos) balança as pernas e os braços e faz o
+  // corpo quicar; quem chama avança a fase pela DISTÂNCIA andada, então o
+  // pé acompanha o chão em vez de patinar. Sem a opção, o desenho é o do
+  // art.js, igualzinho — o espelho de pixels confere.
+  // ===================================================================
+
+  /** A fase do passo, ou NaN se a figura está parada. */
+  private static float fase(Opcoes o) {
+    return o.num("andar", Float.NaN);
+  }
+
+  /** O quanto a perna A vai à frente (-1..1); a B é o oposto. */
+  private static float balanco(float p, int perna) {
+    return Float.isNaN(p) ? 0 : (float) Math.sin(p + (perna == 0 ? 0 : Math.PI));
+  }
+
+  /** A perna no ar: sobe na metade do passo em que vai à frente. */
+  private static float suspensa(float p, int perna) {
+    return Float.isNaN(p) ? 0 : Math.max(0f, (float) Math.cos(p + (perna == 0 ? 0 : Math.PI)));
+  }
+
+  /**
+   * Um membro retangular que balança pelo ombro: de largura w e comprimento
+   * len, pendurado em (ox, oy), girado de ang radianos (positivo: para a
+   * frente, à direita da figura). Com ang = 0 é o mesmo retângulo de antes.
+   */
+  private static void membro(Pincel g, float ox, float oy, float w, float len, float ang) {
+    if (ang == 0) {
+      g.fillRect(ox, oy, w, len);
+      return;
+    }
+    float c = (float) Math.cos(ang), sn = (float) Math.sin(ang);
+    // cantos relativos ao ombro (centro do topo): (-w/2, 0) (w/2, 0) (w/2, len) (-w/2, len)
+    float cx = ox + w / 2;
+    g.beginPath();
+    g.moveTo(cx + (-w / 2) * c - 0 * sn, oy + (-w / 2) * sn + 0 * c);
+    g.lineTo(cx + (w / 2) * c - 0 * sn, oy + (w / 2) * sn + 0 * c);
+    g.lineTo(cx + (w / 2) * c - len * sn, oy + (w / 2) * sn + len * c);
+    g.lineTo(cx + (-w / 2) * c - len * sn, oy + (-w / 2) * sn + len * c);
+    g.closePath();
+    g.fillPath();
+  }
+
   public static void drawFigure(Pincel g, String kind, float x, float y, float S,
                                 float time, int seed, Opcoes opts) {
     int skin = Paleta.SKIN_TONES[seed % 3];
@@ -1742,6 +1788,8 @@ public final class Arte {
       g.fillStyle(0x000000, 0.24f);
       g.fillEllipse(x, groundY + 2, 15 * S, 5 * S);
       y = groundY - 47 * S + sin(time * 0.0022 + seed * 1.7) * 1.2f * S;
+      float pq = fase(opts);
+      if (!Float.isNaN(pq)) y -= Math.abs((float) Math.sin(pq)) * 1.3f * S;   // o corpo quica a cada passo
     } else {
       g.fillStyle(0x000000, 0.24f);
       g.fillEllipse(x, y + 47 * S, 15 * S, 5 * S);
@@ -1749,11 +1797,11 @@ public final class Arte {
 
     switch (kind) {
       case "dragao" -> dragao(g, x, y, S, time, seed, opts, skin, coat);
-      case "aldeia-mulher", "aldeia-crianca" -> aldeia(g, kind, x, y, S, seed, skin);
-      case "aldeao", "trabalhador" -> aldeao(g, x, y, S, skin);
+      case "aldeia-mulher", "aldeia-crianca" -> aldeia(g, kind, x, y, S, seed, skin, fase(opts));
+      case "aldeao", "trabalhador" -> aldeao(g, x, y, S, skin, fase(opts));
       case "soldado", "miliciano", "colono" -> armado(g, kind, x, y, S, opts, skin, coat, shirt);
-      case "padre" -> padre(g, x, y, S, skin);
-      case "kaingang", "kaingang-arqueiro", "paje" -> kaingang(g, kind, x, y, S, skin);
+      case "padre" -> padre(g, x, y, S, skin, fase(opts));
+      case "kaingang", "kaingang-arqueiro", "paje" -> kaingang(g, kind, x, y, S, skin, fase(opts));
       default -> {
       }
     }
@@ -1778,7 +1826,8 @@ public final class Arte {
     int pelagem = new int[] {0x4a3526, 0x6b4a30, 0x2e2620}[seed % 3];
     int pelagemEscura = new int[] {0x33241a, 0x4c3420, 0x1d1814}[seed % 3];
     int crina = new int[] {0x241a10, 0x3a2a18, 0x120f0c}[seed % 3];
-    float passo = sin(time * 0.006 + seed * 2.1) * 1.6f * S;
+    float pd = fase(opts);
+    float passo = Float.isNaN(pd) ? sin(time * 0.006 + seed * 2.1) * 1.6f * S : (float) Math.sin(pd) * 2.4f * S;
 
     // patas de trás, depois o corpo, depois as da frente: é o que dá
     // profundidade sem precisar de duas camadas de Graphics
@@ -1928,7 +1977,7 @@ public final class Arte {
    * elas. Um jogo sobre esta fronteira não precisa oferecer isso.
    */
   private static void aldeia(Pincel g, String kind, float x, float y, float S, int seed,
-                             int skin) {
+                             int skin, float p) {
     boolean crianca = "aldeia-crianca".equals(kind);
     float E = crianca ? 0.66f : 1;          // criança é a mesma figura, menor
     float yb = y + (crianca ? 14 * S : 0);
@@ -1937,8 +1986,8 @@ public final class Arte {
 
     // pernas
     g.fillStyle(skin, 1);
-    g.fillRect(x - 3.4f * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
-    g.fillRect(x + 0.6f * S * E, yb + 34 * S, 3 * S * E, 12 * S * E);
+    g.fillRect(x - 3.4f * S * E + balanco(p, 0) * 2.6f * S, yb + 34 * S, 3 * S * E, 12 * S * E - suspensa(p, 0) * 1.8f * S);
+    g.fillRect(x + 0.6f * S * E + balanco(p, 1) * 2.6f * S, yb + 34 * S, 3 * S * E, 12 * S * E - suspensa(p, 1) * 1.8f * S);
     // veste de pano, presa no ombro
     g.fillStyle(pano, 1);
     g.beginPath();
@@ -1952,8 +2001,8 @@ public final class Arte {
     g.fillRect(x + 1 * S * E, yb + 15 * S, 5.5f * S * E, 20 * S);
     // braços
     g.fillStyle(skin, 1);
-    g.fillRect(x - 9 * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E);
-    g.fillRect(x + 6.2f * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E);
+    membro(g, x - 9 * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E, -balanco(p, 0) * 0.65f);
+    membro(g, x + 6.2f * S * E, yb + 17 * S, 2.8f * S * E, 12 * S * E, balanco(p, 0) * 0.65f);
     // cabeça e cabelo — franja reta e cabelo longo escuro
     g.fillStyle(skin, 1);
     g.fillCircle(x, yb + 10 * S, 4.4f * S * E);
@@ -1976,17 +2025,17 @@ public final class Arte {
   }
 
   /** Aldeão: figura de trabalho, roupa de pano cru, saco a tiracolo. */
-  private static void aldeao(Pincel g, float x, float y, float S, int skin) {
+  private static void aldeao(Pincel g, float x, float y, float S, int skin, float p) {
     g.fillStyle(0x6b6248, 1);
-    g.fillRect(x - 4 * S, y + 33 * S, 3.4f * S, 12 * S);
-    g.fillRect(x + 1.4f * S, y + 33 * S, 3.4f * S, 12 * S);
+    g.fillRect(x - 4 * S + balanco(p, 0) * 4 * S, y + 33 * S, 3.4f * S, 12 * S - suspensa(p, 0) * 2 * S);
+    g.fillRect(x + 1.4f * S + balanco(p, 1) * 4 * S, y + 33 * S, 3.4f * S, 12 * S - suspensa(p, 1) * 2 * S);
     g.fillStyle(0x8a7d54, 1);
     g.fillRect(x - 7 * S, y + 15 * S, 14 * S, 21 * S);
     g.fillStyle(0x6b6248, 0.7f);
     g.fillRect(x - 7 * S, y + 27 * S, 14 * S, 3 * S);
     g.fillStyle(0x8a7d54, 1);
-    g.fillRect(x - 9.5f * S, y + 17 * S, 3 * S, 12 * S);
-    g.fillRect(x + 6.5f * S, y + 17 * S, 3 * S, 12 * S);
+    membro(g, x - 9.5f * S, y + 17 * S, 3 * S, 12 * S, -balanco(p, 0) * 0.65f);
+    membro(g, x + 6.5f * S, y + 17 * S, 3 * S, 12 * S, balanco(p, 0) * 0.65f);
     g.fillStyle(0x5a5240, 0.85f);
     g.fillEllipse(x + 9 * S, y + 25 * S, 5 * S, 6 * S);
     g.fillStyle(skin, 1);
@@ -2008,15 +2057,18 @@ public final class Arte {
     if (pose.isEmpty()) {
       pose = armed ? "musket" : "enxada";
     }
+    float p = fase(opts);
+    float bA = balanco(p, 0) * 4.2f * S, bB = balanco(p, 1) * 4.2f * S;
+    float sA = suspensa(p, 0) * 2.4f * S, sB = suspensa(p, 1) * 2.4f * S;
 
     // botas
     g.fillStyle(Paleta.BOOT, 0.95f);
-    g.fillRect(x - 5 * S, y + 39 * S, 4 * S, 7 * S);
-    g.fillRect(x + 1 * S, y + 39 * S, 4 * S, 7 * S);
+    g.fillRect(x - 5 * S + bA, y + 39 * S - sA, 4 * S, 7 * S);
+    g.fillRect(x + 1 * S + bB, y + 39 * S - sB, 4 * S, 7 * S);
     // calça / coxa
     g.fillStyle(soldado ? Paleta.TROUSER : 0x8a7048, 0.95f);
-    g.fillRect(x - 5 * S, y + 31 * S, 4 * S, 9 * S);
-    g.fillRect(x + 1 * S, y + 31 * S, 4 * S, 9 * S);
+    g.fillRect(x - 5 * S + bA * 0.6f, y + 31 * S, 4 * S, 9 * S - sA * 0.5f);
+    g.fillRect(x + 1 * S + bB * 0.6f, y + 31 * S, 4 * S, 9 * S - sB * 0.5f);
 
     if (armed) {
       // Torso: farda azul de debrum vermelho e botões de latão só no
@@ -2048,7 +2100,7 @@ public final class Arte {
       }
       // braço traseiro, encolhido junto ao corpo
       g.fillStyle(torso, 0.9f);
-      g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 11 * S);
+      membro(g, x - 9 * S, y + 15 * S, 3 * S, 11 * S, -balanco(p, 0) * 0.65f);
 
       g.fillStyle(torso, 0.98f);
       if ("musket".equals(pose)) {
@@ -2128,7 +2180,7 @@ public final class Arte {
       g.fillEllipse(x - 8 * S, y + 22 * S, 6 * S, 8 * S);
       // braço traseiro
       g.fillStyle(shirt, 0.9f);
-      g.fillRect(x - 9 * S, y + 15 * S, 3 * S, 10 * S);
+      membro(g, x - 9 * S, y + 15 * S, 3 * S, 10 * S, -balanco(p, 0) * 0.65f);
       // braço da frente segurando a enxada
       g.fillStyle(shirt, 0.98f);
       g.beginPath();
@@ -2164,10 +2216,11 @@ public final class Arte {
   }
 
   /** Padre: sotaina preta de dobras, cíngulo, sem adorno. */
-  private static void padre(Pincel g, float x, float y, float S, int skin) {
+  private static void padre(Pincel g, float x, float y, float S, int skin, float p) {
+    // a sotaina cobre as pernas: só os pés aparecem, e eles se revezam
     g.fillStyle(Paleta.BOOT, 0.95f);
-    g.fillRect(x - 3 * S, y + 41 * S, 3 * S, 5 * S);
-    g.fillRect(x + 0.5f * S, y + 41 * S, 3 * S, 5 * S);
+    g.fillRect(x - 3 * S + balanco(p, 0) * 2.4f * S, y + 41 * S - suspensa(p, 0) * 1.6f * S, 3 * S, 5 * S);
+    g.fillRect(x + 0.5f * S + balanco(p, 1) * 2.4f * S, y + 41 * S - suspensa(p, 1) * 1.6f * S, 3 * S, 5 * S);
     g.fillStyle(Paleta.CASSOCK, 0.98f);
     g.beginPath();
     g.moveTo(x - 4 * S, y + 20 * S);
@@ -2195,11 +2248,11 @@ public final class Arte {
     g.fillRect(x - 2.4f * S, y + 12 * S, 4.8f * S, 5 * S);
     // braços
     g.fillStyle(Paleta.CASSOCK, 0.96f);
-    g.fillRect(x - 8 * S, y + 19 * S, 3 * S, 10 * S);
-    g.fillRect(x + 5 * S, y + 19 * S, 3 * S, 10 * S);
+    membro(g, x - 8 * S, y + 19 * S, 3 * S, 10 * S, -balanco(p, 0) * 0.4f);
+    membro(g, x + 5 * S, y + 19 * S, 3 * S, 10 * S, balanco(p, 0) * 0.4f);
     g.fillStyle(skin, 1);
-    g.fillCircle(x - 6.5f * S, y + 30 * S, 1.9f * S);
-    g.fillCircle(x + 6.5f * S, y + 30 * S, 1.9f * S);
+    g.fillCircle(x - 6.5f * S - balanco(p, 0) * 1.5f * S, y + 30 * S, 1.9f * S);
+    g.fillCircle(x + 6.5f * S + balanco(p, 0) * 1.5f * S, y + 30 * S, 1.9f * S);
     // cabeça
     g.fillStyle(skin, 1);
     g.fillCircle(x, y + 10 * S, 4.6f * S);
@@ -2210,16 +2263,16 @@ public final class Arte {
   }
 
   /** Kaingang, arqueiro e pajé — a mesma base de corpo. */
-  private static void kaingang(Pincel g, String kind, float x, float y, float S, int skin) {
+  private static void kaingang(Pincel g, String kind, float x, float y, float S, int skin, float p) {
     boolean arqueiro = "kaingang-arqueiro".equals(kind);
     boolean paje = "paje".equals(kind);
     // pernas
     g.fillStyle(skin, 1);
-    g.fillRect(x - 4 * S, y + 33 * S, 3.4f * S, 13 * S);
-    g.fillRect(x + 1.4f * S, y + 33 * S, 3.4f * S, 13 * S);
+    g.fillRect(x - 4 * S + balanco(p, 0) * 4 * S, y + 33 * S, 3.4f * S, 13 * S - suspensa(p, 0) * 2 * S);
+    g.fillRect(x + 1.4f * S + balanco(p, 1) * 4 * S, y + 33 * S, 3.4f * S, 13 * S - suspensa(p, 1) * 2 * S);
     g.fillStyle(Paleta.SASH, 0.7f);
-    g.fillRect(x - 4.2f * S, y + 40 * S, 3.8f * S, 2 * S);
-    g.fillRect(x + 1.2f * S, y + 40 * S, 3.8f * S, 2 * S);
+    g.fillRect(x - 4.2f * S + balanco(p, 0) * 4 * S, y + 40 * S - suspensa(p, 0) * 2 * S, 3.8f * S, 2 * S);
+    g.fillRect(x + 1.2f * S + balanco(p, 1) * 4 * S, y + 40 * S - suspensa(p, 1) * 2 * S, 3.8f * S, 2 * S);
     // torso — pele à mostra, sem pintura de guerra
     g.fillStyle(skin, 1);
     g.fillRect(x - 6 * S, y + 14 * S, 12 * S, 20 * S);
@@ -2230,7 +2283,7 @@ public final class Arte {
     g.fillRect(x - 6 * S, y + 27 * S, 12 * S, 3.5f * S);
     // braço traseiro
     g.fillStyle(skin, 1);
-    g.fillRect(x - 8.5f * S, y + 16 * S, 3 * S, 12 * S);
+    membro(g, x - 8.5f * S, y + 16 * S, 3 * S, 12 * S, -balanco(p, 0) * 0.65f);
     // braço da frente, relaxado ao lado do corpo
     g.beginPath();
     g.moveTo(x + 5 * S, y + 17 * S);

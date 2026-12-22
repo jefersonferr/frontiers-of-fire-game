@@ -19,7 +19,16 @@ public final class Mundo {
   private Mundo() {
   }
 
-  private static final float FIG_SCALE = 0.5f;
+  /**
+   * O tamanho das figuras. O art.js as desenha a 0,5 (23 px de altura num
+   * quadro de 1600x900), e no PC isso saiu pequeno: o padrão aqui é maior.
+   * -Djogo.escalaFigura=0.5 volta ao tamanho do jogo da web — a Sonda do
+   * espelho de pixels usa esse, para comparar com ele.
+   */
+  static final float FIG_SCALE = Float.parseFloat(System.getProperty("jogo.escalaFigura", "0.75"));
+  /** Quanto as figuras cresceram em relação à web: o que acompanha o tamanho (anel, barra, carga) cresce junto. */
+  static final float AMPLIACAO = FIG_SCALE / 0.5f;
+  private static final Passo PASSO = new Passo();
   /** Munição cheia de um canhão — ver CANHAO_TIROS na cena. */
   private static final double CANHAO_TIROS = 6;
   private static final double ROCA_RAIO = 52;
@@ -345,21 +354,23 @@ public final class Mundo {
 
     if (selecionado) {
       g.lineStyle(1.6f, OURO, 0.9f);
-      g.strokeEllipse(s.x(), s.y() + 2, 15, 6);
+      g.strokeEllipse(s.x(), s.y() + 2, 15 * AMPLIACAO, 6 * AMPLIACAO);
     }
-    // a batalha ancora a figura no chão, e todo mundo em pose de descanso
+    // a batalha ancora a figura no chão, e todo mundo em pose de descanso — e anda, se andou
+    float fase = PASSO.fase(u.id(), u.x(), u.y());
     Arte.drawFigure(g, u.kind(), s.x(), s.y(), FIG_SCALE, t, u.id(),
-        Opcoes.de("anchor", "ground", "pose", "rest"));
+        Float.isNaN(fase) ? Opcoes.de("anchor", "ground", "pose", "rest")
+            : Opcoes.de("anchor", "ground", "pose", "rest", "andar", fase));
 
     if (NAO_COMBATE.contains(u.kind()) && u.carrying() > 0) {
       g.fillStyle("wood".equals(u.carryType()) ? 0x6b4f30 : 0x7a9c4e, 1);
-      g.fillCircle(s.x() + 7, s.y() - 30, 3.2f);
+      g.fillCircle(s.x() + 7 * AMPLIACAO, s.y() - 30 * AMPLIACAO, 3.2f * AMPLIACAO);
     }
-    barra(g, s.x(), s.y() - 47 * FIG_SCALE - 2, 20, 3.4f, pctVida);
+    barra(g, s.x(), s.y() - 47 * FIG_SCALE - 2, 20 * AMPLIACAO, 3.4f, pctVida);
 
     if (u.arrivalDelay() > 0) {
       g.lineStyle(1, OURO, 0.55f);
-      g.strokeEllipse(s.x(), s.y() + 2, 17, 7);
+      g.strokeEllipse(s.x(), s.y() + 2, 17 * AMPLIACAO, 7 * AMPLIACAO);
     }
   }
 }

@@ -1003,6 +1003,37 @@ neutro quebra algum teste; nomes trocados no registro e as faixas 42/58 do
 menu também. Sobrevive uma, equivalente: arredondar a coluna para inteiro
 antes de dividir pelas colunas da formação dá as mesmas linhas.
 
+## Figuras que andam, e maiores
+
+No jogo da web as pessoas são desenhadas de pé, com os membros parados, e o
+jogo as desliza pelo mapa; e a 0,5 de escala têm 23 px de altura num quadro
+de 1600×900. No PC isso saiu pequeno e "patinando", e esta é a única parte do
+port que **se afasta de propósito do desenho da web**:
+
+- **Caminhada** (`Arte.drawFigure`, opção `"andar"` = a fase do passo, em
+  radianos): as pernas se revezam, o pé que vai à frente sobe, os braços soltos
+  balançam ao contrário e o corpo quica a cada passo — soldado, miliciano,
+  colono, trabalhador, kaingang, arqueiro, pajé, padre e aldeãs; no dragão, o
+  passo das patas da frente. Sem a opção o desenho é o do `art.js`,
+  igualzinho: o espelho de pixels da arte (31 funções) dá o **mesmo resultado
+  da `main`, número a número**, e o do campo fica dentro dos tetos.
+- **Contra o patinar** (`Passo`): a fase avança com a **distância andada no
+  mundo** — um ciclo a cada 30 unidades —, então o pé acompanha o chão, quem
+  anda mais depressa balança mais depressa, e parar é parar. A figura continua
+  "andando" 140 ms depois do último deslocamento, porque o núcleo avança em
+  passos fixos e um quadro pode cair entre dois. Seis testes, e as quatro
+  mutações que fiz (o ciclo, o salto de teletransporte, o tempo de parada, o
+  carimbo do último movimento) quebram algum.
+- **Tamanho**: o padrão passou de 0,5 para **0,75** (+50%, 35 px de altura);
+  o anel de seleção, a barra de vida, a marca de carga e o raio do clique
+  crescem junto. `-Djogo.escalaFigura=0.5` volta ao tamanho da web, e a Sonda
+  do espelho de pixels usa esse, para continuar comparando com o jogo.
+
+O que **não** foi feito: braços de quem empunha algo (o mosquete do soldado, o
+arco do arqueiro, a enxada) não balançam — só o braço livre —, e o lobo-guará e
+os animais não ganharam passo novo. Vale rever o ritmo (30 unidades por ciclo) e
+o tamanho a olho, jogando: eu só vi o ciclo em quadros parados.
+
 ## A ajuda (F1)
 
 O jogo da web tem um "como jogar" — um parágrafo de instruções na batalha
