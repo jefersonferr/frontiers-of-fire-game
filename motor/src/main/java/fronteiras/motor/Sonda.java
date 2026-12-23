@@ -243,6 +243,8 @@ public final class Sonda extends ApplicationAdapter {
   }
 
   public static void main(String[] args) {
+    // o espelho de pixels compara com o jogo da web: as figuras no tamanho dele
+    if (System.getProperty("jogo.escalaFigura") == null) System.setProperty("jogo.escalaFigura", "0.5");
     if (args.length < 2) {
       System.err.println("uso: Sonda <cena.json> <saida.png>");
       System.exit(2);
