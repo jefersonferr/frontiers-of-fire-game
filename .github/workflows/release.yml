@@ -10,7 +10,13 @@
 # Uma tag v* (git tag v0.1.0 && git push origin v0.1.0) publica uma
 # Release com os pacotes; publicar a Release pelo site do GitHub também
 # serve — os pacotes são anexados a ela. Rodado à mão (workflow_dispatch) ou por um push
-# que mexa no empacotamento, só gera e testa os pacotes como artefatos.
+# que mexa no empacotamento, só gera e testa os pacotes como artefatos — a menos que
+# se informe a "tag" na execução à mão: aí os pacotes vão para a Release dessa tag.
+#
+# OS PACOTES VÃO DIRETO PARA A RELEASE, não por artefato do Actions: cada job
+# (linux, windows) anexa os seus. Antes eles passavam por um job "publicar" que
+# baixava os artefatos — e a cota de armazenamento de artefatos da conta,
+# quando estoura, impedia a Release de sair mesmo com tudo construído e testado.
 
 name: Release
 
@@ -34,6 +40,9 @@ on:
         description: 'Versão dos pacotes (ex.: 0.1.0)'
         required: true
         default: '0.1.0'
+      tag:
+        description: 'Se informada (ex.: v0.3.1), anexa os pacotes à Release dessa tag (criada se não existir)'
+        required: false
 
 permissions:
   contents: read
@@ -41,13 +50,18 @@ permissions:
 jobs:
   versao:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # cria a Release, se for o caso
     outputs:
       v: ${{ steps.v.outputs.v }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - id: v
         env:
           ENTRADA: ${{ github.event.inputs.versao }}
+          TAG_ENTRADA: ${{ github.event.inputs.tag }}
           DA_RELEASE: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$ENTRADA" ]; then v="$ENTRADA"
           elif [ -n "$DA_RELEASE" ]; then v="${DA_RELEASE#v}"
@@ -55,11 +69,25 @@ jobs:
           else v=0.1.0; fi
           echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "versão inválida: $v"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
+          # a tag cujos pacotes vão para a Release; vazia = só gera e testa
+          tag=""
+          if [ -n "$DA_RELEASE" ]; then tag="$DA_RELEASE"
+          elif [ -n "$TAG_ENTRADA" ]; then tag="$TAG_ENTRADA"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # a Release pode já existir (criada pelo site); se não, cria agora, uma vez só —
+          # os jobs de cada sistema só anexam
+          if [ -n "$tag" ] && ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "Fronteiras de Fogo $tag" \
+              --notes "A batalha do Fortim Atalaia, jogável dos dois lados. Linux: .tar.gz (qualquer distribuição x64) ou .deb (Ubuntu 24.04 ou mais novo). Windows: .zip portátil ou .msi. O Java vai dentro; não é preciso instalar nada."
+          fi
 
   linux:
     needs: versao
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: write   # anexa os pacotes à Release
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -86,7 +114,16 @@ jobs:
             --foto="$RUNNER_TEMP/foto-linux.png" --adiantar=60
           test -s "$RUNNER_TEMP/foto-linux.png"
           cp "$RUNNER_TEMP/foto-linux.png" motor/target/pacote/
-      - uses: actions/upload-artifact@v4
+      - name: Anexar à Release
+        if: needs.versao.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.versao.outputs.tag }}
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber motor/target/pacote/*.tar.gz motor/target/pacote/*.deb
+      - name: Guardar como artefato (quando não é para publicar)
+        if: needs.versao.outputs.tag == ''
+        continue-on-error: true   # a cota de artefatos não derruba o teste do pacote
+        uses: actions/upload-artifact@v4
         with:
           name: linux
           path: |
@@ -100,6 +137,8 @@ jobs:
     needs: versao
     runs-on: windows-latest
     timeout-minutes: 30
+    permissions:
+      contents: write   # anexa os pacotes à Release
     defaults:
       run:
         shell: bash
@@ -138,7 +177,19 @@ jobs:
           "./Fronteiras de Fogo/Fronteiras de Fogo.exe" --foto="$RUNNER_TEMP/foto-windows.png" --adiantar=60 || true
           test -s "$RUNNER_TEMP/foto-windows.png"
           cp "$RUNNER_TEMP/foto-windows.png" "$GITHUB_WORKSPACE/motor/target/pacote/"
-      - uses: actions/upload-artifact@v4
+      - name: Anexar à Release
+        if: needs.versao.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.versao.outputs.tag }}
+        run: |
+          arquivos=(motor/target/pacote/*.zip)
+          for m in motor/target/pacote/*.msi; do [ -f "$m" ] && arquivos+=("$m"); done
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
+      - name: Guardar como artefato (quando não é para publicar)
+        if: needs.versao.outputs.tag == ''
+        continue-on-error: true   # a cota de artefatos não derruba o teste do pacote
+        uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
@@ -147,30 +198,3 @@ jobs:
             motor/target/pacote/foto-windows.png
           if-no-files-found: error
           retention-days: 1
-
-  publicar:
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: pacotes
-      - name: Release com os pacotes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || github.ref_name }}
-        run: |
-          arquivos=(pacotes/linux/*.tar.gz pacotes/linux/*.deb pacotes/windows/*.zip)
-          for m in pacotes/windows/*.msi; do [ -f "$m" ] && arquivos+=("$m"); done
-          # a Release pode já existir (criada pelo site): então só anexa
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Fronteiras de Fogo $TAG" \
-              --notes "A batalha do Fortim Atalaia, jogável dos dois lados. Linux: .tar.gz (qualquer distribuição x64) ou .deb (Ubuntu 24.04 ou mais novo). Windows: .zip portátil ou .msi. O Java vai dentro; não é preciso instalar nada." \
-              "${arquivos[@]}"
-          fi
